@@ -89,7 +89,7 @@ bun run desktop:build     # local installers under apps/desktop/dist
 bun run desktop:release   # release alias; the workflow supplies signing certificates when available
 ```
 
-`desktop:dev` starts `vite dev` on `127.0.0.1:3100` (not 3000, so it can run beside `bun run dev`), waits for it, and loads it in Electron. Edits to web code hot reload in place. The Electron main process restarts when this command is rerun. It needs no sidecar, so nothing has to be prepared first, but it stores transcripts where `bun run dev` does (`./data` in `apps/web`), not in the app data folder. Use `desktop:dev:built` to test the sidecar, the data folder and the startup error screen; it runs the production build, so run it again after changing web code.
+`desktop:dev` starts Vite on `127.0.0.1:3100` so it can run beside `bun run dev` on port 3000. If 3100 is busy, Vite picks the next available port and Electron opens that address. Quitting Electron stops the dev server. Edits to web code hot reload in place. The Electron main process restarts when this command is rerun. It needs no sidecar, so nothing has to be prepared first, but it stores transcripts where `bun run dev` does (`./data` in `apps/web`), not in the app data folder. Use `desktop:dev:built` to test the sidecar, the data folder and the startup error screen; it runs the production build, so run it again after changing web code.
 
 ### Download a build from GitHub
 

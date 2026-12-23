@@ -21,7 +21,7 @@
 
 ## Dev modes
 
-- `desktop:dev` runs Vite on `127.0.0.1:3100` and points Electron at it for hot reload.
+- `desktop:dev` runs Vite in the launcher process and points Electron at its resolved local URL for hot reload. It prefers `127.0.0.1:3100` and tries the next port if busy.
 - `desktop:dev:built` builds the web app and resources, then runs the same sidecar path as a release.
 - `desktop:build` builds installers and `desktop:release` is its release alias.
 
