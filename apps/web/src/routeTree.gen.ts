@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as StripRouteImport } from './routes/strip'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppActionsRouteImport } from './routes/_app/actions'
@@ -57,6 +58,11 @@ import { Route as ApiWorkspacesMeetingsRouteImport } from './routes/api/workspac
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignSystemRoute = DesignSystemRouteImport.update({
+  id: '/design-system',
+  path: '/design-system',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StripRoute = StripRouteImport.update({
@@ -283,6 +289,7 @@ const ApiWorkspacesMeetingsRoute = ApiWorkspacesMeetingsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
   '/actions': typeof AppActionsRoute
   '/ideas': typeof AppIdeasRoute
@@ -328,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/workspaces/': typeof AppWorkspacesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
   '/actions': typeof AppActionsRoute
   '/ideas': typeof AppIdeasRoute
@@ -376,6 +384,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
   '/_app/actions': typeof AppActionsRoute
   '/_app/ideas': typeof AppIdeasRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/design-system'
     | '/strip'
     | '/actions'
     | '/ideas'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/workspaces/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/design-system'
     | '/strip'
     | '/actions'
     | '/ideas'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/design-system'
     | '/strip'
     | '/_app/actions'
     | '/_app/ideas'
@@ -565,6 +577,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  DesignSystemRoute: typeof DesignSystemRoute
   StripRoute: typeof StripRoute
   ApiAccountsRoute: typeof ApiAccountsRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -589,6 +602,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-system': {
+      id: '/design-system'
+      path: '/design-system'
+      fullPath: '/design-system'
+      preLoaderRoute: typeof DesignSystemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/strip': {
@@ -1019,6 +1039,7 @@ const ApiWorkspacesRouteWithChildren = ApiWorkspacesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  DesignSystemRoute: DesignSystemRoute,
   StripRoute: StripRoute,
   ApiAccountsRoute: ApiAccountsRoute,
   ApiChatRoute: ApiChatRoute,

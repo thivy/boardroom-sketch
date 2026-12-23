@@ -16,7 +16,7 @@ function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigg
   return (
     <Trigger
       className={cn(
-        "flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border bg-background/60 px-3 text-left text-sm outline-none focus-visible:border-ring data-disabled:opacity-50 data-open:border-ring",
+        "field-surface flex h-9 w-full cursor-pointer items-center gap-2 px-3 text-left data-disabled:opacity-50 data-open:border-ring",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ function SelectContent({ className, sideOffset = 4, ...props }: ComponentProps<t
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-xl outline-none transition-[opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-float outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         className,
       )}
       {...props}

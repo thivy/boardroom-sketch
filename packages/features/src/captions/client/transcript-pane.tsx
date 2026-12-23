@@ -159,7 +159,7 @@ const Line = memo(function Line({
       className={cn(
         "group/line relative rounded-md transition-colors duration-700",
         saying
-          ? "font-pencil text-[25px] leading-[1.15] text-foreground"
+          ? "text-base leading-snug font-medium text-foreground"
           : meaning
             ? MEANING_CLASS[meaning]
             : "text-muted-foreground",

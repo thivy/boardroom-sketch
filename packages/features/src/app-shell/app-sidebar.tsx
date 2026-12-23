@@ -10,8 +10,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@app/ui/components/sidebar";
+import { AudioLinesIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Underline } from "../shared/client/sketch/scribble";
 import type { NavItem } from "./app-shell";
 import { ThemeMenuItem } from "./theme-menu";
 
@@ -27,13 +27,12 @@ export function AppSidebar({
   const { isMobile, setOpenMobile } = useSidebar();
 
   return (
-    <Sidebar className="border-r bg-transparent [&_[data-slot=sidebar-inner]]:bg-transparent">
-      <SidebarHeader className="px-5 pt-5 pb-3">
-        <span className="w-fit">
-          <span className="font-ink text-[21px] leading-none font-medium text-ink">Boardroom</span>{" "}
-          <span className="font-pencil text-[25px] leading-none">Sketch</span>
-          <Underline seed="brand" className="mt-0.5 h-1.5 opacity-70" />
+    <Sidebar>
+      <SidebarHeader className="flex-row items-center gap-3 px-5 pt-5 pb-6">
+        <span className="grid size-8 place-items-center rounded-control bg-primary text-primary-foreground shadow-action">
+          <AudioLinesIcon aria-hidden="true" className="size-5" />
         </span>
+        <span className="text-base font-semibold tracking-tight">Boardroom Sketch</span>
       </SidebarHeader>
       <SidebarContent>
         {live}
@@ -45,7 +44,7 @@ export function AppSidebar({
                   <SidebarMenuItem key={label}>
                     <SidebarMenuButton
                       render={link}
-                      className="h-9 rounded-full px-3 text-[14px] text-muted-foreground hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-medium data-[status=active]:text-foreground"
+                      className="h-10 gap-3 rounded-control px-3 text-sm text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground data-[status=active]:bg-card data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:shadow-control data-[status=active]:[&_svg]:text-highlight"
                       onClick={() => isMobile && setOpenMobile(false)}
                     >
                       <Icon />

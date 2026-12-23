@@ -9,12 +9,12 @@ function Checkbox({ className, ...props }: Omit<ComponentProps<typeof Control>, 
   return (
     <Control
       className={cn(
-        "relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border-[1.5px] border-graphite bg-background/60 text-background transition-colors outline-none after:absolute after:-inset-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-ink data-checked:bg-ink data-disabled:cursor-default data-disabled:opacity-60",
+        "relative grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border border-graphite bg-well text-primary-foreground shadow-well transition-[color,scale,background-color,border-color] outline-none after:absolute after:-inset-1.5 hover:border-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:active:scale-90 data-checked:border-transparent data-checked:bg-primary data-checked:shadow-action data-disabled:cursor-default data-disabled:opacity-60",
         className,
       )}
       {...props}
     >
-      <CheckboxIndicator className="grid place-items-center">
+      <CheckboxIndicator className="grid animate-check place-items-center">
         <CheckIcon aria-hidden="true" className="size-3" strokeWidth={3.5} />
       </CheckboxIndicator>
     </Control>

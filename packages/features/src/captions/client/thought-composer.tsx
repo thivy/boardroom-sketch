@@ -53,14 +53,13 @@ export function ThoughtComposer({
         <p
           key={question}
           role="status"
-          className="font-pencil animate-write pb-1 text-[23px] leading-[1.1] text-ink"
+          className="animate-rise pb-1 text-base font-medium text-ink"
         >
           {question}
         </p>
       )}
       <div className="flex items-end gap-2">
         <Textarea
-          variant="bare"
           aria-label="What are you thinking?"
           rows={2}
           value={text}
@@ -71,7 +70,7 @@ export function ThoughtComposer({
             event.preventDefault();
             submit();
           }}
-          className="font-pencil min-h-16 flex-1 resize-none text-[25px] leading-tight placeholder:text-muted-foreground/70"
+          className="min-h-16 flex-1 resize-none"
         />
         <Button type="submit" size="icon" aria-label="Keep this line" disabled={!text.trim()}>
           <CornerDownLeftIcon />

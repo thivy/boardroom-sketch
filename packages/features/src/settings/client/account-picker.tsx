@@ -1,4 +1,5 @@
 import type { GitHubAccount } from "@app/contracts";
+import { Avatar as Profile } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { RadioGroup, RadioRow } from "@app/ui/components/radio";
 import { cn } from "@app/ui/lib/utils";
@@ -17,22 +18,15 @@ export function Avatar({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-[11px] font-semibold",
-        className,
-      )}
-    >
-      {initials(login)}
-      {host === "github.com" && !login.includes(" ") && (
-        <img
-          src={`https://github.com/${encodeURIComponent(login)}.png?size=64`}
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-          onError={(event) => event.currentTarget.remove()}
-        />
-      )}
-    </span>
+    <Profile
+      initials={initials(login)}
+      className={className}
+      src={
+        host === "github.com" && !login.includes(" ")
+          ? `https://github.com/${encodeURIComponent(login)}.png?size=64`
+          : undefined
+      }
+    />
   );
 }
 

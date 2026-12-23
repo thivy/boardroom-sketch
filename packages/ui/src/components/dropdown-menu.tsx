@@ -25,7 +25,7 @@ function DropdownMenuContent({
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none transition-[opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-float ring-1 ring-foreground/10 outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         className,
       )}
       {...props}

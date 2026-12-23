@@ -1,4 +1,5 @@
 import type { SketchPage } from "@app/contracts";
+import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { Input } from "@app/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +9,6 @@ import { AppHeader } from "../../app-header";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, duration, friendlyDay, plural, recordedMs } from "../../shared/client/format";
-import { Underline } from "../../shared/client/sketch/scribble";
 import { PageDrawing } from "./page-drawing";
 import { SearchResults } from "./search-results";
 
@@ -26,30 +26,19 @@ export function useLibrary() {
   });
 }
 
-/** "7 in ink, 3 still in pencil", or how a page stands when nobody has asked for more. */
 export function standing(page: SketchPage): ReactNode {
   if (!page.hasGraph) {
-    return page.occurrence.captionCount === 0 ? (
-      "Nothing was captured"
-    ) : (
-      <span className="font-pencil text-[19px] leading-none">still in loose pencil</span>
-    );
+    return page.occurrence.captionCount === 0 ? "Nothing was captured" : "Transcript only";
   }
   const { ink, pencil } = page.headline;
   if (ink + pencil === 0) {
     const things = Object.values(page.outcomes).reduce((sum, count) => sum + count, 0);
-    return (
-      <span className="font-pencil text-[20px] leading-none">
-        {plural(things, "thing")} on the page
-      </span>
-    );
+    return plural(things, "item");
   }
   return (
     <>
-      <span className="font-ink text-[16px] font-medium text-ink">{ink} in ink</span>
-      {pencil > 0 && (
-        <span className="font-pencil text-[20px] leading-none">, {pencil} still in pencil</span>
-      )}
+      <span className="font-medium text-ok">{ink} confirmed</span>
+      {pencil > 0 && <span className="text-amber">{pencil} open</span>}
     </>
   );
 }
@@ -70,19 +59,24 @@ export function PageCard({
     openMeeting(occurrence.id),
     {
       className: cn(
-        "group block rounded-[1.4rem] outline-offset-4",
-        large && "grid items-center gap-x-10 gap-y-4 lg:grid-cols-[1.6fr_1fr]",
+        "panel-surface lift group flex h-full flex-col overflow-hidden outline-offset-4",
+        large && "lg:grid lg:grid-cols-[1fr_1fr] lg:items-center",
       ),
     },
     <>
       <div
         className={cn(
-          "ruled relative overflow-hidden rounded-[1.4rem] border bg-card/70 transition-[translate,box-shadow,background-color] duration-300 group-hover:-translate-y-1 group-hover:bg-card group-hover:shadow-lg",
-          !page.hasGraph && "border-dashed",
-          live && "border-solid border-red-pencil/60",
+          "relative grid place-items-center overflow-hidden bg-well shadow-well",
+          large && "h-full",
         )}
       >
-        <PageDrawing page={page} className="w-full p-3" />
+        <PageDrawing
+          page={page}
+          className={cn(
+            "w-full p-3 transition-transform duration-300 ease-snap motion-safe:group-hover:scale-105",
+            large ? "h-56" : "h-36",
+          )}
+        />
         {live && (
           <span className="absolute top-3 left-4 flex items-center gap-2 rounded-full bg-popover/90 px-2.5 py-0.5 text-[13px] font-medium">
             <span className="size-2.5 animate-pulse-soft rounded-full bg-red-pencil" />
@@ -95,18 +89,11 @@ export function PageCard({
           </span>
         )}
       </div>
-      <div className={cn("grid gap-0.5 px-1.5", large ? "gap-2" : "pt-3")}>
+      <div className="flex flex-1 flex-col gap-2 p-5">
         <h3
           className={cn(
-            page.headline.ink > 0 ? "font-ink font-medium text-ink" : "font-pencil",
-            large
-              ? page.headline.ink > 0
-                ? "text-[40px]"
-                : "text-[46px]"
-              : page.headline.ink > 0
-                ? "text-[20px]"
-                : "text-[25px]",
-            "line-clamp-3 leading-[1.1] text-balance",
+            "line-clamp-2 font-semibold tracking-tight wrap-anywhere",
+            large ? "text-xl" : "text-base",
           )}
         >
           {occurrence.title}
@@ -116,10 +103,8 @@ export function PageCard({
           {duration(recordedMs(occurrence.sessions))}
           {page.inSeries > 1 && ` · one of ${page.inSeries}`}
         </p>
-        <p className="min-h-6">{standing(page)}</p>
-        {large && page.summary && (
-          <p className="font-ink text-[18px] leading-normal text-pretty">{page.summary}</p>
-        )}
+        {large && page.summary && <p className="leading-relaxed text-pretty">{page.summary}</p>}
+        <p className="mt-auto flex gap-3 pt-2 text-xs text-muted-foreground">{standing(page)}</p>
       </div>
     </>,
   );
@@ -153,9 +138,9 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
   if (library.data && pages.length === 0) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <AppHeader />
+        <AppHeader title="Sketchbook" />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto grid min-h-full max-w-4xl content-center gap-16 px-8 py-12">
+          <div className="mx-auto grid min-h-full max-w-4xl content-center gap-5 px-5 py-10 sm:px-8">
             {thought(true)}
             {begin}
           </div>
@@ -166,8 +151,8 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <AppHeader>
-        <label className="flex h-9 w-72 items-center gap-2 rounded-full border bg-card/60 px-3.5 focus-within:border-ring">
+      <AppHeader title="Sketchbook">
+        <label className="field-surface flex h-9 w-[min(48vw,19rem)] items-center gap-2 px-3">
           <SearchIcon aria-hidden="true" className="size-4 text-muted-foreground" />
           <span className="sr-only">Search every meeting</span>
           <Input
@@ -179,13 +164,14 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
             className="flex-1 text-[13.5px] [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-xs"
               aria-label="Clear the search"
               onClick={() => book.set({ query: "" })}
             >
               <XIcon className="size-4 text-muted-foreground" />
-            </button>
+            </Button>
           )}
         </label>
       </AppHeader>
@@ -193,7 +179,7 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
         {query.trim() ? (
           <SearchResults query={query} openMeeting={openMeeting} />
         ) : (
-          <div className="mx-auto grid max-w-6xl gap-12 px-8 pt-8 pb-20">
+          <div className="mx-auto grid max-w-6xl gap-8 px-5 pt-8 pb-20 sm:px-8">
             {library.isError && (
               <p role="alert" className="text-sm text-red-pencil">
                 {library.error.message}
@@ -203,7 +189,7 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
               <PageCard key={page.occurrence.id} page={page} openMeeting={openMeeting} large />
             ))}
             {library.data && (
-              <div className="grid gap-9">
+              <div className="grid gap-5">
                 {thought(false)}
                 {begin}
               </div>
@@ -213,13 +199,12 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
             ) : (
               byMonth(rest).map(({ month, pages: group }) => (
                 <section key={month} aria-label={month || "Meetings"} className="grid gap-6">
-                  {month && (
-                    <h2 className="w-fit">
-                      <span className="font-ink text-2xl font-medium text-ink">{month}</span>
-                      <Underline seed={month} className="h-1.5 opacity-50" />
+                  {group.length > 0 && (
+                    <h2 className="text-lg font-semibold tracking-tight">
+                      {month || "Recent meetings"}
                     </h2>
                   )}
-                  <ul className="grid gap-x-7 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
+                  <ul className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
                     {group.map((page) => (
                       <li key={page.occurrence.id}>
                         <PageCard page={page} openMeeting={openMeeting} />

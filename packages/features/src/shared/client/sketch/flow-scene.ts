@@ -1,15 +1,7 @@
 import type { Outcome } from "@app/contracts";
 import type { FlowLayout } from "../../flow/flow-layout";
 import { clamp, settle, swing } from "../../flow/hand";
-import {
-  SAMPLES,
-  between,
-  byHand,
-  dawdle,
-  streamThrough,
-  type Line,
-  type Point,
-} from "../../flow/line";
+import { SAMPLES, between, dawdle, streamThrough, type Line, type Point } from "../../flow/line";
 import { pencilOf, type Palette } from "../../flow/palette";
 import { bead, ink, pencil, rubbed, scratches } from "./marks";
 
@@ -117,8 +109,7 @@ export function createFlowScene(canvas: HTMLCanvasElement) {
 
     for (const stroke of next.strokes) {
       seen.add(stroke.id);
-      const wobble = stroke.outcome === "contested" ? 3.6 : 2.1;
-      const to = byHand(streamThrough(stroke.stops), stroke.id, wobble);
+      const to = streamThrough(stroke.stops);
       const known = strokes.get(stroke.id);
       if (known) {
         if (!sameShape(known.to, to)) {
@@ -331,14 +322,10 @@ export function createFlowScene(canvas: HTMLCanvasElement) {
   function drawGates(on: CanvasRenderingContext2D) {
     const { columns, speakers, topics, types } = layout!;
     const gate = (x: number, y: number, height: number, key: string) => {
-      const line = byHand(
-        streamThrough([
-          { x, y: y - 3 },
-          { x: x + 0.01, y: y + height + 3 },
-        ]),
-        key,
-        0.8,
-      );
+      const line = streamThrough([
+        { x, y: y - 3 },
+        { x: x + 0.01, y: y + height + 3 },
+      ]);
       ink(on, line, { color: palette!.ink, width: 5.4, key });
     };
     // One voice needs no column of its own, only a place to set off from.

@@ -55,10 +55,10 @@ export const strokesOnPath = (strokes: readonly FlowStroke[], { kind, id }: Flow
   );
 
 const TITLE_CLASS: Record<Outcome, string> = {
-  agreed: "font-ink text-[17.5px] font-medium text-ink",
-  open: "font-pencil text-[21.5px] text-foreground",
-  contested: "font-pencil text-[21.5px] text-red-pencil",
-  dropped: "font-pencil text-[20px] text-muted-foreground/85 line-through decoration-1",
+  agreed: "font-ink text-[15px] text-ink",
+  open: "text-sm text-foreground",
+  contested: "text-sm font-medium text-red-pencil",
+  dropped: "text-sm text-muted-foreground line-through decoration-1",
 };
 
 const Row = memo(function Row({

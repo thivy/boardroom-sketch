@@ -9,7 +9,22 @@ function RadioGroup({ className, ...props }: ComponentProps<typeof Group>) {
   return <Group className={cn("grid gap-0.5", className)} {...props} />;
 }
 
-/** A radio that is a whole row, with a tick at its end while it is the chosen one. */
+function Swatch({ className, ...props }: Omit<ComponentProps<typeof Radio>, "children">) {
+  return (
+    <Radio
+      className={cn(
+        "grid size-5.5 place-items-center rounded-full shadow-control transition-transform duration-200 ease-spring focus-visible:outline-2 focus-visible:outline-offset-4 motion-safe:hover:scale-110 motion-safe:active:scale-95 data-checked:ring-2 data-checked:ring-foreground/40 data-checked:ring-offset-2 data-checked:ring-offset-card",
+        className,
+      )}
+      {...props}
+    >
+      <RadioIndicator className="animate-check">
+        <CheckIcon aria-hidden="true" className="size-3.5" strokeWidth={3} />
+      </RadioIndicator>
+    </Radio>
+  );
+}
+
 function RadioRow({
   className,
   children,
@@ -24,11 +39,14 @@ function RadioRow({
       {...props}
     >
       {children}
-      <RadioIndicator keepMounted className="text-ink data-unchecked:invisible">
+      <RadioIndicator
+        keepMounted
+        className="text-highlight data-checked:animate-check data-unchecked:invisible"
+      >
         <CheckIcon aria-hidden="true" className="size-4" />
       </RadioIndicator>
     </Radio>
   );
 }
 
-export { RadioGroup, RadioRow };
+export { RadioGroup, RadioRow, Swatch };

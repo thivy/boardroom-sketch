@@ -184,14 +184,13 @@ function ChangePanel({ poc }: { poc: PocView }) {
     >
       <h3 className="font-ink text-xl font-medium text-ink">Change it</h3>
       <Textarea
-        variant="paper"
         aria-label="What should change?"
         value={text}
         rows={4}
         maxLength={1000}
         placeholder="Make it work for two warehouses"
         onValueChange={(text) => draft.set({ text })}
-        className="font-pencil rounded-2xl px-3.5 py-2.5 text-[23px] leading-tight"
+        className="px-3.5 py-2.5 leading-relaxed"
       />
       <Button type="submit" className="w-fit" disabled={!text.trim() || busy}>
         {busy && <LoaderCircleIcon className="animate-spin" />}

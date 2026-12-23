@@ -46,15 +46,15 @@ function autoplay(element: HTMLElement | null) {
 }
 
 const SAYS: { until: number; text: string }[] = [
-  { until: 1, text: "People speak, and loose pencil appears at once." },
-  { until: 3, text: "Raj disagrees. Red scratches show it before you read a word." },
-  { until: 5, text: "They settle it, and the decision turns to ink." },
-  { until: 7, text: "Raj takes something on, so that is ink too." },
+  { until: 1, text: "Follow each speaker’s color through the conversation." },
+  { until: 3, text: "Raj disagrees. Red marks a point of contention." },
+  { until: 5, text: "They agree on a launch date. The decision is now confirmed." },
+  { until: 7, text: "Raj takes ownership of the release notes." },
   {
     until: 11,
     text: "An idea you could show on a screen. The app would build it while they talk.",
   },
-  { until: 14, text: "A question nobody answers stays in pencil." },
+  { until: 14, text: "An unanswered question stays open." },
   { until: 99, text: "Nobody has asked the courier, and the app says so before they leave." },
 ];
 
@@ -109,23 +109,23 @@ export function SampleMeeting({
     <div ref={autoplay} className="flex h-full min-h-0 flex-col">
       <AppHeader
         title={
-          <h1 className="flex items-center gap-3">
-            <span className="font-ink text-[21px] font-medium text-ink">Spring launch</span>
-            <span className="rounded-full border border-dashed border-graphite px-2.5 text-[13px]">
-              A sample, with made-up people
+          <h1 className="flex min-w-0 items-center gap-3">
+            <span className="hidden truncate text-base font-semibold sm:block">Spring launch</span>
+            <span className="rounded-full bg-highlight/15 px-2.5 py-1 text-xs font-medium text-highlight">
+              Sample
             </span>
           </h1>
         }
       >
         <Button size="sm" variant="ghost" onClick={again}>
-          <RotateCcwIcon /> Play it again
+          <RotateCcwIcon /> Replay
         </Button>
         <LinkButton link={recordLink} size="sm" variant="default">
           Record a meeting
         </LinkButton>
       </AppHeader>
-      <div className="flex min-h-0 flex-1 border-t">
-        <ol className="no-scrollbar w-80 shrink-0 overflow-y-auto border-r px-5 py-4 max-md:hidden">
+      <div className="flex min-h-0 flex-1">
+        <ol className="no-scrollbar w-80 shrink-0 overflow-y-auto border-r bg-sidebar px-5 py-4 max-md:hidden">
           {shown.map((line, index) => (
             <li
               key={line.key}
@@ -155,9 +155,7 @@ export function SampleMeeting({
                 </span>
                 <span
                   className={cn(
-                    playing && index === shown.length - 1
-                      ? "font-pencil text-[24px]"
-                      : "text-[15px]",
+                    playing && index === shown.length - 1 ? "text-base font-medium" : "text-sm",
                     "block leading-snug",
                   )}
                 >
@@ -171,7 +169,7 @@ export function SampleMeeting({
           <p
             key={says}
             aria-live="polite"
-            className="font-pencil animate-write px-7 pt-5 text-[29px] leading-tight"
+            className="mx-5 mt-5 animate-rise rounded-xl bg-shelf px-4 py-3 text-sm font-medium shadow-control"
           >
             {playing ? says : "Select anything to see the words behind it."}
           </p>

@@ -1,15 +1,15 @@
 "use client";
 
-import { SidebarMenuButton, SidebarMenuItem } from "@app/ui/components/sidebar";
+import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
+import { SidebarMenuItem } from "@app/ui/components/sidebar";
 import { MoonIcon, SunIcon } from "lucide-react";
-import { useTheme, type Theme } from "../shared/client/theme";
+import { useTheme } from "../shared/client/theme";
 
-/** A menu item that switches between day and night paper; the choice is kept in local storage. */
 export function ThemeMenuItem() {
   const theme = useTheme();
-  const next: Theme = theme === "dark" ? "light" : "dark";
 
-  function toggle() {
+  function selectTheme(next: string | null) {
+    if (next !== "dark" && next !== "light") return;
     document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem("theme", next);
@@ -20,13 +20,19 @@ export function ThemeMenuItem() {
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        onClick={toggle}
-        className="h-9 justify-start rounded-full px-3 text-[14px] text-muted-foreground hover:text-foreground"
+      <SegmentedControl
+        aria-label="Color theme"
+        value={theme}
+        onValueChange={selectTheme}
+        className="mb-2 h-9 w-full p-1"
       >
-        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        <span>{next === "light" ? "Day paper" : "Night paper"}</span>
-      </SidebarMenuButton>
+        <SegmentedControlItem value="light" className="flex-1">
+          <SunIcon /> Light
+        </SegmentedControlItem>
+        <SegmentedControlItem value="dark" className="flex-1">
+          <MoonIcon /> Dark
+        </SegmentedControlItem>
+      </SegmentedControl>
     </SidebarMenuItem>
   );
 }

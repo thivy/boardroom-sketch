@@ -112,7 +112,7 @@ function Building({ build, onCancel }: { build: GraphBuildStatus; onCancel: () =
     <Card className="w-96">
       <p role="status" className="flex items-center gap-2.5">
         <PencilLineIcon className="size-4 animate-pulse-soft text-ink" />
-        <span className="font-pencil text-2xl leading-none">
+        <span className="text-base font-medium">
           {build.step ? STEPS[build.step] : "Getting ready"}
         </span>
       </p>
@@ -236,8 +236,8 @@ export function GraphNotes({
   if (!graph.version || (empty && build.state !== "done")) {
     return (
       <Card>
-        <p className="font-pencil text-[28px] leading-tight">
-          {plural(captions.length, "line")}, still in loose pencil
+        <p className="text-lg font-semibold tracking-tight">
+          {plural(captions.length, "line")} captured
         </p>
         <p className="text-muted-foreground">
           {confidential

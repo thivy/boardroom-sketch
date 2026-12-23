@@ -63,9 +63,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
       className="flex h-full min-h-0 animate-slide-in flex-col"
     >
       <header className="flex items-center gap-1 px-5 pt-5 pb-2">
-        <h2 className="font-ink mr-auto text-2xl leading-tight font-medium text-ink">
-          Ask about it
-        </h2>
+        <h2 className="mr-auto text-lg font-semibold tracking-tight">Ask about it</h2>
         {!empty && (
           <Button
             variant="ghost"
@@ -97,7 +95,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
                 <button
                   type="button"
                   onClick={() => send(question)}
-                  className="font-pencil w-full rounded-2xl px-3 py-1.5 text-left text-[23px] leading-tight text-foreground/80 hover:bg-secondary hover:text-foreground"
+                  className="lift w-full rounded-xl bg-card px-3 py-3 text-left text-sm text-foreground shadow-panel"
                 >
                   {question}
                 </button>
@@ -131,9 +129,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
                     </p>
                   ) : (
                     !asking.answer && (
-                      <p className="font-pencil animate-pulse-soft text-2xl text-graphite">
-                        Thinking…
-                      </p>
+                      <p className="animate-pulse-soft text-sm text-graphite">Thinking…</p>
                     )
                   )}
                 </Message>
@@ -146,7 +142,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
       </div>
 
       <form
-        className="m-3 flex items-end gap-2 rounded-3xl border bg-card/80 p-2 pl-4"
+        className="field-surface m-3 flex items-end gap-2 p-2 pl-4"
         onSubmit={(event) => {
           event.preventDefault();
           send(draft);

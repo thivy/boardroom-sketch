@@ -1,7 +1,9 @@
 import type { GraphNode, GraphQuote, NodeType, Outcome } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Kbd } from "@app/ui/components/kbd";
+import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { Textarea } from "@app/ui/components/textarea";
-import { ArrowUpIcon, RotateCcwIcon } from "lucide-react";
+import { ArrowUpRightIcon, LoaderCircleIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
 import { useMemo } from "react";
 import { askForAccount } from "../../shared/client/account-need";
 import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
@@ -205,68 +207,61 @@ export function SayOneThing({
 
   return (
     <section aria-label="Say one thing" className="grid gap-3">
-      <form
-        className="group relative"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void say(draft);
-        }}
-      >
-        <label
-          className={first ? "sr-only" : "text-[13px] text-muted-foreground"}
-          htmlFor="one-thing"
-        >
-          Say one thing you&apos;re thinking about
-        </label>
-        <Textarea
-          variant="bare"
-          id="one-thing"
-          rows={1}
-          value={draft}
-          maxLength={600}
-          autoComplete="off"
-          placeholder={
-            first ? "Say one thing you're thinking about" : "Let's launch in March, but…"
-          }
-          onValueChange={(draft) => thought.set({ draft: draft.replace(/\n/g, " ") })}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+      <Panel>
+        <form
+          onSubmit={(event) => {
             event.preventDefault();
             void say(draft);
           }}
-          className={
-            first
-              ? "font-pencil field-sizing-content block w-full resize-none overflow-hidden pr-14 text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.08] placeholder:text-graphite/75"
-              : "font-pencil field-sizing-content block w-full resize-none overflow-hidden pr-14 text-[30px] leading-tight placeholder:text-graphite/60"
-          }
-        />
-        <svg
-          viewBox="0 0 800 10"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="h-2.5 w-full text-graphite group-focus-within:text-ink"
         >
-          <path
-            d="M3 6C90 3 180 7 290 5s190-2 270 0 170 2 236-1"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {draft.trim() && (
-          <Button
-            type="submit"
-            size="icon-lg"
-            aria-label="Draw it"
-            disabled={phase === "thinking"}
-            className="absolute right-0 bottom-5"
-          >
-            <ArrowUpIcon />
-          </Button>
-        )}
-      </form>
+          <PanelHeader>
+            <PanelTitle className="flex items-center gap-2.5">
+              <SparklesIcon className="size-5 text-highlight" aria-hidden="true" />
+              <label htmlFor="one-thing">Quick capture</label>
+            </PanelTitle>
+            <span className="text-xs text-muted-foreground tabular-nums">{draft.length} / 600</span>
+          </PanelHeader>
+          <PanelBody>
+            <Textarea
+              id="one-thing"
+              rows={1}
+              value={draft}
+              maxLength={600}
+              autoComplete="off"
+              placeholder={
+                first ? "What’s on your mind?" : "Capture an idea, question or decision…"
+              }
+              onValueChange={(draft) => thought.set({ draft: draft.replace(/\n/g, " ") })}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (phase !== "thinking") void say(draft);
+              }}
+              className={
+                first
+                  ? "field-sizing-content min-h-28 resize-none p-4 text-lg tracking-tight"
+                  : "field-sizing-content min-h-16 resize-none p-4"
+              }
+            />
+          </PanelBody>
+          <PanelFooter className="justify-between">
+            <span className="text-xs text-muted-foreground">
+              Preview with Copilot before saving.
+            </span>
+            <div className="flex items-center gap-3">
+              <Kbd className="hidden sm:inline-flex">Enter</Kbd>
+              <Button type="submit" size="lg" disabled={!draft.trim() || phase === "thinking"}>
+                Preview{" "}
+                {phase === "thinking" ? (
+                  <LoaderCircleIcon className="animate-spin" />
+                ) : (
+                  <ArrowUpRightIcon />
+                )}
+              </Button>
+            </div>
+          </PanelFooter>
+        </form>
+      </Panel>
 
       {!blank && (
         <div className="animate-rise">

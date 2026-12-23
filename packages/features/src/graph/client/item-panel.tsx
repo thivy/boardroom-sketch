@@ -144,7 +144,7 @@ function EditForm({
     >
       <Field name="title">
         <FieldLabel>What it says</FieldLabel>
-        <Textarea variant="paper" defaultValue={node.title} rows={2} maxLength={200} required />
+        <Textarea defaultValue={node.title} rows={2} maxLength={200} required />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Choice
@@ -185,11 +185,7 @@ function EditForm({
             />
             <Field name="due">
               <FieldLabel>Due</FieldLabel>
-              <Input
-                variant="paper"
-                defaultValue={node.attrs.dueText ?? ""}
-                placeholder="by Friday"
-              />
+              <Input defaultValue={node.attrs.dueText ?? ""} placeholder="by Friday" />
             </Field>
           </>
         )}
@@ -197,7 +193,7 @@ function EditForm({
       {namingTopic && (
         <Field name="newTopic">
           <FieldLabel>Name of the new topic</FieldLabel>
-          <Input variant="paper" maxLength={80} />
+          <Input maxLength={80} />
         </Field>
       )}
       {edit.isError && (
@@ -365,9 +361,8 @@ export function ItemPanel({
         <h2
           className={cn(
             "text-balance",
-            outcome === "agreed"
-              ? "font-ink text-2xl leading-tight font-medium text-ink"
-              : "font-pencil text-[30px] leading-[1.05]",
+            "text-lg leading-snug tracking-tight",
+            outcome === "agreed" ? "font-semibold text-ink" : "font-medium",
             outcome === "contested" && "text-red-pencil",
             outcome === "dropped" && "text-muted-foreground line-through decoration-1",
           )}

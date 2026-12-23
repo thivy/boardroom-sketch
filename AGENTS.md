@@ -33,7 +33,7 @@ Run from the repo root (Bun is pinned in `packageManager`).
 - Form controls and disclosures (text fields, selects, checkboxes, radios, sliders, progress, collapsibles) come from `@app/ui/components`, which wraps ui-sdk. Never write a bare `<input>`, `<select>`, `<textarea>` or `<details>`, or a `role=` for one of them, in a feature.
 - A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.
 - Server handlers and large stores are split into groups of plain functions that a thin `handlers.ts` or `<store>.ts` composes.
-- The look is pencil and ink (`docs/meeting-flow-idea.md`): pencil is open, ink is agreed or owned, red is contested. A person's change is never overwritten, and nothing scores people.
+- Use the native system font and shared Tailwind elevation, color and motion tokens in `packages/ui`. Preview the ui-sdk components at `/design-system`. Pencil and ink are meeting states, not typefaces: open, agreed or owned, and red for contested. A person's change is never overwritten, and nothing scores people.
 - The meeting graph's rules live in `packages/contracts/src/graph-vocabulary.ts`. Change them there, never in an adapter.
 
 ## Skills

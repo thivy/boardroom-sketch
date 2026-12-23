@@ -3,34 +3,6 @@ import { SAMPLES, type Line } from "../../flow/line";
 
 type Context = CanvasRenderingContext2D;
 
-const GRAIN = 160;
-const patterns = new Map<string, CanvasPattern>();
-
-/** Graphite only catches on the high parts of the paper, so a pencil line is full of tiny holes. */
-function graphite(context: Context, color: string): CanvasPattern | string {
-  const known = patterns.get(color);
-  if (known) return known;
-  const canvas = document.createElement("canvas");
-  canvas.width = GRAIN;
-  canvas.height = GRAIN;
-  const paper = canvas.getContext("2d");
-  if (!paper) return color;
-  paper.fillStyle = color;
-  paper.fillRect(0, 0, GRAIN, GRAIN);
-  const image = paper.getImageData(0, 0, GRAIN, GRAIN);
-  const random = seeded(7);
-  for (let index = 3; index < image.data.length; index += 4) {
-    const tooth = random();
-    image.data[index] = tooth < 0.3 ? 40 + tooth * 160 : 150 + tooth * 105;
-  }
-  paper.putImageData(image, 0, 0);
-  const pattern = context.createPattern(canvas, "repeat");
-  if (!pattern) return color;
-  if (patterns.size > 40) patterns.clear();
-  patterns.set(color, pattern);
-  return pattern;
-}
-
 function trace(context: Context, line: Line, from: number, to: number, dx = 0, dy = 0) {
   const first = Math.floor(from * (SAMPLES - 1));
   const last = Math.max(first + 1, Math.ceil(to * (SAMPLES - 1)));
@@ -62,21 +34,16 @@ export type Mark = {
   to?: number;
 };
 
-/** Firm or loose, a pencil goes over its line more than once and never lands in the same place. */
 export function pencil(context: Context, line: Line, mark: Mark & { loose?: boolean }) {
   const { color, width, alpha = 1, from = 0, to = 1, loose = false } = mark;
   if (to <= from || alpha <= 0.01) return;
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.strokeStyle = graphite(context, color);
+  context.strokeStyle = color;
   context.globalAlpha = alpha * (loose ? 0.5 : 0.85);
   context.lineWidth = width;
   trace(context, line, from, to);
-  context.stroke();
-  context.globalAlpha = alpha * (loose ? 0.38 : 0.5);
-  context.lineWidth = width * 0.6;
-  trace(context, line, from, to, width * 0.35, width * (loose ? 0.9 : 0.4));
   context.stroke();
   context.restore();
 }
@@ -139,7 +106,7 @@ export function rubbed(context: Context, line: Line, mark: Mark & { key: string 
   const random = seeded(hash(key));
   context.save();
   context.lineCap = "round";
-  context.strokeStyle = graphite(context, color);
+  context.strokeStyle = color;
   context.lineWidth = width * 2.6;
   context.globalAlpha = alpha * 0.1;
   trace(context, line, 0, 1);
@@ -169,7 +136,7 @@ export function scratches(
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.strokeStyle = graphite(context, color);
+  context.strokeStyle = color;
   context.lineWidth = width;
   context.globalAlpha = alpha * 0.9;
   for (const slope of [1, -1]) {

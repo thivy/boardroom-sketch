@@ -3,7 +3,7 @@ import { memo } from "react";
 import { pencilVar } from "../../shared/client/theme";
 import { FLOW_TYPES } from "../../shared/flow/flow-model";
 import { hash, seeded } from "../../shared/flow/hand";
-import { SAMPLES, byHand, dawdle, streamThrough, type Line } from "../../shared/flow/line";
+import { SAMPLES, streamThrough, type Line } from "../../shared/flow/line";
 
 const WIDTH = 320;
 const HEIGHT = 190;
@@ -31,7 +31,12 @@ function loosePaths(page: SketchPage) {
     return {
       key: String(index),
       colour: speaker,
-      d: pathOf(dawdle(from, 70 + random() * 170, 46, `${id}:${index}`)),
+      d: pathOf(
+        streamThrough([
+          from,
+          { x: from.x + 70 + random() * 170, y: from.y + (random() - 0.5) * 60 },
+        ]),
+      ),
     };
   });
 }
@@ -77,9 +82,7 @@ function settledPaths(page: SketchPage) {
       key: String(index),
       colour: stroke.speaker,
       outcome: stroke.outcome,
-      d: pathOf(
-        byHand(line, `${page.occurrence.id}:${index}`, stroke.outcome === "contested" ? 4 : 2),
-      ),
+      d: pathOf(line),
     };
   });
 }

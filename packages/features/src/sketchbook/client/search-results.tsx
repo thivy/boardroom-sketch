@@ -75,10 +75,10 @@ export function SearchResults({ query, openMeeting }: { query: string; openMeeti
                       <span
                         className={cn(
                           kind === "decision"
-                            ? "font-ink text-[18px] font-medium text-ink"
+                            ? "text-base font-semibold text-ink"
                             : kind === "line"
                               ? "text-[15px]"
-                              : "font-pencil text-[23px] leading-tight",
+                              : "text-base leading-snug",
                         )}
                       >
                         <Marked

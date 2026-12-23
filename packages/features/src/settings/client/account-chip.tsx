@@ -34,7 +34,6 @@ function Preferences() {
           Your mark, for what you press to ink
         </FieldLabel>
         <Input
-          variant="paper"
           key={signature ?? ""}
           defaultValue={signature ?? ""}
           placeholder="Your name or initials"
@@ -43,7 +42,6 @@ function Preferences() {
             const next = event.currentTarget.value.trim() || null;
             if (next !== signature) update.mutate({ signature: next });
           }}
-          className="font-pencil text-xl"
         />
       </Field>
     </div>
@@ -67,7 +65,7 @@ export function AccountChip() {
     <Popover onOpenChange={(open) => open && !checking && check.mutate(false)}>
       <PopoverTrigger
         aria-label={current ? `GitHub account: ${current.login}` : "Choose a GitHub account"}
-        className="flex w-full items-center gap-2.5 rounded-full py-1.5 pr-2 pl-1.5 text-left text-[13px] outline-none hover:bg-secondary focus-visible:outline-2"
+        className="flex w-full items-center gap-2.5 rounded-xl bg-shelf px-3 py-2.5 text-left text-[13px] shadow-control transition-colors outline-none hover:bg-card focus-visible:outline-2"
       >
         <span className="relative">
           {current ? (

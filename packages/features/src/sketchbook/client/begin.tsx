@@ -1,5 +1,6 @@
+import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { AudioLinesIcon, PencilLineIcon, PlayIcon } from "lucide-react";
+import { ArrowUpRightIcon, AudioLinesIcon, LightbulbIcon, PlayIcon } from "lucide-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
 type Link = ReactElement<Record<string, unknown>>;
@@ -8,27 +9,28 @@ const Choice = ({
   icon,
   title,
   note,
-  main,
+  tone,
 }: {
   icon: ReactNode;
   title: string;
   note: string;
-  main?: boolean;
+  tone: string;
 }) => (
-  <span
-    className={cn(
-      "flex h-full items-center gap-3.5 rounded-3xl border px-4 py-3.5 text-left transition-colors [&_svg]:size-5 [&_svg]:shrink-0",
-      main
-        ? "border-transparent bg-primary text-primary-foreground group-hover:bg-primary/90"
-        : "bg-card/60 group-hover:bg-card",
-    )}
-  >
-    {icon}
-    <span>
-      <span className="block leading-tight font-semibold">{title}</span>
-      <span className={cn("block text-[13px]", main ? "opacity-80" : "text-muted-foreground")}>
-        {note}
+  <span className="flex h-full w-full items-center gap-3 px-4 py-4 text-left sm:flex-col sm:items-start sm:gap-4 sm:p-5">
+    <span className="flex shrink-0 items-center justify-between sm:w-full">
+      <span
+        className={cn(
+          "grid size-10 place-items-center rounded-xl shadow-control transition-transform duration-200 ease-spring motion-safe:group-hover:scale-105 [&_svg]:size-5",
+          tone,
+        )}
+      >
+        {icon}
       </span>
+      <ArrowUpRightIcon className="hidden size-4 text-muted-foreground transition-transform sm:block motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+    </span>
+    <span className="grid gap-1">
+      <span className="text-[15px] font-semibold tracking-tight">{title}</span>
+      <span className="text-xs font-normal text-muted-foreground">{note}</span>
     </span>
   </span>
 );
@@ -46,32 +48,36 @@ export function Begin({
   onThink: () => void;
   opening: boolean;
 }) {
-  const className = "group rounded-3xl outline-offset-2";
+  const className =
+    "panel-surface lift group block w-full rounded-panel border-0 text-sm whitespace-normal outline-offset-2";
   return (
-    <nav
-      aria-label="Begin"
-      className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]"
-    >
+    <nav aria-label="Begin" className="grid gap-4 sm:grid-cols-3">
       {cloneElement(
         record,
         { className },
         <Choice
-          main
+          tone="bg-primary text-primary-foreground"
           icon={<AudioLinesIcon />}
           title="Record a meeting"
-          note="From its Teams captions"
+          note="Capture Teams captions"
         />,
       )}
-      <button type="button" disabled={opening} onClick={onThink} className={className}>
-        <Choice icon={<PencilLineIcon />} title="Think aloud" note="Talk an idea through, alone" />
-      </button>
+      <Button variant="bare" size="auto" disabled={opening} onClick={onThink} className={className}>
+        <Choice
+          tone="bg-amber-200 text-amber-950"
+          icon={<LightbulbIcon className="size-5" />}
+          title="Think aloud"
+          note="Explore an idea on your own"
+        />
+      </Button>
       {cloneElement(
         sample,
         { className },
         <Choice
           icon={<PlayIcon />}
+          tone="bg-emerald-200 text-emerald-950"
           title="Watch a sample"
-          note="Half a minute, nothing to set up"
+          note="See a 30-second meeting"
         />,
       )}
     </nav>

@@ -16,6 +16,12 @@ No meeting? **Watch a sample**, or **Think aloud** and type an idea through on y
 
 Recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 
+## Design system
+
+Open `/design-system` on the web dev server for a working preview. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
+
+The app defaults to dark and remembers the light or dark choice in the sidebar. The shared [Tailwind theme](packages/ui/src/styles.css) uses native system fonts. Use [ui-sdk wrappers](packages/ui/src/components) for behavior, `Panel` with its header, body and footer for grouped content, `field-surface` for recessed inputs and `shadow-control` for raised controls. Reserve `shadow-float` for overlays and lifted cards. Use `motion-safe` for movement; reduced motion keeps state changes immediate.
+
 ## The repository
 
 A [Bun](https://bun.sh) workspaces monorepo around a thin [TanStack Start](https://tanstack.com/start) app.
@@ -28,12 +34,13 @@ packages/features        One folder per feature, with a client and a server:
   graph                  Understanding a meeting: the flow, editing, wrap-up, series
   pocs                   Prototypes: building, checking, showing, changing
   chat                   Questions about a meeting
+  design-system          Interactive component previews with local sample data
   sketchbook             Home, the sample, search, my actions, sharing
   meeting                The page that brings those together
   settings               The GitHub account and preferences
   workspaces, updates    Folders of meetings; the desktop app's updates
   shared                 What several features need, including the drawing itself
-packages/ui              Styled ui-sdk components and the theme (paper, pencil, ink).
+packages/ui              Styled ui-sdk components and shared Tailwind theme.
 packages/contracts       Types and ports shared by client, server and adapters.
 packages/teams-cdp       Reads Teams captions over the Chrome DevTools Protocol.
 packages/copilot-sdk     GitHub accounts and models, through the GitHub CLI and the Copilot SDK.

@@ -9,7 +9,7 @@ import {
 } from "@app/contracts";
 import { layoutFlow, type FlowLayout } from "../../shared/flow/flow-layout";
 import { OUTCOME_LABELS, TYPE_LABELS, buildFlow } from "../../shared/flow/flow-model";
-import { SAMPLES, byHand, streamThrough, type Line } from "../../shared/flow/line";
+import { SAMPLES, streamThrough, type Line } from "../../shared/flow/line";
 import { PALETTES, pencilOf } from "../../shared/flow/palette";
 
 const WIDTH = 1240;
@@ -35,7 +35,7 @@ export function drawFlow(layout: FlowLayout, title: string): string {
   const { columns } = layout;
   const strokes = layout.strokes
     .map((stroke) => {
-      const line = byHand(streamThrough(stroke.stops), stroke.id, 2.2);
+      const line = streamThrough(stroke.stops);
       const d = pathOf(line);
       if (stroke.outcome === "agreed") {
         return `<path d="${d}" stroke="${palette.ink}" stroke-width="2"/>`;
@@ -81,28 +81,27 @@ export type MeetingPageInput = {
 
 const STYLE = `
 :root{color-scheme:light}
-body{margin:0;background:${palette.paper};color:#24262e;font:16px/1.6 "Instrument Sans","Segoe UI",system-ui,sans-serif}
+body{margin:0;background:${palette.paper};color:#24262e;font:16px/1.6 system-ui,sans-serif}
 main{max-width:1240px;margin:0 auto;padding:56px 32px 80px}
-h1{font:500 44px/1.1 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.015em;margin:0;color:${palette.ink}}
-h2{font:500 24px/1.2 Newsreader,Georgia,serif;margin:0 0 10px;color:${palette.ink}}
+h1{font:600 36px/1.2 system-ui,sans-serif;letter-spacing:-.025em;margin:0;color:${palette.ink}}
+h2{font:600 22px/1.2 system-ui,sans-serif;margin:0 0 10px;color:${palette.ink}}
 .when{color:#6b665c;margin:6px 0 0}
-.headline{font:500 28px/1.2 Newsreader,Georgia,serif;color:${palette.ink};margin:22px 0 0}
-.headline span,.pencil{font-family:Caveat,"Segoe Print","Bradley Hand",cursive}
-.headline span{font-size:30px;color:#6b665c}
-.summary{font:400 20px/1.5 Newsreader,Georgia,serif;max-width:46em;margin:14px 0 0}
+.headline{font:600 22px/1.2 system-ui,sans-serif;color:${palette.ink};margin:22px 0 0}
+.headline span{font-weight:400;color:${palette.graphite}}
+.summary{font:400 18px/1.5 system-ui,sans-serif;max-width:46em;margin:14px 0 0}
 svg{display:block;width:100%;height:auto;margin:28px 0 12px}
-svg .label{font:500 13px "Instrument Sans","Segoe UI",sans-serif;fill:#24262e}
-svg .group{font:600 12px "Instrument Sans","Segoe UI",sans-serif;fill:#6b665c;letter-spacing:.02em}
-svg .ink{font:500 17px Newsreader,Georgia,serif;fill:${palette.ink}}
-svg .pencil{font-size:18.5px;fill:#4a463e}
+svg .label{font:500 13px system-ui,sans-serif;fill:#24262e}
+svg .group{font:600 12px system-ui,sans-serif;fill:${palette.graphite};letter-spacing:.02em}
+svg .ink{font:600 15px system-ui,sans-serif;fill:${palette.ink}}
+svg .pencil{font-size:14px;fill:${palette.graphite}}
 svg .contested{fill:${palette.red}}
 svg .dropped{fill:#8d877a;text-decoration:line-through}
-svg .owner{font:400 13px "Instrument Sans","Segoe UI",sans-serif;fill:#6b665c;text-decoration:none}
+svg .owner{font:400 13px system-ui,sans-serif;fill:${palette.graphite};text-decoration:none}
 .lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:36px;border-top:1px solid ${palette.rule};padding-top:28px}
 ul{list-style:none;margin:0;padding:0}
 li{margin:0 0 14px}
-li b{font-weight:500;font-family:Newsreader,Georgia,serif;font-size:18px;color:${palette.ink}}
-li.open b{font:500 22px/1.2 Caveat,"Segoe Print",cursive;color:#4a463e}
+li b{font-weight:600;font-size:16px;color:${palette.ink}}
+li.open b{font-weight:400;color:${palette.graphite}}
 li small{display:block;color:#6b665c;font-size:13px}
 blockquote{margin:4px 0 0;color:#4a463e;font-size:14px}
 details{margin-top:44px;border-top:1px solid ${palette.rule};padding-top:20px}

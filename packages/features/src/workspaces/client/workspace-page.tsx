@@ -83,7 +83,7 @@ export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: Wor
         <div className="mx-auto grid max-w-5xl gap-8 px-8 pt-8 pb-20">
           {workspace.isError && (
             <div role="alert" className="grid justify-items-start gap-3">
-              <p className="font-pencil text-4xl">This workspace is not here</p>
+              <p className="text-xl font-semibold tracking-tight">This workspace is not here</p>
               {backLink}
             </div>
           )}
@@ -101,8 +101,8 @@ export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: Wor
                   onRemove: (occurrenceId) => place.mutate({ id, occurrenceId, inside: false }),
                 })
               ) : (
-                <div className="grid justify-items-start gap-4 rounded-3xl border border-dashed border-graphite/50 p-8">
-                  <p className="font-pencil text-4xl leading-none">Bring in the first meeting</p>
+                <div className="panel-surface grid justify-items-start gap-4 p-6">
+                  <p className="text-lg font-semibold tracking-tight">Bring in the first meeting</p>
                   <p className="max-w-md text-sm text-muted-foreground">
                     Meetings that belong together are easier to follow side by side. They stay in
                     your sketchbook too.

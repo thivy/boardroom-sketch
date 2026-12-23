@@ -13,14 +13,13 @@ import { Button } from "@app/ui/components/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircleIcon } from "lucide-react";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { AppHeader } from "../../app-header";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { friendlyDay, plural } from "../../shared/client/format";
 import { LinkButton } from "../../shared/client/link-button";
-import { handPath } from "../../shared/client/sketch/scribble";
 import { RecordingMark } from "./recording-bar";
 import { RECORDINGS_KEY } from "./use-transcript";
 
@@ -65,38 +64,27 @@ function Step({
   children?: ReactNode;
 }) {
   return (
-    <li className={cn("grid grid-cols-[3.25rem_1fr] gap-x-4", !done && !current && "opacity-45")}>
-      <svg viewBox="0 0 52 52" aria-hidden="true" className="size-13">
-        <path
-          d="M26 7c12-1 19 8 18 19s-9 19-19 18S7 36 8 25 15 7 27 8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={done ? 2.4 : 1.8}
-          strokeLinecap="round"
-          strokeDasharray={done ? undefined : "4 5"}
-          className={done ? "text-ink" : "text-graphite"}
-        />
-        {done && (
-          <path
-            d="M16 27l7 8 14-19"
-            fill="none"
-            pathLength={1}
-            strokeDasharray="1"
-            stroke="currentColor"
-            strokeWidth="3.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="animate-[draw_520ms_cubic-bezier(0.3,0.6,0.3,1)_both] text-ink"
-          />
+    <li className="panel-surface grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mt-2 grid size-7 place-items-center rounded-full bg-well shadow-well",
+          current && "ring-2 ring-highlight",
+          done && "bg-primary text-primary-foreground shadow-action",
         )}
-      </svg>
+      >
+        {done ? (
+          <CheckIcon className="size-4 animate-check" />
+        ) : (
+          <span className={cn("size-2 rounded-full bg-graphite", current && "bg-highlight")} />
+        )}
+      </span>
       <div className="grid content-center gap-3 py-2">
         <h2
           key={String(done)}
           className={cn(
-            done
-              ? "font-ink animate-inked text-2xl font-medium text-ink"
-              : "font-pencil text-[27px] leading-none",
+            "text-lg font-semibold tracking-tight",
+            !done && !current && "text-muted-foreground",
           )}
         >
           {title}
@@ -215,31 +203,11 @@ export function RecordPage({
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Record a meeting" />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-2xl gap-12 px-6 pt-[8vh] pb-16">
-          <div className="min-h-24">
-            {likely ? (
-              <p key={likely.id} className="font-pencil animate-write text-5xl leading-tight">
-                {likely.title}
-              </p>
-            ) : (
-              <p className="font-pencil text-5xl leading-tight text-graphite">A fresh page</p>
-            )}
-            <svg
-              viewBox="0 0 600 12"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="mt-1 h-3 w-full text-rule"
-            >
-              <path
-                d={handPath([2, 6], [596, 6], "record", 2)}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              />
-            </svg>
-          </div>
-
-          <ol className="grid gap-9">
+        <div className="mx-auto grid max-w-2xl gap-6 px-6 pt-[8vh] pb-16">
+          <p key={likely?.id} className="animate-rise text-2xl font-semibold tracking-tight">
+            {likely?.title ?? "Set up recording"}
+          </p>
+          <ol className="grid gap-4">
             <Step
               done={connected}
               current={!connected && view !== undefined}

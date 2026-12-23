@@ -180,30 +180,24 @@ function Headline({
   const { ink, pencil } = headlineOf(nodes);
   const news = useLatestNews();
   if (nodes.length === 0) {
-    return (
-      <p className="font-pencil h-13 text-[30px] leading-none">
-        {plural(lines, "line")} in loose pencil
-      </p>
-    );
+    return <p className="h-13 text-lg font-medium">{plural(lines, "line")} captured</p>;
   }
   const things = nodes.filter((node) => node.type !== "topic" && node.type !== "entity").length;
   return (
     <div className="min-w-0">
       {ink + pencil === 0 ? (
-        <p className="font-pencil text-[30px] leading-none">
-          {plural(things, "thing")} on the page
-        </p>
+        <p className="text-lg font-medium">{plural(things, "item")}</p>
       ) : (
         <p className="flex items-baseline gap-2.5 leading-none whitespace-nowrap">
-          <span className="font-ink text-[27px] font-medium text-ink">{ink} in ink</span>
+          <span className="text-base font-semibold text-ok">{ink} confirmed</span>
           <button
             type="button"
             onClick={() => openPanel("pencil")}
             disabled={pencil === 0}
             title="Show what is unfinished"
-            className="font-pencil text-[30px] leading-none underline-offset-4 enabled:hover:underline"
+            className="text-sm font-medium text-amber underline-offset-4 enabled:hover:underline"
           >
-            {pencil} still in pencil
+            {pencil} open
           </button>
         </p>
       )}

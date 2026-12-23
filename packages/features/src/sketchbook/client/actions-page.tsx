@@ -29,7 +29,7 @@ function WhoAreYou({
 }) {
   return (
     <section className="grid max-w-2xl gap-5">
-      <h2 className="font-pencil text-5xl leading-none">Which of these is you?</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Which of these is you?</h2>
       <p className="text-sm text-muted-foreground">
         It is asked once, so your own actions can be told from everybody else&apos;s.
       </p>
@@ -136,7 +136,7 @@ export function ActionsPage({
             <>
               {list.data && (
                 <div>
-                  <p className="font-pencil text-5xl leading-none">
+                  <p className="text-2xl font-semibold tracking-tight">
                     {shown.length === 0
                       ? whose === "mine"
                         ? "Nothing is waiting for you"
@@ -155,7 +155,7 @@ export function ActionsPage({
                 </div>
               )}
               {meetings.map((group) => (
-                <section key={group[0].occurrenceId} className="grid gap-3">
+                <section key={group[0].occurrenceId} className="panel-surface grid gap-3 p-5">
                   <h2 className="text-[13px] font-semibold">
                     {group[0].occurrenceTitle}
                     <span className="font-normal text-muted-foreground">
@@ -183,8 +183,8 @@ export function ActionsPage({
                               className={cn(
                                 "block",
                                 action.owners.length > 0
-                                  ? "font-ink text-[19px] leading-snug font-medium text-ink"
-                                  : "font-pencil text-[24px] leading-tight",
+                                  ? "text-[15px] leading-snug font-medium text-ink"
+                                  : "text-[15px] leading-snug",
                               )}
                             >
                               {action.title}

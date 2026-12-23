@@ -26,8 +26,8 @@ function Folder({ workspace }: { workspace: Workspace }) {
           style={{ rotate: `${(index - (sheets - 1) / 2) * 2.4}deg`, top: index * 3 }}
         />
       ))}
-      <span className="absolute inset-x-0 bottom-0 grid h-26 content-end rounded-2xl border bg-secondary px-4 py-3">
-        <span className="font-ink truncate text-[21px] leading-tight font-medium text-ink">
+      <span className="panel-surface absolute inset-x-0 bottom-0 grid h-26 content-end gap-1 px-5 py-4">
+        <span className="truncate text-base font-semibold tracking-tight">
           {workspace.title || "Untitled workspace"}
         </span>
         <span className="text-[13px] text-muted-foreground">
@@ -62,8 +62,8 @@ export function WorkspacesPage({ openLink, onCreated }: WorkspacesPageProps) {
             </p>
           )}
           {workspaces.data?.length === 0 && (
-            <div className="grid justify-items-start gap-4 pt-[10vh]">
-              <p className="font-pencil text-5xl leading-none">
+            <div className="panel-surface mx-auto mt-[10vh] grid max-w-lg justify-items-start gap-4 p-6">
+              <p className="text-xl font-semibold tracking-tight">
                 Keep meetings that belong together
               </p>
               <p className="max-w-md text-muted-foreground">

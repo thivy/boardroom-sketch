@@ -138,7 +138,7 @@ async function createWindow() {
     show: false,
     title: "Boardroom Sketch",
     frame: false,
-    backgroundColor: "#15171e",
+    backgroundColor: "#1e1e21",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload },
   });
   recordings = createRecordingWatch({

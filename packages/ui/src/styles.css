@@ -1,8 +1,4 @@
 @layer ui-sdk;
-@import "@fontsource-variable/caveat/wght.css";
-@import "@fontsource-variable/newsreader/opsz.css";
-@import "@fontsource-variable/newsreader/opsz-italic.css";
-@import "@fontsource-variable/instrument-sans/wght.css";
 @import "tailwindcss" source(none);
 @source "./";
 
@@ -10,33 +6,39 @@
   scrollbar-width: none;
 }
 
-/* Pencil: handwriting, for anything that is not settled. It reads small, so it is set large. */
-@utility font-pencil {
-  font-family: var(--font-pencil);
-  font-weight: 500;
-  letter-spacing: 0.002em;
+@utility field-surface {
+  @apply min-w-0 rounded-control border border-transparent bg-well text-sm shadow-well outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-muted-foreground hover:border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive;
 }
 
-/* Ink: type, for anything that is agreed. */
+@utility panel-surface {
+  @apply rounded-panel bg-card text-card-foreground shadow-panel;
+}
+
+@utility lift {
+  @apply transition-[translate,scale,box-shadow,background-color] duration-200 ease-snap hover:shadow-float motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99];
+}
+
+/* Meeting states differ by emphasis, not by typeface. */
+@utility font-pencil {
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
 @utility font-ink {
-  font-family: var(--font-ink);
-  font-optical-sizing: auto;
-  letter-spacing: -0.008em;
+  font-weight: 600;
+  letter-spacing: -0.022em;
 }
 
 @utility paper {
   background-color: var(--bg);
-  background-image: var(--grain);
 }
 
-/* The dots a drafting sheet is ruled with. */
 @utility ruled {
-  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.4px);
-  background-size: 26px 26px;
-  background-position: 13px 13px;
+  background-image: radial-gradient(circle, var(--dot) 0.75px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-@custom-variant dark (&:is([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-background: var(--bg);
@@ -47,25 +49,28 @@
   --color-popover-foreground: var(--fg);
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-fg);
-  --color-secondary: var(--raised);
+  --color-secondary: var(--control);
   --color-secondary-foreground: var(--fg);
-  --color-muted: var(--raised);
+  --color-muted: var(--hover);
   --color-muted-foreground: var(--muted);
-  --color-accent: var(--raised);
+  --color-accent: var(--hover);
   --color-accent-foreground: var(--fg);
   --color-destructive: var(--danger);
   --color-ok: var(--ok);
   --color-border: var(--border);
   --color-input: var(--border-strong);
-  --color-ring: var(--accent);
-  --color-sidebar: var(--surface);
+  --color-ring: var(--highlight);
+  --color-highlight: var(--highlight);
+  --color-well: var(--well);
+  --color-shelf: var(--shelf);
+  --color-sidebar: var(--rail);
   --color-sidebar-foreground: var(--fg);
   --color-sidebar-primary: var(--accent);
   --color-sidebar-primary-foreground: var(--accent-fg);
-  --color-sidebar-accent: var(--raised);
+  --color-sidebar-accent: var(--hover);
   --color-sidebar-accent-foreground: var(--fg);
   --color-sidebar-border: var(--border);
-  --color-sidebar-ring: var(--accent);
+  --color-sidebar-ring: var(--highlight);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -75,13 +80,30 @@
   --color-red-pencil: var(--red);
   --color-amber: var(--amber);
   --color-rule: var(--rule);
-  --font-sans: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
-  --font-pencil: "Caveat Variable", "Segoe Print", "Bradley Hand", cursive;
-  --font-ink: "Newsreader Variable", Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  --shadow-panel: var(--panel-depth);
+  --shadow-control: var(--control-depth);
+  --shadow-well: var(--well-depth);
+  --shadow-float: var(--float-depth);
+  --shadow-action:
+    inset 0 1px 0 #ffffff40, inset 0 -1px 0 #00000014, 0 2px 4px #00000026,
+    0 4px 12px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 @theme {
+  --radius-control: 0.625rem;
+  --radius-panel: 1.125rem;
+  --ease-snap: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --ease-spring: cubic-bezier(0.2, 1.4, 0.38, 1);
+  --animate-check: check 220ms var(--ease-spring);
+  @keyframes check {
+    from {
+      opacity: 0;
+      scale: 0.55;
+      rotate: -12deg;
+    }
+  }
   --animate-rise: rise 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
   --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
   --animate-ring: ring 1.6s ease-out 4;
@@ -153,82 +175,86 @@
     }
   }
 
-  /* Words appear from left to right, the way a hand leaves them. */
   @keyframes write {
     from {
-      clip-path: inset(-20% 100% -20% 0);
-    }
-    to {
-      clip-path: inset(-20% -5% -20% 0);
+      opacity: 0;
+      translate: 0 4px;
     }
   }
 
-  /* Ink goes on wet and dries. */
   @keyframes inked {
     from {
-      opacity: 0.2;
-      filter: blur(3px);
-      text-shadow: 0 0 14px currentColor;
-    }
-    40% {
-      opacity: 1;
-      filter: blur(0);
-      text-shadow: 0 0 10px currentColor;
-    }
-    to {
-      text-shadow: 0 0 0 transparent;
+      opacity: 0.5;
+      color: var(--highlight);
     }
   }
 }
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #15171e;
-    --surface: #1b1e27;
-    --raised: #252936;
-    --fg: #ece7db;
-    --muted: #a29d91;
-    --border: rgba(236, 231, 219, 0.11);
-    --border-strong: rgba(236, 231, 219, 0.24);
-    --accent: #dfe6ff;
-    --accent-fg: #171c33;
-    --ink: #dfe6ff;
-    --graphite: #a6a297;
-    --red: #ff7a5c;
-    --amber: #eab25a;
-    --rule: #343844;
-    --pencil-0: #6cc4bd;
-    --pencil-1: #e0ac54;
-    --pencil-2: #d091cc;
-    --pencil-3: #a5c46c;
-    --pencil-4: #7dbbe8;
-    --pencil-5: #d3a27a;
-    --pencil-6: #b0a6f0;
-    --pencil-7: #7fd09c;
-    --dot: rgba(236, 231, 219, 0.075);
-    --ok: #7fd09c;
-    --danger: #ff7a5c;
-    --radius: 0.625rem;
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    --bg: #1e1e21;
+    --rail: #262629;
+    --surface: #3d3d41;
+    --raised: #414145;
+    --control: #57575c;
+    --shelf: #323235;
+    --well: #2d2d30;
+    --hover: #ffffff12;
+    --fg: #fafafc;
+    --muted: #c2c2ca;
+    --border: #ffffff1a;
+    --border-strong: #ffffff40;
+    --accent: #6256e8;
+    --accent-fg: #fff;
+    --highlight: #b3acff;
+    --ink: #f5f5fa;
+    --graphite: #b8b8c2;
+    --red: #ff9998;
+    --amber: #ffda76;
+    --rule: #49494f;
+    --pencil-0: #76dec2;
+    --pencil-1: #ffda76;
+    --pencil-2: #f1a3ca;
+    --pencil-3: #bfe28d;
+    --pencil-4: #82c6ff;
+    --pencil-5: #ffb794;
+    --pencil-6: #b3acff;
+    --pencil-7: #85e6aa;
+    --dot: #ffffff12;
+    --ok: #86e2b0;
+    --danger: var(--red);
+    --radius: 0.5rem;
+    --panel-depth: inset 0 1px 0 #ffffff0e, 0 1px 2px #0002, 0 10px 26px -10px #0005;
+    --control-depth:
+      inset 0 1px 0 #ffffff20, inset 0 0 0 1px #ffffff08, 0 1px 2px #0004, 0 4px 8px -3px #0004;
+    --well-depth: inset 0 1px 3px #0003, 0 1px 0 #ffffff0a;
+    --float-depth: inset 0 1px 0 #ffffff15, 0 2px 6px #0003, 0 16px 42px -8px #0008;
   }
 
   [data-theme="light"] {
     color-scheme: light;
-    --bg: #f6f1e5;
-    --surface: #fbf8f0;
-    --raised: #ece5d5;
-    --fg: #24262e;
-    --muted: #666054;
-    --border: rgba(52, 44, 26, 0.14);
-    --border-strong: rgba(52, 44, 26, 0.3);
-    --accent: #1c2b63;
-    --accent-fg: #fbf8f0;
-    --ink: #1c2b63;
-    --graphite: #6b665c;
-    --red: #b8341c;
-    --amber: #8f5c06;
-    --rule: #d8cfbb;
+    --bg: #efeff3;
+    --rail: #f7f7fa;
+    --surface: #fff;
+    --raised: #fff;
+    --control: #fff;
+    --shelf: #f7f7fa;
+    --well: #eaeaf0;
+    --hover: #18182a0e;
+    --fg: #24242b;
+    --muted: #5f5f6b;
+    --border: #18182a1c;
+    --border-strong: #18182a45;
+    --accent: #584adb;
+    --accent-fg: #fff;
+    --highlight: #5142cc;
+    --ink: #23232c;
+    --graphite: #61616f;
+    --red: #b62f44;
+    --amber: #865700;
+    --rule: #d2d2dc;
     --pencil-0: #2f7f7a;
     --pencil-1: #a86f12;
     --pencil-2: #8a4a86;
@@ -237,10 +263,13 @@
     --pencil-5: #8a5a34;
     --pencil-6: #655aa8;
     --pencil-7: #3b8558;
-    --dot: rgba(52, 44, 26, 0.13);
+    --dot: #18182a1a;
     --ok: #2f7a4d;
-    --danger: #b8341c;
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .14 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    --danger: var(--red);
+    --panel-depth: 0 0 0 1px #22223808, 0 2px 3px #22223808, 0 10px 24px -10px #22223820;
+    --control-depth: inset 0 1px 0 #fff, 0 0 0 1px #2222380a, 0 2px 4px #2222381a;
+    --well-depth: inset 0 1px 3px #22223810, 0 1px 0 #fff;
+    --float-depth: 0 2px 6px #22223810, 0 16px 40px -8px #22223833;
   }
 
   * {
@@ -252,7 +281,7 @@
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-primary;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 
   /* While the screen is shared, only what everybody in the meeting has seen stays. */
@@ -261,7 +290,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--ink) 22%, transparent);
+    @apply bg-highlight/30;
   }
 
   /* Still, but not dead: things change state at once instead of moving there. */

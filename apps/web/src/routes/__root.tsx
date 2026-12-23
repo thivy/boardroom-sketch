@@ -35,7 +35,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="h-full bg-background font-sans text-[15px] leading-[1.6] text-foreground antialiased max-sm:text-base">
+      <body className="h-full bg-background font-sans text-sm leading-normal text-foreground antialiased">
         {children}
         <Scripts />
       </body>
