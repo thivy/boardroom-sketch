@@ -1,4 +1,5 @@
 import {
+  headlineOf,
   isInInk,
   isInPencil,
   outcomeOf,
@@ -16,7 +17,7 @@ import { Scratch } from "../../shared/client/sketch/scribble";
 import { TYPE_ICONS } from "../../shared/client/flow/icons";
 import type { FlowType } from "../../shared/flow/flow-model";
 import { canInk, Inkable } from "./press-to-ink";
-import { headline, useEdit, type SeriesView } from "./use-graph";
+import { useEdit, type SeriesView } from "./use-graph";
 
 const NUMBERS = [
   "No",
@@ -86,7 +87,10 @@ export function StillInPencil({
   const open = nodes.filter(isInPencil);
   const before = series?.leftOpen;
   return (
-    <section aria-label="Still in pencil" className="grid animate-slide-in gap-5 p-5">
+    <section
+      aria-label="Still in pencil"
+      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="grid gap-1.5">
           {wrappingUp && <p className="text-[13px] text-muted-foreground">Before you go</p>}
@@ -212,13 +216,14 @@ export function Outcomes({
   beside?: ReactNode;
 }) {
   const of = (type: NodeType) => nodes.filter((node) => node.type === type);
-  const decided = of("decision").filter((node) => outcomeOf(node.status) === "agreed");
+  // An idea somebody pressed to ink is as decided as a decision.
+  const decided = nodes.filter((node) => node.type !== "action" && isInInk(node));
   const actions = of("action").filter((node) => outcomeOf(node.status) !== "dropped");
   const taken = actions.filter((node) => ownerOf(node));
   const open = nodes.filter(
     (node) => isInPencil(node) && !(node.type === "action" && ownerOf(node)),
   );
-  const { ink } = headline(nodes);
+  const { ink } = headlineOf(nodes);
   const questions = of("question").filter((node) => outcomeOf(node.status) === "open").length;
 
   const shared = { occurrenceId, speakers, onSelect };

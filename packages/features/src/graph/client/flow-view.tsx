@@ -1,5 +1,6 @@
 import {
   captionKey,
+  headlineOf,
   outcomeOf,
   type Echo,
   type GraphNode,
@@ -30,7 +31,6 @@ import { buildFlow, type FlowItem } from "../../shared/flow/flow-model";
 import { GraphCanvas } from "./graph-canvas";
 import { looseLines } from "./loose-lines";
 import {
-  headline,
   useGraph,
   useLatestNews,
   useUnrelated,
@@ -46,7 +46,14 @@ const view = createStore({
   look: "flow" as "flow" | "graph",
   byTheme: false,
   expanded: new Set<Outcome>() as ReadonlySet<Outcome>,
+  /** How tall the finished drawing is, so the page keeps still while a replay fills it again. */
+  tall: 0,
 });
+
+const noticeHeight = (element: HTMLElement | null) => {
+  const tall = element?.offsetHeight ?? 0;
+  if (tall > 0 && tall !== view.get().tall) view.set({ tall });
+};
 
 const expand = (outcome: Outcome) =>
   view.set((state) => ({ expanded: new Set([...state.expanded, outcome]) }));
@@ -163,8 +170,14 @@ function EchoLine({
 }
 
 /** "7 in ink, 3 still in pencil", and for a moment what has just changed. */
-function Headline({ nodes, lines }: { nodes: readonly GraphNode[]; lines: number }) {
-  const { ink, pencil } = headline(nodes);
+function Headline({
+  nodes,
+  lines,
+}: {
+  nodes: readonly Pick<GraphNode, "type" | "status" | "origin">[];
+  lines: number;
+}) {
+  const { ink, pencil } = headlineOf(nodes);
   const news = useLatestNews();
   if (nodes.length === 0) {
     return (
@@ -303,10 +316,11 @@ export function FlowView({
   const look = view.useStore((state) => state.look);
   const byTheme = view.useStore((state) => state.byTheme);
   const expanded = view.useStore((state) => state.expanded);
+  const tall = view.useStore((state) => state.tall);
   const mode = usePlayback((state) => state.mode);
   const at = usePlayback((state) => state.at);
   const progress = usePlayback((state) => state.progress);
-  const nodeId = useMeetingFocus((state) => state.nodeId);
+  const chosen = useMeetingFocus((state) => state.nodeId);
   const path = useMeetingFocus((state) => state.path);
 
   const last = captions.at(-1);
@@ -316,6 +330,8 @@ export function FlowView({
 
   const graph = data?.graph;
   const replaying = mode !== "off";
+  // Another version of the graph has other nodes; what was selected in the last one is not in it.
+  const nodeId = graph?.nodes.some((node) => node.id === chosen) ? chosen : undefined;
   const themes = series?.themes;
   const nodes = useMemo(
     () => (byTheme && themes ? groupByTheme(graph?.nodes ?? [], themes) : (graph?.nodes ?? [])),
@@ -340,9 +356,10 @@ export function FlowView({
       if (last && lastSaying) saying.add(captionKey(last.sessionId, last.id));
       if (other && otherSaying) saying.add(captionKey(other.sessionId, other.id));
     }
-    const unread = nodes.length === 0;
+    // Until the graph has loaded nobody knows what is loose, so a finished page draws nothing yet.
+    const unread = data !== undefined && nodes.length === 0;
     const loose =
-      unread || live || (replaying && progress < 1)
+      unread || live || (replaying && progress < 1 && data)
         ? looseLines({
             captions: replaying && !unread ? heard.slice(-REPLAY_LAG - 1) : heard,
             speakers,
@@ -378,6 +395,15 @@ export function FlowView({
     otherSaying,
   ]);
 
+  // In a replay the count follows the drawing.
+  const standing = replaying
+    ? flow.items.map(({ type, status, byHand }) => ({
+        type,
+        status: status as GraphNode["status"],
+        origin: byHand ? ("human" as const) : ("stated" as const),
+      }))
+    : (graph?.nodes ?? []);
+
   const echoes = useMemo(
     () => Map.groupBy(series?.echoes ?? [], (echo) => echo.topicRoot),
     [series],
@@ -402,7 +428,7 @@ export function FlowView({
   return (
     <section aria-label="Flow" className={cn("relative flex flex-col", !grows && "h-full min-h-0")}>
       <div className="flex items-start gap-4 px-6 pt-3">
-        <Headline nodes={graph?.nodes ?? []} lines={captions.length} />
+        {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {themes && <ThemeSwitch themes={themes} shown={topicRoots} />}
           <SegmentedControl
@@ -423,7 +449,12 @@ export function FlowView({
           </SegmentedControl>
         </div>
       </div>
-      <div className={cn("relative", grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1")}>
+      <div
+        // A new function on every render, so it hears of every change in height.
+        ref={(element) => (grows && !replaying ? noticeHeight(element) : undefined)}
+        style={grows && replaying ? { minHeight: tall } : undefined}
+        className={cn("relative", grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1")}
+      >
         {look === "graph" && graph && graph.nodes.length > 0 ? (
           <GraphCanvas
             graph={graph}

@@ -9,26 +9,30 @@ Run from the repo root (Bun is pinned in `packageManager`).
 - `bun run dev`: the web app. `bun run build` and `bun run start`: the production build.
 - `bun run typecheck`: lint plus Bun's built-in type checker, and the desktop check. `bun run typecheck:tsc` runs `tsc` in each workspace.
 - `bun run lint`, `bun run lint:fix`: `bun lint`. `bun run fmt`, `bun run fmt:check`: `bun fmt`. Both are configured in `bunfig.toml`.
-- `bun test`: tests (the repo has none yet).
+- `bun test`: tests.
+- `bun packages/teams-cdp/scripts/fake-teams.ts --port 9333 --play`: a pretend Teams meeting to record. Start the app with `TEAMS_CDP_PORT=9333`.
+
+**Set `DATABASE_PATH` to a scratch file whenever you run the app or a script.** The default, `apps/web/data/transcripts.db`, holds the person's real meetings; opening it migrates it. Never send real transcripts to a model while testing.
 
 ## Layout and boundaries
 
 `bun lint` enforces most of these (`[[lint.overrides]]` in `bunfig.toml`). Read the skill in the last column before you work in that area; it routes to the right reference.
 
-| Package                                                                 | Holds                                                                                                    | Must not import                                                                       | Skill                    |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
-| `apps/web`                                                              | Routing, the root layout and wiring only. The only non-route files are `*-handlers.ts` and `storage.ts`. | `node:*`, the Copilot SDK, `@app/contracts` (in route files), feature code            | `project-architecture`   |
-| `packages/features`                                                     | One folder per feature, with `client/` and `server/`.                                                    | A web framework, adapters, other features. Client and server never import each other. | `project-architecture`   |
-| `packages/ui`                                                           | Styled ui-sdk wrappers, shared layout, the Tailwind theme.                                               | A web framework                                                                       | `ui-sdk`, `design-guide` |
-| `packages/contracts`                                                    | Types and ports shared by client, server and adapters.                                                   | Everything else                                                                       | `project-architecture`   |
-| `packages/teams-cdp`, `packages/copilot-sdk`, `packages/storage-sqlite` | Adapters that implement the ports.                                                                       | `@app/features`, `@app/ui`, React, a web framework                                    | `project-architecture`   |
-| `apps/desktop`                                                          | The Electron shell. It has no UI of its own.                                                             |                                                                                       | `project-architecture`   |
+| Package                                                                 | Holds                                                                                                                  | Must not import                                                                       | Skill                    |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
+| `apps/web`                                                              | Routing, the root layout and wiring only. The only non-route files are `*-handlers.ts`, `storage.ts` and `router.tsx`. | `node:*`, the Copilot SDK, `@app/contracts` (in route files), feature code            | `project-architecture`   |
+| `packages/features`                                                     | One folder per feature, with `client/` and `server/`.                                                                  | A web framework, adapters, other features. Client and server never import each other. | `project-architecture`   |
+| `packages/ui`                                                           | Styled ui-sdk wrappers, shared layout, the Tailwind theme.                                                             | A web framework                                                                       | `ui-sdk`, `design-guide` |
+| `packages/contracts`                                                    | Types and ports shared by client, server and adapters.                                                                 | Everything else                                                                       | `project-architecture`   |
+| `packages/teams-cdp`, `packages/copilot-sdk`, `packages/storage-sqlite` | Adapters that implement the ports.                                                                                     | `@app/features`, `@app/ui`, React, a web framework                                    | `project-architecture`   |
+| `apps/desktop`                                                          | The Electron shell. It has no UI of its own.                                                                           |                                                                                       | `project-architecture`   |
 
 ## Rules that apply everywhere
 
 - Server state on the client goes through TanStack Query. Other client state goes in Zustand stores (`react-state` skill). `useState`, `useReducer` and effect hooks are banned in features.
 - A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.
 - Server handlers and large stores are split into groups of plain functions that a thin `handlers.ts` or `<store>.ts` composes.
+- The look is pencil and ink (`docs/meeting-flow-idea.md`): pencil is open, ink is agreed or owned, red is contested. A person's change is never overwritten, and nothing scores people.
 - The meeting graph's rules live in `packages/contracts/src/graph-vocabulary.ts`. Change them there, never in an adapter.
 
 ## Skills

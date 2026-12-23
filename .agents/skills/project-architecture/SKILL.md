@@ -12,7 +12,7 @@ Read the reference that matches the task. Load only what you need.
 | Add or change a feature, page, endpoint, route, or client state; decide where code belongs | [features.md](references/features.md) |
 | Add a port or an adapter; wire an adapter into the app; fix an adapter import-limit error; choose the Copilot model | [ports-and-adapters.md](references/ports-and-adapters.md) |
 | Add or change a store, table or migration; split a large store | [storage-sqlite.md](references/storage-sqlite.md) |
-| Recording, the graph pipeline, the live switch, "Generate graph", the graph rules | [meeting-graph.md](references/meeting-graph.md) |
+| Recording, the graph pipeline, consent, versions, prototypes, the drawing, the graph rules | [meeting-graph.md](references/meeting-graph.md) |
 | The Electron shell, the Bun sidecar, dev or build scripts, updates | [desktop-shell.md](references/desktop-shell.md) |
 
 A task often needs more than one. Adding a feature that stores data needs `features.md`, `ports-and-adapters.md` and `storage-sqlite.md`.

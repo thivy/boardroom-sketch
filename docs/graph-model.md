@@ -2,14 +2,14 @@
 
 A meeting's graph holds what was _meant_ rather than just what was said: proposals, decisions, actions,
 questions, risks and claims, the edges between them, and who they involve. This page describes the
-schema and the rules that guard it. It covers storage only; nothing extracts or draws the graph yet.
+schema and the rules that guard it. [graph-pipeline.md](graph-pipeline.md) covers how words become a graph.
 
 | What                                       | Where                                                          |
 | ------------------------------------------ | -------------------------------------------------------------- |
 | Vocabulary, transitions, edge rules (pure) | `packages/contracts/src/graph-vocabulary.ts`                   |
 | Records and the `GraphStore` port          | `packages/contracts/src/graph.ts`                              |
 | SQLite tables                              | `packages/storage-sqlite/src/graph-schema.ts` (module `graph`) |
-| SQLite implementation (`graphSqlite(db)`)  | `packages/storage-sqlite/src/graph.ts`                         |
+| SQLite implementation (`graphSqlite(db)`)  | `packages/storage-sqlite/src/graph*.ts`                        |
 
 The rules live in `contracts` so any adapter enforces the same ones. The SQLite `CHECK` constraints are
 generated from the same constants, so the database refuses what the types refuse. The cost: changing the
@@ -17,10 +17,15 @@ vocabulary needs a new migration step that rebuilds the table, because SQLite ca
 
 ## Scope and identity
 
-- One graph per **meeting** (`graph_nodes.meeting_id` references `meetings`). All recordings of a meeting
-  share it. Deleting the meeting deletes its graph.
-- Ids are generated (UUIDs). Edges carry `meeting_id` and use composite foreign keys, so an edge between
-  two meetings cannot exist, in code or by hand.
+- A Teams meeting is a **series**; each sitting of it is an **occurrence**. A recording joins the last
+  occurrence when it starts within four hours of its end, and people can split or join them by hand.
+- Each occurrence has its own graph, in **versions** (`graphs`: `building`, `current` or `archived`). Exactly
+  one is current. Reading a meeting again builds a new version beside it and swaps it in once complete, and
+  people can go back. Deleting the occurrence deletes them all.
+- Whatever a person changed, confirmed or removed is carried into a new version first, and so are ideas
+  behind a prototype. A node keeps its `root_id` across versions, so prototypes and echoes still find it.
+- Ids are generated (UUIDs). Edges carry `graph_id` and use composite foreign keys, so an edge between
+  two graphs cannot exist, in code or by hand.
 - **People are not nodes.** They are the transcript's `speakers`, linked through `graph_node_person`.
   Only someone who spoke in the meeting can be linked.
 
@@ -44,7 +49,7 @@ by `setStatus`, which rejects a move that is not in this table.
 |              | `closed`     | `active`                                                        |
 | `proposal`   | `proposed`   | `challenged`, `adopted`, `rejected`, `withdrawn`                |
 |              | `challenged` | `proposed`, `adopted`, `rejected`, `withdrawn`                  |
-|              | `adopted`    | final                                                           |
+|              | `adopted`    | `rejected`, `withdrawn` (changed their minds)                   |
 |              | `rejected`   | `proposed` (raised again)                                       |
 |              | `withdrawn`  | `proposed` (raised again)                                       |
 | `decision`   | `tentative`  | `decided`, `challenged`, `reversed`                             |
@@ -80,6 +85,23 @@ by `setStatus`, which rejects a move that is not in this table.
 
 Creating a node directly in a later status is allowed only for: `decision` (`tentative`, `decided`),
 `action` (`intent`, `requested`, `committed`) and `claim` (`assumed`, `asserted`).
+
+A person correcting the graph may set any status its type allows.
+
+### Outcomes
+
+Every status lands in one of four outcomes (`outcomeOf`), which is what the drawing shows.
+
+| Outcome   | Drawn as    | Statuses                                                                 |
+| --------- | ----------- | ------------------------------------------------------------------------ |
+| Agreed    | Ink         | adopted, decided, confirmed, committed, done, answered, closed, accepted |
+| Open      | Firm pencil | everything else                                                          |
+| Contested | Red         | challenged, contested, escalated, orphaned                               |
+| Dropped   | Rubbed out  | rejected, withdrawn, dropped, retracted, reversed, superseded, lifted    |
+
+The headline ("7 in ink, 3 still in pencil") counts less than that. **In ink** is a decision that was made, an
+action somebody owns, or an idea a person pressed to ink. **In pencil** is what a meeting could still finish:
+open decisions, actions and questions, and anything contested.
 
 ### Status preconditions
 
@@ -152,15 +174,16 @@ said so, it is `inferred`, and every inferred edge or node must carry a rational
 ## History, provenance and time travel
 
 Every change is one row in `graph_ops` (`create_node`, `update_node`, `set_status`, `merge_nodes`,
-`delete_node`, `add_edge`, `delete_edge`, `link_person`, `unlink_person`, `add_evidence`) written in the
+`delete_node`, `add_edge`, `delete_edge`, `link_person`, `unlink_person`, `add_evidence`, `confirm_node`,
+`restore_node`) written in the
 same transaction as the change, with the quotes that justify it in `graph_evidence`.
 
 - Creating a node or edge needs at least one quote. Any other change needs a quote or, for something the
   system worked out itself, a rationale.
 - A quote refers to a caption (by session and caption id) and keeps its own copy of the words, because
   Teams keeps rewriting caption text while it is live.
-- Evidence is deleted with its caption. After a transcript is deleted, `pruneUnsupported(meetingId)`
-  removes nodes and edges that no longer have any evidence. Nothing calls it yet.
+- Evidence is deleted with its caption. Removing a line (`housekeeping.ts`) also removes or rewrites what was
+  built from it: items, their history, the log, chats and, if the person agrees, prototypes.
 
 **Provenance.** Every change has a `source`: `inferred`, `stated` or `human`, ranked in that order
 (`human` highest). A node's or edge's `origin` is the source that created it, and a person's edit makes a
@@ -170,9 +193,10 @@ person's own confirmation is exempt from the "decided/confirmed needs a quote" p
 confirmation is the evidence.
 
 **Replayable ops.** Each op's `detail` holds everything it changed (a merge lists every edge it moved,
-folded or dropped), so `replayGraph(meetingId, ops)` in `contracts` rebuilds the graph from the log alone.
-`asOf(meetingId, { opId } | { at })` does that up to a moment, which answers "as it stood at 16:30". An op's
-time is when the change was _recorded_, not when it was said. Ops are never rewritten: a merged node's
+folded or dropped), so `replayGraph` in `contracts` rebuilds the graph from the log alone, and
+`asOf(graphId, { opId } | { at })` does that up to a moment. An op's time is when the change was _recorded_,
+not when it was said, so a replay on screen uses `moments(graphId)`: every status each node took on, timed by
+the words that caused it. An undo (`restore_node`) takes a node back to how it was just before an op. Ops are never rewritten: a merged node's
 history is found through `merged_into`, and a folded edge's through `folded_into`.
 
 **Batches.** `apply(commands, { source })` runs many changes in one transaction. A command the rules refuse
@@ -181,11 +205,20 @@ same call (`create_node` with `ref`).
 
 ## Merging and deleting
 
-- `mergeNodes` needs two live nodes of the **same meeting and type**. The survivor's status, title and
+- `mergeNodes` needs two live nodes of the **same graph and type**. The survivor's status, title and
   attributes win. The loser's edges, people and topic members move to the survivor, and its history shows
   under the survivor; edges that become self-loops or duplicates are folded away. The loser stays as a
   tombstone, so its old id still resolves to the survivor in every store call.
 - `deleteNode` and `deleteEdge` hide the row (`deleted_at`) and keep the history.
+
+## Across a series
+
+Links between occurrences belong to the series, not to any graph (`packages/contracts/src/series.ts`).
+
+- **Topic links:** two topics in different occurrences are the same subject. They give **echoes**: what a
+  returning topic led to last time. A person's "Not related" is kept, and that pair is never suggested again.
+- **Themes:** a pattern across topics, always with the reason, because it is the app's own conclusion.
+- **Left open:** what the last occurrence did not finish.
 
 ## Decisions that differ from or add to the first brief
 
@@ -212,5 +245,3 @@ same call (`create_node` with `ref`).
   (`raised_by` is borrowed), or who _confirmed_ a decision.
 - Someone mentioned but not in the meeting cannot be linked, because people are speakers. Say so in the
   title, or add an entity kind.
-- Cross-meeting links (the same open question on 3 Nov and today) are impossible by design for now.
-- Something must call `pruneUnsupported` when a transcript session is deleted.

@@ -139,7 +139,10 @@ const Line = memo(function Line({
   apart: boolean;
 }) {
   const key = keyOf(caption);
-  const meaning = useMeetingFocus((state) => state.meaning.get(key));
+  // In a replay nobody knows yet what a line will come to.
+  const replaying = usePlayback((state) => state.mode !== "off");
+  const known = useMeetingFocus((state) => state.meaning.get(key));
+  const meaning = replaying ? undefined : known;
   const lit = useMeetingFocus((state) => state.lines.has(key));
   const asked = useMeetingFocus((state) =>
     state.goTo?.line === key ? state.goTo.nonce : undefined,
@@ -203,7 +206,7 @@ const TurnBlock = memo(function TurnBlock({
 }) {
   const unsaved = useLiveStore((state) => state.unsaved);
   return (
-    <li className="grid grid-cols-[3px_1fr] gap-x-3 [contain-intrinsic-size:auto_80px] [content-visibility:auto]">
+    <li className="grid grid-cols-[3px_1fr] gap-x-3 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto]">
       <span
         aria-hidden="true"
         className="mt-1 rounded-full opacity-70"
@@ -334,7 +337,7 @@ export function TranscriptPane({
           else if (event.nativeEvent.isTrusted) lookAround();
         }}
       >
-        <ol className="grid gap-4">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {entries.map((entry) => {
             if (entry.kind === "turn") {
               return (

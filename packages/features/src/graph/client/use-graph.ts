@@ -272,5 +272,3 @@ export function understoodFrom(
   if (!began || !occurrence || began - occurrence.startedAt < LATE_MS) return undefined;
   return occurrence.endedAt === null || began < occurrence.endedAt ? began : undefined;
 }
-
-export const headline = (nodes: readonly GraphNode[] | undefined) => headlineOf(nodes ?? []);

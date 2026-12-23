@@ -1,59 +1,81 @@
 # Boardroom Sketch
 
-A [Bun](https://bun.sh) workspaces monorepo: a thin [TanStack Start](https://tanstack.com/start) app with an app shell (sidebar, header, theme toggle).
+An application that sketches a meeting as it happens, showing what was proposed, decided and left open, and turns the best ideas into clickable prototypes. Talk appears as loose pencil the moment people speak, and turns to ink when something is decided or somebody takes it on.
+
+The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
+
+## Using it
+
+1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
+2. **Watch it draw itself.** The meeting's page has the transcript, the drawing and what is still in pencil. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording.
+3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
+4. **Finish properly.** When people start to wrap up, the unfinished things slide in. Hold a decision or an action to ink it; nothing the app does can change it after that.
+5. **Try the ideas.** Strong ideas are built as small prototypes by themselves, up to three a meeting; any other has a **Build a POC** button. While one is presented, what people ask for collects in a list, and becomes the next version only when somebody chooses it.
+
+No meeting? **Watch a sample**, or **Think aloud** and type an idea through on your own.
+
+Recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
+
+## The repository
+
+A [Bun](https://bun.sh) workspaces monorepo around a thin [TanStack Start](https://tanstack.com/start) app.
 
 ```
-apps/web             TanStack Start app: root route and page routes. Nothing else.
-packages/features    One folder per feature: `app-shell` (sidebar layout) and `app-header`.
-apps/desktop         Electron shell: a native window on the web app, which runs as a bundled Bun sidecar.
-packages/ui  Styled ui-sdk components, shared layout, the `cn()` helper, and the Tailwind theme (`styles.css`).
-packages/contracts   Types shared by client, server and adapters, including the `CaptionSource` port.
-packages/teams-cdp   Interim `CaptionSource` that reads Teams captions over the Chrome DevTools Protocol.
-packages/copilot-sdk       `getCopilotStatus` and `createCopilotSession` (the chat ports) and `copilotModel`, through the Microsoft Copilot SDK.
-packages/storage-sqlite     One SQLite file, using Bun's built-in `bun:sqlite`, shared by the app's stores.
+apps/web                 Routes and wiring. Nothing else.
+apps/desktop             Electron shell: the web app in a window, with a bundled Bun server.
+packages/features        One folder per feature, with a client and a server:
+  captions               Recording, the live transcript, removing a line, thinking aloud
+  graph                  Understanding a meeting: the flow, editing, wrap-up, series
+  pocs                   Prototypes: building, checking, showing, changing
+  chat                   Questions about a meeting
+  sketchbook             Home, the sample, search, my actions, sharing
+  meeting                The page that brings those together
+  settings               The GitHub account and preferences
+  workspaces, updates    Folders of meetings; the desktop app's updates
+  shared                 What several features need, including the drawing itself
+packages/ui              Styled ui-sdk components and the theme (paper, pencil, ink).
+packages/contracts       Types and ports shared by client, server and adapters.
+packages/teams-cdp       Reads Teams captions over the Chrome DevTools Protocol.
+packages/copilot-sdk     GitHub accounts and models, through the GitHub CLI and the Copilot SDK.
+packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite`.
 ```
 
-Dependency direction: `web` → `features`, `components`, `teams-cdp`, `storage-sqlite`, `copilot-sdk`; `features` → `components`, `contracts`; the two adapters → `contracts`. The captions and chat features know only the `CaptionSource`, `TranscriptStore` and chat (`GetChatStatus`, `CreateChatSession`) ports; the app wires the adapters in `apps/web/src/caption-handlers.ts` and `chat-handlers.ts` (see [`packages/features/CAPTIONS.md`](packages/features/CAPTIONS.md) and [`packages/teams-cdp`](packages/teams-cdp/README.md)).
-Server state on the client goes through [TanStack Query](https://tanstack.com/query): `apps/web/src/router.tsx` creates a `QueryClient` per request and connects it to the router for server rendering.
+`web` depends on everything. `features` depends on `ui` and `contracts`. The adapters depend only on `contracts`. `bun lint` enforces this. Packages ship TypeScript source; Vite compiles them as part of the app.
 
-Packages ship TypeScript source (`exports` point at `src/`); Vite compiles them as part of the app graph.
+- [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
+- [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
+- [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
+
+## Your data
+
+The database is `./data/transcripts.db`, relative to where the server runs (so `apps/web/data` with `bun run dev`; git-ignored). Set `DATABASE_PATH` (or the older `TRANSCRIPTS_DB`) to use another file. **Set it whenever you try something out**, or you are working on your real meetings.
+
+- An older database is brought up to date the first time the app opens it. No recording or graph is lost, but older versions of the app cannot read it afterwards, so copy the file first if you may want to go back.
+- Deleting a meeting hides it for an hour, then removes it for good with its graph, chats and prototypes.
+- Removing a line removes everything built from it, including chats and log entries. Words already sent to Copilot cannot be taken back.
+
+## GitHub Copilot
+
+The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. Models are chosen from short tested lists in `packages/copilot-sdk/src/model.ts`.
+
+The Copilot SDK is not bundled into the server build: it finds its runtime in a platform package (about 190 MB) at run time, so it is installed next to it.
 
 ## Teams captions
 
-The **Teams captions** page reads live captions from a Teams meeting you have open in Chrome (or Edge), through the Chrome DevTools Protocol:
+The adapter only talks to DevTools on `127.0.0.1` (port from `TEAMS_CDP_PORT`, default 9222). It reads the caption elements of the Teams web client, so a change in Teams can break it; the selectors are in `packages/teams-cdp/src/observer-script.ts`. See [packages/teams-cdp](packages/teams-cdp/README.md).
 
-1. **Teams desktop (new Teams, Windows):** click **Restart Teams** on the page. It quits Teams and relaunches it with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, then waits for DevTools. **Or a browser:** start it with remote debugging on a separate profile: `chrome.exe --remote-debugging-port=9222 --user-data-dir=%TEMP%\chrome-teams`.
-2. Join the meeting and turn on **Live captions** (More > Language and speech).
-3. Open the app, choose **Teams captions**, click **Find meetings**, then **Start recording**. Captions stream in and are saved as they arrive.
+To try the app without a meeting, run a pretend one. It opens a hidden browser with made-up people and never touches the network:
 
-## Transcripts
-
-Recording happens on the server, not in the page: **Start recording** creates a _session_ for the meeting and the server saves every caption line to SQLite until you click **Stop recording** or the meeting ends. Closing or reloading the page does not stop it; coming back to **Teams captions** picks the running recording up again. The **Transcripts** page lists meetings and their sessions, shows a transcript, exports it as `txt`, `md` or `json`, and deletes a session (not while it is recording).
-
-The database is `./data/transcripts.db` (relative to where the server runs; git-ignored). Set `DATABASE_PATH` (or the older `TRANSCRIPTS_DB`) to use another file. It has `meetings`, `sessions`, `speakers` and `captions` tables (schema and migrations in `packages/storage-sqlite/src/transcripts-schema.ts`).
-
-To store something new, add a store next to `transcripts.ts` that implements its own port from `@app/contracts` and calls `migrate(db, { module: "<name>", steps: [...] })`. Each module keeps its own version in the `schema_versions` table, so stores never share a version number. Wire it in the app next to `openDatabase()`. A session left open by a crash is closed at its last caption on the next start.
-
-The adapter only talks to DevTools on `127.0.0.1` (port from `TEAMS_CDP_PORT`, default 9222). Restarting Teams ends any meeting you are in. It reads the caption elements of the Teams web client, so a Teams UI change can break it; the selectors are in `packages/teams-cdp/src/observer-script.ts`. Needs a runtime with a global `WebSocket` (Bun, or Node 22+).
-
-## Analysis chat
-
-The **Analysis chat** page is a chat window backed by the [Microsoft Copilot SDK](https://www.npmjs.com/package/@microsoft/copilot-sdk). Optionally pick a saved transcript first and the assistant answers from it (summaries, action items, decisions); the choice is fixed for that chat, so use **New chat** to switch.
-
-It uses the account the machine is signed in with: run `gh auth login`. The page shows the account, or why it cannot be used. Requests count against that account's Copilot usage.
-
-The assistant is a chat, not an agent: shell, file and MCP tools are switched off and permission requests are refused. A conversation lives on the server (up to 20, closed after 30 idle minutes or with **New chat**), and a transcript longer than 300,000 characters is cut. Answers are shown as plain text.
-
-The SDK is not bundled into the server build: it finds its runtime in a platform package (about 190 MB) at run time, so it is a dependency of the published package and installed with it.
-
-## Meeting graph (experimental)
-
-A recorded meeting can also be turned into a graph of what was meant: decisions, actions, questions, risks and claims, the links between them and the quotes behind each. It is **off by default** because it asks a model about the meeting as it happens, which counts against the signed-in Copilot account. Switch on **Build graph live** (beside the recording buttons on the **Teams captions** page, or on the **Meeting graph** page) to follow recordings; the choice is kept and applies at once, also to a recording that is running. To build one for a transcript that is already saved, press **Generate graph** on the **Transcripts** page; that needs no setting and only runs when you press it. The graph uses the first usable of a short preference list of models (`gpt-5.6-luna`, `mai-code-2-flash`...), set in `packages/copilot-sdk/src/model.ts`. Watch it build live on the **Meeting graph** page (`/graph`), or read it at `GET /api/graph?meeting=<id>`. See [docs/graph-model.md](docs/graph-model.md) and [docs/graph-pipeline.md](docs/graph-pipeline.md).
+```bash
+bun packages/teams-cdp/scripts/fake-teams.ts --port 9333 --play
+TEAMS_CDP_PORT=9333 DATABASE_PATH=/tmp/try.db bun run dev
+```
 
 ## Desktop app (Electron)
 
-`apps/desktop` wraps the app in a native window. The app needs its server (it talks to Teams over CDP, keeps transcripts in SQLite and calls the Copilot SDK), so Electron ships the built server as a resource and starts it with a bundled Bun binary (a sidecar) on a free local port. The window loads it from `127.0.0.1`, and the sidecar stops when the app closes.
+`apps/desktop` wraps the app in a native window. The app needs its server (it talks to Teams over CDP, keeps transcripts in SQLite and calls the Copilot SDK), so Electron ships the built server as a resource and starts it with a bundled Bun binary (a sidecar) on a local port. The window loads it from `127.0.0.1`, and the sidecar stops when the app closes.
 
+- **Closing it while recording asks first:** keep recording in the background (with a tray icon), stop and close, or cancel. While Teams is in front, a slim strip stays above it with the recording mark, the latest words and new decisions.
 - Transcripts are kept in the app data folder (`%APPDATA%\dev.thivy.boardroomsketch\transcripts.db` on Windows), not where the app was started from.
 - The Copilot SDK is not bundled into the server, so `prepare:resources` installs it next to the server. That brings its runtime package, which makes the installer large (about 200 MB).
 - The sidecar is a copy of the Bun that runs the build (CI pins it to the version in `packageManager`), so build on the OS you are targeting.

@@ -295,7 +295,10 @@ export function ItemPanel({
   const colourOf = (quote: GraphQuote) => colours.get(speakerKey(quote)) ?? -1;
 
   return (
-    <section aria-label={node.title} className="grid animate-slide-in gap-5 p-5">
+    <section
+      aria-label={node.title}
+      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
+    >
       <header className="grid gap-2">
         <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
           <span className="flex items-center gap-2">

@@ -124,9 +124,9 @@ const Row = memo(function Row({
             </span>
           )}
         </span>
-        {!roomy && facts && (
-          <span className="min-w-0 shrink-[6] truncate text-[12px] text-muted-foreground">
-            {facts}
+        {!roomy && item.owner && (
+          <span className="shrink-0 text-[12px] text-muted-foreground" title={facts}>
+            {item.owner.split(" ")[0]}
           </span>
         )}
         {item.outcome === "contested" && <Scratch className="shrink-0" />}

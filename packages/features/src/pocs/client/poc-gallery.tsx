@@ -188,7 +188,10 @@ export function MeetingPocs({
   });
   const automatic = list.data?.automatic;
   return (
-    <section aria-label="Prototypes" className="grid animate-slide-in gap-6 p-5">
+    <section
+      aria-label="Prototypes"
+      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-6 p-5"
+    >
       <header className="flex items-start justify-between">
         <h2 className="font-ink text-2xl leading-tight font-medium text-ink">Prototypes</h2>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
@@ -249,7 +252,7 @@ export function PocShelf({ occurrenceId }: { occurrenceId: number }) {
   if (pocs.length === 0) return null;
   return (
     <section className="grid content-start gap-2.5">
-      <h3 className="text-[13px] font-semibold">Ready to try</h3>
+      <h3 className="text-[13px] font-semibold">Prototypes</h3>
       <div className="grid gap-5">
         {pocs.slice(0, 2).map((poc) => (
           <PocCard key={poc.id} poc={poc} />

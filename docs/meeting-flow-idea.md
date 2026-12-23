@@ -1,9 +1,13 @@
 # Meeting flow: the idea
 
-> **Status: agreed direction, not built.** This file collects the creative brief, the user journey, the
-> product description, the design for a new left-to-right view of a meeting, and what has to change to build
-> it. The main choices are settled in [Decisions](#decisions). The counts are from the two saved graphs in
-> the local database on 23 December 2026.
+> **Status: built.** This file is the brief the app was built from, kept as the reason behind it. "Today"
+> describes the app before it was built, and the counts are from the two graphs saved on 23 December 2026. For
+> how it works now, see the [README](../README.md), [graph-model.md](graph-model.md),
+> [graph-pipeline.md](graph-pipeline.md) and [prototypes.md](prototypes.md).
+>
+> Two things are not what the text describes. **Thinking aloud** is typed on a page of its own; talking still goes
+> through a Teams meeting with only you in it, because there is no microphone yet. And the two saved meetings keep
+> their old graphs until somebody presses **Read it again**, because that sends them to Copilot.
 
 ## Creative freedom
 

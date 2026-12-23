@@ -1,37 +1,38 @@
 # Meeting graph pipeline
 
-How a live meeting becomes a graph (see [graph-model.md](graph-model.md) for what the graph holds). Of the
-four steps in the design, **Triage** and **Extract** are built. **Connect** and **Wrap up** are not.
+How a live meeting becomes a graph (see [graph-model.md](graph-model.md) for what the graph holds). The
+recording never depends on it.
 
 ```
 caption lines ─▶ turns ─▶ Triage (advises, async) ─┐
                     └──────────────▶ batch ─▶ Extract ─▶ checks ─▶ graph.apply
+                                                 every few batches ─▶ Connect ─▶ checks ─▶ graph.apply
+                                                 at the end ─▶ Wrap up ─▶ checks ─▶ graph.apply, summary
 ```
 
-| What                                                       | Where                                                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Turns, Triage, Extract, the pipeline and the HTTP handlers | `packages/features/src/graph/server/`                                                              |
-| The model port (`StructuredModel`) and its Copilot adapter | `contracts/src/model.ts`, `copilot-sdk/src/model.ts`                                               |
-| Pipeline log (verdicts, runs, rejections)                  | `contracts/src/pipeline-log.ts`, `storage-sqlite/src/pipeline-log.ts`                              |
-| Wiring                                                     | `apps/web/src/graph-handlers.ts`, `storage.ts`                                                     |
-| The live-graph switch                                      | `contracts/src/settings.ts`, `storage-sqlite/src/settings.ts`, `graph/server/live-graph-switch.ts` |
+| What                                                       | Where                                                                 |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- |
+| The steps, the pipeline, the builder and the HTTP handlers | `packages/features/src/graph/server/`                                 |
+| Comparing the meetings of a series                         | `graph/server/series.ts`                                              |
+| The model port (`StructuredModel`) and its Copilot adapter | `contracts/src/model.ts`, `copilot-sdk/src/model.ts`                  |
+| Pipeline log (verdicts, runs, rejections)                  | `contracts/src/pipeline-log.ts`, `storage-sqlite/src/pipeline-log.ts` |
+| Wiring                                                     | `apps/web/src/graph-handlers.ts`, `storage.ts`                        |
+| Consent and the live switch                                | `contracts/src/settings.ts`, `graph/server/live-graph-switch.ts`      |
 
-It is **off by default**. The **Build graph live** switch (on the Teams captions page and on the Meeting
-graph page) turns it on; the choice is kept in the database. Each model call counts against the signed-in
-Copilot account.
+**Nothing said in a meeting is sent to a model until a person agreed to that once** (`liveGraphConsentAt`).
+The account is checked in the same step, so a missing one is said then and not half a minute later.
 
-- The switch applies at once, also to a recording that is running. Switched on part-way, the graph follows
-  the meeting from that moment; earlier turns are not read (press **Generate graph** on the transcript
-  afterwards to cover them). Switched off part-way, nothing new is read, and the turns already read are
-  still extracted.
-- The server reads the setting from memory on every caption, so changing it never waits on the database.
-- Endpoint: `GET /api/graph/live` answers `{ enabled }`; `PUT` with `{ "enabled": true | false }` changes it.
+- Turned on part-way, the graph follows from that moment. The page marks where, and offers to read the part
+  before afterwards. Turned off part-way, what was already read is still finished.
+- A recording keeps the account it started with.
+- `GET /api/graph?occurrence=<id>` answers everything the page draws, and how the work is going: `following`,
+  `behind` (words older than 75 seconds are waiting), `failing`, `limit` or `finishing`.
 
 ## Turns
 
 Teams gives no end-of-turn marker and rewrites a line while it is spoken, so a turn ends when someone
 else starts, after 4 seconds of silence, or (for a long monologue) at the next line break after 45
-seconds. Only finished turns go on, and a line that has been handed on is never handed on again.
+seconds or 1,200 characters. Only finished turns go on, and a line that has been handed on is never handed on again.
 
 ## Triage
 
@@ -45,15 +46,18 @@ was shown) and `wakeConnect`.
 - At most 2 calls run at once and at most 6 wait; the rest go on without a verdict.
 - Every verdict is logged with the model and the time it took.
 - `extract_now` flushes the next Extract early; `skip` removes the turn from Extract (it stays in the
-  transcript); `wakeConnect` is only logged until Connect exists.
+  transcript); `wakeConnect` brings the next Connect forward.
 
 ## Extract
 
-One call per batch (up to 8 turns), waiting up to 20 seconds for company. Calls are serial per recording
+One call per batch (up to 8 turns), waiting up to 12 seconds for company. Calls are serial per recording
 (one writer). The prompt is the turns (each line labelled `c1`...), the people (`s1`...), open threads,
-what the turns touch plus nodes sharing words with them (about 2,000 tokens, labelled `n1`...), and the
+**every topic so far**, what the turns touch plus nodes sharing words with them (labelled `n1`...), and the
 vocabulary written from the same constants the store enforces, with one worked example. The model can
 only name what it was shown.
+
+Topics are few and broad, and nearly every item gets one, because the drawing depends on it. The prompt says
+when to reuse a topic and when to make one, and `update_node` can move an item later.
 
 It answers `{ changes: [...] }` in a strict schema: `add_node`, `add_edge`, `set_status`, `update_node`,
 `link_person`, `add_evidence`, each with quotes. Plain code then:
@@ -69,43 +73,59 @@ It answers `{ changes: [...] }` in a strict schema: `add_node`, `add_edge`, `set
   that breaks its own rules (transitions, edge endpoints, owner, stale ids) and says why.
 - **Logs** the run and every rejection, with the model.
 
-A failed call retries once, then the turns are dropped and the failure logged. A recording is capped at
-400 model calls.
+A failed call is tried twice, then the turns are dropped and the failure logged. A recording is capped at
+400 model calls; past that the page says the live graph has paused and can be finished afterwards.
 
-## Generating a graph from a saved transcript
+## Connect
 
-The **Generate graph** button on the Transcripts page builds the graph for a transcript that is already in
-the database. It does not need the live-graph switch; it runs only when pressed, and counts against the
-signed-in Copilot account like any other call.
+Looks across the last 30 turns and the whole graph after every fourth extraction, for what each part missed by
+itself: answers to earlier questions, objections, changes of mind, owners named later, duplicates and items
+without a topic. It proposes the same kinds of change through the same checks. What it works out by itself is
+`inferred` and carries a rationale.
 
-- The transcript is cut into turns (runs of lines by one speaker, at most about 1,200 characters each),
-  then read in order in batches of up to 8 turns or 6,000 characters, through the same Extract step as the
-  live pipeline. There is **no Triage**: with nobody waiting it would cost one call per turn to save a
-  fraction of the extraction calls. A transcript of about 10 turns takes two calls and about half a
-  minute; a one-hour meeting is a few dozen calls and some minutes.
-- Batches run one after another (each one sees what the last added), so the graph fills in as it goes.
-  The button shows progress and has **Watch** (opens the graph page on that meeting) and **Stop**.
-- A meeting has **one graph**. Building again replaces it, after the button asks; the old graph and its
-  history are deleted first, so stopping part way leaves a partial or empty graph.
-- Refused with a clear message: a recording still in progress, a build already running for the meeting, an
-  empty transcript, or one needing more than 300 calls. A batch that fails twice is skipped and counted;
-  three in a row end the build.
-- API: `POST /api/graph/build { sessionId, replace? }` (409 `graph_exists` when the meeting has a graph
-  and `replace` is not set), `GET /api/graph/build?session=<id>&meeting=<id>` for progress, and
-  `DELETE /api/graph/build?session=<id>` to stop. Progress is held in memory, so it is lost when the
-  server restarts.
+## Wrap up
+
+Reads the whole meeting once it is over, next to the graph, and leaves an honest record: statuses that never
+moved, owners, duplicates, and a summary of a sentence or two. The lists under the summary come from the graph,
+not from the model.
+
+## Reading a saved meeting
+
+**Understand it** builds the graph of an occurrence that has none, and **Read it again** builds a new version. Both
+run only when pressed.
+
+- Every recording in the occurrence is read in order, and lines Teams repeated after a restart are dropped.
+- Turns go through the same Extract in batches of up to 8 turns or 6,000 characters, with Connect after every
+  sixth and Wrap up at the end. There is no Triage: with nobody waiting it would cost more than it saves.
+- The version before stays in use until the new one is complete. Stopping, or a build that fails, leaves it as
+  it was.
+- What a person changed, confirmed or removed goes into the new version first. The model sees those items as
+  already there, and nothing it does can change them.
+- `POST /api/graph/build { occurrenceId }` starts one, `DELETE ?occurrence=<id>` stops it, `PUT /api/graph
+{ graphId }` goes back to a version.
+
+## People's edits
+
+`POST /api/graph/edit` takes `ink` (press to ink), `correct`, `remove`, `add` and `undo`. They are saved as `human`,
+which ranks above anything a model does. Inking an action nobody owns answers 409 `needs_owner`.
+
+## A series
+
+When a topic appears, it is compared with the topics of earlier occurrences: the same words link at once, the
+rest are asked about in one small call. After a meeting, topics across the series are grouped into themes. Neither
+is written to the graph.
 
 ## Models
 
-Each call is a new session with no tools. The adapter uses one model for every step: the first of a short
-preference list that the account has (`gpt-5.6-luna`, `mai-code-2-flash`...), set in
+Each call is a new session with no tools, under one account. The adapter uses one model for every graph step: the
+first of a short preference list that the account has (`gpt-5.6-luna`, `mai-code-2-flash`...), set in
 `packages/copilot-sdk/src/model.ts`.
 **Do not rely on the runtime's own choice (`auto`)**: it answered the typed prompts with placeholders. The
 schema is the strict form (every property required, optional ones nullable) because OpenAI-style models
 reject anything looser.
 
-The graph steps set no reasoning effort, so the model's own default applies. Measurements further down show
-a lower effort would make Extract faster.
+A model is asked for labels such as `n3`, but now and then answers with the words themselves. Steps that match an
+answer to a list accept both.
 
 ## What was measured
 
@@ -132,18 +152,14 @@ spread between runs is large, so treat these as rough):
 Triage does not speed up, because a trivial call ("reply with ok") already costs 4 to 5 seconds whatever
 the effort: that is the fixed price of a session through the Copilot SDK. Extract gains roughly a third.
 
+A scripted 47-turn meeting (`packages/teams-cdp/scripts/sample-script.ts`), read in one go with `gpt-5.6-luna`, took
+about 110 seconds. Every item had a topic, the reversed decision, the settled disagreement and the owners were
+right, and 2 changes were refused.
+
 ## Known gaps
 
-- Few edges: the model mostly creates nodes. A late "let's not finalise the twelfth until..." became its
-  own node instead of challenging the decision. Connect is meant to find these.
-- The model invents a question now and then from a statement of intent.
-- Duplicates across batches: when a later batch restates something, the model sometimes makes a second
-  node instead of updating the first (for example two "find out who approves the budget" actions after
-  "Priya, can you find out?" and "Sure, I'll find out by Friday"). Merging duplicates is Connect's job.
-- Nothing shows the graph yet. Read it at `GET /api/graph?meeting=<id>` (add `asOfOp=<n>` or
-  `asOfTime=<ms>` for an earlier moment), a node's history at `/api/graph/history?node=<id>`, and the
-  pipeline log at `/api/graph/events?meeting=<id>[&kind=triage|extract|rejection|error]`.
-- `supersedes` does not join a decision to a proposal, so "launch moves to 12 January" cannot supersede the
-  earlier "launch on 15 December" proposal.
-- Connect, Wrap up, the credit cap per meeting (the SDK exposes no billing unit), and calling
-  `pruneUnsupported` when a transcript is deleted are not built.
+- Decision markers and wrap-up phrases are English only. In another language more stays in pencil, and the page
+  says so.
+- The model sometimes makes two items of one ("Launch on the ninth" as a proposal and as a decision). Both are
+  true, but the drawing shows them twice.
+- There is no cap in credits, because the SDK exposes no billing unit.

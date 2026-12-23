@@ -30,7 +30,7 @@ export function getRouter() {
         title="This page tore"
         home={<Link to="/" />}
         onRetry={reset}
-        detail={error.stack ?? error.message}
+        detail={error instanceof Error ? (error.stack ?? error.message) : String(error)}
       >
         Only the page. Your meetings are safe, and a recording that is running goes on.
       </TroublePage>
