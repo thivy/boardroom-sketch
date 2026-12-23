@@ -16,6 +16,10 @@ const viewer = createStore(
     /** Goes up with every restart, which loads the page again. */
     run: 0,
     loaded: false,
+    /** No frame is shown for a moment, until the process of one that hung is gone. */
+    resting: false,
+    /** Versions that hung while somebody had them open. Their small copies are not run. */
+    hung: new Set<number>() as ReadonlySet<number>,
     offline: false,
     stuck: false,
     pointing: false,
@@ -36,8 +40,14 @@ const viewer = createStore(
 );
 
 const PULSE_MS = 2_500;
+/** A page that has not said it works by now probably never will. */
+const LOAD_MS = 12_000;
+/** The browser keeps a frame's process for about two seconds, and would put the next frame in it. */
+const REST_MS = 3_500;
 let frame: HTMLIFrameElement | undefined;
 let answered = true;
+/** When each frame was first seen. React hands the same one over again on every render. */
+const openedAt = new WeakMap<HTMLIFrameElement, number>();
 
 export const useViewer = viewer.useStore;
 
@@ -66,17 +76,38 @@ export function hearFrame(target: HTMLIFrameElement, hear: (message: FrameMessag
   return () => window.removeEventListener("message", listen);
 }
 
+function noticeHung() {
+  const version = Number(new URL(frame!.src).searchParams.get("version"));
+  viewer.set((state) => ({ stuck: true, hung: new Set([...state.hung, version]) }));
+}
+
+/** Leaves the frame out until a process that hangs has gone. A page that works needs no wait. */
+function rest() {
+  if (!viewer.get().stuck) return;
+  viewer.set({ resting: true });
+  setTimeout(() => viewer.set({ resting: false }), REST_MS);
+}
+
 /** A page that stops answering is stuck. Restart and Close are the app's own, so they always work. */
 function checkPulse() {
-  if (!frame || !viewer.get().loaded) return;
-  if (!answered) viewer.set({ stuck: true });
+  if (!frame) return;
+  const { loaded, offline, stuck } = viewer.get();
+  if (!loaded) {
+    const waited = Date.now() - (openedAt.get(frame) ?? Date.now());
+    if (waited > LOAD_MS && !offline && !stuck) noticeHung();
+    return;
+  }
+  if (!answered && !stuck) noticeHung();
   answered = false;
   tellFrame(frame, "ping");
 }
 
 export function attachFrame(target: HTMLIFrameElement) {
   frame = target;
-  answered = true;
+  if (!openedAt.has(target)) {
+    openedAt.set(target, Date.now());
+    answered = true;
+  }
   const stop = hearFrame(target, (message) => {
     switch (message.kind) {
       case "ready":
@@ -130,12 +161,19 @@ export const openPoc = (pocId: number, versionId?: number) =>
 
 export function closePoc() {
   if (document.fullscreenElement) void document.exitFullscreen();
+  rest();
   viewer.set({ ...FRESH, pocId: undefined, versionId: undefined, presenting: false });
 }
 
-export const showVersion = (versionId: number | undefined) => viewer.set({ ...FRESH, versionId });
+export function showVersion(versionId: number | undefined) {
+  rest();
+  viewer.set({ ...FRESH, versionId });
+}
 export const compareWith = (besideId: number | undefined) => viewer.set({ besideId });
-export const restart = () => viewer.set((state) => ({ ...FRESH, run: state.run + 1 }));
+export function restart() {
+  rest();
+  viewer.set((state) => ({ ...FRESH, run: state.run + 1 }));
+}
 
 export const togglePanel = (panel: ViewerPanel) =>
   viewer.set((state) => ({ panel: state.panel === panel ? undefined : panel }));

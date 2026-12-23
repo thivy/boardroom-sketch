@@ -53,19 +53,22 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
   const loaded = useViewer((state) => state.loaded);
   const offline = useViewer((state) => state.offline);
   const stuck = useViewer((state) => state.stuck);
+  const resting = useViewer((state) => state.resting);
   return (
     <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border bg-white">
-      <iframe
-        key={`${versionId}:${run}`}
-        ref={(frame) => (frame ? attachFrame(frame) : undefined)}
-        title={title}
-        sandbox="allow-scripts"
-        src={`/api/pocs/view?version=${versionId}`}
-        className={cn(
-          "size-full border-0 transition-opacity duration-500",
-          loaded ? "opacity-100" : "opacity-0",
-        )}
-      />
+      {!resting && (
+        <iframe
+          key={`${versionId}:${run}`}
+          ref={(frame) => (frame ? attachFrame(frame) : undefined)}
+          title={title}
+          sandbox="allow-scripts"
+          src={`/api/pocs/view?version=${versionId}`}
+          className={cn(
+            "size-full border-0 transition-opacity duration-500",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+        />
+      )}
       {!loaded && !offline && (
         <div className="paper absolute inset-0 grid place-items-center">
           <svg viewBox="0 0 400 250" aria-hidden="true" className="w-1/2 max-w-md text-ink">

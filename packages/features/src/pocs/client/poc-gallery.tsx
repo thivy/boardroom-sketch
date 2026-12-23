@@ -27,7 +27,7 @@ import {
   usePocs,
   type PocView,
 } from "./use-pocs";
-import { openPoc } from "./viewer-store";
+import { openPoc, useViewer } from "./viewer-store";
 
 /** A prototype as it is right now, running but small. Opening it is one click. */
 function PocCard({
@@ -41,6 +41,9 @@ function PocCard({
   const { act, remove } = usePocActions();
   const [version] = readyVersions(poc);
   const working = isWorking(poc);
+  // Locked frames share a process, so a small copy that hangs would also hang the one being looked at.
+  const viewing = useViewer((state) => state.pocId !== undefined || state.resting);
+  const hung = useViewer((state) => version !== undefined && state.hung.has(version.id));
   return (
     <article
       aria-label={poc.title}
@@ -61,7 +64,7 @@ function PocCard({
             : "border-dashed border-graphite/50",
         )}
       >
-        {version ? (
+        {version && !hung && viewing ? null : version && !hung ? (
           <iframe
             title=""
             aria-hidden="true"
