@@ -36,6 +36,10 @@
     "lucide-react": "^1.71.0",
     "zustand": "^5.1.0"
   },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "jsdom": "^31.0.1"
+  },
   "peerDependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

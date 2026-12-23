@@ -30,6 +30,7 @@ Run from the repo root (Bun is pinned in `packageManager`).
 ## Rules that apply everywhere
 
 - Server state on the client goes through TanStack Query. Other client state goes in Zustand stores (`react-state` skill). `useState`, `useReducer` and effect hooks are banned in features.
+- Form controls and disclosures (text fields, selects, checkboxes, radios, sliders, progress, collapsibles) come from `@app/ui/components`, which wraps ui-sdk. Never write a bare `<input>`, `<select>`, `<textarea>` or `<details>`, or a `role=` for one of them, in a feature.
 - A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.
 - Server handlers and large stores are split into groups of plain functions that a thin `handlers.ts` or `<store>.ts` composes.
 - The look is pencil and ink (`docs/meeting-flow-idea.md`): pencil is open, ink is agreed or owned, red is contested. A person's change is never overwritten, and nothing scores people.

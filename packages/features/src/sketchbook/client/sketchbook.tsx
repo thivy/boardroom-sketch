@@ -1,5 +1,6 @@
 import type { SketchPage } from "@app/contracts";
 import { cn } from "@app/ui/lib/utils";
+import { Input } from "@app/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon, XIcon } from "lucide-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
@@ -169,12 +170,13 @@ export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
         <label className="flex h-9 w-72 items-center gap-2 rounded-full border bg-card/60 px-3.5 focus-within:border-ring">
           <SearchIcon aria-hidden="true" className="size-4 text-muted-foreground" />
           <span className="sr-only">Search every meeting</span>
-          <input
+          <Input
+            variant="bare"
             type="search"
             value={query}
             placeholder="A person, topic, decision or date"
-            onChange={(event) => book.set({ query: event.currentTarget.value })}
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none [&::-webkit-search-cancel-button]:hidden"
+            onValueChange={(query) => book.set({ query })}
+            className="flex-1 text-[13.5px] [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button

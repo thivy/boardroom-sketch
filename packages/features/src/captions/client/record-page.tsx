@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircleIcon } from "lucide-react";
@@ -138,21 +139,27 @@ function RestartWarning({ onRestart }: { onRestart: () => void }) {
 
 /** For a Mac, or anyone who would rather not restart Teams: a browser that lets its captions be read. */
 const BrowserRoute = ({ open }: { open: boolean }) => (
-  <details open={open} className="max-w-xl text-[13px] text-muted-foreground">
-    <summary className="w-fit cursor-pointer font-medium text-foreground">
+  <Collapsible
+    key={String(open)}
+    defaultOpen={open}
+    className="max-w-xl text-[13px] text-muted-foreground"
+  >
+    <CollapsibleTrigger className="font-medium text-foreground">
       Use Teams in a browser instead
-    </summary>
-    <ol className="mt-2 grid list-decimal gap-1.5 pl-5">
-      <li>Close Chrome or Edge completely.</li>
-      <li>
-        Start it from a terminal with{" "}
-        <code className="rounded bg-secondary px-1.5 py-0.5">
-          --remote-debugging-port=9222 --user-data-dir=/tmp/boardroom
-        </code>
-      </li>
-      <li>Open teams.microsoft.com there and join your meeting. It appears here by itself.</li>
-    </ol>
-  </details>
+    </CollapsibleTrigger>
+    <CollapsiblePanel>
+      <ol className="mt-2 grid list-decimal gap-1.5 pl-5">
+        <li>Close Chrome or Edge completely.</li>
+        <li>
+          Start it from a terminal with{" "}
+          <code className="rounded bg-secondary px-1.5 py-0.5">
+            --remote-debugging-port=9222 --user-data-dir=/tmp/boardroom
+          </code>
+        </li>
+        <li>Open teams.microsoft.com there and join your meeting. It appears here by itself.</li>
+      </ol>
+    </CollapsiblePanel>
+  </Collapsible>
 );
 
 export function RecordPage({

@@ -1,4 +1,5 @@
 import { Button } from "@app/ui/components/button";
+import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpIcon, PlusIcon, SquareIcon, XIcon } from "lucide-react";
@@ -151,18 +152,19 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
           send(draft);
         }}
       >
-        <textarea
+        <Textarea
+          variant="bare"
           aria-label="Your question"
           rows={1}
           value={draft}
           placeholder="Ask anything about this meeting"
-          onChange={(event) => setChatDraft(event.currentTarget.value)}
+          onValueChange={setChatDraft}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             send(draft);
           }}
-          className="field-sizing-content max-h-40 min-h-8 flex-1 resize-none bg-transparent py-1 text-[14.5px] outline-none placeholder:text-muted-foreground"
+          className="field-sizing-content max-h-40 min-h-8 flex-1 resize-none py-1 text-[14.5px]"
         />
         {busy ? (
           <Button

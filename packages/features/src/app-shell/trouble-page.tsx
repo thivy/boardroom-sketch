@@ -1,4 +1,5 @@
 import { Button } from "@app/ui/components/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import type { ReactElement, ReactNode } from "react";
 import { LinkButton } from "../shared/client/link-button";
 import { RestingLine } from "../shared/client/sketch/scribble";
@@ -30,12 +31,14 @@ export function TroublePage({
         <LinkButton link={home}>Back to the sketchbook</LinkButton>
       </div>
       {detail && (
-        <details className="max-w-lg text-left text-[13px] text-muted-foreground">
-          <summary className="mx-auto w-fit cursor-pointer">Technical details</summary>
-          <pre className="mt-2 max-h-40 overflow-auto rounded-xl border p-3 font-mono text-xs whitespace-pre-wrap">
-            {detail}
-          </pre>
-        </details>
+        <Collapsible className="max-w-lg text-left text-[13px] text-muted-foreground">
+          <CollapsibleTrigger className="mx-auto">Technical details</CollapsibleTrigger>
+          <CollapsiblePanel>
+            <pre className="mt-2 max-h-40 overflow-auto rounded-xl border p-3 font-mono text-xs whitespace-pre-wrap">
+              {detail}
+            </pre>
+          </CollapsiblePanel>
+        </Collapsible>
       )}
     </div>
   );

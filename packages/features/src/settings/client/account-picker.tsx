@@ -1,7 +1,8 @@
 import type { GitHubAccount } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { RadioGroup, RadioRow } from "@app/ui/components/radio";
 import { cn } from "@app/ui/lib/utils";
-import { CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
+import { CopyIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "@app/ui/components/toast";
 import { initials } from "../../shared/client/format";
 import { useAccountActions, type AccountsView } from "./use-accounts";
@@ -68,8 +69,8 @@ function access(account: AccountsView["accounts"][number], checking: boolean) {
   };
 }
 
-const sameAs = (a: { host: string; login: string }) => (b: { host: string; login: string }) =>
-  a.host === b.host && a.login === b.login;
+const FOLLOW_CLI = "cli";
+const accountValue = ({ host, login }: { host: string; login: string }) => `${host}/${login}`;
 
 /** What to do when there is nothing to pick from. It goes away by itself once there is. */
 function NothingYet({ installed }: { installed: boolean }) {
@@ -107,29 +108,41 @@ export function AccountPicker({ view, onChosen }: { view: AccountsView; onChosen
   const active = view.accounts.find((account) => account.active);
   const { choice } = view;
   const expired = view.accounts.filter((account) => account.state === "expired");
-  const pick = (next: Parameters<typeof choose.mutate>[0]) =>
-    choose.mutate(next, { onSuccess: () => onChosen?.() });
+  const only = view.accounts.length === 1;
+  // Nothing is ticked while the choice is not in force, so agreeing to it again is a choice too.
+  const chosen = !view.current
+    ? null
+    : choice?.mode === "specific"
+      ? accountValue(choice)
+      : only
+        ? accountValue(view.accounts[0])
+        : FOLLOW_CLI;
+
+  function pick(value: string | null) {
+    const account = view.accounts.find((item) => accountValue(item) === value);
+    if (choose.isPending || (!account && value !== FOLLOW_CLI)) return;
+    choose.mutate(
+      account && !only
+        ? { mode: "specific", host: account.host, login: account.login }
+        : { mode: "cli" },
+      { onSuccess: () => onChosen?.() },
+    );
+  }
 
   const row = (
-    key: string,
-    checked: boolean,
-    onClick: () => void,
+    value: string,
     account: GitHubAccount | undefined,
     label: string,
     note: string,
     status?: { text: string; tone: string },
   ) => (
-    <button
-      key={key}
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      disabled={choose.isPending || account?.state === "expired"}
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-muted disabled:opacity-60",
-        checked && "bg-secondary",
-      )}
+    <RadioRow
+      key={value}
+      value={value}
+      disabled={account?.state === "expired"}
+      // A radio that is already ticked reports no change, but pressing it still answers the question.
+      onClick={() => value === chosen && pick(value)}
+      onKeyDown={(event) => event.key === "Enter" && pick(value)}
     >
       {account && <Avatar login={account.login} host={account.host} />}
       <span className="min-w-0 flex-1">
@@ -137,35 +150,32 @@ export function AccountPicker({ view, onChosen }: { view: AccountsView; onChosen
         <span className="block truncate text-xs text-muted-foreground">{note}</span>
       </span>
       {status?.text && <span className={cn("text-xs", status.tone)}>{status.text}</span>}
-      <CheckIcon className={cn("size-4 text-ink", !checked && "invisible")} />
-    </button>
+    </RadioRow>
   );
 
   return (
     <div className="grid gap-3">
-      <div role="radiogroup" aria-label="GitHub account" className="grid gap-0.5">
+      <RadioGroup
+        aria-label="GitHub account"
+        value={chosen}
+        readOnly={choose.isPending}
+        onValueChange={(value, details) => {
+          // Choosing an account can send what was waiting for one, so arrow keys only look around.
+          if (details.reason === "list-navigation") details.cancel();
+          else pick(value);
+        }}
+      >
         {active &&
-          view.accounts.length > 1 &&
+          !only &&
           row(
-            "cli",
-            choice?.mode === "cli",
-            () => pick({ mode: "cli" }),
+            FOLLOW_CLI,
             active,
             "Same as GitHub CLI",
             `Now ${active.login}. You are asked before it follows a change.`,
           )}
         {view.accounts.map((account) =>
           row(
-            `${account.host}/${account.login}`,
-            choice?.mode === "specific"
-              ? sameAs(choice)(account)
-              : view.accounts.length === 1 && choice?.mode === "cli" && view.current !== null,
-            () =>
-              pick(
-                view.accounts.length === 1
-                  ? { mode: "cli" }
-                  : { mode: "specific", host: account.host, login: account.login },
-              ),
+            accountValue(account),
             account,
             account.login,
             [
@@ -179,7 +189,7 @@ export function AccountPicker({ view, onChosen }: { view: AccountsView; onChosen
             access(account, check.isPending),
           ),
         )}
-      </div>
+      </RadioGroup>
 
       {expired.map((account) => (
         <Command key={account.login}>{`gh auth login --hostname ${account.host}`}</Command>

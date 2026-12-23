@@ -1,5 +1,6 @@
 import type { OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Slider } from "@app/ui/components/slider";
 import { PauseIcon, PlayIcon, RewindIcon } from "lucide-react";
 import { useMemo } from "react";
 import { clockTime } from "../../shared/client/format";
@@ -16,7 +17,10 @@ const DRIFT_KEY = "d";
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
-  (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  (target.isContentEditable ||
+    target.matches("input, textarea") ||
+    // Letters look for an option in a select, and Escape closes it.
+    target.closest("[role=combobox], [role=listbox]") !== null);
 
 /** Holding D plays the last five minutes; letting go returns to now. New lines are saved all along. */
 export function listenForDrift({
@@ -119,15 +123,14 @@ export function ReplayBar({ captions }: { captions: readonly OccurrenceCaption[]
         {playing ? <PauseIcon /> : <PlayIcon />}
         {playing ? "Pause" : on && progress < 1 ? "Carry on" : "Watch it unfold"}
       </Button>
-      <input
-        type="range"
-        min={0}
+      <Slider
         max={1000}
+        largeStep={100}
         value={Math.round((on ? progress : 1) * 1000)}
         aria-label="Where in the meeting"
-        aria-valuetext={on ? clockTime(at) : "The end"}
-        onChange={(event) => seekPlay(starts, Number(event.currentTarget.value) / 1000)}
-        className="h-1 min-w-0 flex-1 cursor-pointer accent-(--ink)"
+        format={() => (on ? clockTime(at) : "The end")}
+        onValueChange={(value) => seekPlay(starts, Number(value) / 1000)}
+        className="flex-1"
       />
       <span className="shrink-0 text-right whitespace-nowrap text-muted-foreground tabular-nums">
         {clockTime(on ? at : starts.at(-1)!)}

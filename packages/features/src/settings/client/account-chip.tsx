@@ -1,3 +1,5 @@
+import { Field, FieldLabel } from "@app/ui/components/field";
+import { Input } from "@app/ui/components/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
@@ -27,9 +29,12 @@ function Preferences() {
           onCheckedChange={(checked) => update.mutate({ autoPocs: checked })}
         />
       </label>
-      <label className="grid gap-1.5">
-        <span className="font-medium">Your mark, for what you press to ink</span>
-        <input
+      <Field className="gap-1.5">
+        <FieldLabel className="text-sm text-foreground">
+          Your mark, for what you press to ink
+        </FieldLabel>
+        <Input
+          variant="paper"
           key={signature ?? ""}
           defaultValue={signature ?? ""}
           placeholder="Your name or initials"
@@ -38,9 +43,9 @@ function Preferences() {
             const next = event.currentTarget.value.trim() || null;
             if (next !== signature) update.mutate({ signature: next });
           }}
-          className="font-pencil h-9 rounded-xl border bg-background/60 px-3 text-xl outline-none focus-visible:border-ring"
+          className="font-pencil text-xl"
         />
-      </label>
+      </Field>
     </div>
   );
 }

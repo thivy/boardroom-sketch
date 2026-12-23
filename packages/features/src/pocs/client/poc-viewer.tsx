@@ -1,4 +1,5 @@
 import { Button } from "@app/ui/components/button";
+import { Textarea } from "@app/ui/components/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import {
   DropdownMenu,
@@ -182,14 +183,15 @@ function ChangePanel({ poc }: { poc: PocView }) {
       }}
     >
       <h3 className="font-ink text-xl font-medium text-ink">Change it</h3>
-      <textarea
+      <Textarea
+        variant="paper"
         aria-label="What should change?"
         value={text}
         rows={4}
         maxLength={1000}
         placeholder="Make it work for two warehouses"
-        onChange={(event) => draft.set({ text: event.currentTarget.value })}
-        className="font-pencil rounded-2xl border bg-background/60 px-3.5 py-2.5 text-[23px] leading-tight outline-none focus-visible:border-ring"
+        onValueChange={(text) => draft.set({ text })}
+        className="font-pencil rounded-2xl px-3.5 py-2.5 text-[23px] leading-tight"
       />
       <Button type="submit" className="w-fit" disabled={!text.trim() || busy}>
         {busy && <LoaderCircleIcon className="animate-spin" />}

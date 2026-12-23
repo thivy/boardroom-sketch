@@ -1,5 +1,6 @@
 import type { GraphNode, GraphQuote, NodeType, Outcome } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Textarea } from "@app/ui/components/textarea";
 import { ArrowUpIcon, RotateCcwIcon } from "lucide-react";
 import { useMemo } from "react";
 import { askForAccount } from "../../shared/client/account-need";
@@ -217,7 +218,8 @@ export function SayOneThing({
         >
           Say one thing you&apos;re thinking about
         </label>
-        <textarea
+        <Textarea
+          variant="bare"
           id="one-thing"
           rows={1}
           value={draft}
@@ -226,9 +228,7 @@ export function SayOneThing({
           placeholder={
             first ? "Say one thing you're thinking about" : "Let's launch in March, but…"
           }
-          onChange={(event) =>
-            thought.set({ draft: event.currentTarget.value.replace(/\n/g, " ") })
-          }
+          onValueChange={(draft) => thought.set({ draft: draft.replace(/\n/g, " ") })}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
             event.preventDefault();
@@ -236,8 +236,8 @@ export function SayOneThing({
           }}
           className={
             first
-              ? "font-pencil field-sizing-content block w-full resize-none overflow-hidden bg-transparent pr-14 text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.08] outline-none placeholder:text-graphite/75"
-              : "font-pencil field-sizing-content block w-full resize-none overflow-hidden bg-transparent pr-14 text-[30px] leading-tight outline-none placeholder:text-graphite/60"
+              ? "font-pencil field-sizing-content block w-full resize-none overflow-hidden pr-14 text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[1.08] placeholder:text-graphite/75"
+              : "font-pencil field-sizing-content block w-full resize-none overflow-hidden pr-14 text-[30px] leading-tight placeholder:text-graphite/60"
           }
         />
         <svg

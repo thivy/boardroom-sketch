@@ -1,5 +1,6 @@
 import type { ActiveRecording } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Textarea } from "@app/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeftIcon } from "lucide-react";
 import { jsonRequest, request } from "../../shared/client/api-request";
@@ -58,18 +59,19 @@ export function ThoughtComposer({
         </p>
       )}
       <div className="flex items-end gap-2">
-        <textarea
+        <Textarea
+          variant="bare"
           aria-label="What are you thinking?"
           rows={2}
           value={text}
           placeholder="And then…"
-          onChange={(event) => draft.set({ text: event.currentTarget.value })}
+          onValueChange={(text) => draft.set({ text })}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             submit();
           }}
-          className="font-pencil min-h-16 flex-1 resize-none bg-transparent text-[25px] leading-tight outline-none placeholder:text-muted-foreground/70"
+          className="font-pencil min-h-16 flex-1 resize-none text-[25px] leading-tight placeholder:text-muted-foreground/70"
         />
         <Button type="submit" size="icon" aria-label="Keep this line" disabled={!text.trim()}>
           <CornerDownLeftIcon />

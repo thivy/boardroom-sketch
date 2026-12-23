@@ -1,5 +1,6 @@
 import type { KnownSpeaker, OpenAction } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Checkbox } from "@app/ui/components/checkbox";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { toast } from "@app/ui/components/toast";
 import { cn } from "@app/ui/lib/utils";
@@ -167,13 +168,12 @@ export function ActionsPage({
                         key={action.nodeId}
                         className="flex items-start gap-3 rounded-2xl px-2 py-1.5 -mx-2 hover:bg-secondary/60"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           aria-label={`Done: ${action.title}`}
                           checked={finish.isPending && finish.variables.nodeId === action.nodeId}
                           disabled={finish.isPending}
-                          onChange={() => finish.mutate(action)}
-                          className="mt-2 size-4.5 shrink-0 accent-(--ink)"
+                          onCheckedChange={() => finish.mutate(action)}
+                          className="mt-2 size-4.5"
                         />
                         {cloneElement(
                           openMeeting(action.occurrenceId),

@@ -1,5 +1,6 @@
 import type { PocReference } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Checkbox } from "@app/ui/components/checkbox";
 import { useQuery } from "@tanstack/react-query";
 import { EarIcon, LoaderCircleIcon, Minimize2Icon } from "lucide-react";
 import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
@@ -74,12 +75,11 @@ export function Wishes({ poc, listening }: { poc: PocView; listening: boolean })
           <ul className="grid gap-1.5">
             {wishes.map((wish) => (
               <li key={wish.key}>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl px-2 py-1 hover:bg-secondary">
-                  <input
-                    type="checkbox"
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl px-2 py-1 hover:bg-foreground/5">
+                  <Checkbox
                     checked={chosen.has(wish.key)}
-                    onChange={(event) => chooseWish(wish.key, event.currentTarget.checked)}
-                    className="mt-1.5 size-4 accent-(--ink)"
+                    onCheckedChange={(checked) => chooseWish(wish.key, checked === true)}
+                    className="mt-1.5"
                   />
                   <span>
                     <span className="font-pencil block text-[22px] leading-[1.1]">{wish.text}</span>

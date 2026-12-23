@@ -1,6 +1,7 @@
 import type { ActiveRecording, GraphBuildStatus, OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
+import { Progress } from "@app/ui/components/progress";
 import { cn } from "@app/ui/lib/utils";
 import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -115,19 +116,7 @@ function Building({ build, onCancel }: { build: GraphBuildStatus; onCancel: () =
           {build.step ? STEPS[build.step] : "Getting ready"}
         </span>
       </p>
-      <div
-        role="progressbar"
-        aria-label="Building the drawing"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(share * 100)}
-        className="h-1 overflow-hidden rounded-full bg-secondary"
-      >
-        <div
-          className="h-full rounded-full bg-ink transition-[width] duration-700"
-          style={{ width: `${Math.max(3, share * 100)}%` }}
-        />
-      </div>
+      <Progress aria-label="Building the drawing" value={Math.round(share * 100)} />
       <p className="flex items-center justify-between text-[13px] text-muted-foreground">
         <span>
           {plural(build.nodes, "thing")} so far, {spent} s

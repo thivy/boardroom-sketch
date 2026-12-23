@@ -9,6 +9,11 @@ import {
   type MeetingGraph,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
+import { Field, FieldLabel } from "@app/ui/components/field";
+import { Input } from "@app/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
+import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { PencilIcon, Trash2Icon, XIcon } from "lucide-react";
@@ -24,9 +29,13 @@ import { PressToInk } from "./press-to-ink";
 import { useEdit } from "./use-graph";
 import { FAMILY_VISUALS, NODE_VISUALS, edgeLabel, humanize } from "./visuals";
 
-const panel = createStore({ editing: false, showingHistory: false });
+const panel = createStore({ editing: false, showingHistory: false, namingTopic: false });
+
+/** A ref for the form: another item's form starts without the field for a new topic. */
+const forgetTopicName = () => () => panel.set({ namingTopic: false });
 
 const NEW_TOPIC = "+new";
+const UNSORTED = "+unsorted";
 const NOBODY = "+nobody";
 
 /** What each kind of item can be, in words a person would use. */
@@ -40,6 +49,36 @@ const statusLabel = (status: string) =>
     decided: "Decided",
     confirmed: "Confirmed",
   })[status] ?? humanize(status).replace(/^./, (letter) => letter.toUpperCase());
+
+function Choice({
+  name,
+  label,
+  items,
+  defaultValue,
+  onValueChange,
+}: {
+  name: string;
+  label: string;
+  items: { value: string; label: string }[];
+  defaultValue: string;
+  onValueChange?: (value: string | null) => void;
+}) {
+  return (
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      <Select name={name} items={items} defaultValue={defaultValue} onValueChange={onValueChange}>
+        <SelectTrigger />
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
 
 function EditForm({
   node,
@@ -56,8 +95,8 @@ function EditForm({
   const topics = graph.nodes.filter((item) => item.type === "topic");
   const owner = node.people.find((person) => person.role === "owner");
   const ownerKey = owner ? owner.speakerId || `name:${owner.speaker}` : NOBODY;
-  const field =
-    "h-9 w-full rounded-xl border bg-background/60 px-3 text-sm outline-none focus-visible:border-ring";
+  const topicValue = node.topicId ?? UNSORTED;
+  const namingTopic = panel.useStore((state) => state.namingTopic);
 
   function submit(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -77,7 +116,7 @@ function EditForm({
         ...(status !== node.status && { status }),
         ...(topic === NEW_TOPIC
           ? newTopic && { newTopic }
-          : topic !== (node.topicId ?? "") && { topicId: topic || null }),
+          : topic && topic !== topicValue && { topicId: topic === UNSORTED ? null : topic }),
         ...(node.type === "action" && {
           ...(due !== (node.attrs.dueText ?? "") && { due }),
           ...(nextOwner !== ownerKey && {
@@ -96,78 +135,70 @@ function EditForm({
 
   return (
     <form
-      className="group/form grid gap-3"
+      ref={forgetTopicName}
+      className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         submit(event.currentTarget);
       }}
     >
-      <label className="grid gap-1">
-        <span className="text-xs font-medium text-muted-foreground">What it says</span>
-        <textarea
-          name="title"
-          defaultValue={node.title}
-          rows={2}
-          maxLength={200}
-          required
-          className={cn(field, "h-auto py-2")}
-        />
-      </label>
+      <Field name="title">
+        <FieldLabel>What it says</FieldLabel>
+        <Textarea variant="paper" defaultValue={node.title} rows={2} maxLength={200} required />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1">
-          <span className="text-xs font-medium text-muted-foreground">Where it landed</span>
-          <select name="status" defaultValue={node.status} className={field}>
-            {NODE_STATUSES[node.type].map((status) => (
-              <option key={status} value={status}>
-                {statusLabel(status)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choice
+          name="status"
+          label="Where it landed"
+          defaultValue={node.status}
+          items={NODE_STATUSES[node.type].map((status) => ({
+            value: status,
+            label: statusLabel(status),
+          }))}
+        />
         {node.type !== "topic" && (
-          <label className="grid gap-1">
-            <span className="text-xs font-medium text-muted-foreground">Topic</span>
-            <select name="topic" defaultValue={node.topicId ?? ""} className={field}>
-              <option value="">Unsorted</option>
-              {topics.map((topic) => (
-                <option key={topic.id} value={topic.id}>
-                  {topic.title}
-                </option>
-              ))}
-              <option value={NEW_TOPIC}>New topic…</option>
-            </select>
-          </label>
+          <Choice
+            name="topic"
+            label="Topic"
+            defaultValue={topicValue}
+            items={[
+              { value: UNSORTED, label: "Unsorted" },
+              ...topics.map((topic) => ({ value: topic.id, label: topic.title })),
+              { value: NEW_TOPIC, label: "New topic…" },
+            ]}
+            onValueChange={(topic) => panel.set({ namingTopic: topic === NEW_TOPIC })}
+          />
         )}
         {node.type === "action" && (
           <>
-            <label className="grid gap-1">
-              <span className="text-xs font-medium text-muted-foreground">Who has it</span>
-              <select name="owner" defaultValue={ownerKey} className={field}>
-                <option value={NOBODY}>Nobody yet</option>
-                {speakers.map((speaker) => (
-                  <option key={speaker.key} value={speaker.key}>
-                    {speaker.name || "Unknown speaker"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1">
-              <span className="text-xs font-medium text-muted-foreground">Due</span>
-              <input
-                name="due"
+            <Choice
+              name="owner"
+              label="Who has it"
+              defaultValue={ownerKey}
+              items={[
+                { value: NOBODY, label: "Nobody yet" },
+                ...speakers.map((speaker) => ({
+                  value: speaker.key,
+                  label: speaker.name || "Unknown speaker",
+                })),
+              ]}
+            />
+            <Field name="due">
+              <FieldLabel>Due</FieldLabel>
+              <Input
+                variant="paper"
                 defaultValue={node.attrs.dueText ?? ""}
                 placeholder="by Friday"
-                className={field}
               />
-            </label>
+            </Field>
           </>
         )}
       </div>
-      {node.type !== "topic" && (
-        <label className="hidden gap-1 group-has-[option[value='+new']:checked]/form:grid">
-          <span className="text-xs font-medium text-muted-foreground">Name of the new topic</span>
-          <input name="newTopic" maxLength={80} className={field} />
-        </label>
+      {namingTopic && (
+        <Field name="newTopic">
+          <FieldLabel>Name of the new topic</FieldLabel>
+          <Input variant="paper" maxLength={80} />
+        </Field>
       )}
       {edit.isError && (
         <p role="alert" className="text-[13px] text-red-pencil">
@@ -419,17 +450,17 @@ export function ItemPanel({
         </div>
       )}
 
-      <div className="grid gap-2">
-        <button
-          type="button"
-          aria-expanded={showingHistory}
-          onClick={() => panel.set({ showingHistory: !showingHistory })}
-          className="w-fit text-[13px] font-semibold underline-offset-4 hover:underline"
-        >
-          {showingHistory ? "Hide its history" : "How it got here"}
-        </button>
-        {showingHistory && <History node={node} />}
-      </div>
+      <Collapsible
+        open={showingHistory}
+        onOpenChange={(open) => panel.set({ showingHistory: open })}
+      >
+        <CollapsibleTrigger className="text-[13px] font-semibold">
+          How it got here
+        </CollapsibleTrigger>
+        <CollapsiblePanel className="pt-2">
+          <History node={node} />
+        </CollapsiblePanel>
+      </Collapsible>
     </section>
   );
 }
