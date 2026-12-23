@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { Database } from "bun:sqlite";
 
 export type DatabaseOptions = {
-  /** The database file. Defaults to `DATABASE_PATH`, then `TRANSCRIPTS_DB` (the older name), then `./data/transcripts.db`. */
+  /** The database file, or `:memory:`. Defaults to `DATABASE_PATH`, then `TRANSCRIPTS_DB` (the older name), then `./data/transcripts.db`. */
   path?: string;
 };
 
@@ -20,11 +20,13 @@ export type Migration = {
 export function openDatabase({
   path = process.env.DATABASE_PATH || process.env.TRANSCRIPTS_DB || "./data/transcripts.db",
 }: DatabaseOptions = {}): Database {
-  const file = resolve(path);
-  mkdirSync(dirname(file), { recursive: true });
+  const file = path === ":memory:" ? path : resolve(path);
+  if (path !== ":memory:") mkdirSync(dirname(file), { recursive: true });
   const db = new Database(file, { create: true });
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
+  // A line somebody removes must not be readable in the file afterwards.
+  db.exec("PRAGMA secure_delete = ON");
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_versions (
       module TEXT PRIMARY KEY,

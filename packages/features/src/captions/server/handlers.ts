@@ -1,41 +1,85 @@
-import type { CaptionSource, RecordingObserver, TranscriptStore } from "@app/contracts";
-import { listMeetings, listWindows, prepareSource } from "./meeting-handlers";
+import type {
+  CaptionSource,
+  Housekeeping,
+  RecordingObserver,
+  SettingsStore,
+  TranscriptStore,
+} from "@app/contracts";
+import { discover, listWindows, prepareSource } from "./meeting-handlers";
+import {
+  UNDO_MS,
+  arrangeOccurrence,
+  deleteOccurrence,
+  exportTranscript,
+  getOccurrence,
+  listOccurrences,
+  previewRemoval,
+  removeLine,
+  updateOccurrence,
+} from "./occurrence-handlers";
+import { createRecorder } from "./recorder";
 import {
   listRecordings,
+  pauseRecording,
   startRecording,
   stopRecording,
   streamRecording,
 } from "./recording-handlers";
-import {
-  deleteTranscript,
-  exportTranscript,
-  getTranscript,
-  listTranscripts,
-} from "./transcript-handlers";
-import { createRecorder } from "./recorder";
+import { sayThought } from "./thought-handlers";
+import { createThoughtSource, isThought } from "./thought-source";
 
-/**
- * Composes the caption endpoint groups into plain `(Request) => Response` handlers.
- * `observers` follow each recording as it happens.
- */
-export function createCaptionHandlers(
-  source: CaptionSource,
-  store: TranscriptStore,
-  observers: RecordingObserver[] = [],
-) {
-  const recorder = createRecorder(source, store, observers);
+const PURGE_EVERY_MS = 10 * 60 * 1000;
+
+export type CaptionHandlerDeps = {
+  source: CaptionSource;
+  store: TranscriptStore;
+  house: Housekeeping;
+  settings: SettingsStore;
+  /** They follow each recording as it happens. */
+  observers?: RecordingObserver[];
+  /** Makes the assistant forget its conversations about an occurrence. */
+  forgetChats?: (occurrenceId: number) => Promise<void>;
+};
+
+/** Composes the caption endpoint groups into plain `(Request) => Response` handlers. */
+export function createCaptionHandlers({
+  source,
+  store,
+  house,
+  settings,
+  observers = [],
+  forgetChats = async () => {},
+}: CaptionHandlerDeps) {
+  const thoughts = createThoughtSource();
+  const recorder = createRecorder(
+    (meetingId) => (isThought(meetingId) ? thoughts.source : source),
+    store,
+    observers,
+  );
+
+  const purge = () => void house.purgeDeleted(Date.now() - UNDO_MS).catch(() => {});
+  purge();
+  setInterval(purge, PURGE_EVERY_MS).unref?.();
 
   return {
-    meetings: () => listMeetings(source),
+    /** Not an endpoint: ends every recording, with everything in it saved. */
+    stopAll: () => recorder.stopAll(),
+    discover: () => discover(source, store, recorder),
     windows: () => listWindows(source),
+    prepare: (request: Request) => prepareSource(request, source),
     recordings: () => listRecordings(recorder),
     startRecording: (request: Request) => startRecording(request, recorder),
+    pauseRecording: (request: Request) => pauseRecording(request, recorder),
     stopRecording: (request: Request) => stopRecording(request, recorder),
     stream: (request: Request) => streamRecording(request, recorder),
-    prepare: (request: Request) => prepareSource(request, source),
-    transcripts: () => listTranscripts(store),
-    transcript: (request: Request) => getTranscript(request, store),
+    say: (request: Request) => sayThought(request, thoughts, recorder, settings),
+    occurrences: (request: Request) => listOccurrences(request, store),
+    occurrence: (request: Request) => getOccurrence(request, store),
+    updateOccurrence: (request: Request) => updateOccurrence(request, store),
+    deleteOccurrence: (request: Request) => deleteOccurrence(request, house, recorder),
+    arrangeOccurrence: (request: Request) => arrangeOccurrence(request, house, recorder),
     exportTranscript: (request: Request) => exportTranscript(request, store),
-    deleteTranscript: (request: Request) => deleteTranscript(request, store, recorder),
+    previewRemoval: (request: Request) => previewRemoval(request, house),
+    removeLine: (request: Request) => removeLine(request, house, recorder, forgetChats),
   };
 }

@@ -4,3 +4,8 @@ export { graphSqlite } from "./graph";
 export { pipelineLogSqlite } from "./pipeline-log";
 export { settingsSqlite } from "./settings";
 export { workspacesSqlite } from "./workspaces";
+export { chatsSqlite } from "./chats";
+export { pocsSqlite } from "./pocs";
+export { librarySqlite } from "./library";
+export { seriesSqlite } from "./series";
+export { housekeepingSqlite } from "./housekeeping";

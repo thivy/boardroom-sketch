@@ -1,33 +1,15 @@
 import { themeScript } from "@app/features/app-header";
-import { AppShell } from "@app/features/app-shell";
-import { UpdateBanner } from "@app/features/updates/client";
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  createRootRouteWithContext,
-  HeadContent,
-  Link,
-  Outlet,
-  Scripts,
-} from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
-import { getCookie } from "@tanstack/react-start/server";
-import {
-  CaptionsIcon,
-  FileTextIcon,
-  LayoutGridIcon,
-  MessageSquareIcon,
-  NetworkIcon,
-} from "lucide-react";
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import appCss from "../styles.css?url";
 
-// The sidebar writes this cookie when it is toggled, so the server can render it the way the user left it.
-const getSidebarOpen = createServerFn({ method: "GET" }).handler(
-  () => getCookie("sidebar_state") !== "false",
-);
+// Prototypes are written by a model, so the only frames the app may show are its own locked ones.
+const CONTENT_POLICY =
+  "frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad: async () => ({ sidebarOpen: await getSidebarOpen() }),
+  headers: () => ({ "Content-Security-Policy": CONTENT_POLICY }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -40,29 +22,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [{ children: themeScript }],
   }),
-  component: RootComponent,
-});
-
-const NAV_ITEMS = [
-  { label: "Workspaces", icon: LayoutGridIcon, link: <Link to="/workspaces" /> },
-  { label: "Teams captions", icon: CaptionsIcon, link: <Link to="/captions" /> },
-  { label: "Transcripts", icon: FileTextIcon, link: <Link to="/transcripts" /> },
-  { label: "Meeting graph", icon: NetworkIcon, link: <Link to="/graph" /> },
-  { label: "Analysis chat", icon: MessageSquareIcon, link: <Link to="/chat" /> },
-];
-
-function RootComponent() {
-  const { sidebarOpen } = Route.useRouteContext();
-
-  return (
+  component: () => (
     <RootDocument>
-      <AppShell defaultOpen={sidebarOpen} navItems={NAV_ITEMS}>
-        <Outlet />
-        <UpdateBanner />
-      </AppShell>
+      <Outlet />
     </RootDocument>
-  );
-}
+  ),
+});
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

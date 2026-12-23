@@ -36,7 +36,7 @@ route:
 - extract_now: a new decision, a commitment (someone takes something on), a correction, or a reversal of something said earlier.
 - batch: agreement or objection, facts, questions, answers, risks, intentions.
 - skip: greetings, filler, audio or screen-sharing logistics, small talk with nothing in it.
-When unsure, choose batch. Never skip a reply to a question or to an open thread.
+When unsure, choose batch. Never skip a reply to a question or to an open thread. A short "yes, agreed" or "no, that won't work" about an open thread is never filler.
 
 expects: the kinds of content the turn probably holds.
 touches: the ids of the open threads the turn relates to. Use only ids from the list you are given.

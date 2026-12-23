@@ -9,54 +9,89 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as CaptionsRouteImport } from './routes/captions'
-import { Route as ChatRouteImport } from './routes/chat'
-import { Route as GraphRouteImport } from './routes/graph'
-import { Route as TranscriptsRouteImport } from './routes/transcripts'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as StripRouteImport } from './routes/strip'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppActionsRouteImport } from './routes/_app/actions'
+import { Route as AppIdeasRouteImport } from './routes/_app/ideas'
+import { Route as AppRecordRouteImport } from './routes/_app/record'
+import { Route as AppSampleRouteImport } from './routes/_app/sample'
+import { Route as ApiAccountsRouteImport } from './routes/api/accounts'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiGraphRouteImport } from './routes/api/graph'
-import { Route as ApiTranscriptsRouteImport } from './routes/api/transcripts'
+import { Route as ApiLibraryRouteImport } from './routes/api/library'
+import { Route as ApiMeetingsRouteImport } from './routes/api/meetings'
+import { Route as ApiPocsRouteImport } from './routes/api/pocs'
+import { Route as ApiPreferencesRouteImport } from './routes/api/preferences'
 import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
-import { Route as WorkspacesIndexRouteImport } from './routes/workspaces.index'
-import { Route as WorkspacesWorkspaceIdRouteImport } from './routes/workspaces.$workspaceId'
-import { Route as ApiCaptionsMeetingsRouteImport } from './routes/api/captions.meetings'
+import { Route as AppMeetingsMeetingIdRouteImport } from './routes/_app/meetings.$meetingId'
+import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces.index'
+import { Route as AppWorkspacesWorkspaceIdRouteImport } from './routes/_app/workspaces.$workspaceId'
+import { Route as ApiCaptionsDiscoverRouteImport } from './routes/api/captions.discover'
 import { Route as ApiCaptionsPrepareRouteImport } from './routes/api/captions.prepare'
 import { Route as ApiCaptionsRecordingsRouteImport } from './routes/api/captions.recordings'
+import { Route as ApiCaptionsSayRouteImport } from './routes/api/captions.say'
 import { Route as ApiCaptionsStreamRouteImport } from './routes/api/captions.stream'
 import { Route as ApiCaptionsWindowsRouteImport } from './routes/api/captions.windows'
-import { Route as ApiChatStatusRouteImport } from './routes/api/chat.status'
 import { Route as ApiGraphBuildRouteImport } from './routes/api/graph.build'
+import { Route as ApiGraphEditRouteImport } from './routes/api/graph.edit'
 import { Route as ApiGraphEventsRouteImport } from './routes/api/graph.events'
 import { Route as ApiGraphHistoryRouteImport } from './routes/api/graph.history'
 import { Route as ApiGraphLiveRouteImport } from './routes/api/graph.live'
-import { Route as ApiTranscriptsExportRouteImport } from './routes/api/transcripts.export'
-import { Route as ApiTranscriptsSessionRouteImport } from './routes/api/transcripts.session'
+import { Route as ApiGraphNudgeRouteImport } from './routes/api/graph.nudge'
+import { Route as ApiGraphPreviewRouteImport } from './routes/api/graph.preview'
+import { Route as ApiGraphSeriesRouteImport } from './routes/api/graph.series'
+import { Route as ApiLibraryActionsRouteImport } from './routes/api/library.actions'
+import { Route as ApiLibraryExportRouteImport } from './routes/api/library.export'
+import { Route as ApiLibrarySearchRouteImport } from './routes/api/library.search'
+import { Route as ApiMeetingsItemRouteImport } from './routes/api/meetings.item'
+import { Route as ApiMeetingsLineRouteImport } from './routes/api/meetings.line'
+import { Route as ApiMeetingsTranscriptRouteImport } from './routes/api/meetings.transcript'
+import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
+import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
+import { Route as ApiPocsListenRouteImport } from './routes/api/pocs.listen'
+import { Route as ApiPocsTestRouteImport } from './routes/api/pocs.test'
+import { Route as ApiPocsViewRouteImport } from './routes/api/pocs.view'
 import { Route as ApiWorkspacesItemRouteImport } from './routes/api/workspaces.item'
+import { Route as ApiWorkspacesMeetingsRouteImport } from './routes/api/workspaces.meetings'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StripRoute = StripRouteImport.update({
+  id: '/strip',
+  path: '/strip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const CaptionsRoute = CaptionsRouteImport.update({
-  id: '/captions',
-  path: '/captions',
-  getParentRoute: () => rootRouteImport,
+const AppActionsRoute = AppActionsRouteImport.update({
+  id: '/actions',
+  path: '/actions',
+  getParentRoute: () => AppRoute,
 } as any)
-const ChatRoute = ChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => rootRouteImport,
+const AppIdeasRoute = AppIdeasRouteImport.update({
+  id: '/ideas',
+  path: '/ideas',
+  getParentRoute: () => AppRoute,
 } as any)
-const GraphRoute = GraphRouteImport.update({
-  id: '/graph',
-  path: '/graph',
-  getParentRoute: () => rootRouteImport,
+const AppRecordRoute = AppRecordRouteImport.update({
+  id: '/record',
+  path: '/record',
+  getParentRoute: () => AppRoute,
 } as any)
-const TranscriptsRoute = TranscriptsRouteImport.update({
-  id: '/transcripts',
-  path: '/transcripts',
+const AppSampleRoute = AppSampleRouteImport.update({
+  id: '/sample',
+  path: '/sample',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiAccountsRoute = ApiAccountsRouteImport.update({
+  id: '/api/accounts',
+  path: '/api/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -69,9 +104,24 @@ const ApiGraphRoute = ApiGraphRouteImport.update({
   path: '/api/graph',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTranscriptsRoute = ApiTranscriptsRouteImport.update({
-  id: '/api/transcripts',
-  path: '/api/transcripts',
+const ApiLibraryRoute = ApiLibraryRouteImport.update({
+  id: '/api/library',
+  path: '/api/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMeetingsRoute = ApiMeetingsRouteImport.update({
+  id: '/api/meetings',
+  path: '/api/meetings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPocsRoute = ApiPocsRouteImport.update({
+  id: '/api/pocs',
+  path: '/api/pocs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPreferencesRoute = ApiPreferencesRouteImport.update({
+  id: '/api/preferences',
+  path: '/api/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
@@ -79,19 +129,25 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
   path: '/api/workspaces',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkspacesIndexRoute = WorkspacesIndexRouteImport.update({
+const AppMeetingsMeetingIdRoute = AppMeetingsMeetingIdRouteImport.update({
+  id: '/meetings/$meetingId',
+  path: '/meetings/$meetingId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkspacesIndexRoute = AppWorkspacesIndexRouteImport.update({
   id: '/workspaces/',
   path: '/workspaces/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const WorkspacesWorkspaceIdRoute = WorkspacesWorkspaceIdRouteImport.update({
-  id: '/workspaces/$workspaceId',
-  path: '/workspaces/$workspaceId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCaptionsMeetingsRoute = ApiCaptionsMeetingsRouteImport.update({
-  id: '/api/captions/meetings',
-  path: '/api/captions/meetings',
+const AppWorkspacesWorkspaceIdRoute =
+  AppWorkspacesWorkspaceIdRouteImport.update({
+    id: '/workspaces/$workspaceId',
+    path: '/workspaces/$workspaceId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const ApiCaptionsDiscoverRoute = ApiCaptionsDiscoverRouteImport.update({
+  id: '/api/captions/discover',
+  path: '/api/captions/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCaptionsPrepareRoute = ApiCaptionsPrepareRouteImport.update({
@@ -104,6 +160,11 @@ const ApiCaptionsRecordingsRoute = ApiCaptionsRecordingsRouteImport.update({
   path: '/api/captions/recordings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCaptionsSayRoute = ApiCaptionsSayRouteImport.update({
+  id: '/api/captions/say',
+  path: '/api/captions/say',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCaptionsStreamRoute = ApiCaptionsStreamRouteImport.update({
   id: '/api/captions/stream',
   path: '/api/captions/stream',
@@ -114,14 +175,14 @@ const ApiCaptionsWindowsRoute = ApiCaptionsWindowsRouteImport.update({
   path: '/api/captions/windows',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChatStatusRoute = ApiChatStatusRouteImport.update({
-  id: '/status',
-  path: '/status',
-  getParentRoute: () => ApiChatRoute,
-} as any)
 const ApiGraphBuildRoute = ApiGraphBuildRouteImport.update({
   id: '/build',
   path: '/build',
+  getParentRoute: () => ApiGraphRoute,
+} as any)
+const ApiGraphEditRoute = ApiGraphEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
   getParentRoute: () => ApiGraphRoute,
 } as any)
 const ApiGraphEventsRoute = ApiGraphEventsRouteImport.update({
@@ -139,236 +200,444 @@ const ApiGraphLiveRoute = ApiGraphLiveRouteImport.update({
   path: '/live',
   getParentRoute: () => ApiGraphRoute,
 } as any)
-const ApiTranscriptsExportRoute = ApiTranscriptsExportRouteImport.update({
+const ApiGraphNudgeRoute = ApiGraphNudgeRouteImport.update({
+  id: '/nudge',
+  path: '/nudge',
+  getParentRoute: () => ApiGraphRoute,
+} as any)
+const ApiGraphPreviewRoute = ApiGraphPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => ApiGraphRoute,
+} as any)
+const ApiGraphSeriesRoute = ApiGraphSeriesRouteImport.update({
+  id: '/series',
+  path: '/series',
+  getParentRoute: () => ApiGraphRoute,
+} as any)
+const ApiLibraryActionsRoute = ApiLibraryActionsRouteImport.update({
+  id: '/actions',
+  path: '/actions',
+  getParentRoute: () => ApiLibraryRoute,
+} as any)
+const ApiLibraryExportRoute = ApiLibraryExportRouteImport.update({
   id: '/export',
   path: '/export',
-  getParentRoute: () => ApiTranscriptsRoute,
+  getParentRoute: () => ApiLibraryRoute,
 } as any)
-const ApiTranscriptsSessionRoute = ApiTranscriptsSessionRouteImport.update({
-  id: '/session',
-  path: '/session',
-  getParentRoute: () => ApiTranscriptsRoute,
+const ApiLibrarySearchRoute = ApiLibrarySearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => ApiLibraryRoute,
+} as any)
+const ApiMeetingsItemRoute = ApiMeetingsItemRouteImport.update({
+  id: '/item',
+  path: '/item',
+  getParentRoute: () => ApiMeetingsRoute,
+} as any)
+const ApiMeetingsLineRoute = ApiMeetingsLineRouteImport.update({
+  id: '/line',
+  path: '/line',
+  getParentRoute: () => ApiMeetingsRoute,
+} as any)
+const ApiMeetingsTranscriptRoute = ApiMeetingsTranscriptRouteImport.update({
+  id: '/transcript',
+  path: '/transcript',
+  getParentRoute: () => ApiMeetingsRoute,
+} as any)
+const ApiPocsBehindRoute = ApiPocsBehindRouteImport.update({
+  id: '/behind',
+  path: '/behind',
+  getParentRoute: () => ApiPocsRoute,
+} as any)
+const ApiPocsDownloadRoute = ApiPocsDownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
+  getParentRoute: () => ApiPocsRoute,
+} as any)
+const ApiPocsListenRoute = ApiPocsListenRouteImport.update({
+  id: '/listen',
+  path: '/listen',
+  getParentRoute: () => ApiPocsRoute,
+} as any)
+const ApiPocsTestRoute = ApiPocsTestRouteImport.update({
+  id: '/test',
+  path: '/test',
+  getParentRoute: () => ApiPocsRoute,
+} as any)
+const ApiPocsViewRoute = ApiPocsViewRouteImport.update({
+  id: '/view',
+  path: '/view',
+  getParentRoute: () => ApiPocsRoute,
 } as any)
 const ApiWorkspacesItemRoute = ApiWorkspacesItemRouteImport.update({
   id: '/item',
   path: '/item',
   getParentRoute: () => ApiWorkspacesRoute,
 } as any)
+const ApiWorkspacesMeetingsRoute = ApiWorkspacesMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
+  getParentRoute: () => ApiWorkspacesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/captions': typeof CaptionsRoute
-  '/chat': typeof ChatRoute
-  '/graph': typeof GraphRoute
-  '/transcripts': typeof TranscriptsRoute
-  '/api/chat': typeof ApiChatRouteWithChildren
+  '/': typeof AppIndexRoute
+  '/strip': typeof StripRoute
+  '/actions': typeof AppActionsRoute
+  '/ideas': typeof AppIdeasRoute
+  '/record': typeof AppRecordRoute
+  '/sample': typeof AppSampleRoute
+  '/api/accounts': typeof ApiAccountsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
-  '/api/transcripts': typeof ApiTranscriptsRouteWithChildren
+  '/api/library': typeof ApiLibraryRouteWithChildren
+  '/api/meetings': typeof ApiMeetingsRouteWithChildren
+  '/api/pocs': typeof ApiPocsRouteWithChildren
+  '/api/preferences': typeof ApiPreferencesRoute
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
-  '/workspaces/$workspaceId': typeof WorkspacesWorkspaceIdRoute
-  '/workspaces/': typeof WorkspacesIndexRoute
-  '/api/captions/meetings': typeof ApiCaptionsMeetingsRoute
+  '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
+  '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
+  '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
   '/api/captions/windows': typeof ApiCaptionsWindowsRoute
-  '/api/chat/status': typeof ApiChatStatusRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
+  '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
-  '/api/transcripts/export': typeof ApiTranscriptsExportRoute
-  '/api/transcripts/session': typeof ApiTranscriptsSessionRoute
+  '/api/graph/nudge': typeof ApiGraphNudgeRoute
+  '/api/graph/preview': typeof ApiGraphPreviewRoute
+  '/api/graph/series': typeof ApiGraphSeriesRoute
+  '/api/library/actions': typeof ApiLibraryActionsRoute
+  '/api/library/export': typeof ApiLibraryExportRoute
+  '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/item': typeof ApiMeetingsItemRoute
+  '/api/meetings/line': typeof ApiMeetingsLineRoute
+  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
+  '/api/pocs/behind': typeof ApiPocsBehindRoute
+  '/api/pocs/download': typeof ApiPocsDownloadRoute
+  '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/test': typeof ApiPocsTestRoute
+  '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
+  '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
+  '/workspaces/': typeof AppWorkspacesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/captions': typeof CaptionsRoute
-  '/chat': typeof ChatRoute
-  '/graph': typeof GraphRoute
-  '/transcripts': typeof TranscriptsRoute
-  '/api/chat': typeof ApiChatRouteWithChildren
+  '/strip': typeof StripRoute
+  '/actions': typeof AppActionsRoute
+  '/ideas': typeof AppIdeasRoute
+  '/record': typeof AppRecordRoute
+  '/sample': typeof AppSampleRoute
+  '/api/accounts': typeof ApiAccountsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
-  '/api/transcripts': typeof ApiTranscriptsRouteWithChildren
+  '/api/library': typeof ApiLibraryRouteWithChildren
+  '/api/meetings': typeof ApiMeetingsRouteWithChildren
+  '/api/pocs': typeof ApiPocsRouteWithChildren
+  '/api/preferences': typeof ApiPreferencesRoute
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
-  '/workspaces/$workspaceId': typeof WorkspacesWorkspaceIdRoute
-  '/workspaces': typeof WorkspacesIndexRoute
-  '/api/captions/meetings': typeof ApiCaptionsMeetingsRoute
+  '/': typeof AppIndexRoute
+  '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
+  '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
+  '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
   '/api/captions/windows': typeof ApiCaptionsWindowsRoute
-  '/api/chat/status': typeof ApiChatStatusRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
+  '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
-  '/api/transcripts/export': typeof ApiTranscriptsExportRoute
-  '/api/transcripts/session': typeof ApiTranscriptsSessionRoute
+  '/api/graph/nudge': typeof ApiGraphNudgeRoute
+  '/api/graph/preview': typeof ApiGraphPreviewRoute
+  '/api/graph/series': typeof ApiGraphSeriesRoute
+  '/api/library/actions': typeof ApiLibraryActionsRoute
+  '/api/library/export': typeof ApiLibraryExportRoute
+  '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/item': typeof ApiMeetingsItemRoute
+  '/api/meetings/line': typeof ApiMeetingsLineRoute
+  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
+  '/api/pocs/behind': typeof ApiPocsBehindRoute
+  '/api/pocs/download': typeof ApiPocsDownloadRoute
+  '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/test': typeof ApiPocsTestRoute
+  '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
+  '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
+  '/workspaces': typeof AppWorkspacesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/captions': typeof CaptionsRoute
-  '/chat': typeof ChatRoute
-  '/graph': typeof GraphRoute
-  '/transcripts': typeof TranscriptsRoute
-  '/api/chat': typeof ApiChatRouteWithChildren
+  '/_app': typeof AppRouteWithChildren
+  '/strip': typeof StripRoute
+  '/_app/actions': typeof AppActionsRoute
+  '/_app/ideas': typeof AppIdeasRoute
+  '/_app/record': typeof AppRecordRoute
+  '/_app/sample': typeof AppSampleRoute
+  '/api/accounts': typeof ApiAccountsRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
-  '/api/transcripts': typeof ApiTranscriptsRouteWithChildren
+  '/api/library': typeof ApiLibraryRouteWithChildren
+  '/api/meetings': typeof ApiMeetingsRouteWithChildren
+  '/api/pocs': typeof ApiPocsRouteWithChildren
+  '/api/preferences': typeof ApiPreferencesRoute
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
-  '/workspaces/$workspaceId': typeof WorkspacesWorkspaceIdRoute
-  '/workspaces/': typeof WorkspacesIndexRoute
-  '/api/captions/meetings': typeof ApiCaptionsMeetingsRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/_app/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
+  '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
+  '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
   '/api/captions/windows': typeof ApiCaptionsWindowsRoute
-  '/api/chat/status': typeof ApiChatStatusRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
+  '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
-  '/api/transcripts/export': typeof ApiTranscriptsExportRoute
-  '/api/transcripts/session': typeof ApiTranscriptsSessionRoute
+  '/api/graph/nudge': typeof ApiGraphNudgeRoute
+  '/api/graph/preview': typeof ApiGraphPreviewRoute
+  '/api/graph/series': typeof ApiGraphSeriesRoute
+  '/api/library/actions': typeof ApiLibraryActionsRoute
+  '/api/library/export': typeof ApiLibraryExportRoute
+  '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/item': typeof ApiMeetingsItemRoute
+  '/api/meetings/line': typeof ApiMeetingsLineRoute
+  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
+  '/api/pocs/behind': typeof ApiPocsBehindRoute
+  '/api/pocs/download': typeof ApiPocsDownloadRoute
+  '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/test': typeof ApiPocsTestRoute
+  '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
+  '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
+  '/_app/workspaces/': typeof AppWorkspacesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/captions'
-    | '/chat'
-    | '/graph'
-    | '/transcripts'
+    | '/strip'
+    | '/actions'
+    | '/ideas'
+    | '/record'
+    | '/sample'
+    | '/api/accounts'
     | '/api/chat'
     | '/api/graph'
-    | '/api/transcripts'
+    | '/api/library'
+    | '/api/meetings'
+    | '/api/pocs'
+    | '/api/preferences'
     | '/api/workspaces'
+    | '/meetings/$meetingId'
     | '/workspaces/$workspaceId'
-    | '/workspaces/'
-    | '/api/captions/meetings'
+    | '/api/captions/discover'
     | '/api/captions/prepare'
     | '/api/captions/recordings'
+    | '/api/captions/say'
     | '/api/captions/stream'
     | '/api/captions/windows'
-    | '/api/chat/status'
     | '/api/graph/build'
+    | '/api/graph/edit'
     | '/api/graph/events'
     | '/api/graph/history'
     | '/api/graph/live'
-    | '/api/transcripts/export'
-    | '/api/transcripts/session'
+    | '/api/graph/nudge'
+    | '/api/graph/preview'
+    | '/api/graph/series'
+    | '/api/library/actions'
+    | '/api/library/export'
+    | '/api/library/search'
+    | '/api/meetings/item'
+    | '/api/meetings/line'
+    | '/api/meetings/transcript'
+    | '/api/pocs/behind'
+    | '/api/pocs/download'
+    | '/api/pocs/listen'
+    | '/api/pocs/test'
+    | '/api/pocs/view'
     | '/api/workspaces/item'
+    | '/api/workspaces/meetings'
+    | '/workspaces/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
-    | '/captions'
-    | '/chat'
-    | '/graph'
-    | '/transcripts'
+    | '/strip'
+    | '/actions'
+    | '/ideas'
+    | '/record'
+    | '/sample'
+    | '/api/accounts'
     | '/api/chat'
     | '/api/graph'
-    | '/api/transcripts'
+    | '/api/library'
+    | '/api/meetings'
+    | '/api/pocs'
+    | '/api/preferences'
     | '/api/workspaces'
+    | '/'
+    | '/meetings/$meetingId'
     | '/workspaces/$workspaceId'
-    | '/workspaces'
-    | '/api/captions/meetings'
+    | '/api/captions/discover'
     | '/api/captions/prepare'
     | '/api/captions/recordings'
+    | '/api/captions/say'
     | '/api/captions/stream'
     | '/api/captions/windows'
-    | '/api/chat/status'
     | '/api/graph/build'
+    | '/api/graph/edit'
     | '/api/graph/events'
     | '/api/graph/history'
     | '/api/graph/live'
-    | '/api/transcripts/export'
-    | '/api/transcripts/session'
+    | '/api/graph/nudge'
+    | '/api/graph/preview'
+    | '/api/graph/series'
+    | '/api/library/actions'
+    | '/api/library/export'
+    | '/api/library/search'
+    | '/api/meetings/item'
+    | '/api/meetings/line'
+    | '/api/meetings/transcript'
+    | '/api/pocs/behind'
+    | '/api/pocs/download'
+    | '/api/pocs/listen'
+    | '/api/pocs/test'
+    | '/api/pocs/view'
     | '/api/workspaces/item'
+    | '/api/workspaces/meetings'
+    | '/workspaces'
   id:
     | '__root__'
-    | '/'
-    | '/captions'
-    | '/chat'
-    | '/graph'
-    | '/transcripts'
+    | '/_app'
+    | '/strip'
+    | '/_app/actions'
+    | '/_app/ideas'
+    | '/_app/record'
+    | '/_app/sample'
+    | '/api/accounts'
     | '/api/chat'
     | '/api/graph'
-    | '/api/transcripts'
+    | '/api/library'
+    | '/api/meetings'
+    | '/api/pocs'
+    | '/api/preferences'
     | '/api/workspaces'
-    | '/workspaces/$workspaceId'
-    | '/workspaces/'
-    | '/api/captions/meetings'
+    | '/_app/'
+    | '/_app/meetings/$meetingId'
+    | '/_app/workspaces/$workspaceId'
+    | '/api/captions/discover'
     | '/api/captions/prepare'
     | '/api/captions/recordings'
+    | '/api/captions/say'
     | '/api/captions/stream'
     | '/api/captions/windows'
-    | '/api/chat/status'
     | '/api/graph/build'
+    | '/api/graph/edit'
     | '/api/graph/events'
     | '/api/graph/history'
     | '/api/graph/live'
-    | '/api/transcripts/export'
-    | '/api/transcripts/session'
+    | '/api/graph/nudge'
+    | '/api/graph/preview'
+    | '/api/graph/series'
+    | '/api/library/actions'
+    | '/api/library/export'
+    | '/api/library/search'
+    | '/api/meetings/item'
+    | '/api/meetings/line'
+    | '/api/meetings/transcript'
+    | '/api/pocs/behind'
+    | '/api/pocs/download'
+    | '/api/pocs/listen'
+    | '/api/pocs/test'
+    | '/api/pocs/view'
     | '/api/workspaces/item'
+    | '/api/workspaces/meetings'
+    | '/_app/workspaces/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  CaptionsRoute: typeof CaptionsRoute
-  ChatRoute: typeof ChatRoute
-  GraphRoute: typeof GraphRoute
-  TranscriptsRoute: typeof TranscriptsRoute
-  ApiChatRoute: typeof ApiChatRouteWithChildren
+  AppRoute: typeof AppRouteWithChildren
+  StripRoute: typeof StripRoute
+  ApiAccountsRoute: typeof ApiAccountsRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiGraphRoute: typeof ApiGraphRouteWithChildren
-  ApiTranscriptsRoute: typeof ApiTranscriptsRouteWithChildren
+  ApiLibraryRoute: typeof ApiLibraryRouteWithChildren
+  ApiMeetingsRoute: typeof ApiMeetingsRouteWithChildren
+  ApiPocsRoute: typeof ApiPocsRouteWithChildren
+  ApiPreferencesRoute: typeof ApiPreferencesRoute
   ApiWorkspacesRoute: typeof ApiWorkspacesRouteWithChildren
-  WorkspacesWorkspaceIdRoute: typeof WorkspacesWorkspaceIdRoute
-  WorkspacesIndexRoute: typeof WorkspacesIndexRoute
-  ApiCaptionsMeetingsRoute: typeof ApiCaptionsMeetingsRoute
+  ApiCaptionsDiscoverRoute: typeof ApiCaptionsDiscoverRoute
   ApiCaptionsPrepareRoute: typeof ApiCaptionsPrepareRoute
   ApiCaptionsRecordingsRoute: typeof ApiCaptionsRecordingsRoute
+  ApiCaptionsSayRoute: typeof ApiCaptionsSayRoute
   ApiCaptionsStreamRoute: typeof ApiCaptionsStreamRoute
   ApiCaptionsWindowsRoute: typeof ApiCaptionsWindowsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/strip': {
+      id: '/strip'
+      path: '/strip'
+      fullPath: '/strip'
+      preLoaderRoute: typeof StripRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/captions': {
-      id: '/captions'
-      path: '/captions'
-      fullPath: '/captions'
-      preLoaderRoute: typeof CaptionsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/actions': {
+      id: '/_app/actions'
+      path: '/actions'
+      fullPath: '/actions'
+      preLoaderRoute: typeof AppActionsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/chat': {
-      id: '/chat'
-      path: '/chat'
-      fullPath: '/chat'
-      preLoaderRoute: typeof ChatRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/ideas': {
+      id: '/_app/ideas'
+      path: '/ideas'
+      fullPath: '/ideas'
+      preLoaderRoute: typeof AppIdeasRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/graph': {
-      id: '/graph'
-      path: '/graph'
-      fullPath: '/graph'
-      preLoaderRoute: typeof GraphRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/record': {
+      id: '/_app/record'
+      path: '/record'
+      fullPath: '/record'
+      preLoaderRoute: typeof AppRecordRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/transcripts': {
-      id: '/transcripts'
-      path: '/transcripts'
-      fullPath: '/transcripts'
-      preLoaderRoute: typeof TranscriptsRouteImport
+    '/_app/sample': {
+      id: '/_app/sample'
+      path: '/sample'
+      fullPath: '/sample'
+      preLoaderRoute: typeof AppSampleRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/accounts': {
+      id: '/api/accounts'
+      path: '/api/accounts'
+      fullPath: '/api/accounts'
+      preLoaderRoute: typeof ApiAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -385,11 +654,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGraphRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/transcripts': {
-      id: '/api/transcripts'
-      path: '/api/transcripts'
-      fullPath: '/api/transcripts'
-      preLoaderRoute: typeof ApiTranscriptsRouteImport
+    '/api/library': {
+      id: '/api/library'
+      path: '/api/library'
+      fullPath: '/api/library'
+      preLoaderRoute: typeof ApiLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meetings': {
+      id: '/api/meetings'
+      path: '/api/meetings'
+      fullPath: '/api/meetings'
+      preLoaderRoute: typeof ApiMeetingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pocs': {
+      id: '/api/pocs'
+      path: '/api/pocs'
+      fullPath: '/api/pocs'
+      preLoaderRoute: typeof ApiPocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/preferences': {
+      id: '/api/preferences'
+      path: '/api/preferences'
+      fullPath: '/api/preferences'
+      preLoaderRoute: typeof ApiPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/workspaces': {
@@ -399,25 +689,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkspacesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/workspaces/': {
-      id: '/workspaces/'
+    '/_app/meetings/$meetingId': {
+      id: '/_app/meetings/$meetingId'
+      path: '/meetings/$meetingId'
+      fullPath: '/meetings/$meetingId'
+      preLoaderRoute: typeof AppMeetingsMeetingIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/workspaces/': {
+      id: '/_app/workspaces/'
       path: '/workspaces'
       fullPath: '/workspaces/'
-      preLoaderRoute: typeof WorkspacesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppWorkspacesIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/workspaces/$workspaceId': {
-      id: '/workspaces/$workspaceId'
+    '/_app/workspaces/$workspaceId': {
+      id: '/_app/workspaces/$workspaceId'
       path: '/workspaces/$workspaceId'
       fullPath: '/workspaces/$workspaceId'
-      preLoaderRoute: typeof WorkspacesWorkspaceIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppWorkspacesWorkspaceIdRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/api/captions/meetings': {
-      id: '/api/captions/meetings'
-      path: '/api/captions/meetings'
-      fullPath: '/api/captions/meetings'
-      preLoaderRoute: typeof ApiCaptionsMeetingsRouteImport
+    '/api/captions/discover': {
+      id: '/api/captions/discover'
+      path: '/api/captions/discover'
+      fullPath: '/api/captions/discover'
+      preLoaderRoute: typeof ApiCaptionsDiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/captions/prepare': {
@@ -434,6 +731,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaptionsRecordingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/captions/say': {
+      id: '/api/captions/say'
+      path: '/api/captions/say'
+      fullPath: '/api/captions/say'
+      preLoaderRoute: typeof ApiCaptionsSayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/captions/stream': {
       id: '/api/captions/stream'
       path: '/api/captions/stream'
@@ -448,18 +752,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaptionsWindowsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat/status': {
-      id: '/api/chat/status'
-      path: '/status'
-      fullPath: '/api/chat/status'
-      preLoaderRoute: typeof ApiChatStatusRouteImport
-      parentRoute: typeof ApiChatRoute
-    }
     '/api/graph/build': {
       id: '/api/graph/build'
       path: '/build'
       fullPath: '/api/graph/build'
       preLoaderRoute: typeof ApiGraphBuildRouteImport
+      parentRoute: typeof ApiGraphRoute
+    }
+    '/api/graph/edit': {
+      id: '/api/graph/edit'
+      path: '/edit'
+      fullPath: '/api/graph/edit'
+      preLoaderRoute: typeof ApiGraphEditRouteImport
       parentRoute: typeof ApiGraphRoute
     }
     '/api/graph/events': {
@@ -483,19 +787,103 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGraphLiveRouteImport
       parentRoute: typeof ApiGraphRoute
     }
-    '/api/transcripts/export': {
-      id: '/api/transcripts/export'
-      path: '/export'
-      fullPath: '/api/transcripts/export'
-      preLoaderRoute: typeof ApiTranscriptsExportRouteImport
-      parentRoute: typeof ApiTranscriptsRoute
+    '/api/graph/nudge': {
+      id: '/api/graph/nudge'
+      path: '/nudge'
+      fullPath: '/api/graph/nudge'
+      preLoaderRoute: typeof ApiGraphNudgeRouteImport
+      parentRoute: typeof ApiGraphRoute
     }
-    '/api/transcripts/session': {
-      id: '/api/transcripts/session'
-      path: '/session'
-      fullPath: '/api/transcripts/session'
-      preLoaderRoute: typeof ApiTranscriptsSessionRouteImport
-      parentRoute: typeof ApiTranscriptsRoute
+    '/api/graph/preview': {
+      id: '/api/graph/preview'
+      path: '/preview'
+      fullPath: '/api/graph/preview'
+      preLoaderRoute: typeof ApiGraphPreviewRouteImport
+      parentRoute: typeof ApiGraphRoute
+    }
+    '/api/graph/series': {
+      id: '/api/graph/series'
+      path: '/series'
+      fullPath: '/api/graph/series'
+      preLoaderRoute: typeof ApiGraphSeriesRouteImport
+      parentRoute: typeof ApiGraphRoute
+    }
+    '/api/library/actions': {
+      id: '/api/library/actions'
+      path: '/actions'
+      fullPath: '/api/library/actions'
+      preLoaderRoute: typeof ApiLibraryActionsRouteImport
+      parentRoute: typeof ApiLibraryRoute
+    }
+    '/api/library/export': {
+      id: '/api/library/export'
+      path: '/export'
+      fullPath: '/api/library/export'
+      preLoaderRoute: typeof ApiLibraryExportRouteImport
+      parentRoute: typeof ApiLibraryRoute
+    }
+    '/api/library/search': {
+      id: '/api/library/search'
+      path: '/search'
+      fullPath: '/api/library/search'
+      preLoaderRoute: typeof ApiLibrarySearchRouteImport
+      parentRoute: typeof ApiLibraryRoute
+    }
+    '/api/meetings/item': {
+      id: '/api/meetings/item'
+      path: '/item'
+      fullPath: '/api/meetings/item'
+      preLoaderRoute: typeof ApiMeetingsItemRouteImport
+      parentRoute: typeof ApiMeetingsRoute
+    }
+    '/api/meetings/line': {
+      id: '/api/meetings/line'
+      path: '/line'
+      fullPath: '/api/meetings/line'
+      preLoaderRoute: typeof ApiMeetingsLineRouteImport
+      parentRoute: typeof ApiMeetingsRoute
+    }
+    '/api/meetings/transcript': {
+      id: '/api/meetings/transcript'
+      path: '/transcript'
+      fullPath: '/api/meetings/transcript'
+      preLoaderRoute: typeof ApiMeetingsTranscriptRouteImport
+      parentRoute: typeof ApiMeetingsRoute
+    }
+    '/api/pocs/behind': {
+      id: '/api/pocs/behind'
+      path: '/behind'
+      fullPath: '/api/pocs/behind'
+      preLoaderRoute: typeof ApiPocsBehindRouteImport
+      parentRoute: typeof ApiPocsRoute
+    }
+    '/api/pocs/download': {
+      id: '/api/pocs/download'
+      path: '/download'
+      fullPath: '/api/pocs/download'
+      preLoaderRoute: typeof ApiPocsDownloadRouteImport
+      parentRoute: typeof ApiPocsRoute
+    }
+    '/api/pocs/listen': {
+      id: '/api/pocs/listen'
+      path: '/listen'
+      fullPath: '/api/pocs/listen'
+      preLoaderRoute: typeof ApiPocsListenRouteImport
+      parentRoute: typeof ApiPocsRoute
+    }
+    '/api/pocs/test': {
+      id: '/api/pocs/test'
+      path: '/test'
+      fullPath: '/api/pocs/test'
+      preLoaderRoute: typeof ApiPocsTestRouteImport
+      parentRoute: typeof ApiPocsRoute
+    }
+    '/api/pocs/view': {
+      id: '/api/pocs/view'
+      path: '/view'
+      fullPath: '/api/pocs/view'
+      preLoaderRoute: typeof ApiPocsViewRouteImport
+      parentRoute: typeof ApiPocsRoute
     }
     '/api/workspaces/item': {
       id: '/api/workspaces/item'
@@ -504,58 +892,125 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkspacesItemRouteImport
       parentRoute: typeof ApiWorkspacesRoute
     }
+    '/api/workspaces/meetings': {
+      id: '/api/workspaces/meetings'
+      path: '/meetings'
+      fullPath: '/api/workspaces/meetings'
+      preLoaderRoute: typeof ApiWorkspacesMeetingsRouteImport
+      parentRoute: typeof ApiWorkspacesRoute
+    }
   }
 }
 
-interface ApiChatRouteChildren {
-  ApiChatStatusRoute: typeof ApiChatStatusRoute
+interface AppRouteChildren {
+  AppActionsRoute: typeof AppActionsRoute
+  AppIdeasRoute: typeof AppIdeasRoute
+  AppRecordRoute: typeof AppRecordRoute
+  AppSampleRoute: typeof AppSampleRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppMeetingsMeetingIdRoute: typeof AppMeetingsMeetingIdRoute
+  AppWorkspacesWorkspaceIdRoute: typeof AppWorkspacesWorkspaceIdRoute
+  AppWorkspacesIndexRoute: typeof AppWorkspacesIndexRoute
 }
 
-const ApiChatRouteChildren: ApiChatRouteChildren = {
-  ApiChatStatusRoute: ApiChatStatusRoute,
+const AppRouteChildren: AppRouteChildren = {
+  AppActionsRoute: AppActionsRoute,
+  AppIdeasRoute: AppIdeasRoute,
+  AppRecordRoute: AppRecordRoute,
+  AppSampleRoute: AppSampleRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppMeetingsMeetingIdRoute: AppMeetingsMeetingIdRoute,
+  AppWorkspacesWorkspaceIdRoute: AppWorkspacesWorkspaceIdRoute,
+  AppWorkspacesIndexRoute: AppWorkspacesIndexRoute,
 }
 
-const ApiChatRouteWithChildren =
-  ApiChatRoute._addFileChildren(ApiChatRouteChildren)
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface ApiGraphRouteChildren {
   ApiGraphBuildRoute: typeof ApiGraphBuildRoute
+  ApiGraphEditRoute: typeof ApiGraphEditRoute
   ApiGraphEventsRoute: typeof ApiGraphEventsRoute
   ApiGraphHistoryRoute: typeof ApiGraphHistoryRoute
   ApiGraphLiveRoute: typeof ApiGraphLiveRoute
+  ApiGraphNudgeRoute: typeof ApiGraphNudgeRoute
+  ApiGraphPreviewRoute: typeof ApiGraphPreviewRoute
+  ApiGraphSeriesRoute: typeof ApiGraphSeriesRoute
 }
 
 const ApiGraphRouteChildren: ApiGraphRouteChildren = {
   ApiGraphBuildRoute: ApiGraphBuildRoute,
+  ApiGraphEditRoute: ApiGraphEditRoute,
   ApiGraphEventsRoute: ApiGraphEventsRoute,
   ApiGraphHistoryRoute: ApiGraphHistoryRoute,
   ApiGraphLiveRoute: ApiGraphLiveRoute,
+  ApiGraphNudgeRoute: ApiGraphNudgeRoute,
+  ApiGraphPreviewRoute: ApiGraphPreviewRoute,
+  ApiGraphSeriesRoute: ApiGraphSeriesRoute,
 }
 
 const ApiGraphRouteWithChildren = ApiGraphRoute._addFileChildren(
   ApiGraphRouteChildren,
 )
 
-interface ApiTranscriptsRouteChildren {
-  ApiTranscriptsExportRoute: typeof ApiTranscriptsExportRoute
-  ApiTranscriptsSessionRoute: typeof ApiTranscriptsSessionRoute
+interface ApiLibraryRouteChildren {
+  ApiLibraryActionsRoute: typeof ApiLibraryActionsRoute
+  ApiLibraryExportRoute: typeof ApiLibraryExportRoute
+  ApiLibrarySearchRoute: typeof ApiLibrarySearchRoute
 }
 
-const ApiTranscriptsRouteChildren: ApiTranscriptsRouteChildren = {
-  ApiTranscriptsExportRoute: ApiTranscriptsExportRoute,
-  ApiTranscriptsSessionRoute: ApiTranscriptsSessionRoute,
+const ApiLibraryRouteChildren: ApiLibraryRouteChildren = {
+  ApiLibraryActionsRoute: ApiLibraryActionsRoute,
+  ApiLibraryExportRoute: ApiLibraryExportRoute,
+  ApiLibrarySearchRoute: ApiLibrarySearchRoute,
 }
 
-const ApiTranscriptsRouteWithChildren = ApiTranscriptsRoute._addFileChildren(
-  ApiTranscriptsRouteChildren,
+const ApiLibraryRouteWithChildren = ApiLibraryRoute._addFileChildren(
+  ApiLibraryRouteChildren,
 )
+
+interface ApiMeetingsRouteChildren {
+  ApiMeetingsItemRoute: typeof ApiMeetingsItemRoute
+  ApiMeetingsLineRoute: typeof ApiMeetingsLineRoute
+  ApiMeetingsTranscriptRoute: typeof ApiMeetingsTranscriptRoute
+}
+
+const ApiMeetingsRouteChildren: ApiMeetingsRouteChildren = {
+  ApiMeetingsItemRoute: ApiMeetingsItemRoute,
+  ApiMeetingsLineRoute: ApiMeetingsLineRoute,
+  ApiMeetingsTranscriptRoute: ApiMeetingsTranscriptRoute,
+}
+
+const ApiMeetingsRouteWithChildren = ApiMeetingsRoute._addFileChildren(
+  ApiMeetingsRouteChildren,
+)
+
+interface ApiPocsRouteChildren {
+  ApiPocsBehindRoute: typeof ApiPocsBehindRoute
+  ApiPocsDownloadRoute: typeof ApiPocsDownloadRoute
+  ApiPocsListenRoute: typeof ApiPocsListenRoute
+  ApiPocsTestRoute: typeof ApiPocsTestRoute
+  ApiPocsViewRoute: typeof ApiPocsViewRoute
+}
+
+const ApiPocsRouteChildren: ApiPocsRouteChildren = {
+  ApiPocsBehindRoute: ApiPocsBehindRoute,
+  ApiPocsDownloadRoute: ApiPocsDownloadRoute,
+  ApiPocsListenRoute: ApiPocsListenRoute,
+  ApiPocsTestRoute: ApiPocsTestRoute,
+  ApiPocsViewRoute: ApiPocsViewRoute,
+}
+
+const ApiPocsRouteWithChildren =
+  ApiPocsRoute._addFileChildren(ApiPocsRouteChildren)
 
 interface ApiWorkspacesRouteChildren {
   ApiWorkspacesItemRoute: typeof ApiWorkspacesItemRoute
+  ApiWorkspacesMeetingsRoute: typeof ApiWorkspacesMeetingsRoute
 }
 
 const ApiWorkspacesRouteChildren: ApiWorkspacesRouteChildren = {
   ApiWorkspacesItemRoute: ApiWorkspacesItemRoute,
+  ApiWorkspacesMeetingsRoute: ApiWorkspacesMeetingsRoute,
 }
 
 const ApiWorkspacesRouteWithChildren = ApiWorkspacesRoute._addFileChildren(
@@ -563,20 +1018,20 @@ const ApiWorkspacesRouteWithChildren = ApiWorkspacesRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  CaptionsRoute: CaptionsRoute,
-  ChatRoute: ChatRoute,
-  GraphRoute: GraphRoute,
-  TranscriptsRoute: TranscriptsRoute,
-  ApiChatRoute: ApiChatRouteWithChildren,
+  AppRoute: AppRouteWithChildren,
+  StripRoute: StripRoute,
+  ApiAccountsRoute: ApiAccountsRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiGraphRoute: ApiGraphRouteWithChildren,
-  ApiTranscriptsRoute: ApiTranscriptsRouteWithChildren,
+  ApiLibraryRoute: ApiLibraryRouteWithChildren,
+  ApiMeetingsRoute: ApiMeetingsRouteWithChildren,
+  ApiPocsRoute: ApiPocsRouteWithChildren,
+  ApiPreferencesRoute: ApiPreferencesRoute,
   ApiWorkspacesRoute: ApiWorkspacesRouteWithChildren,
-  WorkspacesWorkspaceIdRoute: WorkspacesWorkspaceIdRoute,
-  WorkspacesIndexRoute: WorkspacesIndexRoute,
-  ApiCaptionsMeetingsRoute: ApiCaptionsMeetingsRoute,
+  ApiCaptionsDiscoverRoute: ApiCaptionsDiscoverRoute,
   ApiCaptionsPrepareRoute: ApiCaptionsPrepareRoute,
   ApiCaptionsRecordingsRoute: ApiCaptionsRecordingsRoute,
+  ApiCaptionsSayRoute: ApiCaptionsSayRoute,
   ApiCaptionsStreamRoute: ApiCaptionsStreamRoute,
   ApiCaptionsWindowsRoute: ApiCaptionsWindowsRoute,
 }

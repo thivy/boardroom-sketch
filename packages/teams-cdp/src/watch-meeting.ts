@@ -3,7 +3,8 @@ import { CdpSession } from "./cdp";
 import { isPageOfMeeting, listMeetingGroups, listTeamsPages } from "./list-meetings";
 import { BINDING, observerScript } from "./observer-script";
 
-type PageMessage = ({ type: "status" } & CaptionStatus) | { type: "caption"; caption: Caption };
+type PageMessage =
+  ({ type: "status" } & CaptionStatus) | { type: "caption"; caption: Caption; onScreen: boolean };
 
 const SIBLING_POLL_MS = 3000;
 
@@ -18,7 +19,7 @@ export async function watchMeeting(
   signal: AbortSignal,
 ): Promise<AsyncIterable<CaptionEvent>> {
   const meeting = (await listMeetingGroups(port)).find((group) => group.id === meetingId);
-  if (!meeting) throw new Error("That meeting is gone. Find meetings again.");
+  if (!meeting) throw new Error("That meeting has ended.");
   const firstPageId = meeting.pageIds[0];
 
   const queue: CaptionEvent[] = [];
@@ -26,6 +27,8 @@ export async function watchMeeting(
   const visible = new Map<string, boolean>();
   const attaching = new Set<string>();
   let ended = false;
+  /** Until the caller starts reading, everything on screen was said before it did. */
+  let starting = true;
   let lastVisible: boolean | undefined;
   let wake: (() => void) | undefined;
 
@@ -63,7 +66,12 @@ export async function watchMeeting(
         if (name !== BINDING) return;
         const message = JSON.parse(payload) as PageMessage;
         if (message.type === "caption") {
-          push({ type: "caption", caption: message.caption });
+          // A page that is opened or reloaded later shows recent lines again, under new ids.
+          push({
+            type: "caption",
+            caption: message.caption,
+            ...(message.onScreen && (starting ? { alreadyShown: true } : { mayRepeat: true })),
+          });
         } else {
           visible.set(pageId, message.captionsVisible);
           reportStatus();
@@ -130,6 +138,8 @@ export async function watchMeeting(
       await attach(page.id).catch(() => {});
     }
   }
+
+  starting = false;
 
   return (async function* () {
     try {

@@ -1,9 +1,17 @@
 import {
+  SAME_SITTING_MS,
   speakerKey,
   type Caption,
+  type Gap,
+  type GapKind,
   type Meeting,
+  type Occurrence,
+  type OccurrenceCaption,
+  type OccurrenceKind,
+  type OccurrenceSpeaker,
+  type OccurrenceTranscript,
+  type SessionEnd,
   type SessionTranscript,
-  type StoredMeeting,
   type StoredSession,
   type TranscriptStore,
 } from "@app/contracts";
@@ -14,21 +22,72 @@ import { transcriptsMigration } from "./transcripts-schema";
 type SessionRow = {
   id: number;
   meeting_id: string;
+  occurrence_id: number;
   started_at: number;
   ended_at: number | null;
+  end_reason: SessionEnd | null;
   caption_count: number;
 };
 
+type OccurrenceRow = {
+  id: number;
+  meeting_id: string;
+  kind: OccurrenceKind;
+  title: string;
+  started_at: number;
+  confidential: number;
+};
+
+type CaptionRow = {
+  session_id: number;
+  source_id: string;
+  text: string;
+  started_at: number;
+  updated_at: number;
+  speaker_id: string;
+  speaker: string;
+};
+
+type GapRow = {
+  id: number;
+  session_id: number;
+  kind: GapKind;
+  started_at: number;
+  ended_at: number | null;
+};
+
 const SESSION_COLUMNS = `
-  s.id, s.meeting_id, s.started_at, s.ended_at,
+  s.id, s.meeting_id, s.occurrence_id, s.started_at, s.ended_at, s.end_reason,
   (SELECT COUNT(*) FROM captions c WHERE c.session_id = s.id) AS caption_count`;
+
+const OCCURRENCE_COLUMNS = `
+  o.id, o.meeting_id, o.kind, COALESCE(o.title, m.title) AS title, o.started_at, o.confidential`;
 
 const toSession = (row: SessionRow): StoredSession => ({
   id: row.id,
   meetingId: row.meeting_id,
+  occurrenceId: row.occurrence_id,
   startedAt: row.started_at,
   endedAt: row.ended_at,
+  endReason: row.end_reason,
   captionCount: row.caption_count,
+});
+
+const toCaption = (row: CaptionRow): Caption & { startedAt: number } => ({
+  id: row.source_id,
+  speaker: row.speaker,
+  speakerId: row.speaker_id.startsWith("name:") ? "" : row.speaker_id,
+  text: row.text,
+  at: row.updated_at,
+  startedAt: row.started_at,
+});
+
+const toGap = (row: GapRow): Gap => ({
+  id: row.id,
+  sessionId: row.session_id,
+  kind: row.kind,
+  startedAt: row.started_at,
+  endedAt: row.ended_at,
 });
 
 /** Keeps transcripts in the shared database (see `openDatabase`). */
@@ -38,14 +97,26 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
   // A crash or a killed server leaves sessions open; end them at their last caption.
   db.exec(`
     UPDATE sessions
-    SET ended_at = COALESCE((SELECT MAX(updated_at) FROM captions WHERE session_id = sessions.id), started_at)
-    WHERE ended_at IS NULL`);
+    SET end_reason = 'interrupted',
+        ended_at = COALESCE((SELECT MAX(updated_at) FROM captions WHERE session_id = sessions.id), started_at)
+    WHERE ended_at IS NULL;
+    UPDATE session_gaps
+    SET ended_at = MAX(started_at, (SELECT ended_at FROM sessions WHERE id = session_gaps.session_id))
+    WHERE ended_at IS NULL;`);
 
   const upsertMeeting = db.prepare(`
     INSERT INTO meetings (id, title, first_seen_at, last_recorded_at) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET title = excluded.title, last_recorded_at = excluded.last_recorded_at`);
+  const lastOccurrence = db.prepare(`
+    SELECT o.id, MAX(COALESCE(s.ended_at, ?)) AS ended_at
+    FROM occurrences o JOIN sessions s ON s.occurrence_id = o.id
+    WHERE o.meeting_id = ? AND o.deleted_at IS NULL
+    GROUP BY o.id ORDER BY o.started_at DESC LIMIT 1`);
+  const insertOccurrence = db.prepare(
+    "INSERT INTO occurrences (meeting_id, kind, started_at) VALUES (?, ?, ?) RETURNING id",
+  );
   const insertSession = db.prepare(
-    "INSERT INTO sessions (meeting_id, started_at) VALUES (?, ?) RETURNING id",
+    "INSERT INTO sessions (meeting_id, occurrence_id, started_at) VALUES (?, ?, ?) RETURNING id",
   );
   const upsertSpeaker = db.prepare(`
     INSERT INTO speakers (id, name, updated_at) VALUES (?, ?, ?)
@@ -57,83 +128,144 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
     ON CONFLICT(session_id, source_id) DO UPDATE SET
       speaker_id = excluded.speaker_id, text = excluded.text, updated_at = excluded.updated_at`);
   const closeSession = db.prepare(
-    "UPDATE sessions SET ended_at = ? WHERE id = ? AND ended_at IS NULL",
+    "UPDATE sessions SET ended_at = ?, end_reason = ? WHERE id = ? AND ended_at IS NULL",
+  );
+  const closeGaps = db.prepare(
+    "UPDATE session_gaps SET ended_at = MAX(started_at, ?) WHERE session_id = ? AND ended_at IS NULL",
+  );
+  const insertGap = db.prepare(
+    "INSERT INTO session_gaps (session_id, kind, started_at) VALUES (?, ?, ?) RETURNING *",
+  );
+  const closeGapRow = db.prepare(
+    "UPDATE session_gaps SET ended_at = MAX(started_at, ?) WHERE id = ? AND ended_at IS NULL",
   );
   const sessionById = db.prepare(`SELECT ${SESSION_COLUMNS} FROM sessions s WHERE s.id = ?`);
-  const allMeetings = db.prepare(
-    "SELECT id, title, last_recorded_at FROM meetings ORDER BY last_recorded_at DESC",
-  );
-  const sessionsOf = db.prepare(
-    `SELECT ${SESSION_COLUMNS} FROM sessions s WHERE s.meeting_id = ? ORDER BY s.started_at DESC`,
-  );
   const meetingById = db.prepare("SELECT id, title FROM meetings WHERE id = ?");
   const captionsOf = db.prepare(`
-    SELECT c.source_id, c.text, c.updated_at, c.speaker_id, p.name AS speaker
+    SELECT c.session_id, c.source_id, c.text, c.started_at, c.updated_at, c.speaker_id, p.name AS speaker
     FROM captions c JOIN speakers p ON p.id = c.speaker_id
     WHERE c.session_id = ? ORDER BY c.id`);
-  const meetingOf = db.prepare("SELECT meeting_id FROM sessions WHERE id = ?");
-  const deleteSessionRow = db.prepare("DELETE FROM sessions WHERE id = ?");
-  const deleteEmptyMeeting = db.prepare(
-    "DELETE FROM meetings WHERE id = ? AND NOT EXISTS (SELECT 1 FROM sessions WHERE meeting_id = ?)",
+
+  const liveOccurrences = db.prepare(`
+    SELECT ${OCCURRENCE_COLUMNS} FROM occurrences o JOIN meetings m ON m.id = o.meeting_id
+    WHERE o.deleted_at IS NULL AND (? IS NULL OR o.meeting_id = ?)
+    ORDER BY o.started_at DESC, o.id DESC`);
+  const occurrenceById = db.prepare(`
+    SELECT ${OCCURRENCE_COLUMNS} FROM occurrences o JOIN meetings m ON m.id = o.meeting_id
+    WHERE o.id = ? AND o.deleted_at IS NULL`);
+  const sessionsOf = db.prepare(
+    `SELECT ${SESSION_COLUMNS} FROM sessions s WHERE s.occurrence_id = ? ORDER BY s.started_at, s.id`,
   );
+  const speakersOf = db.prepare(`
+    SELECT c.speaker_id AS key, p.name, COUNT(*) AS lines
+    FROM captions c
+    JOIN sessions s ON s.id = c.session_id
+    JOIN speakers p ON p.id = c.speaker_id
+    WHERE s.occurrence_id = ?
+    GROUP BY c.speaker_id ORDER BY MIN(c.id)`);
+  const captionsOfOccurrence = db.prepare(`
+    SELECT c.session_id, c.source_id, c.text, c.started_at, c.updated_at, c.speaker_id, p.name AS speaker
+    FROM captions c
+    JOIN sessions s ON s.id = c.session_id
+    JOIN speakers p ON p.id = c.speaker_id
+    WHERE s.occurrence_id = ? ORDER BY s.started_at, s.id, c.id`);
+  const gapsOfOccurrence = db.prepare(`
+    SELECT g.* FROM session_gaps g JOIN sessions s ON s.id = g.session_id
+    WHERE s.occurrence_id = ? ORDER BY g.started_at, g.id`);
+  const setTitle = db.prepare("UPDATE occurrences SET title = ? WHERE id = ?");
+  const setConfidential = db.prepare("UPDATE occurrences SET confidential = ? WHERE id = ?");
+
+  function toOccurrence(row: OccurrenceRow): Occurrence {
+    const sessions = (sessionsOf.all(row.id) as SessionRow[]).map(toSession);
+    const running = sessions.some((session) => session.endedAt === null);
+    return {
+      id: row.id,
+      meetingId: row.meeting_id,
+      kind: row.kind,
+      title: row.title,
+      startedAt: row.started_at,
+      endedAt: running
+        ? null
+        : Math.max(row.started_at, ...sessions.map((session) => session.endedAt!)),
+      captionCount: sessions.reduce((sum, session) => sum + session.captionCount, 0),
+      confidential: row.confidential === 1,
+      sessions,
+      speakers: speakersOf.all(row.id) as OccurrenceSpeaker[],
+    };
+  }
 
   return {
-    async startSession(meeting: Meeting, at) {
+    async startSession(meeting: Meeting, at, kind = "meeting") {
       upsertMeeting.run(meeting.id, meeting.title, at, at);
-      const { id } = insertSession.get(meeting.id, at) as { id: number };
+      const last = lastOccurrence.get(at, meeting.id) as
+        { id: number; ended_at: number } | undefined;
+      const occurrenceId =
+        last && at - last.ended_at <= SAME_SITTING_MS
+          ? last.id
+          : (insertOccurrence.get(meeting.id, kind, at) as { id: number }).id;
+      const { id } = insertSession.get(meeting.id, occurrenceId, at) as { id: number };
       return toSession(sessionById.get(id) as SessionRow);
     },
 
     async saveCaption(sessionId, caption) {
       const key = speakerKey(caption);
       upsertSpeaker.run(key, caption.speaker, caption.at);
-      upsertCaption.run(sessionId, caption.id, key, caption.text, caption.at, caption.at);
+      upsertCaption.run(
+        sessionId,
+        caption.id,
+        key,
+        caption.text,
+        caption.startedAt ?? caption.at,
+        caption.at,
+      );
     },
 
-    async endSession(sessionId, at) {
-      closeSession.run(at, sessionId);
+    async endSession(sessionId, at, reason) {
+      closeGaps.run(at, sessionId);
+      closeSession.run(at, reason, sessionId);
     },
 
-    async listMeetings() {
-      const meetings = allMeetings.all() as {
-        id: string;
-        title: string;
-        last_recorded_at: number;
-      }[];
-      return meetings.map((meeting): StoredMeeting => ({
-        id: meeting.id,
-        title: meeting.title,
-        lastRecordedAt: meeting.last_recorded_at,
-        sessions: (sessionsOf.all(meeting.id) as SessionRow[]).map(toSession),
-      }));
+    async openGap(sessionId, kind, at) {
+      return toGap(insertGap.get(sessionId, kind, at) as GapRow);
+    },
+
+    async closeGap(gapId, at) {
+      closeGapRow.run(at, gapId);
+    },
+
+    async listOccurrences({ meetingId } = {}) {
+      const id = meetingId ?? null;
+      return (liveOccurrences.all(id, id) as OccurrenceRow[]).map(toOccurrence);
+    },
+
+    async getOccurrence(id): Promise<OccurrenceTranscript | undefined> {
+      const row = occurrenceById.get(id) as OccurrenceRow | null;
+      if (!row) return undefined;
+      return {
+        occurrence: toOccurrence(row),
+        captions: (captionsOfOccurrence.all(id) as CaptionRow[]).map((line): OccurrenceCaption => ({
+          ...toCaption(line),
+          sessionId: line.session_id,
+        })),
+        gaps: (gapsOfOccurrence.all(id) as GapRow[]).map(toGap),
+      };
+    },
+
+    async updateOccurrence(id, { title, confidential }) {
+      if (title !== undefined) setTitle.run(title.trim() || null, id);
+      if (confidential !== undefined) setConfidential.run(confidential ? 1 : 0, id);
+      const row = occurrenceById.get(id) as OccurrenceRow | null;
+      return row ? toOccurrence(row) : undefined;
     },
 
     async getSession(sessionId): Promise<SessionTranscript | undefined> {
-      const row = sessionById.get(sessionId) as SessionRow | undefined;
+      const row = sessionById.get(sessionId) as SessionRow | null;
       if (!row) return undefined;
-      const meeting = meetingById.get(row.meeting_id) as Meeting;
-      const captions = (
-        captionsOf.all(sessionId) as {
-          source_id: string;
-          text: string;
-          updated_at: number;
-          speaker_id: string;
-          speaker: string;
-        }[]
-      ).map((line): Caption => ({
-        id: line.source_id,
-        speaker: line.speaker,
-        speakerId: line.speaker_id.startsWith("name:") ? "" : line.speaker_id,
-        text: line.text,
-        at: line.updated_at,
-      }));
-      return { session: toSession(row), meeting, captions };
-    },
-
-    async deleteSession(sessionId) {
-      const row = meetingOf.get(sessionId) as { meeting_id: string } | undefined;
-      deleteSessionRow.run(sessionId);
-      if (row) deleteEmptyMeeting.run(row.meeting_id, row.meeting_id);
+      return {
+        session: toSession(row),
+        meeting: meetingById.get(row.meeting_id) as Meeting,
+        captions: (captionsOf.all(sessionId) as CaptionRow[]).map(toCaption),
+      };
     },
   };
 }

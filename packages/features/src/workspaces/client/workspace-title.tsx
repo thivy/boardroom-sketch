@@ -14,7 +14,7 @@ export function WorkspaceTitle({ workspace }: { workspace: Workspace }) {
       defaultValue={workspace.title}
       maxLength={200}
       onChange={(event) => editTitle(queryClient, workspace.id, event.currentTarget.value)}
-      className="h-12 min-w-0 rounded-xl bg-transparent px-3 text-2xl font-semibold hover:bg-muted focus-visible:bg-muted md:text-2xl"
+      className="font-ink h-14 min-w-0 rounded-xl border-transparent bg-transparent px-2 -ml-2 text-4xl font-medium text-ink hover:bg-secondary/60 focus-visible:bg-secondary/60 md:text-4xl"
     />
   );
 }

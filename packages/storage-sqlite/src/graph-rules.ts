@@ -15,7 +15,8 @@ import {
 
 export type NodeRow = {
   id: string;
-  meeting_id: string;
+  graph_id: number;
+  root_id: string;
   type: NodeType;
   status: string;
   title: string;
@@ -31,7 +32,7 @@ export type NodeRow = {
 
 export type EdgeRow = {
   id: string;
-  meeting_id: string;
+  graph_id: number;
   src_id: string;
   dst_id: string;
   type: EdgeType;
@@ -48,6 +49,7 @@ export type PersonRow = { speaker_id: string; speaker: string; role: PersonRole 
 
 export type OpRow = {
   id: number;
+  graph_id: number;
   kind: GraphOpKind;
   source: Origin;
   node_id: string | null;
@@ -63,7 +65,7 @@ export type Justification = {
   rationale: string | null;
 };
 
-export type Outcome = { nodeId?: string; edgeId?: string };
+export type Written = { nodeId?: string; edgeId?: string };
 
 /** The settings a run of commands shares: who is changing the graph, and the names they gave nodes. */
 export type Run = { source: Origin; refs: Map<string, string> };
@@ -80,7 +82,7 @@ export const toPerson = (row: PersonRow): NodePerson => ({
 
 export const toEdge = (row: EdgeRow): GraphEdge => ({
   id: row.id,
-  meetingId: row.meeting_id,
+  graphId: row.graph_id,
   type: row.type,
   family: row.family,
   srcId: row.src_id,

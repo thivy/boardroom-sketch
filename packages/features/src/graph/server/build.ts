@@ -1,11 +1,15 @@
-import type {
-  GraphBuildStatus,
-  GraphStore,
-  PipelineLog,
-  StructuredModel,
-  TranscriptStore,
+import {
+  captionKey,
+  speakerKey,
+  type GraphBuildStatus,
+  type GraphStore,
+  type OccurrenceCaption,
+  type PipelineLog,
+  type StructuredModel,
+  type TranscriptStore,
 } from "@app/contracts";
 import { EXTRACT_MAX_TURNS, EXTRACT_TIMEOUT_MS, extractTurns } from "./extraction";
+import { REVIEW_TIMEOUT_MS, reviewGraph } from "./review";
 import { turnsFromCaptions, type Turn } from "./turns";
 
 /** A request the builder will not carry out, with the HTTP status that suits it. */
@@ -25,24 +29,34 @@ export class BuildError extends Error {
 const MAX_BATCH_CHARS = 6_000;
 /** A transcript needing more calls than this is refused. */
 const MAX_BATCHES = 300;
+/** A long meeting is looked across every so often, so later batches see settled statuses. */
+const CONNECT_EVERY = 6;
+/** Teams can show recent lines again when a recording is restarted; this many are compared. */
+const RESTART_LINES = 25;
 
 export type GraphBuilderOptions = {
   graph: GraphStore;
   log: PipelineLog;
-  model: StructuredModel;
+  /** Opens the model as the account in use when the build starts. */
+  openModel: () => Promise<StructuredModel>;
   transcripts: TranscriptStore;
+  /** `rootId`s of ideas that something outside the graph depends on, such as prototypes. */
+  keepRoots: (occurrenceId: number) => Promise<string[]>;
+  /** The new version is complete and in use. */
+  onBuilt?: (built: { occurrenceId: number; graphId: number }) => void;
 };
 
-type Job = { status: Omit<GraphBuildStatus, "nodes">; stop: AbortController };
+type Job = { status: Omit<GraphBuildStatus, "nodes">; graphId: number; stop: AbortController };
 
 /** Groups turns into the batches sent to the model: not too many turns, not too much text. */
-function batchesOf(turns: Turn[], maxTurns: number, maxChars: number): Turn[][] {
+function batchesOf(turns: Turn[]): Turn[][] {
   const batches: Turn[][] = [];
   let current: Turn[] = [];
   let chars = 0;
   for (const turn of turns) {
     const size = turn.lines.reduce((sum, line) => sum + line.text.length, 0);
-    if (current.length > 0 && (current.length >= maxTurns || chars + size > maxChars)) {
+    const full = current.length >= EXTRACT_MAX_TURNS || chars + size > MAX_BATCH_CHARS;
+    if (current.length > 0 && full) {
       batches.push(current);
       current = [];
       chars = 0;
@@ -54,161 +68,212 @@ function batchesOf(turns: Turn[], maxTurns: number, maxChars: number): Turn[][] 
   return batches;
 }
 
+/** Leaves out lines at the start of a recording that the one before it already has. */
+export function withoutRepeats(captions: readonly OccurrenceCaption[]): OccurrenceCaption[] {
+  const kept: OccurrenceCaption[] = [];
+  let before: Set<string> = new Set();
+  let session = captions[0]?.sessionId;
+  let startOfSession = 0;
+  const said = (caption: OccurrenceCaption) =>
+    `${speakerKey(caption)}|${caption.text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()}`;
+  for (const caption of captions) {
+    if (caption.sessionId !== session) {
+      session = caption.sessionId;
+      before = new Set(kept.slice(-RESTART_LINES).map(said));
+      startOfSession = kept.length;
+    }
+    if (kept.length - startOfSession < RESTART_LINES && before.has(said(caption))) continue;
+    kept.push(caption);
+  }
+  return kept;
+}
+
+/** An occurrence's turns across all its recordings. */
+export function turnsOfOccurrence(captions: readonly OccurrenceCaption[]): Turn[] {
+  const sessions = Map.groupBy(withoutRepeats(captions), (caption) => caption.sessionId);
+  return [...sessions].flatMap(([sessionId, lines]) => turnsFromCaptions(sessionId, lines));
+}
+
 /**
- * Builds a meeting's graph from a transcript that is already saved: its turns are read in order, a few
- * at a time, through the same Extract step the live pipeline uses. There is no Triage here, since with
- * nobody waiting it would cost one call per turn to save a fraction of the extraction calls. One build
- * runs per meeting, and the graph fills in as it goes, so the graph page can show it happening.
+ * Builds an occurrence's graph from its saved transcript: its turns are read in order, a few at a time,
+ * through the same Extract step the live pipeline uses, then looked across and reviewed. It fills a new
+ * version beside the current one, which stays in use until the new one is complete. There is no Triage
+ * here, since with nobody waiting it would cost one call per turn to save a fraction of the others.
  */
-export function createGraphBuilder({ graph, log, model, transcripts }: GraphBuilderOptions) {
+export function createGraphBuilder(options: GraphBuilderOptions) {
+  const { graph, log, openModel, transcripts, keepRoots, onBuilt } = options;
   const jobs = new Map<number, Job>();
 
-  const nodesOf = async (meetingId: string) => (await graph.getGraph(meetingId)).nodes.length;
+  const current = async (occurrenceId: number) =>
+    (await graph.listGraphs(occurrenceId)).find((version) => version.state === "current");
 
-  async function run(job: Job, batches: Turn[][], meetingId: string) {
-    const { status } = job;
-    const deps = { graph, log, model, meetingId };
+  async function run(job: Job, batches: Turn[][], turns: Turn[], model: StructuredModel) {
+    const { status, graphId, stop } = job;
+    const { occurrenceId } = status;
+    const deps = { graph, log, model, occurrenceId, graphId };
     let consecutive = 0;
 
-    try {
-      for (const batch of batches) {
-        if (job.stop.signal.aborted) break;
-
-        let succeeded = false;
-        let lastError = "";
-        for (let attempt = 0; attempt < 2 && !succeeded; attempt++) {
-          try {
-            const result = await extractTurns(
-              deps,
-              batch,
-              [],
-              AbortSignal.any([job.stop.signal, AbortSignal.timeout(EXTRACT_TIMEOUT_MS)]),
-            );
-            status.accepted += result.accepted;
-            status.rejected += result.rejected;
-            succeeded = true;
-          } catch (error) {
-            if (job.stop.signal.aborted) break;
-            lastError = error instanceof Error ? error.message : String(error);
-            await log
-              .record(meetingId, "error", {
-                step: "build",
-                turnIds: batch.map((turn) => turn.id),
-                message: lastError,
-                attempt: attempt + 1,
-              })
-              .catch(() => {});
-          }
-        }
-        if (job.stop.signal.aborted) break;
-
-        status.batches++;
-        status.processed += batch.length;
-        if (succeeded) {
+    /** Tries a step twice. Returns whether it worked, unless the build was stopped. */
+    async function attempt(
+      step: string,
+      work: () => Promise<{ accepted: number; rejected: number }>,
+    ) {
+      let lastError = "";
+      for (let tries = 1; tries <= 2 && !stop.signal.aborted; tries++) {
+        try {
+          const result = await work();
+          status.accepted += result.accepted;
+          status.rejected += result.rejected;
+          status.batches++;
           consecutive = 0;
-        } else {
-          status.failedBatches++;
-          if (++consecutive >= 3) {
-            throw new Error(`Three batches in a row failed. The last error: ${lastError}`);
-          }
+          return;
+        } catch (error) {
+          if (stop.signal.aborted) return;
+          lastError = error instanceof Error ? error.message : String(error);
+          await log
+            .record(occurrenceId, "error", { step, message: lastError, attempt: tries })
+            .catch(() => {});
         }
       }
-      status.state = job.stop.signal.aborted ? "cancelled" : "done";
+      if (stop.signal.aborted) return;
+      status.batches++;
+      status.failedBatches++;
+      if (++consecutive >= 3) {
+        throw new Error(`Copilot could not be used three times in a row. ${lastError}`);
+      }
+    }
+    const within = (ms: number) => AbortSignal.any([stop.signal, AbortSignal.timeout(ms)]);
+
+    try {
+      for (const [index, batch] of batches.entries()) {
+        if (stop.signal.aborted) break;
+        status.step = "reading";
+        await attempt("build", () => extractTurns(deps, batch, [], within(EXTRACT_TIMEOUT_MS)));
+        status.processed += batch.length;
+        const more = batches.length - index - 1;
+        if ((index + 1) % CONNECT_EVERY === 0 && more >= 2 && !stop.signal.aborted) {
+          status.step = "linking";
+          const recent = batches.slice(index + 1 - CONNECT_EVERY, index + 1).flat();
+          await attempt("connect", () =>
+            reviewGraph(deps, "connect", recent, within(REVIEW_TIMEOUT_MS)),
+          );
+        }
+      }
+      if (!stop.signal.aborted) {
+        status.step = "reviewing";
+        await attempt("wrap_up", () =>
+          reviewGraph(deps, "wrap_up", turns, within(REVIEW_TIMEOUT_MS)),
+        );
+      }
+      status.state = stop.signal.aborted ? "cancelled" : "done";
     } catch (error) {
       status.state = "failed";
       status.error = error instanceof Error ? error.message : String(error);
-    } finally {
-      status.finishedAt = Date.now();
     }
+
+    // An unfinished version is only worth keeping when there was nothing before it.
+    const before = await current(occurrenceId);
+    if (status.state === "done" || !before || before.nodes === 0) await graph.makeCurrent(graphId);
+    else await graph.discardVersion(graphId);
+    status.finishedAt = Date.now();
+    if (status.state === "done") onBuilt?.({ occurrenceId, graphId });
   }
 
   return {
     /**
-     * Starts building the graph from a saved transcript. Refuses when the recording is still running,
-     * when a build for the meeting is already going, when the meeting already has a graph (unless
-     * `replace`, which clears it first), or when the transcript is empty or too long.
+     * Starts building. Refuses when the occurrence is still being recorded, when a build for it is
+     * already going, or when its transcript is empty or too long.
      */
-    async start(sessionId: number, { replace = false }: { replace?: boolean } = {}) {
-      const transcript = await transcripts.getSession(sessionId);
-      if (!transcript) throw new BuildError(404, "No such transcript");
-      const { session, captions } = transcript;
-      const meetingId = session.meetingId;
-
-      if (session.endedAt === null) {
-        throw new BuildError(409, "That recording is still running. Stop it first.", "recording");
+    async start(occurrenceId: number): Promise<GraphBuildStatus> {
+      const transcript = await transcripts.getOccurrence(occurrenceId);
+      if (!transcript) throw new BuildError(404, "No such meeting");
+      if (transcript.occurrence.endedAt === null) {
+        throw new BuildError(409, "This meeting is still being recorded.", "recording");
       }
-      for (const job of jobs.values()) {
-        if (job.status.meetingId === meetingId && job.status.state === "running") {
-          throw new BuildError(409, "A graph is already being built for this meeting.", "running");
-        }
+      if (jobs.get(occurrenceId)?.status.state === "running") {
+        throw new BuildError(409, "This meeting is already being read.", "running");
       }
-      const existing = await nodesOf(meetingId);
-      if (existing > 0 && !replace) {
-        throw new BuildError(
-          409,
-          `This meeting already has a graph of ${existing} nodes. Building again replaces it.`,
-          "graph_exists",
-        );
-      }
-
-      const turns = turnsFromCaptions(session.id, captions);
-      if (turns.length === 0) throw new BuildError(422, "This transcript has no captions.");
-      const batches = batchesOf(turns, EXTRACT_MAX_TURNS, MAX_BATCH_CHARS);
+      const turns = turnsOfOccurrence(transcript.captions);
+      if (turns.length === 0) throw new BuildError(422, "Nothing was said in this meeting.");
+      const batches = batchesOf(turns);
       if (batches.length > MAX_BATCHES) {
-        throw new BuildError(
-          413,
-          `This transcript needs ${batches.length} model calls, more than the limit of ${MAX_BATCHES}.`,
-        );
+        throw new BuildError(413, "This meeting is too long to read in one go.");
       }
 
-      if (existing > 0) await graph.clearGraph(meetingId);
+      const model = await openModel();
+      const { id: graphId } = await graph.startVersion(occurrenceId, {
+        keepRoots: await keepRoots(occurrenceId),
+      });
       const job: Job = {
+        graphId,
         stop: new AbortController(),
         status: {
-          sessionId,
-          meetingId,
+          occurrenceId,
+          graphId,
           state: "running",
+          step: "reading",
           turns: turns.length,
           processed: 0,
           batches: 0,
           failedBatches: 0,
           accepted: 0,
           rejected: 0,
+          expectedCalls: expectedCalls(batches.length),
           startedAt: Date.now(),
         },
       };
-      jobs.set(sessionId, job);
-      void run(job, batches, meetingId);
-      return { ...job.status, nodes: 0 } satisfies GraphBuildStatus;
+      jobs.set(occurrenceId, job);
+      void run(job, batches, turns, model);
+      return { ...job.status, nodes: 0 };
     },
 
-    /** Where a build is, or `idle` (with the size of the meeting's current graph) if none has run. */
-    async status(sessionId: number, meetingId: string): Promise<GraphBuildStatus> {
-      const nodes = await nodesOf(meetingId);
-      const job = jobs.get(sessionId);
-      if (job) return { ...job.status, nodes };
+    /** Where a build is, or `idle` with what one would take. */
+    async status(occurrenceId: number): Promise<GraphBuildStatus> {
+      const job = jobs.get(occurrenceId);
+      if (job) {
+        const id = job.status.state === "running" ? job.graphId : undefined;
+        const versions = await graph.listGraphs(occurrenceId);
+        const shown = versions.find((item) => (id ? item.id === id : item.state === "current"));
+        return { ...job.status, nodes: shown?.nodes ?? 0 };
+      }
+      const transcript = await transcripts.getOccurrence(occurrenceId);
+      const turns = transcript ? turnsOfOccurrence(transcript.captions) : [];
       return {
-        sessionId,
-        meetingId,
+        occurrenceId,
         state: "idle",
-        turns: 0,
+        turns: turns.length,
         processed: 0,
         batches: 0,
         failedBatches: 0,
         accepted: 0,
         rejected: 0,
-        nodes,
+        expectedCalls: turns.length > 0 ? expectedCalls(batchesOf(turns).length) : 0,
+        nodes: (await current(occurrenceId))?.nodes ?? 0,
       };
     },
 
-    /** Stops a running build after the call in flight; what was built so far is kept. */
-    cancel(sessionId: number): boolean {
-      const job = jobs.get(sessionId);
+    /** The version being built, if one is. */
+    building: (occurrenceId: number) => {
+      const job = jobs.get(occurrenceId);
+      return job?.status.state === "running" ? job.graphId : undefined;
+    },
+
+    /** Stops a running build after the call in flight; the version before it stays in use. */
+    cancel(occurrenceId: number): boolean {
+      const job = jobs.get(occurrenceId);
       if (!job || job.status.state !== "running") return false;
       job.stop.abort();
       return true;
     },
   };
 }
+
+const expectedCalls = (batches: number) => batches + Math.floor(batches / CONNECT_EVERY) + 1;
+
+export const lineKeys = (turns: readonly Turn[]) =>
+  turns.flatMap((turn) => turn.lines.map((line) => captionKey(turn.sessionId, line.id)));
 
 export type GraphBuilder = ReturnType<typeof createGraphBuilder>;

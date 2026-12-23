@@ -1,183 +1,112 @@
 import electronUpdater from "electron-updater";
-import { app, BrowserWindow, ipcMain } from "electron";
-import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import net from "node:net";
+import { app, BrowserWindow, ipcMain, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRecordingWatch } from "./recordings.mjs";
+import { startServer, stopServer } from "./server.mjs";
 
 const { autoUpdater } = electronUpdater;
 const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const appIdentifier = "dev.thivy.boardroomsketch";
 const devUrl = process.env.BOARDROOM_SKETCH_DEV_URL;
-const startTimeoutMs = 90_000;
+const preload = path.join(appDirectory, "src", "preload.cjs");
+/** What the pages may ask of the computer. A prototype in its frame gets nothing else either. */
+const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write", "fullscreen"]);
 
 let mainWindow;
-let serverProcess;
+let origin;
+let recordings;
 let availableVersion;
-let quitting = false;
+/** It was agreed that the app closes, so nothing asks again. */
+let leaving = false;
 
 // Keep the previous desktop app-data location so upgraded installs retain transcripts and settings.
-app.setPath("userData", path.join(app.getPath("appData"), appIdentifier));
+app.setPath(
+  "userData",
+  process.env.BOARDROOM_SKETCH_DATA || path.join(app.getPath("appData"), appIdentifier),
+);
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 
-function resourcesRoot() {
-  return app.isPackaged ? process.resourcesPath : path.join(appDirectory, "build");
+function leave() {
+  leaving = true;
+  app.quit();
 }
 
-function serverPaths() {
-  const resources = resourcesRoot();
-  return {
-    entry: path.join(resources, "server", "server", "index.mjs"),
-    bun: path.join(resources, "bun", process.platform === "win32" ? "bun.exe" : "bun"),
-  };
-}
-
-function isPortListening(port) {
-  return new Promise((resolve) => {
-    const socket = net.createConnection({ host: "127.0.0.1", port });
-    socket.setTimeout(300);
-    socket.once("connect", () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once("error", () => resolve(false));
-    socket.once("timeout", () => {
-      socket.destroy();
-      resolve(false);
-    });
-  });
-}
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.unref();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        server.close();
-        reject(new Error("The server could not allocate a local port."));
-        return;
-      }
-      server.close(() => resolve(address.port));
-    });
-  });
-}
-
-function showStartupError(title, detail) {
+function showMain() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const payload = JSON.stringify({ title, detail });
-  void mainWindow.webContents.executeJavaScript(
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  recordings?.refresh();
+}
+
+/** Opens the pencil line, starts the server and goes to the sketchbook, or says plainly what went wrong. */
+async function start() {
+  await mainWindow.loadFile(path.join(appDirectory, "loading", "index.html"));
+  try {
+    origin = devUrl ?? (await startServer((error) => void showProblem(error)));
+    await mainWindow.loadURL(origin);
+    recordings.refresh();
+  } catch (error) {
+    await showProblem(error);
+  }
+}
+
+async function showProblem(error) {
+  if (leaving || !mainWindow || mainWindow.isDestroyed()) return;
+  origin = undefined;
+  if (!mainWindow.webContents.getURL().startsWith("file:")) {
+    await mainWindow.loadFile(path.join(appDirectory, "loading", "index.html"));
+  }
+  const payload = JSON.stringify({
+    title: error instanceof Error ? error.message : "Boardroom Sketch could not start.",
+    detail: error?.detail ?? "",
+  });
+  await mainWindow.webContents.executeJavaScript(
     `window.__showStartupError?.(${payload.replaceAll("<", "\\u003c")})`,
   );
-}
-
-function tail(lines) {
-  return lines.slice(-30).join("\n");
-}
-
-function recordServerExit(child, output, logPath) {
-  child.once("exit", (code, signal) => {
-    const reason = signal
-      ? `The server stopped after receiving ${signal}.`
-      : `The server stopped (exit code ${code ?? "unknown"}).`;
-    if (quitting) return;
-    showStartupError(reason, `${tail(output)}\n\nLog: ${logPath}`);
-  });
-}
-
-async function waitForServer(port, child) {
-  const deadline = Date.now() + startTimeoutMs;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error("The server stopped before it was ready.");
-    }
-    if (await isPortListening(port)) return;
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error("Boardroom Sketch is taking too long to start.");
-}
-
-async function startServer() {
-  const port = await freePort();
-  const dataDirectory = app.getPath("userData");
-  const logPath = path.join(dataDirectory, "server.log");
-  const { bun, entry } = serverPaths();
-  mkdirSync(dataDirectory, { recursive: true });
-  writeFileSync(logPath, "");
-
-  const output = [];
-  serverProcess = spawn(bun, [entry], {
-    env: {
-      ...process.env,
-      HOST: "127.0.0.1",
-      PORT: String(port),
-      TRANSCRIPTS_DB: path.join(dataDirectory, "transcripts.db"),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  });
-  const capture = (chunk) => {
-    const line = chunk.toString().trimEnd();
-    if (!line) return;
-    appendFileSync(logPath, `${line}\n`);
-    output.push(line);
-  };
-  serverProcess.stdout.on("data", capture);
-  serverProcess.stderr.on("data", capture);
-  serverProcess.once("error", (error) => {
-    showStartupError(
-      "Boardroom Sketch could not start its server.",
-      `${error.message}\n\nBun: ${bun}\nServer file: ${entry}\nLog: ${logPath}`,
-    );
-  });
-  recordServerExit(serverProcess, output, logPath);
-
-  try {
-    await waitForServer(port, serverProcess);
-    await mainWindow.loadURL(`http://127.0.0.1:${port}`);
-  } catch (error) {
-    showStartupError(
-      error instanceof Error ? error.message : "Boardroom Sketch could not start.",
-      `${tail(output)}\n\nBun: ${bun}\nServer file: ${entry}\nLog: ${logPath}`,
-    );
-  }
+  showMain();
 }
 
 function registerIpc() {
-  const fromMainWindow = (event) => {
+  const fromMain = (event) => {
     if (event.sender !== mainWindow?.webContents) throw new Error("Invalid desktop request.");
   };
+  const fromEither = (event) => {
+    if (!recordings?.isStrip(event.sender)) fromMain(event);
+  };
+  const handle = (channel, check, action) =>
+    ipcMain.handle(channel, (event) => {
+      check(event);
+      return action();
+    });
 
-  ipcMain.handle("window:minimize", (event) => {
-    fromMainWindow(event);
-    mainWindow?.minimize();
+  handle("window:minimize", fromMain, () => mainWindow.minimize());
+  handle("window:toggle-maximize", fromMain, () =>
+    mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize(),
+  );
+  handle("window:close", fromMain, () => mainWindow.close());
+  handle("window:show", fromEither, showMain);
+  handle("strip:hide", fromEither, () => recordings.hideStrip());
+  handle("startup:retry", fromMain, () => {
+    stopServer();
+    void start();
   });
-  ipcMain.handle("window:toggle-maximize", (event) => {
-    fromMainWindow(event);
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.handle("window:close", (event) => {
-    fromMainWindow(event);
-    mainWindow?.close();
-  });
-  ipcMain.handle("updates:check", async (event) => {
-    fromMainWindow(event);
+  handle("updates:check", fromMain, async () => {
     if (!app.isPackaged) return null;
     availableVersion = undefined;
     await autoUpdater.checkForUpdates();
     return availableVersion ? { version: availableVersion } : null;
   });
-  ipcMain.handle("updates:install", async (event) => {
-    fromMainWindow(event);
+  handle("updates:install", fromMain, async () => {
     if (!app.isPackaged || !availableVersion) throw new Error("No desktop update is available.");
     await autoUpdater.downloadUpdate();
-    autoUpdater.quitAndInstall();
+    // A meeting can start while it downloads; then it is asked about like any other way of closing.
+    await recordings.ask(() => {
+      leaving = true;
+      autoUpdater.quitAndInstall();
+    });
   });
 }
 
@@ -198,57 +127,82 @@ function registerUpdater() {
   });
 }
 
+const isOwn = (url) => origin !== undefined && new URL(url).origin === new URL(origin).origin;
+
 async function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1360,
+    height: 860,
+    minWidth: 720,
+    minHeight: 520,
     show: false,
     title: "Boardroom Sketch",
     frame: false,
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      preload: path.join(appDirectory, "src", "preload.cjs"),
-    },
+    backgroundColor: "#15171e",
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload },
+  });
+  recordings = createRecordingWatch({
+    origin: () => origin,
+    preload,
+    mainWindow: () => (mainWindow?.isDestroyed() ? undefined : mainWindow),
+    showMain,
+    quit: leave,
   });
 
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  mainWindow.webContents.on("will-attach-webview", (event) => event.preventDefault());
+  const { webContents } = mainWindow;
+  // Links to elsewhere, and a shared page to look at, open in the person's own browser.
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://") || isOwn(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  webContents.on("will-navigate", (event, url) => {
+    if (!isOwn(url)) event.preventDefault();
+  });
+  webContents.on("will-attach-webview", (event) => event.preventDefault());
   mainWindow.once("ready-to-show", () => mainWindow?.show());
-  mainWindow.on("closed", () => {
-    mainWindow = undefined;
+  mainWindow.on("close", (event) => {
+    if (leaving) return;
+    event.preventDefault();
+    void recordings.ask(leave);
+  });
+  for (const change of ["focus", "blur", "minimize", "restore", "hide", "show"]) {
+    mainWindow.on(change, () => recordings.refresh());
+  }
+  // The computer is shutting down. The server closes the recording at its last line.
+  mainWindow.on("session-end", () => {
+    leaving = true;
   });
 
-  await mainWindow.loadFile(path.join(appDirectory, "loading", "index.html"));
-  if (devUrl) await mainWindow.loadURL(devUrl);
-  else await startServer();
+  await start();
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+  app.on("second-instance", showMain);
+  app.on("activate", showMain);
+  app.on("before-quit", (event) => {
+    if (leaving || !recordings) return;
+    event.preventDefault();
+    void recordings.ask(leave);
   });
-  app.on("before-quit", () => {
-    quitting = true;
-    if (serverProcess && serverProcess.exitCode === null && serverProcess.signalCode === null) {
-      serverProcess.kill();
-    }
+  app.on("will-quit", () => {
+    recordings?.close();
+    stopServer();
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => leave());
   app
     .whenReady()
     .then(async () => {
+      session.defaultSession.setPermissionRequestHandler((_contents, permission, answer) =>
+        answer(ALLOWED_PERMISSIONS.has(permission)),
+      );
       registerIpc();
       registerUpdater();
       await createWindow();
     })
     .catch((error) => {
       console.error("Boardroom Sketch could not open its window.", error);
-      app.quit();
+      leave();
     });
 }

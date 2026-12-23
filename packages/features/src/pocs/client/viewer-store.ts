@@ -1,0 +1,199 @@
+import type { PocReference } from "@app/contracts";
+import { createStore } from "../../shared/client/create-store";
+
+export type ViewerPanel = "change" | "versions" | "behind";
+export type Wish = PocReference & { key: string; text: string; speaker: string };
+
+const viewer = createStore(
+  {
+    pocId: undefined as number | undefined,
+    /** An earlier version somebody chose; the newest otherwise. */
+    versionId: undefined as number | undefined,
+    /** Another prototype beside it, to compare two ideas. */
+    besideId: undefined as number | undefined,
+    panel: undefined as ViewerPanel | undefined,
+    presenting: false,
+    /** Goes up with every restart, which loads the page again. */
+    run: 0,
+    loaded: false,
+    offline: false,
+    stuck: false,
+    pointing: false,
+    pointed: undefined as { ref: string | null; picked: boolean } | undefined,
+    /** What people asked for while it was on screen, and which of it somebody chose. */
+    wishes: [] as Wish[],
+    chosen: new Set<string>() as ReadonlySet<string>,
+    listOpen: false,
+    /** Only what is said after this is read. */
+    since: 0,
+  },
+  {
+    whileUsed: () => {
+      const timer = setInterval(checkPulse, PULSE_MS);
+      return () => clearInterval(timer);
+    },
+  },
+);
+
+const PULSE_MS = 2_500;
+let frame: HTMLIFrameElement | undefined;
+let answered = true;
+
+export const useViewer = viewer.useStore;
+
+type FrameMessage = {
+  from?: string;
+  kind?: string;
+  message?: string;
+  ref?: string | null;
+  picked?: boolean;
+  problems?: string[];
+  dead?: string[];
+  empty?: boolean;
+};
+
+export const tellFrame = (target: HTMLIFrameElement | undefined, kind: string, detail = {}) =>
+  target?.contentWindow?.postMessage({ to: "boardroom-poc", kind, ...detail }, "*");
+
+/** Hears one locked frame, and only that one. Returns what to undo. */
+export function hearFrame(target: HTMLIFrameElement, hear: (message: FrameMessage) => void) {
+  const listen = (event: MessageEvent) => {
+    if (event.source !== target.contentWindow) return;
+    const data = event.data as FrameMessage | null;
+    if (data?.from === "boardroom-poc") hear(data);
+  };
+  window.addEventListener("message", listen);
+  return () => window.removeEventListener("message", listen);
+}
+
+/** A page that stops answering is stuck. Restart and Close are the app's own, so they always work. */
+function checkPulse() {
+  if (!frame || !viewer.get().loaded) return;
+  if (!answered) viewer.set({ stuck: true });
+  answered = false;
+  tellFrame(frame, "ping");
+}
+
+export function attachFrame(target: HTMLIFrameElement) {
+  frame = target;
+  answered = true;
+  const stop = hearFrame(target, (message) => {
+    switch (message.kind) {
+      case "ready":
+        viewer.set({ loaded: true, stuck: false });
+        if (viewer.get().pointing) tellFrame(target, "pointing", { on: true });
+        break;
+      case "pong":
+        answered = true;
+        if (viewer.get().stuck) viewer.set({ stuck: false });
+        break;
+      case "error":
+        if (message.message?.startsWith("Could not load")) viewer.set({ offline: true });
+        break;
+      case "point":
+        viewer.set({ pointed: { ref: message.ref ?? null, picked: message.picked === true } });
+        break;
+      case "escape":
+        if (viewer.get().pointing) setPointing(false);
+        else if (viewer.get().presenting) stopPresenting();
+        else closePoc();
+        break;
+    }
+  });
+  return () => {
+    stop();
+    if (frame === target) frame = undefined;
+  };
+}
+
+const FRESH = {
+  loaded: false,
+  offline: false,
+  stuck: false,
+  pointing: false,
+  pointed: undefined,
+} as const;
+
+export const openPoc = (pocId: number, versionId?: number) =>
+  viewer.set({
+    ...FRESH,
+    pocId,
+    versionId,
+    besideId: undefined,
+    panel: undefined,
+    presenting: false,
+    wishes: [],
+    chosen: new Set(),
+    listOpen: false,
+    since: Date.now(),
+  });
+
+export function closePoc() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  viewer.set({ ...FRESH, pocId: undefined, versionId: undefined, presenting: false });
+}
+
+export const showVersion = (versionId: number | undefined) => viewer.set({ ...FRESH, versionId });
+export const compareWith = (besideId: number | undefined) => viewer.set({ besideId });
+export const restart = () => viewer.set((state) => ({ ...FRESH, run: state.run + 1 }));
+
+export const togglePanel = (panel: ViewerPanel) =>
+  viewer.set((state) => ({ panel: state.panel === panel ? undefined : panel }));
+
+export function setPointing(on: boolean) {
+  viewer.set({ pointing: on, pointed: undefined });
+  tellFrame(frame, "pointing", { on });
+}
+
+/** Fills the screen and hides everything else about the meeting. It listens from here on, not before. */
+export function present(stage: HTMLElement | null) {
+  setPointing(false);
+  viewer.set({
+    presenting: true,
+    panel: undefined,
+    since: Date.now(),
+    wishes: [],
+    chosen: new Set(),
+  });
+  // The bar shows itself while something in it has focus, and it has to be out of the way now.
+  stage?.focus();
+  void stage?.requestFullscreen?.().catch(() => {});
+}
+
+export function stopPresenting() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  viewer.set({ presenting: false });
+}
+
+/** The browser leaves full screen by itself on Escape. */
+export const noticeFullscreen = () => {
+  if (!document.fullscreenElement && viewer.get().presenting) viewer.set({ presenting: false });
+};
+
+export function addWishes(found: Omit<Wish, "key">[], heard: number) {
+  viewer.set((state) => {
+    const known = new Set(state.wishes.map((wish) => wish.text.toLowerCase()));
+    const fresh = found
+      .filter((wish) => !known.has(wish.text.toLowerCase()))
+      .map((wish) => ({ ...wish, key: `${wish.sessionId}:${wish.captionId}:${wish.text}` }));
+    return { wishes: [...state.wishes, ...fresh], since: Math.max(state.since, heard) };
+  });
+}
+
+export const chooseWish = (key: string, on: boolean) =>
+  viewer.set((state) => {
+    const chosen = new Set(state.chosen);
+    if (on) chosen.add(key);
+    else chosen.delete(key);
+    return { chosen };
+  });
+
+export const toggleWishes = () => viewer.set((state) => ({ listOpen: !state.listOpen }));
+
+export const forgetWishes = (keys: ReadonlySet<string>) =>
+  viewer.set((state) => ({
+    wishes: state.wishes.filter((wish) => !keys.has(wish.key)),
+    chosen: new Set(),
+  }));
+
+export const viewerState = viewer.get;

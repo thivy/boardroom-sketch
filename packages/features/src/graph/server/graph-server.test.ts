@@ -1,0 +1,224 @@
+import { afterEach, expect, test } from "bun:test";
+import type {
+  AppSettings,
+  GraphNode,
+  MeetingGraph,
+  OccurrenceCaption,
+  SettingsStore,
+} from "@app/contracts";
+import { DEFAULT_SETTINGS } from "@app/contracts";
+import { withoutRepeats } from "./build";
+import { extractContext } from "./extract";
+import { createLiveGraphSwitch } from "./live-graph-switch";
+import { planChanges } from "./plan";
+import { trimTurns } from "./review";
+import type { Turn } from "./turns";
+
+const turn = (speaker: string, text: string, id = text): Turn => ({
+  id: `1:${id}`,
+  sessionId: 1,
+  speakerId: speaker.toLowerCase(),
+  speaker,
+  lines: [{ id, text }],
+  startedAt: 0,
+  endedAt: 0,
+});
+
+const node = (id: string, changes: Partial<GraphNode>): GraphNode =>
+  ({
+    id,
+    graphId: 1,
+    rootId: id,
+    type: "proposal",
+    status: "proposed",
+    title: id,
+    topicId: null,
+    origin: "stated",
+    confidence: 1,
+    attrs: {},
+    people: [],
+    createdAt: 0,
+    updatedAt: 0,
+    ...changes,
+  }) as GraphNode;
+
+function plan(
+  turns: Turn[],
+  changes: object[],
+  nodes: GraphNode[] = [],
+  removed: Parameters<typeof planChanges>[1]["removed"] = [],
+) {
+  const graph: MeetingGraph = { graphId: 1, occurrenceId: 1, nodes, edges: [] };
+  const { labels } = extractContext(turns, graph, []);
+  return planChanges({ changes }, { graph, labels, removed });
+}
+const quote = (line: string, words: string) => [{ line, quote: words }];
+
+test("a topic can be named in words, and is made once from the item's own quote", () => {
+  const { commands } = plan(
+    [turn("Dana", "we ship the beta on the ninth"), turn("Raj", "the ninth is too early for me")],
+    [
+      {
+        op: "add_node",
+        ref: "$a",
+        nodeType: "proposal",
+        title: "Ship on the ninth",
+        topic: "Launch date",
+        evidence: quote("c1", "we ship the beta"),
+      },
+      {
+        op: "add_node",
+        ref: "$b",
+        nodeType: "risk",
+        title: "The ninth is too early",
+        topic: "launch date",
+        evidence: quote("c2", "the ninth is too early"),
+      },
+    ],
+  );
+  const created = commands.flatMap((item) => (item.kind === "create_node" ? [item] : []));
+  expect(created.map((item) => item.input.title)).toEqual([
+    "Launch date",
+    "Ship on the ninth",
+    "The ninth is too early",
+  ]);
+  expect(new Set(created.slice(1).map((item) => item.input.topicId))).toEqual(
+    new Set([created[0].ref]),
+  );
+});
+
+test("an objection challenges the item that was there, on behalf of whoever said it", () => {
+  const idea = node("idea", { title: "Launch in March" });
+  const { commands } = plan(
+    [turn("Priya", "I really don't think March will work")],
+    [
+      {
+        op: "set_status",
+        target: "n1",
+        status: "challenged",
+        evidence: quote("c1", "don't think March will work"),
+      },
+    ],
+    [idea],
+  );
+  expect(commands).toMatchObject([
+    {
+      kind: "link_person",
+      input: { nodeId: "idea", role: "challenged_by", person: { speaker: "Priya" } },
+    },
+    { kind: "set_status", input: { nodeId: "idea", status: "challenged" } },
+  ]);
+});
+
+test("a decision is made by saying so or by agreeing, never by one hopeful voice", () => {
+  const decide = (turns: Turn[], evidence: object[]) =>
+    plan(turns, [
+      {
+        op: "add_node",
+        ref: "$a",
+        nodeType: "decision",
+        title: "Launch in March",
+        status: "decided",
+        evidence,
+      },
+    ]).commands.find((item) => item.kind === "create_node")!.input.status;
+  const hopeful = turn("Raj", "we should launch in March");
+  const agreeing = turn("Dana", "yes launch in March");
+  expect(decide([hopeful], quote("c1", "launch in March"))).toBe("tentative");
+  expect(
+    decide(
+      [hopeful, agreeing],
+      [...quote("c1", "launch in March"), ...quote("c2", "yes launch in March")],
+    ),
+  ).toBe("decided");
+  expect(
+    decide([turn("Dana", "so decision we launch in March")], quote("c1", "we launch in March")),
+  ).toBe("decided");
+});
+
+test("words nobody said, and items a person removed, never reach the graph", () => {
+  const { commands, rejections } = plan(
+    [turn("Raj", "maybe we add a dark theme one day", "x")],
+    [
+      {
+        op: "add_node",
+        ref: "$a",
+        nodeType: "proposal",
+        title: "Hire a designer",
+        evidence: quote("c1", "we should hire a designer"),
+      },
+      {
+        op: "add_node",
+        ref: "$b",
+        nodeType: "proposal",
+        title: "Add a dark theme",
+        evidence: quote("c1", "add a dark theme"),
+      },
+    ],
+    [],
+    [{ type: "proposal", title: "Dark theme", lines: ["1:x"] }],
+  );
+  expect(commands).toEqual([]);
+  expect(rejections.map((item) => item.reason)).toEqual([
+    "No quote was found on the line it names",
+    "A person removed this",
+  ]);
+});
+
+test("lines Teams showed again after a restart are read once", () => {
+  const line = (sessionId: number, id: string, text: string): OccurrenceCaption => ({
+    id,
+    sessionId,
+    text,
+    speaker: "Dana",
+    speakerId: "dana",
+    at: 0,
+    startedAt: 0,
+  });
+  const read = withoutRepeats([
+    line(1, "a", "hello everyone"),
+    line(1, "b", "we ship on the ninth"),
+    line(2, "c", "We ship on the ninth."),
+    line(2, "d", "and then we celebrate"),
+  ]);
+  expect(read.map((item) => item.id)).toEqual(["a", "b", "d"]);
+});
+
+test("a meeting too long to read whole keeps the lines its items came from", () => {
+  const turns = Array.from({ length: 50 }, (_, index) => turn("Dana", "x".repeat(80), `l${index}`));
+  const quotes = [
+    {
+      nodeId: "n",
+      sessionId: 1,
+      captionId: "l3",
+      quote: "x",
+      speaker: "Dana",
+      speakerId: "dana",
+      saidAt: 0,
+    },
+  ];
+  const kept = trimTurns(turns, quotes, 1_000).map((item) => item.lines[0].id);
+  expect(kept).toHaveLength(10);
+  expect(kept[0]).toBe("l3");
+  expect(kept.at(-1)).toBe("l49");
+});
+
+const saved: Partial<AppSettings> = {};
+afterEach(() => {
+  for (const key of Object.keys(saved)) delete saved[key as keyof AppSettings];
+});
+
+test("the live graph stays off until a person agrees, even if it was on before consent existed", async () => {
+  saved.liveGraph = true;
+  const store: SettingsStore = {
+    get: async () => ({ ...DEFAULT_SETTINGS, ...saved }),
+    update: async (changes) => ({ ...DEFAULT_SETTINGS, ...Object.assign(saved, changes) }),
+  };
+  const live = createLiveGraphSwitch(store);
+  expect(await live.get()).toEqual({ enabled: false, consented: false });
+  expect(await live.set(true, false)).toMatchObject({ enabled: false });
+  expect(await live.set(true, true)).toEqual({ enabled: true, consented: true });
+  expect(live.enabled()).toBe(true);
+  await live.set(false, false);
+  expect(await live.set(true, false)).toMatchObject({ enabled: true });
+});

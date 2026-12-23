@@ -1,0 +1,304 @@
+import type { PocSuggestion } from "@app/contracts";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@app/ui/components/alert-dialog";
+import { Button } from "@app/ui/components/button";
+import { cn } from "@app/ui/lib/utils";
+import { Trash2Icon, XIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import { friendlyDay } from "../../shared/client/format";
+import { LinkButton } from "../../shared/client/link-button";
+import { DOING } from "./poc-mark";
+import { ScreenOutline } from "./screen-outline";
+import {
+  isWorking,
+  readyVersions,
+  useAllPocs,
+  useBuildPoc,
+  usePocActions,
+  usePocs,
+  type PocView,
+} from "./use-pocs";
+import { openPoc } from "./viewer-store";
+
+/** A prototype as it is right now, running but small. Opening it is one click. */
+function PocCard({
+  poc,
+  meeting,
+}: {
+  poc: PocView;
+  /** Where it came from, when it is shown away from its meeting. */
+  meeting?: ReactElement<Record<string, unknown>>;
+}) {
+  const { act, remove } = usePocActions();
+  const [version] = readyVersions(poc);
+  const working = isWorking(poc);
+  return (
+    <article
+      aria-label={poc.title}
+      className={cn(
+        "group grid content-start gap-2.5",
+        poc.ideaOutcome === "dropped" && "opacity-55",
+      )}
+    >
+      <button
+        type="button"
+        disabled={!version}
+        aria-label={version ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
+        onClick={() => openPoc(poc.id)}
+        className={cn(
+          "relative aspect-[16/10] w-full overflow-hidden rounded-2xl border text-left transition-[translate,box-shadow] duration-300",
+          version
+            ? "bg-white shadow-md hover:-translate-y-1 hover:shadow-xl"
+            : "border-dashed border-graphite/50",
+        )}
+      >
+        {version ? (
+          <iframe
+            title=""
+            aria-hidden="true"
+            tabIndex={-1}
+            loading="lazy"
+            sandbox="allow-scripts"
+            src={`/api/pocs/view?version=${version.id}`}
+            className="pointer-events-none h-[400%] w-[400%] origin-top-left scale-25 border-0"
+          />
+        ) : (
+          <span className="grid h-full place-content-center justify-items-center gap-3">
+            <ScreenOutline state={poc.state} className="h-16 w-20" />
+          </span>
+        )}
+        {working && version && (
+          <span className="absolute inset-x-0 bottom-0 bg-popover/92 px-3 py-1.5 text-[12.5px] text-popover-foreground">
+            A new version is on its way
+          </span>
+        )}
+      </button>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h3
+            className={cn(
+              version ? "font-ink text-[18px] font-medium text-ink" : "font-pencil text-[22px]",
+              "leading-tight",
+            )}
+          >
+            {poc.title}
+          </h3>
+          <p role={working ? "status" : undefined} className="text-[13px] text-muted-foreground">
+            {working
+              ? (poc.progress?.doing ?? DOING[poc.state])
+              : poc.state === "failed" || poc.state === "cancelled"
+                ? (poc.error ?? DOING[poc.state])
+                : poc.moved
+                  ? "The idea has moved on since."
+                  : poc.why}
+          </p>
+          {meeting}
+        </div>
+        {working ? (
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => act.mutate({ id: poc.id, action: "cancel" })}
+          >
+            Cancel
+          </Button>
+        ) : poc.state === "failed" || poc.state === "cancelled" ? (
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => act.mutate({ id: poc.id, action: "retry" })}
+          >
+            Try again
+          </Button>
+        ) : (
+          poc.moved && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => act.mutate({ id: poc.id, action: "update" })}
+            >
+              Update it
+            </Button>
+          )
+        )}
+        {!working && (
+          <AlertDialog>
+            <AlertDialogTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`Delete ${poc.title}`}
+                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                >
+                  <Trash2Icon />
+                </Button>
+              }
+            />
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this prototype?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Every version of “{poc.title}” goes. The idea behind it stays in the meeting.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction action={() => remove.mutateAsync(poc.id)}>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** The prototypes of one meeting, and the ideas that could still become one. */
+export function MeetingPocs({
+  occurrenceId,
+  recording,
+  titleOf,
+  onClose,
+}: {
+  occurrenceId: number;
+  recording: boolean;
+  /** The idea's words, which belong to the graph. */
+  titleOf: (rootId: string) => string | undefined;
+  onClose: () => void;
+}) {
+  const list = usePocs(occurrenceId, recording);
+  const { start, pending, error } = useBuildPoc();
+  const pocs = list.data?.pocs ?? [];
+  const built = new Set(pocs.flatMap((poc) => poc.ideas));
+  const ideas = (list.data?.suggestions ?? []).flatMap((idea: PocSuggestion) => {
+    const title = titleOf(idea.rootId);
+    return idea.verdict !== "no" && title && !built.has(idea.rootId) ? [{ ...idea, title }] : [];
+  });
+  const automatic = list.data?.automatic;
+  return (
+    <section aria-label="Prototypes" className="grid animate-slide-in gap-6 p-5">
+      <header className="flex items-start justify-between">
+        <h2 className="font-ink text-2xl leading-tight font-medium text-ink">Prototypes</h2>
+        <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+          <XIcon />
+        </Button>
+      </header>
+      {pocs.length === 0 && ideas.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Nothing here yet, and most meetings are like that. When somebody has an idea you could
+          show on a screen, open it and choose <b>Build a POC</b>.
+        </p>
+      )}
+      {pocs.map((poc) => (
+        <PocCard key={poc.id} poc={poc} />
+      ))}
+      {ideas.length > 0 && (
+        <div className="grid gap-2 border-t pt-4">
+          <h3 className="text-[13px] font-semibold">Could be shown on a screen</h3>
+          {ideas.map((idea) => (
+            <div
+              key={idea.rootId}
+              className="grid gap-1.5 rounded-2xl px-2.5 py-2 hover:bg-secondary/50"
+            >
+              <p className="font-pencil text-[22px] leading-[1.1]">{idea.title}</p>
+              <p className="text-[13px] text-muted-foreground">{idea.why}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-fit"
+                disabled={pending}
+                onClick={() => start({ occurrenceId, rootId: idea.rootId })}
+              >
+                <ScreenOutline state="idea" /> Build a POC
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-[13px] text-red-pencil">
+          {error.message}
+        </p>
+      )}
+      {automatic?.on && recording && automatic.built >= automatic.limit && (
+        <p className="text-[13px] text-muted-foreground">
+          {automatic.limit} were built by themselves, which is the most for one meeting. The button
+          works for the rest.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** What was built from a meeting, small enough to sit beside its summary. */
+export function PocShelf({ occurrenceId }: { occurrenceId: number }) {
+  const list = usePocs(occurrenceId, false);
+  const pocs = list.data?.pocs.filter((poc) => poc.state !== "cancelled") ?? [];
+  if (pocs.length === 0) return null;
+  return (
+    <section className="grid content-start gap-2.5">
+      <h3 className="text-[13px] font-semibold">Ready to try</h3>
+      <div className="grid gap-5">
+        {pocs.slice(0, 2).map((poc) => (
+          <PocCard key={poc.id} poc={poc} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Every prototype from every meeting: a gallery of ideas. */
+export function PocGallery({
+  openMeeting,
+}: {
+  openMeeting: (occurrenceId: number) => ReactElement<Record<string, unknown>>;
+}) {
+  const all = useAllPocs();
+  const pocs = all.data?.pocs.filter((poc) => poc.state !== "cancelled") ?? [];
+  if (all.isPending) return null;
+  if (pocs.length === 0) {
+    return (
+      <div className="grid justify-items-center gap-4 py-24 text-center">
+        <ScreenOutline state="idea" className="h-24 w-32" />
+        <p className="font-pencil text-4xl leading-tight">No prototypes yet</p>
+        <p className="max-w-md text-sm text-muted-foreground">
+          When somebody says “what if you could drag it to another day?”, the app can build that
+          while people are still talking. Open an idea in any meeting and choose <b>Build a POC</b>.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <ul className="grid gap-x-8 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(18rem,1fr))]">
+      {pocs.map((poc) => (
+        <li key={poc.id}>
+          <PocCard
+            poc={poc}
+            meeting={
+              <LinkButton
+                link={openMeeting(poc.occurrenceId)}
+                variant="link"
+                size="xs"
+                className="-ml-2.5 text-muted-foreground"
+              >
+                From {friendlyDay(poc.createdAt).toLowerCase()}
+              </LinkButton>
+            }
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -92,7 +92,7 @@ export const NODE_TRANSITIONS: {
   proposal: {
     proposed: ["challenged", "adopted", "rejected", "withdrawn"],
     challenged: ["proposed", "adopted", "rejected", "withdrawn"],
-    adopted: [],
+    adopted: ["rejected", "withdrawn"],
     rejected: ["proposed"],
     withdrawn: ["proposed"],
   },
@@ -462,3 +462,56 @@ export function parseAttrs<T extends NodeType>(type: T, value: unknown): AttrsOf
     Object.entries(attrs).filter(([, item]) => item !== undefined),
   ) as AttrsOf[T];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Outcomes
+// ---------------------------------------------------------------------------------------------
+
+/** Where an item landed, whatever its type calls it. */
+export const OUTCOMES = ["agreed", "open", "contested", "dropped"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+const OUTCOME_OF: Partial<Record<NodeStatus, Outcome>> = {
+  adopted: "agreed",
+  decided: "agreed",
+  confirmed: "agreed",
+  committed: "agreed",
+  done: "agreed",
+  answered: "agreed",
+  closed: "agreed",
+  accepted: "agreed",
+  challenged: "contested",
+  contested: "contested",
+  escalated: "contested",
+  orphaned: "contested",
+  rejected: "dropped",
+  withdrawn: "dropped",
+  dropped: "dropped",
+  retracted: "dropped",
+  reversed: "dropped",
+  superseded: "dropped",
+  lifted: "dropped",
+};
+
+export const outcomeOf = (status: string): Outcome => OUTCOME_OF[status as NodeStatus] ?? "open";
+
+type Counted = { type: NodeType; status: string; origin?: Origin };
+
+/** In ink: a decision that was made, an action somebody owns, or an idea a person pressed to ink. */
+export const isInInk = ({ type, status, origin }: Counted): boolean =>
+  outcomeOf(status) === "agreed" &&
+  (type === "decision" || type === "action" || (type === "proposal" && origin === "human"));
+
+/** Still in pencil: something a meeting could finish before people leave. */
+export const isInPencil = ({ type, status }: Counted): boolean => {
+  const outcome = outcomeOf(status);
+  if (outcome === "contested") return true;
+  return outcome === "open" && (type === "decision" || type === "action" || type === "question");
+};
+
+export type Headline = { ink: number; pencil: number };
+
+export const headlineOf = (nodes: readonly Counted[]): Headline => ({
+  ink: nodes.filter(isInInk).length,
+  pencil: nodes.filter(isInPencil).length,
+});

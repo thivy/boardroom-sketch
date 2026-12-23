@@ -1,7 +1,12 @@
 import {
-  openDatabase,
+  chatsSqlite,
   graphSqlite,
+  housekeepingSqlite,
+  librarySqlite,
+  openDatabase,
   pipelineLogSqlite,
+  pocsSqlite,
+  seriesSqlite,
   settingsSqlite,
   transcriptsSqlite,
   workspacesSqlite,
@@ -14,3 +19,8 @@ export const graphStore = graphSqlite(database);
 export const pipelineLog = pipelineLogSqlite(database);
 export const settingsStore = settingsSqlite(database);
 export const workspaceStore = workspacesSqlite(database);
+export const chatStore = chatsSqlite(database);
+export const pocStore = pocsSqlite(database);
+export const seriesStore = seriesSqlite(database);
+export const libraryStore = librarySqlite(database, transcriptStore);
+export const housekeeping = housekeepingSqlite(database);

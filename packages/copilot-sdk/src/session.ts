@@ -1,21 +1,26 @@
 import type { ChatEvent, ChatSession, ChatSessionOptions } from "@app/contracts";
 import type { CopilotSession, SessionOptionsBase } from "@microsoft/copilot-sdk";
 import { createHash } from "node:crypto";
-import { NO_TOOLS, copilotClient, emptyWorkingDirectory } from "./runtime";
+import { NO_TOOLS, asAccount, copilotClient, emptyWorkingDirectory } from "./runtime";
+
+const sessionIdOf = (key: string) =>
+  `boardroom-${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
 
 /**
  * Starts a Copilot conversation, or resumes the one `key` names. The runtime picks the model unless
  * `model` is given.
  */
 export async function createCopilotSession({
+  account,
   instructions,
   model,
   effort,
   key,
-}: ChatSessionOptions = {}): Promise<ChatSession> {
+}: ChatSessionOptions): Promise<ChatSession> {
   const copilot = await copilotClient();
   const config: SessionOptionsBase = {
     model,
+    github: await asAccount(account),
     ...(effort && { inference: { reasoningEffort: effort } }),
     workingDirectory: emptyWorkingDirectory(),
     events: { streaming: true },
@@ -27,11 +32,18 @@ export async function createCopilotSession({
   if (!key) return wrap(await copilot.createSession(config));
 
   // The same key always maps to the same Copilot session, so a meeting keeps its conversation.
-  const sessionId = `boardroom-${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
+  const sessionId = sessionIdOf(key);
   if (await copilot.getSessionMetadata(sessionId)) {
     return wrap(await copilot.resumeSession(sessionId, config));
   }
   return wrap(await copilot.createSession({ ...config, sessionId }));
+}
+
+/** Deletes the conversation `key` names from the computer. What Copilot was already sent cannot be taken back. */
+export async function forgetCopilotSession(key: string): Promise<void> {
+  const copilot = await copilotClient();
+  const sessionId = sessionIdOf(key);
+  if (await copilot.getSessionMetadata(sessionId)) await copilot.deleteSession(sessionId);
 }
 
 function wrap(session: CopilotSession): ChatSession {

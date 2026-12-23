@@ -1,52 +1,75 @@
-import { json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
+import { accountKey } from "@app/contracts";
+import { accountProblem } from "../../shared/server/account-problem";
+import { idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
 import { answerStream } from "./answer-stream";
-import type { createConversations } from "./conversations";
+import type { ConversationDeps, Conversations } from "./conversations";
 
 const MAX_MESSAGE = 20_000;
 
-type Conversations = ReturnType<typeof createConversations>;
+/** `GET ?occurrence=<id>`: what was asked and answered about an occurrence, as the account in use. */
+export async function listMessages(request: Request, deps: ConversationDeps): Promise<Response> {
+  const occurrenceId = idParam(request, "occurrence");
+  if (occurrenceId === undefined) return json({ error: "Missing occurrence" }, 400);
+  try {
+    const account = await deps.account.require();
+    return json({
+      account: account.login,
+      messages: await deps.chats.list(occurrenceId, accountKey(account)),
+    });
+  } catch (error) {
+    const problem = accountProblem(error);
+    if (problem) return problem;
+    throw error;
+  }
+}
 
-/**
- * `POST { message, conversationId?, transcriptSessionId? }`: sends a message and streams the answer
- * as server-sent events: `conversation` (its id), then `delta`s, then `done`, or `error`.
- * Without a `conversationId` a conversation starts, and `transcriptSessionId` gives it a transcript.
- */
+/** `POST { occurrenceId, message }`: asks a question and streams the answer as server-sent events. */
 export async function sendMessage(
   request: Request,
   conversations: Conversations,
+  { chats }: ConversationDeps,
 ): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  const body = await readJson<{
-    message: unknown;
-    conversationId: unknown;
-    transcriptSessionId: unknown;
-  }>(request);
+  const body = await readJson<{ message: string; occurrenceId: number }>(request);
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) return json({ error: "Missing message" }, 400);
   if (message.length > MAX_MESSAGE) return json({ error: "That message is too long" }, 413);
+  if (!Number.isInteger(body.occurrenceId)) return json({ error: "Missing occurrenceId" }, 400);
 
-  let id = typeof body.conversationId === "string" ? body.conversationId : undefined;
-  let conversation = id ? conversations.get(id) : undefined;
-  if (id && !conversation) return json({ error: "That conversation has ended" }, 404);
-
-  if (!conversation) {
-    const transcriptSessionId =
-      body.transcriptSessionId === undefined || body.transcriptSessionId === null
-        ? undefined
-        : Number(body.transcriptSessionId);
-    const opened = await conversations.open(transcriptSessionId);
+  try {
+    const opened = await conversations.open(body.occurrenceId!);
     if ("error" in opened) return json({ error: opened.error }, opened.status);
-    ({ id, conversation } = opened);
+    const { conversation } = opened;
+    const { occurrenceId } = conversation;
+    const account = accountKey(conversation.account);
+    await chats.add(occurrenceId, account, { role: "user", text: message, at: Date.now() });
+    return answerStream(conversation, message, request.signal, (text) => {
+      void chats
+        .add(occurrenceId, account, { role: "assistant", text, at: Date.now() })
+        .catch(() => {});
+    });
+  } catch (error) {
+    const problem = accountProblem(error);
+    if (problem) return problem;
+    throw error;
   }
-  if (conversation.busy) return json({ error: "Still answering the last message" }, 409);
-
-  return answerStream(conversation, id!, message, request.signal);
 }
 
-/** `DELETE ?conversation=<id>`: ends a conversation. */
-export function closeConversation(request: Request, conversations: Conversations): Response {
-  const id = queryParam(request, "conversation");
-  if (!id || !conversations.close(id)) return json({ error: "No such conversation" }, 404);
-  return json({});
+/** `DELETE ?occurrence=<id>`: forgets the conversation of the account in use. */
+export async function clearMessages(
+  request: Request,
+  conversations: Conversations,
+  { account }: ConversationDeps,
+): Promise<Response> {
+  const occurrenceId = idParam(request, "occurrence");
+  if (occurrenceId === undefined) return json({ error: "Missing occurrence" }, 400);
+  try {
+    await conversations.forget(occurrenceId, await account.require());
+    return json({});
+  } catch (error) {
+    const problem = accountProblem(error);
+    if (problem) return problem;
+    throw error;
+  }
 }

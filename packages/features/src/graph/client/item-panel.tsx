@@ -1,0 +1,432 @@
+import {
+  NODE_STATUSES,
+  captionKey,
+  outcomeOf,
+  speakerKey,
+  type GraphNode,
+  type GraphOp,
+  type GraphQuote,
+  type MeetingGraph,
+} from "@app/contracts";
+import { Button } from "@app/ui/components/button";
+import { cn } from "@app/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { PencilIcon, Trash2Icon, XIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { request } from "../../shared/client/api-request";
+import { createStore } from "../../shared/client/create-store";
+import { clockTime } from "../../shared/client/format";
+import { goToLine } from "../../shared/client/meeting-focus";
+import { pencilVar } from "../../shared/client/theme";
+import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
+import { coloursOf } from "../../shared/flow/palette";
+import { PressToInk } from "./press-to-ink";
+import { useEdit } from "./use-graph";
+import { FAMILY_VISUALS, NODE_VISUALS, edgeLabel, humanize } from "./visuals";
+
+const panel = createStore({ editing: false, showingHistory: false });
+
+const NEW_TOPIC = "+new";
+const NOBODY = "+nobody";
+
+/** What each kind of item can be, in words a person would use. */
+const statusLabel = (status: string) =>
+  ({
+    intent: "Nobody has it yet",
+    requested: "Asked for",
+    committed: "Taken on",
+    orphaned: "Lost its owner",
+    tentative: "Leaning this way",
+    decided: "Decided",
+    confirmed: "Confirmed",
+  })[status] ?? humanize(status).replace(/^./, (letter) => letter.toUpperCase());
+
+function EditForm({
+  node,
+  graph,
+  occurrenceId,
+  speakers,
+}: {
+  node: GraphNode;
+  graph: MeetingGraph;
+  occurrenceId: number;
+  speakers: readonly { key: string; name: string }[];
+}) {
+  const edit = useEdit(occurrenceId);
+  const topics = graph.nodes.filter((item) => item.type === "topic");
+  const owner = node.people.find((person) => person.role === "owner");
+  const ownerKey = owner ? owner.speakerId || `name:${owner.speaker}` : NOBODY;
+  const field =
+    "h-9 w-full rounded-xl border bg-background/60 px-3 text-sm outline-none focus-visible:border-ring";
+
+  function submit(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? "").trim();
+    const title = text("title");
+    const topic = text("topic");
+    const newTopic = text("newTopic");
+    const status = text("status");
+    const nextOwner = text("owner");
+    const due = text("due");
+    const person = speakers.find((speaker) => speaker.key === nextOwner);
+    edit.mutate(
+      {
+        action: "correct",
+        nodeId: node.id,
+        ...(title !== node.title && { title }),
+        ...(status !== node.status && { status }),
+        ...(topic === NEW_TOPIC
+          ? newTopic && { newTopic }
+          : topic !== (node.topicId ?? "") && { topicId: topic || null }),
+        ...(node.type === "action" && {
+          ...(due !== (node.attrs.dueText ?? "") && { due }),
+          ...(nextOwner !== ownerKey && {
+            owner: person
+              ? {
+                  speakerId: person.key.startsWith("name:") ? "" : person.key,
+                  speaker: person.name,
+                }
+              : null,
+          }),
+        }),
+      },
+      { onSuccess: () => panel.set({ editing: false }) },
+    );
+  }
+
+  return (
+    <form
+      className="group/form grid gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(event.currentTarget);
+      }}
+    >
+      <label className="grid gap-1">
+        <span className="text-xs font-medium text-muted-foreground">What it says</span>
+        <textarea
+          name="title"
+          defaultValue={node.title}
+          rows={2}
+          maxLength={200}
+          required
+          className={cn(field, "h-auto py-2")}
+        />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="grid gap-1">
+          <span className="text-xs font-medium text-muted-foreground">Where it landed</span>
+          <select name="status" defaultValue={node.status} className={field}>
+            {NODE_STATUSES[node.type].map((status) => (
+              <option key={status} value={status}>
+                {statusLabel(status)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {node.type !== "topic" && (
+          <label className="grid gap-1">
+            <span className="text-xs font-medium text-muted-foreground">Topic</span>
+            <select name="topic" defaultValue={node.topicId ?? ""} className={field}>
+              <option value="">Unsorted</option>
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.title}
+                </option>
+              ))}
+              <option value={NEW_TOPIC}>New topic…</option>
+            </select>
+          </label>
+        )}
+        {node.type === "action" && (
+          <>
+            <label className="grid gap-1">
+              <span className="text-xs font-medium text-muted-foreground">Who has it</span>
+              <select name="owner" defaultValue={ownerKey} className={field}>
+                <option value={NOBODY}>Nobody yet</option>
+                {speakers.map((speaker) => (
+                  <option key={speaker.key} value={speaker.key}>
+                    {speaker.name || "Unknown speaker"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className="text-xs font-medium text-muted-foreground">Due</span>
+              <input
+                name="due"
+                defaultValue={node.attrs.dueText ?? ""}
+                placeholder="by Friday"
+                className={field}
+              />
+            </label>
+          </>
+        )}
+      </div>
+      {node.type !== "topic" && (
+        <label className="hidden gap-1 group-has-[option[value='+new']:checked]/form:grid">
+          <span className="text-xs font-medium text-muted-foreground">Name of the new topic</span>
+          <input name="newTopic" maxLength={80} className={field} />
+        </label>
+      )}
+      {edit.isError && (
+        <p role="alert" className="text-[13px] text-red-pencil">
+          {edit.error.message}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={edit.isPending}>
+          Save
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => panel.set({ editing: false })}>
+          Cancel
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Your correction stays, even if the meeting is read again.
+      </p>
+    </form>
+  );
+}
+
+function describe(op: GraphOp): string {
+  switch (op.kind) {
+    case "create_node":
+      return op.detail.carried
+        ? "Kept from an earlier version"
+        : `Noted as ${humanize(op.detail.status)}`;
+    case "set_status":
+      return `${statusLabel(op.detail.from)} → ${statusLabel(op.detail.to)}`;
+    case "update_node":
+      return `Changed ${Object.keys(op.detail.changed)
+        .map(
+          (name) =>
+            ({ topicId: "its topic", attrs: "its details", title: "its words" })[name] ?? name,
+        )
+        .join(" and ")}`;
+    case "merge_nodes":
+      return `Joined with “${op.detail.title}”`;
+    case "link_person":
+      return `${op.detail.person.speaker}: ${humanize(op.detail.person.role)}`;
+    case "unlink_person":
+      return `${op.detail.person.speaker} is no longer ${humanize(op.detail.person.role)}`;
+    case "add_evidence":
+      return "Said again";
+    case "delete_node":
+      return "Removed";
+    case "confirm_node":
+      return "Inked by hand";
+    case "restore_node":
+      return "Undone";
+    case "add_edge":
+      return `Linked: ${edgeLabel(op.detail.type)}`;
+    case "delete_edge":
+      return `Unlinked: ${edgeLabel(op.detail.type)}`;
+  }
+}
+
+function History({ node }: { node: GraphNode }) {
+  const history = useQuery({
+    queryKey: ["graph-history", node.id, node.updatedAt],
+    queryFn: () => request<GraphOp[]>(`/api/graph/history?node=${encodeURIComponent(node.id)}`),
+  });
+  return (
+    <ol className="grid gap-2 border-l pl-4 text-[13px]">
+      {history.data?.map((op) => (
+        <li key={op.id}>
+          <span className="flex justify-between gap-3">
+            <span>
+              {describe(op)}
+              {op.source === "human" && <span className="text-muted-foreground"> by a person</span>}
+              {op.source === "inferred" && (
+                <span className="text-muted-foreground"> worked out by the app</span>
+              )}
+            </span>
+            <time className="text-muted-foreground tabular-nums">{clockTime(op.createdAt)}</time>
+          </span>
+          {op.rationale && op.source !== "human" && (
+            <span className="block text-muted-foreground">{op.rationale}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export type ItemPanelProps = {
+  node: GraphNode;
+  graph: MeetingGraph;
+  quotes: readonly GraphQuote[];
+  occurrenceId: number;
+  speakers: readonly { key: string; name: string }[];
+  onSelect: (id: string) => void;
+  onClose: () => void;
+  /** What another feature offers for this item, such as building a prototype of it. */
+  extra?: ReactNode;
+};
+
+/** One item and the words behind it. "Why did we decide that?" is answered by the first thing in it. */
+export function ItemPanel({
+  node,
+  graph,
+  quotes,
+  occurrenceId,
+  speakers,
+  onSelect,
+  onClose,
+  extra,
+}: ItemPanelProps) {
+  const editing = panel.useStore((state) => state.editing);
+  const showingHistory = panel.useStore((state) => state.showingHistory);
+  const edit = useEdit(occurrenceId);
+  const { icon: Icon, label } = NODE_VISUALS[node.type];
+  const outcome = outcomeOf(node.status);
+  const topic = graph.nodes.find((item) => item.id === node.topicId);
+  const own = quotes.filter((quote) => quote.nodeId === node.id);
+  const byId = new Map(graph.nodes.map((item) => [item.id, item]));
+  const links = graph.edges
+    .filter((edge) => edge.srcId === node.id || edge.dstId === node.id)
+    .map((edge) => {
+      const outgoing = edge.srcId === node.id;
+      return { edge, outgoing, other: byId.get(outgoing ? edge.dstId : edge.srcId) };
+    })
+    .filter((link) => link.other && link.edge.type !== "about");
+  const colours = coloursOf(speakers);
+  const colourOf = (quote: GraphQuote) => colours.get(speakerKey(quote)) ?? -1;
+
+  return (
+    <section aria-label={node.title} className="grid animate-slide-in gap-5 p-5">
+      <header className="grid gap-2">
+        <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <Icon aria-hidden="true" className="size-4" />
+            {label}
+            {topic && <> in {topic.title}</>}
+          </span>
+          <span className="flex">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Correct it"
+              onClick={() => panel.set({ editing: !editing })}
+            >
+              <PencilIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Remove it"
+              disabled={edit.isPending}
+              onClick={() =>
+                edit.mutate({ action: "remove", nodeId: node.id }, { onSuccess: onClose })
+              }
+            >
+              <Trash2Icon />
+            </Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+              <XIcon />
+            </Button>
+          </span>
+        </div>
+        <h2
+          className={cn(
+            "text-balance",
+            outcome === "agreed"
+              ? "font-ink text-2xl leading-tight font-medium text-ink"
+              : "font-pencil text-[30px] leading-[1.05]",
+            outcome === "contested" && "text-red-pencil",
+            outcome === "dropped" && "text-muted-foreground line-through decoration-1",
+          )}
+        >
+          {node.title}
+        </h2>
+        {node.type !== "topic" && (
+          <p className="text-[13px]">
+            <b className="font-semibold">{OUTCOME_LABELS[outcome]}</b>
+            <span className="text-muted-foreground">
+              {" "}
+              · {statusLabel(node.status)}
+              {node.origin === "human" && " · set by hand"}
+            </span>
+          </p>
+        )}
+        {node.people.length > 0 && (
+          <p className="text-[13px] text-muted-foreground">
+            {node.people
+              .map((person) => `${person.speaker || "Someone"} (${humanize(person.role)})`)
+              .join(", ")}
+          </p>
+        )}
+      </header>
+
+      {editing ? (
+        <EditForm
+          key={node.id}
+          node={node}
+          graph={graph}
+          occurrenceId={occurrenceId}
+          speakers={speakers}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          <PressToInk node={node} occurrenceId={occurrenceId} speakers={speakers} />
+          {extra}
+        </div>
+      )}
+
+      <div className="grid gap-3">
+        <h3 className="text-[13px] font-semibold">The words behind it</h3>
+        {own.length === 0 && (
+          <p className="text-[13px] text-muted-foreground">Added by hand, so nobody said it.</p>
+        )}
+        {own.map((quote) => (
+          <button
+            key={`${quote.sessionId}:${quote.captionId}`}
+            type="button"
+            title="Show it in the transcript"
+            onClick={() => goToLine(captionKey(quote.sessionId, quote.captionId))}
+            className="grid gap-0.5 rounded-r-xl border-l-[3px] bg-card/80 px-3.5 py-2.5 text-left hover:bg-card"
+            style={{ borderLeftColor: pencilVar(colourOf(quote)) }}
+          >
+            <span className="font-ink text-[16px] leading-snug">“{quote.quote}”</span>
+            <span className="text-xs text-muted-foreground">
+              {quote.speaker || "Unknown speaker"} at {clockTime(quote.saidAt)}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {links.length > 0 && (
+        <div className="grid gap-1.5">
+          <h3 className="text-[13px] font-semibold">How it hangs together</h3>
+          {links.map(({ edge, outgoing, other }) => (
+            <button
+              key={edge.id}
+              type="button"
+              title={edge.rationale ?? undefined}
+              onClick={() => onSelect(other!.id)}
+              className="grid rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-secondary"
+            >
+              <span style={{ color: FAMILY_VISUALS[edge.family].color }}>
+                {outgoing ? `This ${edgeLabel(edge.type)}` : `${edgeLabel(edge.type)} this`}
+              </span>
+              <span>{other!.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-2">
+        <button
+          type="button"
+          aria-expanded={showingHistory}
+          onClick={() => panel.set({ showingHistory: !showingHistory })}
+          className="w-fit text-[13px] font-semibold underline-offset-4 hover:underline"
+        >
+          {showingHistory ? "Hide its history" : "How it got here"}
+        </button>
+        {showingHistory && <History node={node} />}
+      </div>
+    </section>
+  );
+}

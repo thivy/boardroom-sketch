@@ -5,6 +5,8 @@ import {
   Menu as DropdownMenu,
   MenuTrigger as DropdownMenuTrigger,
   MenuContent,
+  MenuItem,
+  MenuSeparator,
   MenuRadioGroup as DropdownMenuRadioGroup,
   MenuRadioItem,
   MenuItemIndicator,
@@ -52,7 +54,25 @@ function DropdownMenuRadioItem({
   );
 }
 
+function DropdownMenuItem({ className, ...props }: ComponentProps<typeof MenuItem>) {
+  return (
+    <MenuItem
+      className={cn(
+        "flex cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof MenuSeparator>) {
+  return <MenuSeparator className={cn("my-1 h-px bg-border", className)} {...props} />;
+}
+
 export {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,

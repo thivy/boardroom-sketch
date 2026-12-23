@@ -19,6 +19,7 @@ export function teamsCdp({
     listMeetings: () => listMeetings(port),
     watch: (meetingId, signal) => watchMeeting(port, meetingId, signal),
     prepare: () => restartTeamsWithDebugging(port),
+    canPrepare: process.platform === "win32",
     listWindows: () => listWindowLabels(port),
   };
 }

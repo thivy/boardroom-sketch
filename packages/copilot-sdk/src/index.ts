@@ -1,3 +1,3 @@
-export { getCopilotStatus } from "./runtime";
-export { createCopilotSession } from "./session";
-export { copilotModel } from "./model";
+export { gitHubAccounts } from "./runtime";
+export { createCopilotSession, forgetCopilotSession } from "./session";
+export { copilotModels } from "./model";

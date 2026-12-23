@@ -11,10 +11,11 @@ import { createGraphQueries } from "./graph-queries";
 import { graphMigration } from "./graph-schema";
 import type { Run } from "./graph-rules";
 import { inTransaction, prepareGraphStatements } from "./graph-statements";
+import { createGraphVersions } from "./graph-versions";
 import { transcriptsMigration } from "./transcripts-schema";
 
 /**
- * Keeps a meeting's graph in the shared database (see `openDatabase`). It composes the queries (how
+ * Keeps graphs in the shared database (see `openDatabase`). It composes the queries (how
  * the graph is read) with the commands (how it is changed, always in one transaction and logged).
  */
 export function graphSqlite(db: Database): GraphStore {
@@ -23,14 +24,37 @@ export function graphSqlite(db: Database): GraphStore {
   migrate(db, graphMigration);
 
   const statements = prepareGraphStatements(db);
-  const { countLiveNodes, clearOps, clearNodes, pruneEdges, pruneNodes } = statements;
   const queries = createGraphQueries(statements);
   const { nodeById, edgeById } = queries;
-  const { execute, single, lastOpId } = createGraphCommands(db, statements, queries);
+  const commands = createGraphCommands(db, statements, queries);
+  const { execute, single, lastOpId } = commands;
+  const versions = createGraphVersions(statements, commands);
+
+  // A build that was going when the server stopped can never finish, and nothing points at it.
+  db.exec("DELETE FROM graphs WHERE state = 'building'");
 
   const transaction = <T>(work: () => T): T => inTransaction(db, work);
 
   return {
+    async ensureGraph(occurrenceId) {
+      return transaction(() => versions.ensure(occurrenceId));
+    },
+    async listGraphs(occurrenceId) {
+      return versions.list(occurrenceId);
+    },
+    async startVersion(occurrenceId, { keepRoots = [] } = {}) {
+      return transaction(() => versions.start(occurrenceId, keepRoots));
+    },
+    async makeCurrent(graphId) {
+      return transaction(() => versions.makeCurrent(graphId));
+    },
+    async discardVersion(graphId) {
+      versions.discard(graphId);
+    },
+    async setSummary(graphId, summary) {
+      versions.setSummary(graphId, summary);
+    },
+
     async createNode(input) {
       return single({ kind: "create_node", input: input as CreateNodeInput }, (o) =>
         nodeById(o.nodeId!),
@@ -82,22 +106,6 @@ export function graphSqlite(db: Database): GraphStore {
           }
         }
         return results;
-      });
-    },
-
-    async pruneUnsupported(meetingId) {
-      return transaction(() => {
-        pruneEdges.run(meetingId);
-        return Number(pruneNodes.run(meetingId).changes);
-      });
-    },
-
-    async clearGraph(meetingId) {
-      return transaction(() => {
-        const live = (countLiveNodes.get(meetingId) as { n: number }).n;
-        clearOps.run(meetingId);
-        clearNodes.run(meetingId);
-        return live;
       });
     },
 

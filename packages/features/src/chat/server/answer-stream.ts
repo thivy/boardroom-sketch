@@ -1,31 +1,34 @@
+import type { ChatEvent } from "@app/contracts";
 import { SSE_HEADERS, sseFrame } from "../../shared/server/http";
 import type { Conversation } from "./conversations";
 
 /**
- * Sends `message` to the conversation and streams the answer as server-sent events: `conversation`
- * (its id), then `delta`s, then `done`, or `error`. The conversation is busy until the stream ends,
- * and stops answering when the request is abandoned.
+ * Sends `message` to the conversation and streams the answer as server-sent events: `delta`s, then
+ * `done`, or `error`. The conversation is busy until the stream ends, and stops answering when the
+ * request is abandoned. `onAnswer` gets what was answered, also when it was cut short.
  */
 export function answerStream(
   conversation: Conversation,
-  conversationId: string,
   message: string,
   requestSignal: AbortSignal,
+  onAnswer: (text: string) => void,
 ): Response {
   conversation.busy = true;
   conversation.lastUsed = Date.now();
 
   const stop = new AbortController();
   requestSignal.addEventListener("abort", () => stop.abort(), { once: true });
+  let answer = "";
   const finish = () => {
+    if (!conversation.busy) return;
+    if (answer) onAnswer(answer);
     conversation.busy = false;
     conversation.lastUsed = Date.now();
   };
-  let iterator: AsyncIterator<{ type: string }>;
+  let iterator: AsyncIterator<ChatEvent>;
 
   const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(sseFrame("conversation", { conversationId }));
+    start() {
       iterator = conversation.session.send(message, stop.signal)[Symbol.asyncIterator]();
     },
     async pull(controller) {
@@ -37,6 +40,7 @@ export function answerStream(
           controller.close();
           return;
         }
+        if (value.type === "delta") answer += value.text;
         controller.enqueue(sseFrame(value.type, value));
       } catch (error) {
         finish();

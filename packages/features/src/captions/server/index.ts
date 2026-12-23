@@ -1,1 +1,1 @@
-export { createCaptionHandlers } from "./handlers";
+export { createCaptionHandlers, type CaptionHandlerDeps } from "./handlers";

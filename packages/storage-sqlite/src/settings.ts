@@ -1,4 +1,9 @@
-import { DEFAULT_SETTINGS, type AppSettings, type SettingsStore } from "@app/contracts";
+import {
+  DEFAULT_SETTINGS,
+  SETTING_CHECKS,
+  type AppSettings,
+  type SettingsStore,
+} from "@app/contracts";
 import type { Database } from "bun:sqlite";
 import { migrate, type Migration } from "./database";
 
@@ -31,8 +36,8 @@ export function settingsSqlite(db: Database): SettingsStore {
     for (const row of select.all() as { key: string; value: string }[]) {
       if (!(KEYS as string[]).includes(row.key)) continue;
       const value = JSON.parse(row.value);
-      // A value of the wrong type (an edited file, an older build) falls back to the default.
-      if (typeof value === typeof DEFAULT_SETTINGS[row.key as keyof AppSettings]) {
+      // A value it cannot hold (an edited file, an older build) falls back to the default.
+      if (SETTING_CHECKS[row.key as keyof AppSettings](value)) {
         Object.assign(settings, { [row.key]: value });
       }
     }
@@ -50,9 +55,7 @@ export function settingsSqlite(db: Database): SettingsStore {
         for (const key of KEYS) {
           const value = changes[key];
           if (value === undefined) continue;
-          if (typeof value !== typeof DEFAULT_SETTINGS[key]) {
-            throw new TypeError(`Setting ${key} must be a ${typeof DEFAULT_SETTINGS[key]}`);
-          }
+          if (!SETTING_CHECKS[key](value)) throw new TypeError(`${key} cannot be set to that`);
           upsert.run(key, JSON.stringify(value));
         }
         db.exec("COMMIT");

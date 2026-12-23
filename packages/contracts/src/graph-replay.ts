@@ -6,7 +6,8 @@ export type ReplayOp = { [K in GraphOpKind]: Omit<GraphOp<K>, "evidence"> }[Grap
 
 type NodeState = {
   id: string;
-  meetingId: string;
+  graphId: number;
+  rootId: string;
   type: NodeType;
   status: string;
   title: string;
@@ -22,7 +23,7 @@ type NodeState = {
 
 type EdgeState = {
   id: string;
-  meetingId: string;
+  graphId: number;
   type: EdgeType;
   srcId: string;
   dstId: string;
@@ -37,10 +38,13 @@ const personKey = (person: NodePerson) =>
   `${person.speakerId || `name:${person.speaker}`}|${person.role}`;
 
 /**
- * Rebuilds a meeting's graph from its ops, oldest first. Given every op it returns what `getGraph`
- * returns; given only the ops up to a moment, it returns the graph as it stood then.
+ * Rebuilds a graph from its ops, oldest first. Given every op it returns what `getGraph` returns;
+ * given only the ops up to a moment, it returns the graph as it stood then.
  */
-export function replayGraph(meetingId: string, ops: readonly ReplayOp[]): MeetingGraph {
+export function replayGraph(
+  { graphId, occurrenceId }: Pick<MeetingGraph, "graphId" | "occurrenceId">,
+  ops: readonly ReplayOp[],
+): MeetingGraph {
   const nodes = new Map<string, NodeState>();
   const edges = new Map<string, EdgeState>();
 
@@ -53,7 +57,8 @@ export function replayGraph(meetingId: string, ops: readonly ReplayOp[]): Meetin
         const d = op.detail;
         nodes.set(op.nodeId!, {
           id: op.nodeId!,
-          meetingId,
+          graphId,
+          rootId: d.rootId ?? op.nodeId!,
           type: d.type,
           status: d.status,
           title: d.title,
@@ -163,7 +168,7 @@ export function replayGraph(meetingId: string, ops: readonly ReplayOp[]): Meetin
         }
         edges.set(op.edgeId!, {
           id: op.edgeId!,
-          meetingId,
+          graphId,
           type: d.type,
           srcId: d.srcId,
           dstId: d.dstId,
@@ -180,6 +185,30 @@ export function replayGraph(meetingId: string, ops: readonly ReplayOp[]): Meetin
         if (target) target.live = false;
         break;
       }
+      case "confirm_node": {
+        const target = node(op.nodeId);
+        if (!target) break;
+        if (op.detail.origin) target.origin = op.detail.origin.to;
+        target.updatedAt = op.createdAt;
+        break;
+      }
+      case "restore_node": {
+        const target = node(op.nodeId);
+        if (!target) break;
+        const { edges: revived, children, people, ...fields } = op.detail.to;
+        Object.assign(target, fields, { people: [...people], updatedAt: op.createdAt });
+        const kept = new Set(revived);
+        for (const item of edges.values()) {
+          if (item.srcId !== target.id && item.dstId !== target.id) continue;
+          item.live = kept.has(item.id);
+        }
+        const inside = new Set(children);
+        for (const item of nodes.values()) {
+          if (inside.has(item.id)) item.topicId = target.id;
+          else if (item.topicId === target.id && target.type === "topic") item.topicId = null;
+        }
+        break;
+      }
       case "add_evidence":
         break;
     }
@@ -188,7 +217,8 @@ export function replayGraph(meetingId: string, ops: readonly ReplayOp[]): Meetin
   const liveNodes = [...nodes.values()].filter((item) => item.live);
   const liveIds = new Set(liveNodes.map((item) => item.id));
   return {
-    meetingId,
+    graphId,
+    occurrenceId,
     nodes: liveNodes.map(({ live: _live, ...rest }) => rest as GraphNode),
     edges: [...edges.values()]
       .filter((item) => item.live && liveIds.has(item.srcId) && liveIds.has(item.dstId))

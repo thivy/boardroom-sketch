@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/captions/recordings")({
     handlers: {
       GET: () => captionHandlers.recordings(),
       POST: ({ request }) => captionHandlers.startRecording(request),
+      PATCH: ({ request }) => captionHandlers.pauseRecording(request),
       DELETE: ({ request }) => captionHandlers.stopRecording(request),
     },
   },

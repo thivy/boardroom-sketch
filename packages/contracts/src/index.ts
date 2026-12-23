@@ -1,20 +1,45 @@
 export type { Caption, CaptionEvent, CaptionSource, CaptionStatus, Meeting } from "./captions";
-export { speakerKey } from "./captions";
+export { captionKey, speakerKey } from "./captions";
+export { GAP_KINDS, SAME_SITTING_MS, SESSION_ENDS } from "./transcripts";
 export type {
   ActiveRecording,
+  Gap,
+  GapKind,
+  Housekeeping,
+  Occurrence,
+  OccurrenceCaption,
+  OccurrenceKind,
+  OccurrenceSpeaker,
+  OccurrenceTranscript,
+  RecordingEvent,
   RecordingObserver,
+  RecordingState,
+  RemovalPreview,
+  SessionEnd,
   SessionTranscript,
-  StoredMeeting,
   StoredSession,
   TranscriptStore,
 } from "./transcripts";
+export { AccountError, accountKey } from "./accounts";
+export type {
+  AccountChoice,
+  AccountProblem,
+  AccountRef,
+  ActiveAccount,
+  CopilotAccess,
+  GitHubAccount,
+  GitHubAccounts,
+  GitHubCli,
+} from "./accounts";
+export { chatKey } from "./chat";
 export type {
   ChatEvent,
   ChatSession,
   ChatSessionOptions,
-  ChatStatus,
+  ChatStore,
   CreateChatSession,
-  GetChatStatus,
+  ForgetChatSession,
+  StoredChatMessage,
 } from "./chat";
 export {
   EDGE_FAMILIES,
@@ -28,13 +53,17 @@ export {
   NODE_TYPES,
   OPEN_THREAD_STATUSES,
   ORIGINS,
+  OUTCOMES,
   PERSON_ROLES,
   PERSON_ROLE_NAMES,
   STATUS_PRECONDITIONS,
   SYMMETRIC_EDGE_TYPES,
   canTransition,
   edgeAllowed,
+  headlineOf,
   isEdgeType,
+  isInInk,
+  isInPencil,
   isNodeType,
   isOrigin,
   isPersonRole,
@@ -42,6 +71,7 @@ export {
   mayOverwrite,
   orientEdge,
   originRank,
+  outcomeOf,
   parseAttrs,
   roleAllowed,
 } from "./graph-vocabulary";
@@ -54,10 +84,12 @@ export type {
   EntityAttrs,
   EntityKind,
   GraphErrorCode,
+  Headline,
   NoAttrs,
   NodeStatus,
   NodeType,
   Origin,
+  Outcome,
   PersonRole,
   StatusOf,
   StatusPrecondition,
@@ -67,6 +99,7 @@ export type {
   AddEvidenceInput,
   Change,
   CommandResult,
+  ConfirmNodeInput,
   CreateNodeInput,
   DeleteEdgeInput,
   DeleteNodeInput,
@@ -77,23 +110,60 @@ export type {
   GraphCommand,
   GraphCut,
   GraphEdge,
+  GraphMoment,
   GraphNode,
   GraphOp,
   GraphOpDetails,
   GraphOpKind,
+  GraphQuote,
   GraphStore,
+  GraphVersion,
+  LiveGraphStatus,
   MeetingGraph,
+  MeetingSummary,
   MergeNodesInput,
   NodeEdge,
   NodePerson,
+  NodeSnapshot,
   OriginChange,
   PersonLinkInput,
   PersonRef,
+  RemovedNode,
   SetStatusInput,
+  UndoInput,
   UpdateNodeInput,
 } from "./graph";
 export { replayGraph, type ReplayOp } from "./graph-replay";
-export type { StructuredModel, StructuredRequest, StructuredResponse } from "./model";
+export type {
+  CodeModel,
+  ModelsForAccount,
+  StructuredModel,
+  StructuredRequest,
+  StructuredResponse,
+  WriteRequest,
+  WriteResponse,
+} from "./model";
+export { POC_STATES } from "./pocs";
+export type {
+  IdeaObserver,
+  Poc,
+  PocBrief,
+  PocReference,
+  PocState,
+  PocStore,
+  PocSuggestion,
+  PocVersion,
+} from "./pocs";
+export type {
+  KnownSpeaker,
+  LibraryStore,
+  OpenAction,
+  SearchHit,
+  SketchPage,
+  SketchStroke,
+} from "./library";
+export type { Echo, LeftOpen, SeriesNode, SeriesStore, Theme, ThemeTopic } from "./series";
+export { PIPELINE_EVENT_KINDS } from "./pipeline-log";
 export type { PipelineEvent, PipelineEventKind, PipelineLog } from "./pipeline-log";
 export type { Workspace, WorkspaceStore } from "./workspaces";
-export { DEFAULT_SETTINGS, type AppSettings, type SettingsStore } from "./settings";
+export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";

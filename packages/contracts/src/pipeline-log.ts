@@ -3,14 +3,27 @@ export type PipelineEventKind =
   | "triage"
   /** One extraction run: what it was given and how many changes were accepted. */
   | "extract"
+  /** One look across the whole graph for links and status changes. */
+  | "connect"
+  /** The review at the end of a meeting. */
+  | "wrap_up"
   /** A change that was dropped, and why. */
   | "rejection"
   /** A model call or a step that failed. */
   | "error";
 
+export const PIPELINE_EVENT_KINDS: readonly PipelineEventKind[] = [
+  "triage",
+  "extract",
+  "connect",
+  "wrap_up",
+  "rejection",
+  "error",
+];
+
 export type PipelineEvent = {
   id: number;
-  meetingId: string;
+  occurrenceId: number;
   kind: PipelineEventKind;
   detail: Record<string, unknown>;
   /** Epoch milliseconds. */
@@ -19,16 +32,17 @@ export type PipelineEvent = {
 
 /**
  * What the graph pipeline did and decided, kept so its choices can be scored afterwards (did Triage
- * skip something that mattered? what did validation reject?). Deleted with the meeting.
+ * skip something that mattered? what did validation reject?). Deleted with the occurrence, and when a
+ * line is removed, because it can repeat what was said.
  */
 export interface PipelineLog {
   record(
-    meetingId: string,
+    occurrenceId: number,
     kind: PipelineEventKind,
     detail: Record<string, unknown>,
   ): Promise<void>;
   list(
-    meetingId: string,
+    occurrenceId: number,
     filter?: { kind?: PipelineEventKind; limit?: number },
   ): Promise<PipelineEvent[]>;
 }

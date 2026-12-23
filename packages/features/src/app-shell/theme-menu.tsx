@@ -2,22 +2,11 @@
 
 import { SidebarMenuButton, SidebarMenuItem } from "@app/ui/components/sidebar";
 import { MoonIcon, SunIcon } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useTheme, type Theme } from "../shared/client/theme";
 
-type Theme = "dark" | "light";
-
-function subscribe(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
-}
-
-const getTheme = (): Theme =>
-  document.documentElement.dataset.theme === "light" ? "light" : "dark";
-
-/** A menu item that switches between the dark and the light theme; the choice is kept in local storage. */
+/** A menu item that switches between day and night paper; the choice is kept in local storage. */
 export function ThemeMenuItem() {
-  const theme = useSyncExternalStore(subscribe, getTheme, (): Theme => "dark");
+  const theme = useTheme();
   const next: Theme = theme === "dark" ? "light" : "dark";
 
   function toggle() {
@@ -31,9 +20,12 @@ export function ThemeMenuItem() {
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton onClick={toggle}>
+      <SidebarMenuButton
+        onClick={toggle}
+        className="h-9 justify-start rounded-full px-3 text-[14px] text-muted-foreground hover:text-foreground"
+      >
         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        <span>{next === "light" ? "Light theme" : "Dark theme"}</span>
+        <span>{next === "light" ? "Day paper" : "Night paper"}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );

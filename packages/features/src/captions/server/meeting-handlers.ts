@@ -1,12 +1,54 @@
-import type { CaptionSource } from "@app/contracts";
+import type { ActiveRecording, CaptionSource, Meeting, TranscriptStore } from "@app/contracts";
 import { errorMessage, json, rejectNonJson } from "../../shared/server/http";
+import type { Recorder } from "./recorder";
 
-/** `GET`: the meetings that can be read right now. */
-export async function listMeetings(source: CaptionSource): Promise<Response> {
+export type FoundMeeting = Meeting & {
+  /** How many times it has been recorded before, and when last. */
+  recorded: number;
+  lastRecordedAt: number | null;
+};
+
+/** What the app can see of Teams right now. The start page asks for it every few seconds. */
+export type Discovery = {
+  connected: boolean;
+  /** Whether the app can restart Teams itself on this computer. */
+  canPrepare: boolean;
+  /** The most likely meeting first: one not being recorded yet, then the most recently recorded. */
+  meetings: FoundMeeting[];
+  recordings: ActiveRecording[];
+  /** Why Teams could not be reached. */
+  problem?: string;
+};
+
+/** `GET`: whether Teams can be read, and the meetings in it. It answers 200 either way. */
+export async function discover(
+  source: CaptionSource,
+  store: TranscriptStore,
+  recorder: Recorder,
+): Promise<Response> {
+  const base = { canPrepare: source.canPrepare ?? false, recordings: recorder.active() };
   try {
-    return json(await source.listMeetings());
+    const found = await source.listMeetings();
+    const meetings = await Promise.all(
+      found.map(async (meeting): Promise<FoundMeeting> => {
+        const earlier = await store.listOccurrences({ meetingId: meeting.id });
+        return {
+          ...meeting,
+          recorded: earlier.length,
+          lastRecordedAt: earlier[0]?.startedAt ?? null,
+        };
+      }),
+    );
+    const running = new Set(base.recordings.map((recording) => recording.meetingId));
+    meetings.sort(
+      (a, b) =>
+        Number(running.has(a.id)) - Number(running.has(b.id)) ||
+        (b.lastRecordedAt ?? 0) - (a.lastRecordedAt ?? 0),
+    );
+    return json({ ...base, connected: true, meetings } satisfies Discovery);
   } catch (error) {
-    return json({ error: errorMessage(error, "Could not list meetings") }, 502);
+    const problem = errorMessage(error, "Teams could not be reached");
+    return json({ ...base, connected: false, meetings: [], problem } satisfies Discovery);
   }
 }
 

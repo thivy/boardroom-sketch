@@ -17,14 +17,17 @@ import {
   type AddEdgeInput,
   type AddEvidenceInput,
   type Change,
+  type ConfirmNodeInput,
   type CreateNodeInput,
   type DeleteEdgeInput,
   type DeleteNodeInput,
   type GraphCommand,
+  type GraphOp,
   type GraphOpDetails,
   type GraphOpKind,
   type MergeNodesInput,
   type NodePerson,
+  type NodeSnapshot,
   type NodeType,
   type Origin,
   type OriginChange,
@@ -33,6 +36,7 @@ import {
   type PersonRole,
   type SetStatusInput,
   type StatusPrecondition,
+  type UndoInput,
   type UpdateNodeInput,
 } from "@app/contracts";
 import { randomUUID } from "node:crypto";
@@ -40,9 +44,10 @@ import type { Database } from "bun:sqlite";
 import {
   type NodeRow,
   type EdgeRow,
+  type OpRow,
   type PersonRow,
   type Justification,
-  type Outcome,
+  type Written,
   type Run,
   fail,
   toPerson,
@@ -63,7 +68,7 @@ export function createGraphCommands(
   queries: GraphQueries,
 ) {
   const {
-    meetingExists,
+    graphExists,
     insertNode,
     touchNode,
     setNodeOrigin,
@@ -94,6 +99,12 @@ export function createGraphCommands(
     insertOp,
     insertEvidence,
     findCaption,
+    selectNode,
+    opById,
+    reviveNode,
+    reviveEdge,
+    setTopic,
+    clearPeople,
   } = statements;
   const { liveRow, edgesTouching } = queries;
 
@@ -108,7 +119,7 @@ export function createGraphCommands(
   /** Matches a change's evidence to stored captions of this meeting, and checks it says enough. */
   function justify(
     change: Change,
-    meetingId: string,
+    graphId: number,
     needs: "evidence" | "evidence or rationale",
   ): Justification {
     const rationale = change.rationale?.trim() || null;
@@ -124,7 +135,7 @@ export function createGraphCommands(
     const evidence = given.map((item) => {
       const quote = item.quote?.trim();
       if (!quote) fail("invalid_input", "Evidence needs the quoted words");
-      const caption = findCaption.get(item.sessionId, item.captionId, meetingId) as
+      const caption = findCaption.get(item.sessionId, item.captionId, graphId) as
         { id: number } | undefined;
       if (!caption) {
         fail(
@@ -138,7 +149,7 @@ export function createGraphCommands(
   }
 
   function record<K extends GraphOpKind>(
-    meetingId: string,
+    graphId: number,
     kind: K,
     source: Origin,
     subject: { nodeId?: string; edgeId?: string },
@@ -146,7 +157,7 @@ export function createGraphCommands(
     { evidence, rationale }: Justification,
   ) {
     const { id } = insertOp.get(
-      meetingId,
+      graphId,
       kind,
       source,
       subject.nodeId ?? null,
@@ -176,9 +187,9 @@ export function createGraphCommands(
     });
 
   /** The stored speaker key, once the person is known to have spoken in this meeting. */
-  function participant(meetingId: string, person: PersonRef): string {
+  function participant(graphId: number, person: PersonRef): string {
     const key = speakerKey(person);
-    if (!isParticipant.get(meetingId, key)) {
+    if (!isParticipant.get(graphId, key)) {
       fail("unknown_person", `${person.speaker || key} has not spoken in this meeting`);
     }
     return key;
@@ -192,10 +203,10 @@ export function createGraphCommands(
 
   // ---- rules that need the stored graph ----
 
-  function checkTopic(type: NodeType, meetingId: string, topicId: string): string {
+  function checkTopic(type: NodeType, graphId: number, topicId: string): string {
     if (type === "topic") fail("invalid_input", "A topic cannot sit under another topic");
     const topic = liveRow(topicId);
-    if (topic.type !== "topic" || topic.meeting_id !== meetingId) {
+    if (topic.type !== "topic" || topic.graph_id !== graphId) {
       fail("invalid_input", "A node can only sit under a topic of its own meeting");
     }
     return topic.id;
@@ -225,6 +236,7 @@ export function createGraphCommands(
         if (!hasRole.get(row.id, "owner")) refuse("an owner");
         break;
       case "edge": {
+        if (source === "human") break;
         const edge = edgesTouching(row.id).some(
           (item) => rule.types.includes(item.type) && item.direction !== "out",
         );
@@ -241,9 +253,8 @@ export function createGraphCommands(
 
   // ---- changes ----
 
-  function create(input: CreateNodeInput, run: Run): Outcome {
-    if (!meetingExists.get(input.meetingId))
-      fail("not_found", `No such meeting: ${input.meetingId}`);
+  function create(input: CreateNodeInput, run: Run): Written {
+    if (!graphExists.get(input.graphId)) fail("not_found", `No such graph: ${input.graphId}`);
     if (!isNodeType(input.type)) fail("invalid_input", `Unknown node type "${String(input.type)}"`);
     const type = input.type;
 
@@ -260,16 +271,16 @@ export function createGraphCommands(
     const source = input.source ?? run.source;
     const justification = justify(
       input,
-      input.meetingId,
+      input.graphId,
       source === "human" ? "evidence or rationale" : "evidence",
     );
     checkSource(source, justification.rationale);
     const confidence = checkConfidence(input.confidence ?? 1);
     const attrs = parseAttrs(type, input.attrs ?? {});
-    const topicId = input.topicId ? checkTopic(type, input.meetingId, input.topicId) : null;
+    const topicId = input.topicId ? checkTopic(type, input.graphId, input.topicId) : null;
 
     const links = (input.people ?? []).map(({ person, role }) => ({
-      key: participant(input.meetingId, person),
+      key: participant(input.graphId, person),
       role: checkRole(type, role),
     }));
     if (type === "action" && status === "committed" && !links.some((l) => l.role === "owner")) {
@@ -280,7 +291,8 @@ export function createGraphCommands(
     const at = stamp;
     insertNode.run(
       id,
-      input.meetingId,
+      input.graphId,
+      id,
       type,
       status,
       title,
@@ -293,7 +305,7 @@ export function createGraphCommands(
     );
     for (const link of links) insertPerson.run(id, link.key, link.role, at);
     record(
-      input.meetingId,
+      input.graphId,
       "create_node",
       source,
       { nodeId: id },
@@ -312,7 +324,7 @@ export function createGraphCommands(
     return { nodeId: id };
   }
 
-  function update(input: UpdateNodeInput, run: Run): Outcome {
+  function update(input: UpdateNodeInput, run: Run): Written {
     const row = liveRow(input.nodeId);
     const changed: GraphOpDetails["update_node"]["changed"] = {};
 
@@ -332,7 +344,7 @@ export function createGraphCommands(
 
     let topicId = row.topic_id;
     if (input.topicId !== undefined) {
-      topicId = input.topicId === null ? null : checkTopic(row.type, row.meeting_id, input.topicId);
+      topicId = input.topicId === null ? null : checkTopic(row.type, row.graph_id, input.topicId);
       if (topicId !== row.topic_id) changed.topicId = { from: row.topic_id, to: topicId };
     }
 
@@ -348,10 +360,10 @@ export function createGraphCommands(
     const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, row.origin, `This ${row.type}`);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     updateNodeFields.run(title, confidence, topicId, JSON.stringify(attrs), stamp, row.id);
     record(
-      row.meeting_id,
+      row.graph_id,
       "update_node",
       source,
       { nodeId: row.id },
@@ -361,7 +373,7 @@ export function createGraphCommands(
     return { nodeId: row.id };
   }
 
-  function changeStatus(input: SetStatusInput, run: Run): Outcome {
+  function changeStatus(input: SetStatusInput, run: Run): Written {
     const row = liveRow(input.nodeId);
     if (!isStatusOf(row.type, input.status)) {
       fail("invalid_status", `A ${row.type} has no status "${String(input.status)}"`);
@@ -369,21 +381,22 @@ export function createGraphCommands(
     if (row.status === input.status) {
       fail("invalid_transition", `The ${row.type} is already ${row.status}`);
     }
-    if (!canTransition(row.type, row.status, input.status)) {
+    const source = input.source ?? run.source;
+    // The moves limit what a model may conclude. A person may correct any status to any other.
+    if (source !== "human" && !canTransition(row.type, row.status, input.status)) {
       const allowed = (NODE_TRANSITIONS[row.type] as Record<string, readonly string[]>)[row.status];
       fail(
         "invalid_transition",
         `A ${row.type} cannot go from ${row.status} to ${input.status} (allowed: ${allowed.join(", ") || "none, it is final"})`,
       );
     }
-    const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, row.origin, `This ${row.type}`);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     assertPreconditions(row, input.status, justification, source);
     updateStatus.run(input.status, stamp, row.id);
     record(
-      row.meeting_id,
+      row.graph_id,
       "set_status",
       source,
       { nodeId: row.id },
@@ -393,12 +406,12 @@ export function createGraphCommands(
     return { nodeId: row.id };
   }
 
-  function merge(input: MergeNodesInput, run: Run): Outcome {
+  function merge(input: MergeNodesInput, run: Run): Written {
     const survivor = liveRow(input.survivorId);
     const loser = liveRow(input.loserId);
     if (survivor.id === loser.id) fail("merge_mismatch", "A node cannot be merged into itself");
-    if (survivor.meeting_id !== loser.meeting_id) {
-      fail("merge_mismatch", "Nodes of different meetings cannot be merged");
+    if (survivor.graph_id !== loser.graph_id) {
+      fail("merge_mismatch", "Nodes of different graphs cannot be merged");
     }
     if (survivor.type !== loser.type) {
       fail("merge_mismatch", `A ${loser.type} cannot be merged into a ${survivor.type}`);
@@ -407,7 +420,7 @@ export function createGraphCommands(
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, survivor.origin, `This ${survivor.type}`);
     outranked(source, loser.origin, `This ${loser.type}`);
-    const justification = justify(input, survivor.meeting_id, "evidence or rationale");
+    const justification = justify(input, survivor.graph_id, "evidence or rationale");
     const at = stamp;
 
     const people = (peopleOf.all(loser.id) as PersonRow[]).map(toPerson);
@@ -475,7 +488,7 @@ export function createGraphCommands(
     setMergedInto.run(survivor.id, at, loser.id);
     touchNode.run(at, survivor.id);
     record(
-      survivor.meeting_id,
+      survivor.graph_id,
       "merge_nodes",
       source,
       { nodeId: survivor.id },
@@ -493,12 +506,12 @@ export function createGraphCommands(
     return { nodeId: survivor.id };
   }
 
-  function remove(input: DeleteNodeInput, run: Run): Outcome {
+  function remove(input: DeleteNodeInput, run: Run): Written {
     const row = liveRow(input.nodeId);
     const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, row.origin, `This ${row.type}`);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     const at = stamp;
     const edges = (liveEdgesTouching.all(row.id, row.id) as EdgeRow[]).map((edge) => edge.id);
     const ungrouped = (childrenOf.all(row.id) as { id: string }[]).map((child) => child.id);
@@ -506,7 +519,7 @@ export function createGraphCommands(
     for (const id of edges) softDeleteEdge.run(at, id);
     ungroupChildren.run(row.id);
     record(
-      row.meeting_id,
+      row.graph_id,
       "delete_node",
       source,
       { nodeId: row.id },
@@ -516,13 +529,13 @@ export function createGraphCommands(
     return { nodeId: row.id };
   }
 
-  function connect(input: AddEdgeInput, run: Run): Outcome {
+  function connect(input: AddEdgeInput, run: Run): Written {
     if (!isEdgeType(input.type)) fail("invalid_edge", `Unknown edge type "${String(input.type)}"`);
     const type = input.type;
     const from = liveRow(input.srcId);
     const to = liveRow(input.dstId);
     if (from.id === to.id) fail("invalid_edge", "An edge cannot join a node to itself");
-    if (from.meeting_id !== to.meeting_id) fail("invalid_edge", "Nodes of different meetings");
+    if (from.graph_id !== to.graph_id) fail("invalid_edge", "Nodes of different graphs");
     if (!edgeAllowed(type, from.type, to.type)) {
       fail("invalid_edge", `${type} cannot join a ${from.type} to a ${to.type}`);
     }
@@ -530,7 +543,7 @@ export function createGraphCommands(
     const source = input.source ?? run.source;
     const justification = justify(
       input,
-      from.meeting_id,
+      from.graph_id,
       source === "human" ? "evidence or rationale" : "evidence",
     );
     checkSource(source, justification.rationale);
@@ -542,7 +555,7 @@ export function createGraphCommands(
       const stronger = originRank(source) > originRank(existing.origin);
       if (stronger) setEdgeOrigin.run(source, existing.id);
       record(
-        existing.meeting_id,
+        existing.graph_id,
         "add_edge",
         source,
         { edgeId: existing.id },
@@ -565,7 +578,7 @@ export function createGraphCommands(
     const rationale = source === "inferred" ? justification.rationale : null;
     insertEdge.run(
       id,
-      from.meeting_id,
+      from.graph_id,
       srcId,
       dstId,
       type,
@@ -576,7 +589,7 @@ export function createGraphCommands(
       stamp,
     );
     record(
-      from.meeting_id,
+      from.graph_id,
       "add_edge",
       source,
       { edgeId: id },
@@ -586,16 +599,16 @@ export function createGraphCommands(
     return { edgeId: id };
   }
 
-  function disconnect(input: DeleteEdgeInput, run: Run): Outcome {
+  function disconnect(input: DeleteEdgeInput, run: Run): Written {
     const row = selectEdge.get(input.edgeId) as EdgeRow | undefined;
     if (!row || row.deleted_at !== null) fail("not_found", `No such edge: ${input.edgeId}`);
     const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, row.origin, `This ${row.type} edge`);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     softDeleteEdge.run(stamp, row.id);
     record(
-      row.meeting_id,
+      row.graph_id,
       "delete_edge",
       source,
       { edgeId: row.id },
@@ -605,19 +618,19 @@ export function createGraphCommands(
     return { edgeId: row.id };
   }
 
-  function link(input: PersonLinkInput, run: Run): Outcome {
+  function link(input: PersonLinkInput, run: Run): Written {
     const row = liveRow(input.nodeId);
     const role = checkRole(row.type, input.role);
-    const key = participant(row.meeting_id, input.person);
+    const key = participant(row.graph_id, input.person);
     const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     const at = stamp;
     const { changes } = insertPerson.run(row.id, key, role, at);
     if (changes > 0) {
       touchNode.run(at, row.id);
       record(
-        row.meeting_id,
+        row.graph_id,
         "link_person",
         source,
         { nodeId: row.id },
@@ -628,14 +641,14 @@ export function createGraphCommands(
     return { nodeId: row.id };
   }
 
-  function unlink(input: PersonLinkInput, run: Run): Outcome {
+  function unlink(input: PersonLinkInput, run: Run): Written {
     const row = liveRow(input.nodeId);
     const role = checkRole(row.type, input.role);
     const key = speakerKey(input.person);
     const source = input.source ?? run.source;
     checkSource(source, input.rationale?.trim() || null);
     outranked(source, row.origin, `This ${row.type}`);
-    const justification = justify(input, row.meeting_id, "evidence or rationale");
+    const justification = justify(input, row.graph_id, "evidence or rationale");
     const owners = (roleCount.get(row.id, "owner") as { n: number }).n;
     if (role === "owner" && row.type === "action" && row.status === "committed" && owners <= 1) {
       fail(
@@ -649,7 +662,7 @@ export function createGraphCommands(
     if (changes > 0) {
       touchNode.run(at, row.id);
       record(
-        row.meeting_id,
+        row.graph_id,
         "unlink_person",
         source,
         { nodeId: row.id },
@@ -660,7 +673,7 @@ export function createGraphCommands(
     return { nodeId: row.id };
   }
 
-  function addEvidence(input: AddEvidenceInput, run: Run): Outcome {
+  function addEvidence(input: AddEvidenceInput, run: Run): Written {
     if ((input.nodeId === undefined) === (input.edgeId === undefined)) {
       fail("invalid_input", "Give the node or the edge to add evidence to, not both");
     }
@@ -669,26 +682,163 @@ export function createGraphCommands(
     if (input.nodeId !== undefined) {
       const row = liveRow(input.nodeId);
       record(
-        row.meeting_id,
+        row.graph_id,
         "add_evidence",
         source,
         { nodeId: row.id },
         {},
-        justify(input, row.meeting_id, "evidence"),
+        justify(input, row.graph_id, "evidence"),
       );
       return { nodeId: row.id };
     }
     const row = selectEdge.get(input.edgeId!) as EdgeRow | undefined;
     if (!row || row.deleted_at !== null) fail("not_found", `No such edge: ${input.edgeId}`);
     record(
-      row.meeting_id,
+      row.graph_id,
       "add_evidence",
       source,
       { edgeId: row.id },
       {},
-      justify(input, row.meeting_id, "evidence"),
+      justify(input, row.graph_id, "evidence"),
     );
     return { edgeId: row.id };
+  }
+
+  function confirm(input: ConfirmNodeInput): Written {
+    const row = liveRow(input.nodeId);
+    touchNode.run(stamp, row.id);
+    record(
+      row.graph_id,
+      "confirm_node",
+      "human",
+      { nodeId: row.id },
+      { origin: adopt(row, "human") },
+      { evidence: [], rationale: input.rationale?.trim() || null },
+    );
+    return { nodeId: row.id };
+  }
+
+  const isLive = (id: string | null): id is string => {
+    const row = id ? (selectNode.get(id) as NodeRow | null) : null;
+    return row !== null && row.deleted_at === null && row.merged_into === null;
+  };
+
+  /** Takes back what one op changed and leaves everything that happened since alone. */
+  function undo(input: UndoInput): Written {
+    const stored = opById.get(input.opId) as OpRow | null;
+    if (!stored?.node_id) fail("not_found", `No such change to an item: ${input.opId}`);
+    const op = { kind: stored.kind, detail: JSON.parse(stored.detail) } as GraphOp;
+    const row = selectNode.get(stored.node_id) as NodeRow;
+    if (row.merged_into) {
+      fail("precondition_failed", "This item was merged into another since then");
+    }
+
+    const to: NodeSnapshot = {
+      live: row.deleted_at === null,
+      status: row.status,
+      title: row.title,
+      topicId: row.topic_id,
+      origin: row.origin,
+      confidence: row.confidence,
+      attrs: JSON.parse(row.attrs),
+      people: (peopleOf.all(row.id) as PersonRow[]).map(toPerson),
+      edges: (liveEdgesTouching.all(row.id, row.id) as EdgeRow[]).map((edge) => edge.id),
+      children: (childrenOf.all(row.id) as { id: string }[]).map((child) => child.id),
+    };
+    const same = (a: NodePerson, b: NodePerson) =>
+      speakerKey(a) === speakerKey(b) && a.role === b.role;
+    let origin: OriginChange | undefined;
+
+    switch (op.kind) {
+      case "create_node":
+        Object.assign(to, { live: false, edges: [], children: [] });
+        break;
+      case "update_node": {
+        const { title, confidence, topicId, attrs } = op.detail.changed;
+        if (title) to.title = title.from;
+        if (confidence) to.confidence = confidence.from;
+        if (topicId) to.topicId = isLive(topicId.from) ? topicId.from : null;
+        if (attrs) to.attrs = attrs.from;
+        origin = op.detail.origin;
+        break;
+      }
+      case "set_status":
+        to.status = op.detail.from;
+        origin = op.detail.origin;
+        break;
+      case "link_person": {
+        const added = op.detail.person;
+        to.people = to.people.filter((person) => !same(person, added));
+        origin = op.detail.origin;
+        break;
+      }
+      case "unlink_person": {
+        const taken = op.detail.person;
+        if (!to.people.some((person) => same(person, taken))) to.people.push(taken);
+        origin = op.detail.origin;
+        break;
+      }
+      case "delete_node":
+        to.live = true;
+        to.topicId = isLive(to.topicId) ? to.topicId : null;
+        to.edges = op.detail.edges.filter((id) => {
+          const edge = selectEdge.get(id) as EdgeRow | null;
+          if (!edge || edge.folded_into) return false;
+          return isLive(edge.src_id === row.id ? edge.dst_id : edge.src_id);
+        });
+        to.children = op.detail.ungrouped.filter(isLive);
+        origin = op.detail.origin;
+        break;
+      case "confirm_node":
+        origin = op.detail.origin;
+        break;
+      default:
+        fail("precondition_failed", "This change cannot be undone");
+    }
+    if (origin) to.origin = origin.from;
+    if (to.live && row.type === "action" && to.status === "committed") {
+      if (!to.people.some((person) => person.role === "owner")) {
+        fail("precondition_failed", "An action somebody took on needs an owner");
+      }
+    }
+
+    applySnapshot(row, to);
+    record(
+      row.graph_id,
+      "restore_node",
+      "human",
+      { nodeId: row.id },
+      { undid: stored.id, to },
+      { evidence: [], rationale: "Undone by a person" },
+    );
+    return { nodeId: row.id };
+  }
+
+  function applySnapshot(row: NodeRow, to: NodeSnapshot) {
+    updateNodeFields.run(
+      to.title,
+      to.confidence,
+      to.topicId,
+      JSON.stringify(to.attrs),
+      stamp,
+      row.id,
+    );
+    updateStatus.run(to.status, stamp, row.id);
+    setNodeOrigin.run(to.origin, row.id);
+    clearPeople.run(row.id);
+    for (const person of to.people)
+      insertPerson.run(row.id, speakerKey(person), person.role, stamp);
+    if (to.live) reviveNode.run(row.id);
+    else softDeleteNode.run(stamp, stamp, row.id);
+    const kept = new Set(to.edges);
+    for (const edge of liveEdgesTouching.all(row.id, row.id) as EdgeRow[]) {
+      if (!kept.has(edge.id)) softDeleteEdge.run(stamp, edge.id);
+    }
+    for (const id of kept) reviveEdge.run(id);
+    if (row.type === "topic") {
+      ungroupChildren.run(row.id);
+      for (const id of to.children) setTopic.run(row.id, id);
+    }
   }
 
   // ---- commands ----
@@ -698,7 +848,7 @@ export function createGraphCommands(
   const resolveOptional = <T extends string | null | undefined>(id: T, run: Run) =>
     typeof id === "string" ? resolveId(id, run) : id;
 
-  function execute(command: GraphCommand, run: Run): Outcome {
+  function execute(command: GraphCommand, run: Run): Written {
     stamp = Date.now();
     switch (command.kind) {
       case "create_node": {
@@ -760,14 +910,24 @@ export function createGraphCommands(
           { ...command.input, nodeId: resolveOptional(command.input.nodeId, run) },
           run,
         );
+      case "confirm_node":
+        return confirm({ ...command.input, nodeId: resolveId(command.input.nodeId, run) });
+      case "undo":
+        return undo(command.input);
     }
   }
 
-  function single<T>(command: GraphCommand, pick: (outcome: Outcome) => T): T {
+  function single<T>(command: GraphCommand, pick: (outcome: Written) => T): T {
     return transaction(() => pick(execute(command, { source: "stated", refs: new Map() })));
   }
 
-  return { execute, single, lastOpId: () => lastOpId };
+  return {
+    execute,
+    single,
+    record,
+    lastOpId: () => lastOpId,
+    at: (time: number) => void (stamp = time),
+  };
 }
 
 export type GraphCommands = ReturnType<typeof createGraphCommands>;

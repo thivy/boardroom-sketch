@@ -1,27 +1,89 @@
 import {
   GraphRuleError,
+  PIPELINE_EVENT_KINDS,
+  type GraphBuildStatus,
+  type GraphMoment,
+  type GraphQuote,
   type GraphStore,
+  type GraphVersion,
+  type LiveGraphStatus,
+  type MeetingGraph,
   type PipelineEventKind,
   type PipelineLog,
 } from "@app/contracts";
-import { json, queryParam } from "../../shared/server/http";
+import { idParam, json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
+import type { GraphBuilder } from "./build";
+import type { LiveGraphSwitch } from "./live-graph-switch";
+import type { GraphPipeline } from "./pipeline";
 
-const KINDS: PipelineEventKind[] = ["triage", "extract", "rejection", "error"];
+/** Everything the meeting screen draws from, in one answer, so no part of it is ahead of another. */
+export type GraphView = {
+  occurrenceId: number;
+  /** The version shown: the current one, or the one being built when there is nothing else yet. */
+  version: GraphVersion | null;
+  versions: GraphVersion[];
+  graph: MeetingGraph | null;
+  /** Every line behind every item, each once. */
+  quotes: GraphQuote[];
+  moments: GraphMoment[];
+  live: LiveGraphStatus;
+  build: GraphBuildStatus;
+};
 
-/**
- * `GET ?meeting=<id>`: the meeting's graph. Add `asOfOp=<n>` or `asOfTime=<epoch ms>` to see it as
- * it stood then.
- */
-export async function getGraph(request: Request, graph: GraphStore): Promise<Response> {
-  const meeting = queryParam(request, "meeting");
-  if (!meeting) return json({ error: "Missing meeting" }, 400);
-  const op = queryParam(request, "asOfOp");
-  const time = queryParam(request, "asOfTime");
-  if (op !== null && !Number.isInteger(Number(op))) return json({ error: "Bad asOfOp" }, 400);
-  if (time !== null && !Number.isFinite(Number(time))) return json({ error: "Bad asOfTime" }, 400);
-  if (op !== null) return json(await graph.asOf(meeting, { opId: Number(op) }));
-  if (time !== null) return json(await graph.asOf(meeting, { at: Number(time) }));
-  return json(await graph.getGraph(meeting));
+export type GraphReads = {
+  graph: GraphStore;
+  log: PipelineLog;
+  builder: GraphBuilder;
+  pipeline: GraphPipeline;
+  liveGraph: LiveGraphSwitch;
+};
+
+const IDLE: Omit<LiveGraphStatus, "state"> = {
+  since: null,
+  waiting: 0,
+  waitingSince: null,
+  read: [],
+  error: null,
+};
+
+/** `GET ?occurrence=<id>[&version=<graph id>]`: the graph with its quotes, and how the work on it is going. */
+export async function getGraph(request: Request, deps: GraphReads): Promise<Response> {
+  const { graph, builder, pipeline } = deps;
+  const occurrenceId = idParam(request, "occurrence");
+  if (occurrenceId === undefined) return json({ error: "Missing occurrence" }, 400);
+
+  const versions = await graph.listGraphs(occurrenceId);
+  const asked = idParam(request, "version");
+  const current = versions.find((version) => version.state === "current");
+  const building = versions.find((version) => version.id === builder.building(occurrenceId));
+  const version =
+    versions.find((item) => item.id === asked) ??
+    (building && (!current || current.nodes === 0) ? building : current) ??
+    null;
+  return json({
+    occurrenceId,
+    version,
+    versions: versions.filter((item) => item.state !== "building"),
+    graph: version ? await graph.getGraph(version.id) : null,
+    quotes: version ? await graph.quotes(version.id) : [],
+    moments: version ? await graph.moments(version.id) : [],
+    live: pipeline.status(occurrenceId) ?? { ...IDLE, state: "off" },
+    build: await builder.status(occurrenceId),
+  } satisfies GraphView);
+}
+
+/** `PUT { graphId }`: goes back to an earlier version, or forward again. */
+export async function useVersion(request: Request, graph: GraphStore): Promise<Response> {
+  const rejected = rejectNonJson(request);
+  if (rejected) return rejected;
+  const { graphId } = await readJson<{ graphId: number }>(request);
+  if (!Number.isInteger(graphId)) return json({ error: "Missing graphId" }, 400);
+  try {
+    return json(await graph.makeCurrent(graphId!));
+  } catch (error) {
+    if (error instanceof GraphRuleError) return json({ error: error.message }, 404);
+    throw error;
+  }
 }
 
 /** `GET ?node=<id>` or `?edge=<id>`: what happened to a node or an edge, with the quotes behind it. */
@@ -39,17 +101,19 @@ export async function getHistory(request: Request, graph: GraphStore): Promise<R
   }
 }
 
-/** `GET ?meeting=<id>[&kind=triage|extract|rejection|error][&limit=<n>]`: what the pipeline did and decided. */
+/** `GET ?occurrence=<id>[&kind=<kind>][&limit=<n>]`: what the pipeline did and decided. */
 export async function listEvents(request: Request, log: PipelineLog): Promise<Response> {
-  const meeting = queryParam(request, "meeting");
-  if (!meeting) return json({ error: "Missing meeting" }, 400);
+  const occurrenceId = idParam(request, "occurrence");
+  if (occurrenceId === undefined) return json({ error: "Missing occurrence" }, 400);
   const kind = queryParam(request, "kind");
-  if (kind !== null && !(KINDS as string[]).includes(kind)) return json({ error: "Bad kind" }, 400);
-  const limit = Number(queryParam(request, "limit") ?? 500);
+  if (kind !== null && !(PIPELINE_EVENT_KINDS as readonly string[]).includes(kind)) {
+    return json({ error: "Bad kind" }, 400);
+  }
+  const limit = idParam(request, "limit") ?? 500;
   return json(
-    await log.list(meeting, {
+    await log.list(occurrenceId, {
       kind: (kind as PipelineEventKind | null) ?? undefined,
-      limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 5_000) : 500,
+      limit: Math.min(limit, 5_000),
     }),
   );
 }

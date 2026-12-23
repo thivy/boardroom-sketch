@@ -6,17 +6,22 @@ import { installUpdate, useUpdateStore } from "./update-store";
  * A card in the corner that appears when a newer version of the desktop app has been released. The
  * store checks on start and every few hours; inside a normal browser there is no updater, so nothing shows.
  */
-export function UpdateBanner() {
+export function UpdateBanner({
+  hold,
+}: {
+  /** A meeting is being recorded: restarting the app can wait until it is over. */
+  hold: boolean;
+}) {
   const state = useUpdateStore((store) => store.state);
 
-  if (state.status === "none") return null;
+  if (state.status === "none" || (hold && state.status !== "installing")) return null;
 
   return (
     <div
       role="status"
       className="fixed right-4 bottom-4 z-50 grid w-72 gap-2 rounded-2xl border bg-popover p-4 text-sm shadow-lg"
     >
-      <div className="font-[560]">Version {state.version} is available</div>
+      <div className="font-medium">Version {state.version} is available</div>
 
       {state.status === "available" && (
         <>

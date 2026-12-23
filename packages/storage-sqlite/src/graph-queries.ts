@@ -1,9 +1,12 @@
 import {
   EDGE_RULES,
+  captionKey,
   replayGraph,
   type Evidence,
   type GraphNode,
   type GraphOp,
+  type GraphMoment,
+  type GraphQuote,
   type GraphStore,
   type MeetingGraph,
   type NodeEdge,
@@ -26,15 +29,20 @@ export function createGraphQueries(statements: GraphStatements) {
     selectNode,
     liveNodes,
     peopleOf,
-    peopleOfMeeting,
+    peopleOfGraph,
     selectEdge,
-    meetingEdges,
+    graphEdges,
     edgesWithLiveOther,
     opsOfNode,
     opsOfEdge,
     opsUpTo,
     lastOpAt,
     evidenceOfOp,
+    quotesOf,
+    momentsOf,
+    nodesRemovedByPeople,
+    linesOfNode,
+    versionById,
   } = statements;
 
   function liveRow(id: string): NodeRow {
@@ -47,7 +55,8 @@ export function createGraphQueries(statements: GraphStatements) {
   function toNode(row: NodeRow, people?: PersonRow[]): GraphNode {
     return {
       id: row.id,
-      meetingId: row.meeting_id,
+      graphId: row.graph_id,
+      rootId: row.root_id,
       type: row.type,
       status: row.status,
       title: row.title,
@@ -106,31 +115,46 @@ export function createGraphQueries(statements: GraphStatements) {
     );
   }
 
-  const reads: Pick<GraphStore, "getNode" | "getGraph" | "asOf" | "edgesOf" | "history"> = {
+  function occurrenceOf(graphId: number): number {
+    const row = versionById.get(graphId) as { occurrence_id: number } | null;
+    return row?.occurrence_id ?? fail("not_found", `No such graph: ${graphId}`);
+  }
+
+  const reads: Pick<
+    GraphStore,
+    | "getNode"
+    | "getGraph"
+    | "asOf"
+    | "edgesOf"
+    | "history"
+    | "quotes"
+    | "moments"
+    | "removedByPeople"
+  > = {
     async getNode(id) {
       const row = selectNode.get(id) as NodeRow | undefined;
       const live = row?.merged_into ? (selectNode.get(row.merged_into) as NodeRow) : row;
       return live && live.deleted_at === null ? toNode(live) : undefined;
     },
 
-    async getGraph(meetingId): Promise<MeetingGraph> {
+    async getGraph(graphId): Promise<MeetingGraph> {
       const people = new Map<string, PersonRow[]>();
-      for (const row of peopleOfMeeting.all(meetingId) as (PersonRow & { node_id: string })[]) {
+      for (const row of peopleOfGraph.all(graphId) as (PersonRow & { node_id: string })[]) {
         people.set(row.node_id, [...(people.get(row.node_id) ?? []), row]);
       }
       return {
-        meetingId,
-        nodes: (liveNodes.all(meetingId) as NodeRow[]).map((row) =>
+        graphId,
+        occurrenceId: occurrenceOf(graphId),
+        nodes: (liveNodes.all(graphId) as NodeRow[]).map((row) =>
           toNode(row, people.get(row.id) ?? []),
         ),
-        edges: (meetingEdges.all(meetingId) as EdgeRow[]).map(toEdge),
+        edges: (graphEdges.all(graphId) as EdgeRow[]).map(toEdge),
       };
     },
 
-    async asOf(meetingId, cut): Promise<MeetingGraph> {
-      const last =
-        "opId" in cut ? cut.opId : (lastOpAt.get(meetingId, cut.at) as { id: number }).id;
-      const ops = (opsUpTo.all(meetingId, last) as OpRow[]).map(
+    async asOf(graphId, cut): Promise<MeetingGraph> {
+      const last = "opId" in cut ? cut.opId : (lastOpAt.get(graphId, cut.at) as { id: number }).id;
+      const ops = (opsUpTo.all(graphId, last) as OpRow[]).map(
         (row) =>
           ({
             id: row.id,
@@ -143,7 +167,45 @@ export function createGraphQueries(statements: GraphStatements) {
             createdAt: row.created_at,
           }) as ReplayOp,
       );
-      return replayGraph(meetingId, ops);
+      return replayGraph({ graphId, occurrenceId: occurrenceOf(graphId) }, ops);
+    },
+
+    async quotes(graphId) {
+      const rows = quotesOf.all(graphId) as {
+        node_id: string;
+        session_id: number;
+        source_id: string;
+        speaker_id: string;
+        speaker: string;
+        started_at: number;
+        quote: string;
+      }[];
+      return rows.map((row): GraphQuote => ({
+        nodeId: row.node_id,
+        sessionId: row.session_id,
+        captionId: row.source_id,
+        quote: row.quote,
+        speakerId: row.speaker_id.startsWith("name:") ? "" : row.speaker_id,
+        speaker: row.speaker,
+        saidAt: row.started_at,
+      }));
+    },
+
+    async moments(graphId) {
+      const rows = momentsOf.all(graphId) as { node_id: string; status: string; at: number }[];
+      return rows
+        .map(({ node_id, status, at }): GraphMoment => ({ nodeId: node_id, status, at }))
+        .sort((a, b) => a.at - b.at);
+    },
+
+    async removedByPeople(graphId) {
+      return (nodesRemovedByPeople.all(graphId) as NodeRow[]).map((row) => ({
+        type: row.type,
+        title: row.title,
+        lines: (linesOfNode.all(row.id) as { session_id: number; source_id: string }[]).map(
+          (line) => captionKey(line.session_id, line.source_id),
+        ),
+      }));
     },
 
     async edgesOf(nodeId, filter) {

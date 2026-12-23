@@ -1,8 +1,10 @@
-import type { StructuredModel } from "@app/contracts";
-import { NO_TOOLS, copilotClient, emptyWorkingDirectory } from "./runtime";
+import type { AccountRef, ModelsForAccount } from "@app/contracts";
+import { NO_TOOLS, asAccount, copilotClient, emptyWorkingDirectory, modelsOf } from "./runtime";
 
-/** How long one call may take. */
+/** How long one typed answer may take. */
 const CALL_TIMEOUT_MS = 90_000;
+/** A whole page of code takes far longer to write. */
+const WRITE_TIMEOUT_MS = 10 * 60_000;
 
 /**
  * Models that answered the graph prompts well in testing, best first. Names change. `claude-haiku-5.5`
@@ -11,6 +13,17 @@ const CALL_TIMEOUT_MS = 90_000;
  * applies, which in practice is a weak model that answers these prompts poorly.
  */
 const PREFERRED = ["gpt-5.6-luna", "mai-code-2-flash"];
+
+/**
+ * Models that wrote good prototypes in testing, best first. All took 40 to 75 seconds for the same page.
+ * `gpt-5.6-sol-fast` was as good and 5 seconds quicker, but costs four times as much.
+ */
+const PREFERRED_FOR_CODE = ["gpt-6-sol", "claude-sonnet-5.6", "claude-sonnet-5.5", "gpt-5.6-sol"];
+
+const firstOf = async (account: AccountRef, wanted: string[]) => {
+  const ids = new Set(await modelsOf(account));
+  return wanted.find((id) => ids.has(id));
+};
 
 /** The answer, parsed; some models wrap JSON in a code fence even when asked for JSON only. */
 function parseJson(text: string): unknown {
@@ -24,32 +37,22 @@ function parseJson(text: string): unknown {
 }
 
 /**
- * Typed answers through the Microsoft Copilot SDK. Each call is a session of its own with no tools, so
- * the model sees only what the call gives it. Calls count against the signed-in account's Copilot usage.
+ * Typed answers and long written ones through the Microsoft Copilot SDK. Each call is a session of its
+ * own with no tools, so the model sees only what the call gives it, and each runs as the account it was
+ * made for. Calls count against that account's Copilot usage.
  */
-export function copilotModel(): StructuredModel {
-  let resolved: Promise<string | undefined> | undefined;
-
-  /** The model to use, worked out once. */
-  function chosenModel(): Promise<string | undefined> {
-    return (resolved ??= copilotClient()
-      .then((client) => client.listModels())
-      .then((list) => {
-        const ids = new Set(list.map((item) => item.id));
-        return PREFERRED.find((id) => ids.has(id));
-      })
-      .catch(() => undefined));
-  }
-
-  return {
-    async complete({ instructions, prompt, schema }, signal) {
+export const copilotModels: ModelsForAccount = {
+  structured: (account) => ({
+    async complete({ instructions, prompt, schema, effort }, signal) {
       signal?.throwIfAborted();
       const started = Date.now();
-      const model = await chosenModel();
+      const model = await firstOf(account, PREFERRED);
       const session = await (
         await copilotClient()
       ).createSession({
         model,
+        github: await asAccount(account),
+        ...(effort && { inference: { reasoningEffort: effort } }),
         workingDirectory: emptyWorkingDirectory(),
         events: { streaming: false },
         tools: { excludedTools: NO_TOOLS },
@@ -73,5 +76,43 @@ export function copilotModel(): StructuredModel {
         void session.disconnect().catch(() => {});
       }
     },
-  };
-}
+  }),
+
+  code: (account) => ({
+    async write({ instructions, prompt, onProgress }, signal) {
+      signal?.throwIfAborted();
+      const started = Date.now();
+      const model = await firstOf(account, PREFERRED_FOR_CODE);
+      const session = await (
+        await copilotClient()
+      ).createSession({
+        model,
+        github: await asAccount(account),
+        workingDirectory: emptyWorkingDirectory(),
+        events: { streaming: true },
+        tools: { excludedTools: NO_TOOLS },
+        permissions: { onRequest: () => ({ kind: "reject" }) },
+        systemMessage: { mode: "replace", content: instructions },
+      });
+
+      let text = "";
+      const stop = session.on("assistant.message_delta", (event) => {
+        text += event.data.deltaContent;
+        onProgress?.(text);
+      });
+      const abort = () => void session.abort().catch(() => {});
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        const reply = await session.sendAndWait({ prompt }, WRITE_TIMEOUT_MS);
+        signal?.throwIfAborted();
+        const content = reply?.data.content || text;
+        if (!content) throw new Error("The model gave no answer");
+        return { text: content, durationMs: Date.now() - started, model };
+      } finally {
+        stop();
+        signal?.removeEventListener("abort", abort);
+        void session.disconnect().catch(() => {});
+      }
+    },
+  }),
+};

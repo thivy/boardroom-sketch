@@ -14,6 +14,8 @@ export type Caption = {
   text: string;
   /** Epoch milliseconds of the last change. */
   at: number;
+  /** Epoch milliseconds of the first words, once the line has been saved. */
+  startedAt?: number;
 };
 
 export type CaptionStatus = {
@@ -25,12 +27,23 @@ export type CaptionStatus = {
 export const speakerKey = ({ speakerId, speaker }: Pick<Caption, "speakerId" | "speaker">) =>
   speakerId || `name:${speaker}`;
 
+/** A line's identity across a whole occurrence: caption ids are only unique within one recording. */
+export const captionKey = (sessionId: number, captionId: string) => `${sessionId}:${captionId}`;
+
 export type CaptionEvent =
-  ({ type: "status" } & CaptionStatus) | { type: "caption"; caption: Caption };
+  | ({ type: "status" } & CaptionStatus)
+  | {
+      type: "caption";
+      caption: Caption;
+      /** The line was already on screen when the source attached, so it was said before then. */
+      alreadyShown?: boolean;
+      /** The source started over part way (a reloaded page, a second window), so this may be a line it already gave under another id. */
+      mayRepeat?: boolean;
+    };
 
 /**
- * Where captions come from. The Teams captions feature depends only on this port; an adapter
- * (today `@app/teams-cdp`, later perhaps an official SDK) implements it.
+ * Where captions come from. The captions feature depends only on this port; an adapter (today
+ * `@app/teams-cdp`) implements it.
  */
 export interface CaptionSource {
   /** Meetings that can be read right now. Rejects with a readable message when the source is unreachable. */
@@ -44,6 +57,9 @@ export interface CaptionSource {
 
   /** Optional: gets the Teams client into a state where it can be read, for example restarting it. */
   prepare?(): Promise<void>;
+
+  /** Whether `prepare` can work on this computer; when it cannot, the app offers another way in. */
+  canPrepare?: boolean;
 
   /**
    * Optional: the windows the source can see, as short labels. It explains why a meeting was not found,

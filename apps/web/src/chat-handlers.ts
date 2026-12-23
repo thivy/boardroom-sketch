@@ -1,10 +1,13 @@
 import { createChatHandlers } from "@app/features/chat/server";
-import { createCopilotSession, getCopilotStatus } from "@app/copilot-sdk";
-import { transcriptStore } from "./storage";
+import { createCopilotSession, forgetCopilotSession } from "@app/copilot-sdk";
+import { activeAccount } from "./settings-handlers";
+import { chatStore, transcriptStore } from "./storage";
 
 // Where answers come from. Swap the two Copilot functions to use another assistant.
-export const chatHandlers = createChatHandlers(
-  getCopilotStatus,
-  createCopilotSession,
-  transcriptStore,
-);
+export const chatHandlers = createChatHandlers({
+  account: activeAccount,
+  createChatSession: createCopilotSession,
+  forgetChatSession: forgetCopilotSession,
+  chats: chatStore,
+  transcripts: transcriptStore,
+});

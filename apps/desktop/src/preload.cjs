@@ -7,7 +7,10 @@ contextBridge.exposeInMainWorld("boardroomSketch", {
     minimize: () => ipcRenderer.invoke("window:minimize"),
     toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),
     close: () => ipcRenderer.invoke("window:close"),
+    show: () => ipcRenderer.invoke("window:show"),
   },
+  strip: { hide: () => ipcRenderer.invoke("strip:hide") },
+  startup: { retry: () => ipcRenderer.invoke("startup:retry") },
   updates: {
     check: () => ipcRenderer.invoke("updates:check"),
     install: () => ipcRenderer.invoke("updates:install"),

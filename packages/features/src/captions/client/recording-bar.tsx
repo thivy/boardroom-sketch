@@ -1,0 +1,184 @@
+import type { ActiveRecording } from "@app/contracts";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@app/ui/components/alert-dialog";
+import { Button } from "@app/ui/components/button";
+import { cn } from "@app/ui/lib/utils";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PauseIcon, PlayIcon, SquareIcon } from "lucide-react";
+import { jsonRequest, request } from "../../shared/client/api-request";
+import { useNow } from "../../shared/client/clock-store";
+import { elapsed, plural } from "../../shared/client/format";
+import { useLiveStore } from "./live-store";
+import { RECORDINGS_KEY } from "./use-transcript";
+
+/** The one mark that says it is recording. It is drawn the same everywhere. */
+export function RecordingMark({
+  state,
+  className,
+}: {
+  state: ActiveRecording["state"];
+  className?: string;
+}) {
+  return (
+    <span aria-hidden="true" className={cn("relative grid size-3.5 place-items-center", className)}>
+      {state === "paused" ? (
+        <span className="flex gap-[3px]">
+          <span className="h-2.5 w-[3px] rounded-full bg-graphite" />
+          <span className="h-2.5 w-[3px] rounded-full bg-graphite" />
+        </span>
+      ) : (
+        <>
+          <span
+            className={cn(
+              "size-2.5 rounded-full",
+              state === "recording" ? "bg-red-pencil" : "animate-pulse-soft bg-amber",
+            )}
+          />
+          {state === "recording" && (
+            <span className="absolute inset-0 animate-pulse-soft rounded-full border border-red-pencil" />
+          )}
+        </>
+      )}
+    </span>
+  );
+}
+
+/** Whether what is on screen is safe. Reconnecting, unsaved and saved never look alike. */
+function saving(recording: ActiveRecording, connection: string, now: number) {
+  if (connection === "reconnecting") {
+    return { text: "This page is reconnecting. Still recording.", tone: "text-amber" };
+  }
+  if (recording.unsaved > 0) {
+    return {
+      text: `${plural(recording.unsaved, "line")} not saved yet. Trying again.`,
+      tone: "text-red-pencil",
+    };
+  }
+  if (recording.state === "reconnecting") {
+    return { text: "Lost Teams. Reconnecting; everything so far is saved.", tone: "text-amber" };
+  }
+  if (recording.state === "paused") {
+    return { text: "Paused. Nothing said now is kept.", tone: "text-muted-foreground" };
+  }
+  if (recording.kind === "meeting" && recording.captionsVisible === false) {
+    return {
+      text: "Captions are off in Teams, so nothing is heard. Turn them on under More.",
+      tone: "text-amber",
+    };
+  }
+  if (recording.kind === "meeting" && now - (recording.lastCaptionAt ?? now) > UNHEARD_MS) {
+    return {
+      text: "Nothing heard for a while. If people are talking, this may be a problem with the app.",
+      tone: "text-amber",
+    };
+  }
+  return { text: "Saved", tone: "text-muted-foreground" };
+}
+
+/** Captions are on and nothing comes: after this long it may not be a silence. */
+const UNHEARD_MS = 10 * 60_000;
+
+const LABEL: Record<ActiveRecording["state"], string> = {
+  recording: "Recording",
+  paused: "Paused",
+  reconnecting: "Reconnecting",
+};
+
+export const Elapsed = ({ since }: { since: number }) => (
+  <span className="tabular-nums">{elapsed(useNow() - since)}</span>
+);
+
+/** Is it recording, is it saved, and how to stop. Always in sight while a meeting runs. */
+export function RecordingBar({ recording }: { recording: ActiveRecording }) {
+  const queryClient = useQueryClient();
+  const connection = useLiveStore((state) => state.connection);
+  const { meetingId } = recording;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: RECORDINGS_KEY });
+
+  const pause = useMutation({
+    mutationFn: (paused: boolean) =>
+      request("/api/captions/recordings", jsonRequest("PATCH", { meetingId, paused })),
+    onSettled: refresh,
+  });
+  const stop = useMutation({
+    mutationFn: () =>
+      request(`/api/captions/recordings?meeting=${encodeURIComponent(meetingId)}`, {
+        method: "DELETE",
+      }),
+    onSettled: async () => {
+      await refresh();
+      await queryClient.invalidateQueries({ queryKey: ["meetings"] });
+    },
+  });
+
+  const status = saving(recording, connection, useNow());
+  const paused = recording.state === "paused";
+
+  return (
+    <div className="flex items-center gap-3 text-[13px]">
+      <span className="flex items-center gap-2 font-medium" role="status">
+        <RecordingMark state={recording.state} />
+        {recording.kind === "thought" && recording.state === "recording"
+          ? "Listening"
+          : LABEL[recording.state]}
+      </span>
+      <Elapsed since={recording.session.startedAt} />
+      <span
+        aria-live="polite"
+        title={status.text}
+        className={cn("max-w-80 truncate max-md:hidden", status.tone)}
+      >
+        {status.text}
+      </span>
+      <span className="flex items-center gap-1">
+        <Button
+          variant={paused ? "default" : "ghost"}
+          size="sm"
+          disabled={pause.isPending}
+          title={
+            paused ? "Keep what is said again" : "Stop keeping what is said, for the private part"
+          }
+          onClick={() => pause.mutate(!paused)}
+        >
+          {paused ? <PlayIcon /> : <PauseIcon />}
+          {paused ? "Resume" : "Pause"}
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger
+            render={
+              <Button variant="outline" size="sm" disabled={stop.isPending}>
+                <SquareIcon />
+                {recording.kind === "thought" ? "Finish" : "Stop"}
+              </Button>
+            }
+          />
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {recording.kind === "thought" ? "Finish this page?" : "Stop recording?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Everything so far is saved. You can start again on the same page.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep going</AlertDialogCancel>
+              <AlertDialogAction action={() => stop.mutateAsync()}>
+                {recording.kind === "thought" ? "Finish" : "Stop recording"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </span>
+    </div>
+  );
+}

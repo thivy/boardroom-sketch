@@ -1,19 +1,19 @@
-import { EDGE_RULES, type GraphEdge, type MeetingGraph, type NodeType } from "@app/contracts";
+import { EDGE_RULES, OUTCOMES, type GraphEdge, type MeetingGraph } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { CheckIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { type ReactNode, useCallback, useId, useMemo } from "react";
+import { useCallback, useId, useMemo } from "react";
+import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
 import { createCanvasController } from "./graph-canvas-controller";
 import { setHoveredNode, useGraphCanvasStore } from "./graph-canvas-store";
-import { useGraphViewStore } from "./graph-view-store";
 import {
   FAMILY_VISUALS,
   NODE_VISUALS,
-  TONE_VISUALS,
+  OUTCOME_COLORS,
   edgeLabel,
   humanize,
   nodeRadius,
-  toneOf,
+  outcomeOfNode,
 } from "./visuals";
 
 const truncate = (text: string, max: number) =>
@@ -21,24 +21,12 @@ const truncate = (text: string, max: number) =>
 
 export type GraphCanvasProps = {
   graph: MeetingGraph;
-  hiddenTypes: ReadonlySet<NodeType>;
   selectedId?: string;
-  /** Nodes that just appeared or changed, with when; they get a ring that fades. */
-  fresh: ReadonlyMap<string, number>;
   onSelect: (id: string | undefined) => void;
-  /** Shown over the canvas, for an empty or loading graph. */
-  children?: ReactNode;
 };
 
-export function GraphCanvas({
-  graph,
-  hiddenTypes,
-  selectedId,
-  fresh,
-  onSelect,
-  children,
-}: GraphCanvasProps) {
-  const query = useGraphViewStore((state) => state.query);
+/** How the items hang together: what supports, blocks, answers or challenges what. */
+export function GraphCanvas({ graph, selectedId, onSelect }: GraphCanvasProps) {
   const uid = useId().replaceAll(":", "");
   const controller = useMemo(() => createCanvasController(), []);
   const attach = useCallback((svg: SVGSVGElement) => controller.attach(svg), [controller]);
@@ -46,7 +34,7 @@ export function GraphCanvas({
   const hover = useGraphCanvasStore((state) => state.hoveredNodeId);
 
   const model = useMemo(() => {
-    const nodes = graph.nodes.filter((node) => !hiddenTypes.has(node.type));
+    const { nodes } = graph;
     const ids = new Set(nodes.map((node) => node.id));
     const edges = graph.edges.filter((edge) => ids.has(edge.srcId) && ids.has(edge.dstId));
 
@@ -101,7 +89,7 @@ export function GraphCanvas({
         ...topicLinks,
       ],
     };
-  }, [graph, hiddenTypes]);
+  }, [graph]);
 
   controller.sync(model);
 
@@ -112,20 +100,6 @@ export function GraphCanvas({
 
   const active = hover ?? selectedId;
   const linked = active ? model.adjacency.get(active) : undefined;
-  const needle = query.trim().toLowerCase();
-  const matches = needle
-    ? new Set(
-        model.nodes
-          .filter(({ node }) =>
-            [node.title, node.type, node.status, ...node.people.map((person) => person.speaker)]
-              .join(" ")
-              .toLowerCase()
-              .includes(needle),
-          )
-          .map(({ node }) => node.id),
-      )
-    : undefined;
-
   const families = [...new Set(model.edges.map((edge) => edge.family))];
 
   return (
@@ -174,7 +148,7 @@ export function GraphCanvas({
               const symmetric = EDGE_RULES[edge.type].symmetric;
               const touching =
                 active !== undefined && (edge.srcId === active || edge.dstId === active);
-              const dimmed = (active !== undefined && !touching) || matches !== undefined;
+              const dimmed = active !== undefined && !touching;
               return (
                 <g
                   key={edge.id}
@@ -219,14 +193,13 @@ export function GraphCanvas({
 
           <g>
             {model.nodes.map(({ node, radius }) => {
-              const { color, icon: Icon } = NODE_VISUALS[node.type];
-              const tone = toneOf(node.status);
+              const { icon: Icon } = NODE_VISUALS[node.type];
+              const outcome = outcomeOfNode(node);
+              const color = node.type === "topic" ? "var(--fg)" : OUTCOME_COLORS[outcome];
               const selected = node.id === selectedId;
-              const isFresh = fresh.has(node.id);
-              const dimmed =
-                (linked !== undefined && node.id !== active && !linked.has(node.id)) ||
-                (matches !== undefined && !matches.has(node.id));
-              const resting = tone === "dead" ? 0.45 : 1;
+              const dimmed = linked !== undefined && node.id !== active && !linked.has(node.id);
+              const resting = outcome === "dropped" ? 0.5 : 1;
+              const inked = outcome === "agreed" || node.type === "topic";
 
               return (
                 <g
@@ -244,20 +217,11 @@ export function GraphCanvas({
                     className="origin-center animate-[node-pop_360ms_cubic-bezier(0.2,1.2,0.4,1)_both] transition-opacity duration-200 [transform-box:fill-box]"
                     style={{ opacity: dimmed ? 0.14 : resting }}
                   >
-                    {isFresh && (
-                      <circle
-                        r={radius}
-                        fill="none"
-                        stroke={color}
-                        strokeWidth={2}
-                        className="origin-center animate-ring [transform-box:fill-box]"
-                      />
-                    )}
-                    {tone === "contested" && (
+                    {outcome === "contested" && (
                       <circle
                         r={radius + 5}
                         fill="none"
-                        stroke={TONE_VISUALS.contested.color}
+                        stroke="var(--red)"
                         strokeWidth={1.5}
                         strokeDasharray="3 4"
                         className="animate-pulse-soft"
@@ -274,13 +238,10 @@ export function GraphCanvas({
                     <circle
                       r={radius}
                       fill={color}
-                      fillOpacity={tone === "resolved" ? 1 : 0.16}
+                      fillOpacity={inked ? 1 : 0.12}
                       stroke={color}
                       strokeWidth={1.6}
-                      strokeDasharray={tone === "dead" ? "3 3" : undefined}
-                      className={
-                        node.origin === "human" ? "drop-shadow-[0_0_6px_var(--accent)]" : ""
-                      }
+                      strokeDasharray={outcome === "dropped" ? "3 3" : undefined}
                     />
                     <Icon
                       x={-radius * 0.5}
@@ -288,16 +249,16 @@ export function GraphCanvas({
                       width={radius}
                       height={radius}
                       strokeWidth={2.2}
-                      color={tone === "resolved" ? "#101112" : color}
+                      color={inked ? "var(--bg)" : color}
                     />
                     <text
                       y={radius + 14}
                       textAnchor="middle"
                       fontSize="11.5"
                       className={cn(
-                        "pointer-events-none fill-foreground stroke-background font-[560] [paint-order:stroke] group-data-[zoom=low]/graph:opacity-0",
+                        "pointer-events-none fill-foreground stroke-background font-medium [paint-order:stroke] group-data-[zoom=low]/graph:opacity-0",
                         node.type === "topic" && "group-data-[zoom=low]/graph:opacity-100",
-                        tone === "dead" && "line-through",
+                        outcome === "dropped" && "stroke-transparent line-through",
                       )}
                       strokeWidth={3.5}
                       strokeLinejoin="round"
@@ -307,8 +268,7 @@ export function GraphCanvas({
                         x={0}
                         dy={12}
                         fontSize="9.5"
-                        letterSpacing="0.04em"
-                        className="fill-muted-foreground font-normal uppercase"
+                        className="fill-muted-foreground font-normal"
                       >
                         {humanize(node.status)}
                       </tspan>
@@ -334,19 +294,19 @@ export function GraphCanvas({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {(["open", "resolved", "contested", "dead"] as const).map((tone) => (
-            <span key={tone} className="inline-flex items-center gap-1.5">
+          {OUTCOMES.map((outcome) => (
+            <span key={outcome} className="inline-flex items-center gap-1.5">
               <span
                 className={cn(
                   "size-2.5 rounded-full border-[1.5px]",
-                  tone === "dead" && "border-dashed",
+                  outcome === "dropped" && "border-dashed",
                 )}
                 style={{
-                  borderColor: TONE_VISUALS[tone].color,
-                  background: tone === "resolved" ? TONE_VISUALS[tone].color : "transparent",
+                  borderColor: OUTCOME_COLORS[outcome],
+                  background: outcome === "agreed" ? OUTCOME_COLORS[outcome] : "transparent",
                 }}
               />
-              {TONE_VISUALS[tone].label}
+              {OUTCOME_LABELS[outcome]}
             </span>
           ))}
         </div>
@@ -379,8 +339,6 @@ export function GraphCanvas({
           Fit
         </Button>
       </div>
-
-      {children}
     </div>
   );
 }

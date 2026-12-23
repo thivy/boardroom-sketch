@@ -1,3 +1,4 @@
+import type { RecordingEvent } from "@app/contracts";
 import {
   SSE_HEADERS,
   errorMessage,
@@ -30,14 +31,29 @@ export async function startRecording(request: Request, recorder: Recorder): Prom
   }
 }
 
-/** `DELETE ?meeting=<id>`: stops a recording; what was captured is kept. */
-export function stopRecording(request: Request, recorder: Recorder): Response {
-  const meetingId = queryParam(request, "meeting");
-  if (!meetingId) return json({ error: "Missing meeting" }, 400);
-  return recorder.stop(meetingId) ? json({}) : json({ error: "Not recording" }, 404);
+/** `PATCH {meetingId, paused}`: stops keeping what is said, or starts again. */
+export async function pauseRecording(request: Request, recorder: Recorder): Promise<Response> {
+  const rejected = rejectNonJson(request);
+  if (rejected) return rejected;
+  const { meetingId, paused } = await readJson<{ meetingId: string; paused: boolean }>(request);
+  if (!meetingId || typeof paused !== "boolean") {
+    return json({ error: "Missing meetingId or paused" }, 400);
+  }
+  const recording = paused ? recorder.pause(meetingId) : recorder.resume(meetingId);
+  return recording ? json(recording) : json({ error: "Not recording" }, 404);
 }
 
-/** `GET ?meeting=<id>`: a server-sent event stream of a running recording. */
+/** `DELETE ?meeting=<id>`: stops a recording; what was captured is kept. */
+export async function stopRecording(request: Request, recorder: Recorder): Promise<Response> {
+  const meetingId = queryParam(request, "meeting");
+  if (!meetingId) return json({ error: "Missing meeting" }, 400);
+  return (await recorder.stop(meetingId)) ? json({}) : json({ error: "Not recording" }, 404);
+}
+
+/**
+ * `GET ?meeting=<id>`: a server-sent event stream of a running recording. It opens with `snapshot`
+ * (everything saved in this occurrence), so a page that reconnects fills in what it missed.
+ */
 export async function streamRecording(request: Request, recorder: Recorder): Promise<Response> {
   const meetingId = queryParam(request, "meeting");
   if (!meetingId) return json({ error: "Missing meeting" }, 400);
@@ -69,23 +85,14 @@ export async function streamRecording(request: Request, recorder: Recorder): Pro
 
       unsubscribe = await recorder.subscribe(
         meetingId,
-        (captions, captionsVisible) => {
-          if (captionsVisible !== undefined) send("status", { captionsVisible });
-          for (const caption of captions) send("caption", caption);
-        },
-        (event) => {
-          if (event.type === "closed") {
-            send("closed", {});
-            close();
-          } else if (event.type === "status") {
-            send("status", { captionsVisible: event.captionsVisible });
-          } else {
-            send("caption", event.caption);
-          }
+        (recording, captions, gaps) => send("snapshot", { recording, captions, gaps }),
+        (event: RecordingEvent) => {
+          send(event.type, event);
+          if (event.type === "closed") close();
         },
       );
       if (!unsubscribe) {
-        send("closed", {});
+        send("closed", { type: "closed", reason: "ended", at: Date.now() });
         close();
       }
     },

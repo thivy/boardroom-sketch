@@ -18,7 +18,9 @@ export type NodePerson = PersonRef & { role: PersonRole };
 
 type NodeBase = {
   id: string;
-  meetingId: string;
+  graphId: number;
+  /** The same item keeps this across versions of a graph, so prototypes and echoes can point at it. */
+  rootId: string;
   title: string;
   /** The topic the node sits under, if any. */
   topicId: string | null;
@@ -39,7 +41,7 @@ export type GraphNode = {
 
 export type GraphEdge = {
   id: string;
-  meetingId: string;
+  graphId: number;
   type: EdgeType;
   family: EdgeFamily;
   /** For a symmetric edge, the lexically smaller node id. */
@@ -60,7 +62,8 @@ export type NodeEdge = GraphEdge & {
 };
 
 export type MeetingGraph = {
-  meetingId: string;
+  graphId: number;
+  occurrenceId: number;
   /** Live nodes only: not deleted, not merged into another. */
   nodes: GraphNode[];
   /** Live edges between live nodes. */
@@ -90,7 +93,7 @@ export type Change = {
 };
 
 export type CreateNodeInput<T extends NodeType = NodeType> = {
-  meetingId: string;
+  graphId: number;
   type: T;
   title: string;
   /** One of the type's initial statuses; defaults to the first (see `INITIAL_STATUSES`). */
@@ -126,6 +129,12 @@ export type MergeNodesInput = Change & {
 
 export type DeleteNodeInput = Change & { nodeId: string };
 
+/** A person puts their mark on a node as it stands. */
+export type ConfirmNodeInput = { nodeId: string; rationale?: string };
+
+/** Takes a node back to how it was just before one of its ops. */
+export type UndoInput = { opId: number };
+
 export type AddEdgeInput = {
   type: EdgeType;
   srcId: string;
@@ -159,7 +168,25 @@ export type GraphOpKind =
   | "delete_edge"
   | "link_person"
   | "unlink_person"
-  | "add_evidence";
+  | "add_evidence"
+  | "confirm_node"
+  | "restore_node";
+
+/** Everything about a node that an undo puts back. */
+export type NodeSnapshot = {
+  live: boolean;
+  status: string;
+  title: string;
+  topicId: string | null;
+  origin: Origin;
+  confidence: number;
+  attrs: Record<string, unknown>;
+  people: NodePerson[];
+  /** Live edges touching the node. */
+  edges: string[];
+  /** Nodes sitting under it, when it is a topic. */
+  children: string[];
+};
 
 /** An origin that changed as part of an op (a person's edit makes a node `human`). */
 export type OriginChange = { from: Origin; to: Origin };
@@ -175,6 +202,9 @@ export type GraphOpDetails = {
     confidence: number;
     attrs: Record<string, unknown>;
     people: NodePerson[];
+    /** Kept from an earlier version of the graph, because a person had changed or confirmed it. */
+    carried?: boolean;
+    rootId?: string;
   };
   update_node: {
     changed: {
@@ -220,6 +250,9 @@ export type GraphOpDetails = {
   link_person: { person: NodePerson; origin?: OriginChange };
   unlink_person: { person: NodePerson; origin?: OriginChange };
   add_evidence: Record<string, never>;
+  confirm_node: { origin?: OriginChange };
+  /** `undid` is the op it took back. */
+  restore_node: { undid: number; to: NodeSnapshot };
 };
 
 /** One entry of the append-only log: what changed, why, who by, and the words that justify it. */
@@ -254,7 +287,9 @@ export type GraphCommand =
   | { kind: "delete_edge"; input: DeleteEdgeInput }
   | { kind: "link_person"; input: PersonLinkInput }
   | { kind: "unlink_person"; input: PersonLinkInput }
-  | { kind: "add_evidence"; input: AddEvidenceInput };
+  | { kind: "add_evidence"; input: AddEvidenceInput }
+  | { kind: "confirm_node"; input: ConfirmNodeInput }
+  | { kind: "undo"; input: UndoInput };
 
 export type CommandResult =
   | { ok: true; nodeId?: string; edgeId?: string; opId: number }
@@ -265,10 +300,13 @@ export type GraphCut = { opId: number } | { at: number };
 
 export type GraphBuildState = "idle" | "running" | "done" | "failed" | "cancelled";
 
-/** Where building a meeting's graph from one saved transcript is. */
+/** Where building an occurrence's graph from its saved transcript is. */
 export type GraphBuildStatus = {
-  sessionId: number;
-  meetingId: string;
+  occurrenceId: number;
+  /** The version being built; the one before it stays in use until this is complete. */
+  graphId?: number;
+  /** What it is doing: reading turns, then linking, then reviewing the whole meeting. */
+  step?: "reading" | "linking" | "reviewing";
   state: GraphBuildState;
   /** Turns the transcript was cut into, and how many have been read so far. */
   turns: number;
@@ -279,24 +317,104 @@ export type GraphBuildStatus = {
   /** Changes the graph accepted, and changes that were dropped or refused. */
   accepted: number;
   rejected: number;
-  /** Live nodes in the meeting's graph right now. */
+  /** Live nodes in the version being built, or in the current one when nothing is. */
   nodes: number;
+  /** Model calls it needs in all, for an honest guess at how long it takes. */
+  expectedCalls: number;
   startedAt?: number;
   finishedAt?: number;
   /** Why a build failed. */
   error?: string;
 };
 
+/** One attempt at an occurrence's graph. Exactly one is `current`; a rebuild is `building` until it is complete. */
+export type GraphVersion = {
+  id: number;
+  occurrenceId: number;
+  version: number;
+  state: "building" | "current" | "archived";
+  createdAt: number;
+  /** Live nodes in it. */
+  nodes: number;
+  summary: MeetingSummary | null;
+};
+
+/** What the review at the end of a meeting wrote. The lists come from the graph itself. */
+export type MeetingSummary = {
+  /** A sentence or two on what the meeting came to. */
+  text: string;
+  at: number;
+};
+
+/** One transcript line standing behind one node; the same line is reported once per node. */
+export type GraphQuote = PersonRef & {
+  nodeId: string;
+  sessionId: number;
+  captionId: string;
+  quote: string;
+  /** Epoch milliseconds of the line's first words. */
+  saidAt: number;
+};
+
+/** A status a node took on, timed by the words that caused it rather than by when they were understood. */
+export type GraphMoment = { nodeId: string; status: string; at: number };
+
+/** How the live graph is doing for one occurrence. The recording never depends on it. */
+export type LiveGraphStatus = {
+  state:
+    | "off"
+    /** Keeping up. */
+    | "following"
+    /** More than a minute behind what is being said. */
+    | "behind"
+    /** Model calls keep failing; it goes on trying. */
+    | "failing"
+    /** It used up the calls one recording may make. */
+    | "limit"
+    /** The recording is over and the last turns are being read. */
+    | "finishing";
+  /** When it began to follow; later than the recording's start when it was turned on part way. */
+  since: number | null;
+  /** Turns waiting to be understood, and when the oldest of them was said. */
+  waiting: number;
+  waitingSince: number | null;
+  /** `captionKey`s of the lines read so far. One without a quote in the graph led to nothing. */
+  read: string[];
+  error: string | null;
+};
+
+/** Something a person took out, which a rebuild must not put back. */
+export type RemovedNode = {
+  type: NodeType;
+  title: string;
+  /** `captionKey`s of the lines it was built from. */
+  lines: string[];
+};
+
 /**
- * Where a meeting's graph is kept. Every method that takes an id also accepts the id of a node that
- * was since merged into another, and acts on the survivor. Rule violations reject with a `GraphRuleError`.
+ * Where graphs are kept. Every method that takes an id also accepts the id of a node that was since
+ * merged into another, and acts on the survivor. Rule violations reject with a `GraphRuleError`.
  */
 export interface GraphStore {
+  /** The occurrence's current graph, made empty if it has none. */
+  ensureGraph(occurrenceId: number): Promise<GraphVersion>;
+  /** Every version, newest first. */
+  listGraphs(occurrenceId: number): Promise<GraphVersion[]>;
+  /**
+   * Starts a new version beside the current one. What a person changed, confirmed or removed is carried
+   * into it first, along with the nodes named in `keepRoots`.
+   */
+  startVersion(occurrenceId: number, options?: { keepRoots?: string[] }): Promise<GraphVersion>;
+  /** Makes a version the current one and archives the one it replaces. */
+  makeCurrent(graphId: number): Promise<GraphVersion>;
+  discardVersion(graphId: number): Promise<void>;
+  setSummary(graphId: number, summary: MeetingSummary): Promise<void>;
+
   createNode<T extends NodeType>(input: CreateNodeInput<T>): Promise<GraphNode>;
   updateNode(input: UpdateNodeInput): Promise<GraphNode>;
   /** Rejected when it breaks `NODE_TRANSITIONS` or a `STATUS_PRECONDITIONS` entry. */
   setStatus(input: SetStatusInput): Promise<GraphNode>;
-  /** Folds `loserId` into `survivorId`; both must be live nodes of the same meeting and type. */
+  /** Folds `loserId` into `survivorId`; both must be live nodes of the same graph and type. */
   mergeNodes(input: MergeNodesInput): Promise<GraphNode>;
   /** Hides the node and its edges; the history stays. */
   deleteNode(input: DeleteNodeInput): Promise<void>;
@@ -317,9 +435,14 @@ export interface GraphStore {
   apply(commands: GraphCommand[], defaults?: { source?: Origin }): Promise<CommandResult[]>;
 
   getNode(id: string): Promise<GraphNode | undefined>;
-  getGraph(meetingId: string): Promise<MeetingGraph>;
+  getGraph(graphId: number): Promise<MeetingGraph>;
   /** The graph as it stood at a moment, rebuilt from the op log. */
-  asOf(meetingId: string, cut: GraphCut): Promise<MeetingGraph>;
+  asOf(graphId: number, cut: GraphCut): Promise<MeetingGraph>;
+  /** Every line behind the graph's live nodes, in the order they were said. */
+  quotes(graphId: number): Promise<GraphQuote[]>;
+  /** Every status each live node has had, in the order the words were said. */
+  moments(graphId: number): Promise<GraphMoment[]>;
+  removedByPeople(graphId: number): Promise<RemovedNode[]>;
   /** A node's edges in both directions, symmetric ones included. */
   edgesOf(
     nodeId: string,
@@ -327,16 +450,4 @@ export interface GraphStore {
   ): Promise<NodeEdge[]>;
   /** What happened to a node or an edge, oldest first. A merged node's history includes the loser's. */
   history(subject: { nodeId: string } | { edgeId: string }): Promise<GraphOp[]>;
-
-  /**
-   * Removes nodes and edges that no transcript passage supports any more, for example after the
-   * transcript they came from was deleted. Returns how many nodes were removed.
-   */
-  pruneUnsupported(meetingId: string): Promise<number>;
-
-  /**
-   * Deletes a meeting's whole graph, history included, so it can be built again. Returns how many
-   * nodes were live. It does not touch the transcripts.
-   */
-  clearGraph(meetingId: string): Promise<number>;
 }

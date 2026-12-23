@@ -1,40 +1,31 @@
+import type { StoredChatMessage } from "@app/contracts";
+import type { QueryClient } from "@tanstack/react-query";
+import { askForAccount } from "../../shared/client/account-need";
+import { errorFrom, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 
-export type ChatMessage = {
-  id: number;
-  role: "user" | "assistant";
-  text: string;
-  failed?: boolean;
-};
+export type ChatView = { account: string; messages: StoredChatMessage[] };
 
-export type TranscriptChoice = { id: number; label: string };
+/** A question on its way: what was asked, and as much of the answer as has arrived. */
+type Asking = { occurrenceId: number; question: string; answer: string; failed?: string };
 
-type Frame = { event: string; data: string };
+const chat = createStore(
+  { asking: undefined as Asking | undefined, busy: false, draft: "" },
+  // The panel was closed: stop listening. What was answered so far is kept by the server.
+  { onUnused: () => stopChat() },
+);
+
+export const useChatStore = chat.useStore;
+export const chatKeyOf = (occurrenceId: number) => ["chat", occurrenceId];
+export const setChatDraft = (draft: string) => chat.set({ draft });
+
+let abort: AbortController | undefined;
 
 const EVENT_LINE = /^event: (.*)$/m;
 const DATA_LINE = /^data: (.*)$/m;
 
-const chat = createStore(
-  {
-    messages: [] as ChatMessage[],
-    busy: false,
-    draft: "",
-    /** The saved transcript the conversation is about; read when the conversation starts. */
-    transcript: null as TranscriptChoice | null,
-  },
-  // The page was left: end the conversation, on the server too, and start blank.
-  { onUnused: () => resetChatStore() },
-);
-
-export const useChatStore = chat.useStore;
-
-// What the stream needs but nothing renders.
-let conversationId: string | undefined;
-let abort: AbortController | undefined;
-let nextId = 1;
-
 /** Splits server-sent events out of a text stream; `rest` is the unfinished tail to carry over. */
-function parseFrames(buffer: string): { frames: Frame[]; rest: string } {
+function parseFrames(buffer: string) {
   const parts = buffer.split("\n\n");
   const rest = parts.pop() ?? "";
   const frames = parts.flatMap((part) => {
@@ -45,50 +36,34 @@ function parseFrames(buffer: string): { frames: Frame[]; rest: string } {
   return { frames, rest };
 }
 
-const updateMessage = (id: number, change: (message: ChatMessage) => ChatMessage) =>
-  chat.set((state) => ({
-    messages: state.messages.map((item) => (item.id === id ? change(item) : item)),
-  }));
+const answer = (change: (asking: Asking) => Partial<Asking>) =>
+  chat.set((state) =>
+    state.asking ? { asking: { ...state.asking, ...change(state.asking) } } : {},
+  );
 
-export const setChatDraft = (draft: string) => chat.set({ draft });
-
-export const setChatTranscript = (transcript: TranscriptChoice | null) => chat.set({ transcript });
-
-/** Sends a message and fills in the answer as it streams. Does nothing while an answer is coming. */
-export async function sendChat(text: string) {
-  const prompt = text.trim();
-  if (!prompt || chat.get().busy) return;
-
-  const questionId = nextId;
-  const answerId = nextId + 1;
-  nextId += 2;
-  chat.set((state) => ({
-    messages: [
-      ...state.messages,
-      { id: questionId, role: "user", text: prompt },
-      { id: answerId, role: "assistant", text: "" },
-    ],
-    busy: true,
-  }));
-
+/** Asks about a meeting and fills in the answer as it streams. Does nothing while one is coming. */
+export async function ask(queryClient: QueryClient, occurrenceId: number, text: string) {
+  const question = text.trim();
+  if (!question || chat.get().busy) return;
+  chat.set({ asking: { occurrenceId, question, answer: "" }, busy: true, draft: "" });
   const controller = new AbortController();
   abort = controller;
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: prompt,
-        conversationId,
-        transcriptSessionId: conversationId ? undefined : chat.get().transcript?.id,
-      }),
+      body: JSON.stringify({ message: question, occurrenceId }),
       signal: controller.signal,
     });
     if (!response.ok || !response.body) {
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new Error(body.error ?? "The assistant could not answer");
+      const error = await errorFrom(response);
+      if (error.code === "account") {
+        chat.set({ asking: undefined, draft: question });
+        askForAccount(() => void ask(queryClient, occurrenceId, question));
+        return;
+      }
+      throw error;
     }
-
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
     while (true) {
@@ -97,56 +72,32 @@ export async function sendChat(text: string) {
       const parsed = parseFrames(buffer + value);
       buffer = parsed.rest;
       for (const { event, data } of parsed.frames) {
-        const payload = JSON.parse(data) as {
-          conversationId?: string;
-          text?: string;
-          message?: string;
-        };
-        if (event === "conversation") conversationId = payload.conversationId;
-        else if (event === "delta") {
-          updateMessage(answerId, (item) => ({ ...item, text: item.text + (payload.text ?? "") }));
-        } else if (event === "error") {
-          updateMessage(answerId, (item) => ({
-            ...item,
-            text: payload.message ?? "Failed",
-            failed: true,
-          }));
-        }
+        const payload = JSON.parse(data) as { text?: string; message?: string };
+        if (event === "delta") answer((now) => ({ answer: now.answer + (payload.text ?? "") }));
+        if (event === "error") answer(() => ({ failed: payload.message ?? "That did not work" }));
       }
     }
+    if (chat.get().asking?.failed) return;
+    await queryClient.invalidateQueries({ queryKey: chatKeyOf(occurrenceId) });
+    chat.set({ asking: undefined });
   } catch (error) {
-    if (!controller.signal.aborted) {
-      updateMessage(answerId, (item) => ({
-        ...item,
-        text: error instanceof Error ? error.message : "Failed",
-        failed: true,
-      }));
+    if (controller.signal.aborted) {
+      await queryClient.invalidateQueries({ queryKey: chatKeyOf(occurrenceId) });
+      chat.set({ asking: undefined });
+    } else {
+      answer(() => ({ failed: error instanceof Error ? error.message : "That did not work" }));
     }
   } finally {
-    chat.set({ busy: false });
+    if (abort === controller) chat.set({ busy: false });
   }
 }
 
 export const stopChat = () => abort?.abort();
 
-/** Sends what the user typed or picked, unless it is empty, an answer is coming, or chat is unavailable. */
-export function submitChat(text: string, unavailable: boolean) {
-  if (!text.trim() || chat.get().busy || unavailable) return;
-  setChatDraft("");
-  void sendChat(text);
-}
-
-/** Ends the conversation, on the server too, and clears the messages; the transcript choice stays. */
-export function startNewChat() {
-  abort?.abort();
-  const id = conversationId;
-  conversationId = undefined;
-  if (id) void fetch(`/api/chat?conversation=${encodeURIComponent(id)}`, { method: "DELETE" });
-  chat.set({ messages: [], busy: false });
-}
-
-/** Back to a blank page, for when the chat page is left. */
-export function resetChatStore() {
-  startNewChat();
-  chat.reset();
+/** Forgets the conversation, on the server too. */
+export async function startAgain(queryClient: QueryClient, occurrenceId: number) {
+  stopChat();
+  chat.set({ asking: undefined });
+  await request(`/api/chat?occurrence=${occurrenceId}`, { method: "DELETE" });
+  await queryClient.invalidateQueries({ queryKey: chatKeyOf(occurrenceId) });
 }

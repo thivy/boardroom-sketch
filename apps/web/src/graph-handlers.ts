@@ -1,35 +1,56 @@
-import { copilotModel } from "@app/copilot-sdk";
 import {
   createGraphBuilder,
   createGraphHandlers,
   createGraphPipeline,
   createLiveGraphSwitch,
+  createSeriesKeeper,
 } from "@app/features/graph/server";
-import { graphStore, pipelineLog, settingsStore, transcriptStore } from "./storage";
+import { pocIdeas } from "./poc-handlers";
+import { openModel } from "./settings-handlers";
+import {
+  graphStore,
+  pipelineLog,
+  pocStore,
+  seriesStore,
+  settingsStore,
+  transcriptStore,
+} from "./storage";
 
-// Both ask the signed-in Copilot account's model, so they share one and its choice is made once.
-const model = copilotModel();
-
-// "Generate graph" on a saved transcript. It runs only when someone asks for it, whatever the live
-// graph switch says, and counts against the signed-in Copilot account.
-const builder = createGraphBuilder({
+const shared = {
   graph: graphStore,
   log: pipelineLog,
-  model,
   transcripts: transcriptStore,
+  openModel,
+};
+
+// Both follow the graph as it grows: one looks for the same topics in earlier meetings, the other for
+// ideas worth a prototype.
+const followers = [createSeriesKeeper({ ...shared, series: seriesStore }), pocIdeas];
+
+// Reads a saved meeting when somebody asks, whatever the live graph switch says.
+const builder = createGraphBuilder({
+  ...shared,
+  keepRoots: async (occurrenceId) =>
+    (await pocStore.list({ occurrenceId })).flatMap((poc) => poc.ideas),
+  onBuilt: (built) => followers.forEach((follower) => follower.settled(built)),
 });
 
-// Building the graph while a meeting is recorded asks a model about it as it happens and counts
-// against the signed-in Copilot account, so it is off until the person switches it on in the app.
+// Building the graph while a meeting is recorded sends what is said to Copilot, so it is off until the
+// person has agreed to that once.
 const liveGraph = createLiveGraphSwitch(settingsStore);
 
-export const graphHandlers = createGraphHandlers(graphStore, pipelineLog, builder, liveGraph);
+const pipeline = createGraphPipeline({
+  ...shared,
+  enabled: liveGraph.enabled,
+  ideas: followers,
+});
 
-export const recordingObservers = [
-  createGraphPipeline({
-    graph: graphStore,
-    log: pipelineLog,
-    model,
-    enabled: liveGraph.enabled,
-  }),
-];
+export const graphHandlers = createGraphHandlers({
+  ...shared,
+  series: seriesStore,
+  builder,
+  pipeline,
+  liveGraph,
+});
+
+export const recordingObservers = [pipeline.observer];

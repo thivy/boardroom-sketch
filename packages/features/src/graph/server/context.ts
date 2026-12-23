@@ -46,11 +46,23 @@ export function isOpenThread(node: GraphNode): boolean {
 
 export const openThreads = (graph: MeetingGraph): GraphNode[] => graph.nodes.filter(isOpenThread);
 
-/** `n3 decision/tentative "Launch moves to 12 January"`: one line a prompt can afford per node. */
+/** `n3 decision/tentative "Launch moves to 12 January" topic:n1`: one line a prompt can afford per node. */
 export function describeNode(node: GraphNode, aliases: Aliases): string {
   const owner = node.people.find((person) => person.role === "owner");
-  return `${aliases.of(node.id)} ${node.type}/${node.status} "${clip(node.title)}"${owner ? ` owner:${owner.speaker}` : ""}`;
+  return [
+    aliases.of(node.id),
+    `${node.type}/${node.status}`,
+    `"${clip(node.title)}"`,
+    owner && `owner:${owner.speaker}`,
+    node.topicId && `topic:${aliases.of(node.topicId)}`,
+    node.origin === "human" && "(set by a person)",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
+
+export const topicsOf = (graph: MeetingGraph): GraphNode[] =>
+  graph.nodes.filter((node) => node.type === "topic");
 
 export const describeEdge = (edge: GraphEdge, aliases: Aliases) =>
   `${aliases.of(edge.srcId)} -${edge.type}-> ${aliases.of(edge.dstId)}`;

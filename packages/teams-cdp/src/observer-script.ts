@@ -10,6 +10,8 @@ export const observerScript = `(() => {
   const lastSeen = new Map();
   let sequence = 0;
   let visible;
+  // The first look at the page finds lines said before this observer started.
+  let firstLook = true;
 
   const CONTAINERS = [
     '[data-tid="closed-caption-v2-window-wrapper"]',
@@ -48,8 +50,10 @@ export const observerScript = `(() => {
       const avatar = item.querySelector('img[src*="profilepicture"]')?.getAttribute("src") ?? "";
       const tail = avatar.split("/profilepicture")[1]?.split("/")[1]?.split("?")[0];
       const speakerId = tail ? decodeURIComponent(tail) : "";
-      report({ type: "caption", caption: { id, speaker, speakerId, text, at: Date.now() } });
+      const caption = { id, speaker, speakerId, text, at: Date.now() };
+      report({ type: "caption", caption, onScreen: firstLook });
     });
+    firstLook = false;
   };
 
   const observer = new MutationObserver(scan);

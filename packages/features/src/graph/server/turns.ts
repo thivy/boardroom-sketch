@@ -115,10 +115,14 @@ export function createTurnBuilder(sessionId: number, onTurn: (turn: Turn) => voi
     /** Ends the turn in progress, for example when the recording ends. */
     flush: close,
 
-    /** Drops the turn in progress without handing it on. */
-    cancel() {
-      clearTimeout(timer);
-      open = undefined;
+    /** Somebody removed a line: it is never handed on, even if it goes on growing. */
+    forget(captionId: string) {
+      handedOn.add(captionId);
+      open?.lines.delete(captionId);
+      if (open?.lines.size === 0) open = undefined;
     },
+
+    /** What is being said right now, if anything: when it began. */
+    openSince: () => open?.startedAt,
   };
 }

@@ -3,34 +3,96 @@ import type {
   Caption,
   CaptionEvent,
   CaptionSource,
+  Gap,
+  GapKind,
+  Meeting,
+  Occurrence,
+  OccurrenceCaption,
+  OccurrenceKind,
+  RecordingEvent,
   RecordingObserver,
+  SessionEnd,
+  StoredSession,
   TranscriptStore,
 } from "@app/contracts";
+import { createCaptionSaver } from "./caption-saver";
+import { createHeardLines, type HeardLines } from "./heard-lines";
 
-type Listener = (event: CaptionEvent | { type: "closed" }) => void;
+type Listener = (event: RecordingEvent) => void;
 
-type Recording = ActiveRecording & {
+type Recording = {
+  meeting: Meeting;
+  kind: OccurrenceKind;
+  session: StoredSession;
+  state: ActiveRecording["state"];
+  captionsVisible?: boolean;
+  lastCaptionAt?: number;
   stop: AbortController;
   listeners: Set<Listener>;
-  saved: Promise<void>;
+  heard: HeardLines;
+  saver: ReturnType<typeof createCaptionSaver>;
+  /** Lines whose last save failed, so the page can mark them. */
+  failing: Set<string>;
+  gaps: Map<GapKind, Gap>;
+  /** Changes to gaps, one after another, so one is never closed before it is opened. */
+  gapWork: Promise<void>;
+  paused: boolean;
+  /** Paused at some point while disconnected, so nothing on screen after that can be trusted. */
+  pausedWhileAway: boolean;
+  done: Promise<void>;
 };
+
+export type RecorderTiming = {
+  /** How long to keep trying after the connection is lost. */
+  giveUpMs: number;
+  retryMs: number;
+  saveRetryMs: number;
+  tickMs: number;
+  /** A clock that jumped further than this means the computer slept. */
+  asleepMs: number;
+};
+
+const TIMING: RecorderTiming = {
+  giveUpMs: 120_000,
+  retryMs: 1_500,
+  saveRetryMs: 2_000,
+  tickMs: 5_000,
+  asleepMs: 30_000,
+};
+
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal.aborted) return resolve();
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });
+  });
 
 /**
  * Records meetings on the server, so a recording does not depend on a browser being open: it runs
  * from `start` until `stop` or until the meeting goes away. Browsers follow it with `subscribe`.
+ *
+ * Only words said while recording are kept. A connection that drops is picked up again, and every
+ * stretch with nothing in it is written down as a gap.
  */
 export function createRecorder(
-  source: CaptionSource,
+  sourceFor: (meetingId: string) => CaptionSource,
   store: TranscriptStore,
   observers: RecordingObserver[] = [],
+  timing: Partial<RecorderTiming> = {},
 ) {
+  const { giveUpMs, retryMs, saveRetryMs, tickMs, asleepMs } = { ...TIMING, ...timing };
   const recordings = new Map<string, Recording>();
   const starts = new Map<string, Promise<ActiveRecording>>();
-  const view = ({ meetingId, title, session, captionsVisible }: Recording): ActiveRecording => ({
-    meetingId,
-    title,
-    session,
-    captionsVisible,
+
+  const view = (recording: Recording): ActiveRecording => ({
+    meetingId: recording.meeting.id,
+    title: recording.meeting.title,
+    kind: recording.kind,
+    session: recording.session,
+    state: recording.state,
+    captionsVisible: recording.captionsVisible,
+    unsaved: recording.failing.size,
+    lastCaptionAt: recording.lastCaptionAt,
   });
 
   /** Observers never disturb a recording: one that throws is ignored. */
@@ -44,49 +106,204 @@ export function createRecorder(
     }
   };
 
-  async function run(recording: Recording, events: AsyncIterable<CaptionEvent>) {
+  const send = (recording: Recording, event: RecordingEvent) => {
+    for (const listener of recording.listeners) listener(event);
+  };
+  const sendState = (recording: Recording) =>
+    send(recording, { type: "state", recording: view(recording) });
+
+  // ---- gaps ----
+
+  function openGap(recording: Recording, kind: GapKind, at: number) {
+    recording.gapWork = recording.gapWork
+      .then(async () => {
+        if (recording.gaps.has(kind)) return;
+        const gap = await store.openGap(recording.session.id, kind, at);
+        recording.gaps.set(kind, gap);
+        send(recording, { type: "gap", gap });
+      })
+      .catch(() => {});
+  }
+
+  function closeGap(recording: Recording, kind: GapKind, at: number) {
+    recording.gapWork = recording.gapWork
+      .then(async () => {
+        const gap = recording.gaps.get(kind);
+        if (!gap) return;
+        recording.gaps.delete(kind);
+        await store.closeGap(gap.id, at);
+        send(recording, { type: "gap", gap: { ...gap, endedAt: at } });
+      })
+      .catch(() => {});
+  }
+
+  // ---- captions ----
+
+  function receive(recording: Recording, event: CaptionEvent, attached: "first" | "again") {
+    if (event.type === "status") {
+      recording.captionsVisible = event.captionsVisible;
+      if (event.captionsVisible) closeGap(recording, "captions_off", Date.now());
+      else openGap(recording, "captions_off", Date.now());
+      sendState(recording);
+      return;
+    }
+
+    const { caption } = event;
+    const mayRepeat = event.mayRepeat === true || event.alreadyShown === true;
+    const saidBefore = event.alreadyShown && (attached === "first" || recording.pausedWhileAway);
+    if (recording.paused || saidBefore) {
+      recording.heard.withhold(caption, mayRepeat);
+      return;
+    }
+    const accepted = recording.heard.accept(caption, mayRepeat);
+    if (!accepted) return;
+    recording.lastCaptionAt = Date.now();
+    recording.saver.add(accepted);
+  }
+
+  async function follow(
+    recording: Recording,
+    events: AsyncIterable<CaptionEvent>,
+    attached: "first" | "again",
+  ) {
     try {
-      for await (const event of events) {
-        if (event.type === "status") recording.captionsVisible = event.captionsVisible;
-        else
-          // A failed save loses that line only; it must not stop the lines after it from being saved.
-          recording.saved = recording.saved
-            .then(async () => {
-              await store.saveCaption(recording.session.id, event.caption);
-              tell((observer) => observer.caption(view(recording), event.caption));
-            })
-            .catch(() => {});
-        for (const listener of recording.listeners) listener(event);
-      }
+      for await (const event of events) receive(recording, event, attached);
     } catch {
-      // The source failed mid-recording; what was saved so far is kept.
-    } finally {
-      await recording.saved;
-      await store.endSession(recording.session.id, Date.now());
-      recordings.delete(recording.meetingId);
-      tell((observer) => observer.ended(view(recording)));
-      for (const listener of recording.listeners) listener({ type: "closed" });
+      // The source failed; whether the meeting is over is worked out next.
     }
   }
 
-  async function open(meetingId: string): Promise<ActiveRecording> {
+  /** After the events stopped: the meeting ended, it was stopped, or the connection dropped and can be picked up. */
+  async function pickUp(
+    recording: Recording,
+    lostAt: number,
+  ): Promise<AsyncIterable<CaptionEvent> | SessionEnd> {
+    const { signal } = recording.stop;
+    const source = sourceFor(recording.meeting.id);
+    let missing = 0;
+    while (!signal.aborted && Date.now() - lostAt < giveUpMs) {
+      try {
+        const meetings = await source.listMeetings();
+        if (meetings.some((item) => item.id === recording.meeting.id)) {
+          return await source.watch(recording.meeting.id, signal);
+        }
+        // Teams answers and the meeting is not there. Asked twice, because its window can be reloading.
+        if (++missing >= 2) return "ended";
+      } catch {
+        missing = 0;
+      }
+      if (recording.state !== "reconnecting") {
+        recording.state = "reconnecting";
+        sendState(recording);
+      }
+      await wait(retryMs, signal);
+    }
+    return signal.aborted ? "stopped" : "lost";
+  }
+
+  async function run(recording: Recording, first: AsyncIterable<CaptionEvent>) {
+    let events = first;
+    let attached: "first" | "again" = "first";
+    let reason: SessionEnd = "stopped";
+    let endedAt: number;
+
+    let lastTick = Date.now();
+    const ticker = setInterval(() => {
+      const now = Date.now();
+      if (now - lastTick > asleepMs) {
+        openGap(recording, "asleep", lastTick);
+        closeGap(recording, "asleep", now);
+      }
+      lastTick = now;
+    }, tickMs);
+    ticker.unref?.();
+
+    while (true) {
+      await follow(recording, events, attached);
+      endedAt = Date.now();
+      if (recording.stop.signal.aborted) break;
+
+      const lostAt = endedAt;
+      recording.pausedWhileAway = recording.paused;
+      const next = await pickUp(recording, lostAt);
+      if (typeof next === "string") {
+        reason = next;
+        if (next === "lost") endedAt = lostAt;
+        break;
+      }
+      openGap(recording, "lost", lostAt);
+      closeGap(recording, "lost", Date.now());
+      recording.state = recording.paused ? "paused" : "recording";
+      recording.heard.startOver();
+      if (recording.pausedWhileAway) recording.heard.pause();
+      attached = "again";
+      sendState(recording);
+      events = next;
+    }
+
+    clearInterval(ticker);
+    await recording.saver.finish();
+    await recording.gapWork;
+    await store.endSession(recording.session.id, endedAt, reason).catch(() => {});
+    recording.session = { ...recording.session, endedAt, endReason: reason };
+    recordings.delete(recording.meeting.id);
+    tell((observer) => observer.ended(view(recording)));
+    send(recording, { type: "closed", reason, at: endedAt });
+  }
+
+  async function open(meetingId: string, kind: OccurrenceKind): Promise<ActiveRecording> {
+    const source = sourceFor(meetingId);
     const meeting = (await source.listMeetings()).find((item) => item.id === meetingId);
-    if (!meeting) throw new Error("That meeting is gone. Find meetings again.");
+    if (!meeting) throw new Error("That meeting has ended.");
 
     const stop = new AbortController();
     const events = await source.watch(meetingId, stop.signal);
-    const session = await store.startSession(meeting, Date.now());
+    const session = await store.startSession(meeting, Date.now(), kind);
+    const placed = (caption: Caption): OccurrenceCaption => ({
+      ...caption,
+      sessionId: session.id,
+      startedAt: firstSeen.get(caption.id) ?? caption.at,
+    });
+    const firstSeen = new Map<string, number>();
+
     const recording: Recording = {
-      meetingId,
-      title: meeting.title,
+      meeting,
+      kind,
       session,
-      captionsVisible: undefined,
+      state: "recording",
       stop,
       listeners: new Set(),
-      saved: Promise.resolve(),
+      heard: createHeardLines(),
+      failing: new Set(),
+      gaps: new Map(),
+      gapWork: Promise.resolve(),
+      paused: false,
+      pausedWhileAway: false,
+      done: Promise.resolve(),
+      saver: createCaptionSaver({
+        retryMs: saveRetryMs,
+        save: (caption) => {
+          if (!firstSeen.has(caption.id)) firstSeen.set(caption.id, caption.at);
+          return store.saveCaption(session.id, {
+            ...caption,
+            startedAt: firstSeen.get(caption.id),
+          });
+        },
+        onSaved(caption) {
+          const wasFailing = recording.failing.delete(caption.id);
+          send(recording, { type: "caption", caption: placed(caption), saved: true });
+          if (wasFailing) sendState(recording);
+          tell((observer) => observer.caption(view(recording), caption));
+        },
+        onFailed(caption) {
+          recording.failing.add(caption.id);
+          send(recording, { type: "caption", caption: placed(caption), saved: false });
+          sendState(recording);
+        },
+      }),
     };
     recordings.set(meetingId, recording);
-    void run(recording, events);
+    recording.done = run(recording, events);
     return view(recording);
   }
 
@@ -95,49 +312,95 @@ export function createRecorder(
       return [...recordings.values()].map(view);
     },
 
+    /** Marks occurrences that are being recorded right now. */
+    isRecording: (occurrence: Pick<Occurrence, "id">) =>
+      [...recordings.values()].some((item) => item.session.occurrenceId === occurrence.id),
+
     /**
      * Starts recording a meeting, or returns the recording already running for it. Calls made while
      * the recording is still starting share it, so a double click cannot record a meeting twice.
      */
-    async start(meetingId: string): Promise<ActiveRecording> {
+    async start(meetingId: string, kind: OccurrenceKind = "meeting"): Promise<ActiveRecording> {
       const running = recordings.get(meetingId);
       if (running) return view(running);
 
       let starting = starts.get(meetingId);
       if (!starting) {
-        starting = open(meetingId).finally(() => starts.delete(meetingId));
+        starting = open(meetingId, kind).finally(() => starts.delete(meetingId));
         starts.set(meetingId, starting);
       }
       return starting;
     },
 
-    stop(meetingId: string): boolean {
+    /** Ends a recording once everything it holds is saved. False when there is none. */
+    async stop(meetingId: string): Promise<boolean> {
       const recording = recordings.get(meetingId);
-      recording?.stop.abort();
-      return recording !== undefined;
+      if (!recording) return false;
+      recording.stop.abort();
+      await recording.done;
+      return true;
+    },
+
+    async stopAll(): Promise<void> {
+      await Promise.all([...recordings.keys()].map((meetingId) => this.stop(meetingId)));
+    },
+
+    /** Stops keeping what is said, without leaving the meeting. Nothing said until `resume` is ever saved. */
+    pause(meetingId: string): ActiveRecording | undefined {
+      const recording = recordings.get(meetingId);
+      if (!recording || recording.paused) return recording && view(recording);
+      recording.paused = true;
+      recording.heard.pause();
+      if (recording.state === "reconnecting") recording.pausedWhileAway = true;
+      if (recording.state === "recording") recording.state = "paused";
+      openGap(recording, "paused", Date.now());
+      sendState(recording);
+      return view(recording);
+    },
+
+    resume(meetingId: string): ActiveRecording | undefined {
+      const recording = recordings.get(meetingId);
+      if (!recording || !recording.paused) return recording && view(recording);
+      recording.paused = false;
+      if (recording.state === "paused") recording.state = "recording";
+      closeGap(recording, "paused", Date.now());
+      sendState(recording);
+      return view(recording);
+    },
+
+    /** Somebody removed a line: it must not come back while Teams still shows it. */
+    forget(sessionId: number, captionId: string) {
+      const recording = [...recordings.values()].find((item) => item.session.id === sessionId);
+      if (recording) {
+        recording.heard.remove(captionId);
+        recording.saver.drop(captionId);
+        recording.failing.delete(captionId);
+        send(recording, { type: "removed", captionId });
+      }
+      tell((observer) => observer.removed?.(sessionId, captionId));
     },
 
     /**
-     * Follows a recording: `onSnapshot` gets the captions saved so far, then `listener` gets every
-     * event until the recording ends. Returns undefined when the meeting is not being recorded.
+     * Follows a recording: `onSnapshot` gets the lines saved so far in this occurrence, then `listener`
+     * gets every event until the recording ends. Returns undefined when the meeting is not being recorded.
      */
     async subscribe(
       meetingId: string,
-      onSnapshot: (captions: Caption[], captionsVisible: boolean | undefined) => void,
+      onSnapshot: (recording: ActiveRecording, captions: OccurrenceCaption[], gaps: Gap[]) => void,
       listener: Listener,
     ): Promise<(() => void) | undefined> {
       const recording = recordings.get(meetingId);
       if (!recording) return undefined;
 
       // Events that arrive while the snapshot is read are held back, so no line is lost or shown twice.
-      const pending: Parameters<Listener>[0][] = [];
+      const pending: RecordingEvent[] = [];
       let ready = false;
       const hold: Listener = (event) => (ready ? listener(event) : pending.push(event));
       recording.listeners.add(hold);
 
-      await recording.saved;
-      const saved = await store.getSession(recording.session.id);
-      onSnapshot(saved?.captions ?? [], recording.captionsVisible);
+      await recording.saver.idle();
+      const saved = await store.getOccurrence(recording.session.occurrenceId);
+      onSnapshot(view(recording), saved?.captions ?? [], saved?.gaps ?? []);
       ready = true;
       for (const event of pending) listener(event);
 

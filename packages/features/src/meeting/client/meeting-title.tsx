@@ -1,0 +1,30 @@
+import type { Occurrence } from "@app/contracts";
+import { useMeetingActions } from "./use-meeting-actions";
+
+/** The meeting's name is its own field: select it, type, and it keeps the new one. */
+export function MeetingTitle({ occurrence }: { occurrence: Occurrence }) {
+  const { update } = useMeetingActions(occurrence);
+  return (
+    <h1 className="flex min-w-0 flex-1 items-center">
+      <input
+        key={`${occurrence.id}:${occurrence.title}`}
+        aria-label="Name of the meeting"
+        defaultValue={occurrence.title}
+        maxLength={200}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") {
+            event.currentTarget.value = occurrence.title;
+            event.currentTarget.blur();
+          }
+        }}
+        onBlur={(event) => {
+          const title = event.currentTarget.value.trim();
+          if (title && title !== occurrence.title) update.mutate({ title });
+          else event.currentTarget.value = occurrence.title;
+        }}
+        className="font-ink field-sizing-content max-w-full min-w-24 truncate rounded-lg bg-transparent px-2 text-[21px] leading-8 font-medium text-ink outline-none [-webkit-app-region:no-drag] hover:bg-secondary/60 focus-visible:bg-secondary/60"
+      />
+    </h1>
+  );
+}
