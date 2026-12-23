@@ -42,7 +42,10 @@ const viewer = createStore(
 const PULSE_MS = 2_500;
 /** A page that has not said it works by now probably never will. */
 const LOAD_MS = 12_000;
-/** The browser keeps a frame's process for about two seconds, and would put the next frame in it. */
+/**
+ * The browser puts the next frame in the process of one that hung while that still exists. That can take
+ * about twelve seconds, so this pause is not always enough and a second restart may be needed.
+ */
 const REST_MS = 3_500;
 let frame: HTMLIFrameElement | undefined;
 let answered = true;
