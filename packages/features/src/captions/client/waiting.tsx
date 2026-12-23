@@ -13,7 +13,7 @@ export function WaitingForWords({ recording }: { recording: ActiveRecording }) {
 
   return (
     <div className="grid h-full place-content-center justify-items-center gap-5 p-8 text-center">
-      <RestingLine lifted={off} />
+      {!thought && <RestingLine lifted={off} />}
       {off ? (
         <div role="status" className="grid max-w-sm gap-2">
           <p className="font-pencil text-3xl leading-tight">Captions are off</p>
@@ -29,7 +29,9 @@ export function WaitingForWords({ recording }: { recording: ActiveRecording }) {
           </p>
           <p className="text-sm text-muted-foreground">
             {thought
-              ? "Write a line below. It does not have to be tidy."
+              ? recording.state === "paused"
+                ? "Resume to add more thoughts."
+                : "Speak with the microphone on, or type a thought below. Only text is saved."
               : waited > PROBLEM_MS
                 ? "Still connected, but nothing has come through. If people are talking and captions show in Teams, this may be a problem with the app and not your settings."
                 : waited > LONG_WAIT_MS

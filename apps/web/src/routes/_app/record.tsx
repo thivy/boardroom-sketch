@@ -20,7 +20,11 @@ function RecordRoute() {
           >
             Watch a sample one
           </Link>
-          , or start a Teams meeting with only you in it and think aloud.
+          , or choose{" "}
+          <Link to="/" className="font-medium text-foreground hover:underline">
+            Think aloud
+          </Link>{" "}
+          in your sketchbook to speak or type on your own.
         </p>
       }
     />

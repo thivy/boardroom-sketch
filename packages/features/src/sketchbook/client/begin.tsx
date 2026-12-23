@@ -67,7 +67,7 @@ export function Begin({
           tone="bg-amber-200 text-amber-950"
           icon={<LightbulbIcon className="size-5" />}
           title="Think aloud"
-          note="Explore an idea on your own"
+          note="Speak or type an idea"
         />
       </Button>
       {cloneElement(

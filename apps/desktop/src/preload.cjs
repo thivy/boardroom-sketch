@@ -3,6 +3,32 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("boardroomSketch", {
+  dictation:
+    process.platform === "win32"
+      ? {
+          start(callback) {
+            if (!navigator.userActivation.isActive)
+              throw new Error("Select Start microphone to begin.");
+            const id = crypto.randomUUID();
+            const listener = (_event, key, message) => {
+              if (key !== id) return;
+              if (message.type === "end" || message.type === "error") {
+                ipcRenderer.removeListener("dictation:event", listener);
+              }
+              callback(message);
+            };
+            ipcRenderer.on("dictation:event", listener);
+            ipcRenderer.send("dictation:start", id);
+            return {
+              stop: () => ipcRenderer.send("dictation:stop", id, false),
+              abort() {
+                ipcRenderer.removeListener("dictation:event", listener);
+                ipcRenderer.send("dictation:stop", id, true);
+              },
+            };
+          },
+        }
+      : undefined,
   window: {
     minimize: () => ipcRenderer.invoke("window:minimize"),
     toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),

@@ -6,7 +6,7 @@ Recording runs on the server (`packages/features/src/captions/server/recorder.ts
 
 - Lines already on screen when a recording starts or resumes are ignored. After a lost connection they are kept, and the ones already saved are dropped.
 - What is missing is a gap with a reason (`paused`, `captions_off`, `lost`, `asleep`). A line that could not be saved is shown as unsaved and tried again.
-- Thinking aloud is a second `CaptionSource` (`thought-source.ts`), so nothing after it knows the difference.
+- Thinking aloud is a second `CaptionSource` (`thought-source.ts`). Typed lines and final dictation results go through `sayThought` with the active session id. Interim speech stays in the client. Only the open page owns the microphone; pausing or leaving it discards pending recognition.
 
 A Teams meeting id names a **series**. One sitting is an **occurrence**, which can hold several recordings; the graph, chat and prototypes belong to it. APIs take `occurrence`.
 

@@ -101,7 +101,7 @@ function Strip({ occurrenceId, news }: { occurrenceId: number; news: (id: number
       <LivePencil seed={last?.id ?? "resting"} moving={moving} colour={colour ?? -1} />
       <span className="relative min-w-0 flex-1">
         <span className="font-pencil block truncate text-[21px] leading-tight">
-          {last ? last.text : "Listening"}
+          {last ? last.text : recording?.kind === "thought" ? "Thinking aloud" : "Listening"}
         </span>
         {news(occurrenceId)}
       </span>

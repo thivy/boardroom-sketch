@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { DEFAULT_SETTINGS } from "@app/contracts";
 import type {
   ActiveRecording,
   Caption,
@@ -11,12 +12,14 @@ import type {
   TranscriptStore,
 } from "@app/contracts";
 import { createRecorder } from "./recorder";
+import { sayThought } from "./thought-handlers";
+import { createThoughtSource } from "./thought-source";
 
 const MEETING = { id: "19:meeting_a", title: "Q3 launch review" };
 const FAST = { giveUpMs: 80, retryMs: 5, saveRetryMs: 5, tickMs: 1_000, asleepMs: 60_000 };
 
 /** A Teams that can be unplugged, and a store that can be broken. */
-function setUp() {
+function setUp(input?: CaptionSource) {
   let push: ((event: CaptionEvent) => void) | undefined;
   let hangUp: (() => void) | undefined;
   const teams = { reachable: true, meetingOpen: true, watched: 0 };
@@ -77,7 +80,7 @@ function setUp() {
     getOccurrence: async () => ({ occurrence: {} as Occurrence, captions: [], gaps: [] }),
   } as unknown as TranscriptStore;
 
-  const recorder = createRecorder(() => source, store, [], FAST);
+  const recorder = createRecorder(() => input ?? source, store, [], FAST);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
   const say = async (id: string, text: string, flags: object = {}) => {
     const caption = { id, speaker: "Dana", speakerId: "dana", text, at: Date.now() };
@@ -87,6 +90,34 @@ function setUp() {
   const saved = () => [...db.lines.values()];
   return { teams, db, recorder, say, saved, settle, hangUp: () => hangUp!() };
 }
+
+test("a late dictation result cannot write into a paused, finished or different session", async () => {
+  const thoughts = createThoughtSource();
+  const { recorder, saved, settle } = setUp(thoughts.source);
+  const { id } = thoughts.begin("Test thoughts");
+  const { session } = await recorder.start(id, "thought");
+  const say = (text: string, sessionId = session.id) =>
+    sayThought(
+      new Request("http://localhost/api/captions/say", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text, meetingId: id, sessionId }),
+      }),
+      thoughts,
+      recorder,
+      { get: async () => DEFAULT_SETTINGS, update: async () => DEFAULT_SETTINGS },
+    );
+  expect((await say("Let's meet on Monday")).status).toBe(200);
+  await settle();
+  recorder.pause(id);
+  expect((await say("Private aside")).status).toBe(409);
+  recorder.resume(id);
+  expect((await say("Earlier session", session.id + 1)).status).toBe(409);
+  await recorder.stop(id);
+  expect((await say("After finish")).status).toBe(409);
+  expect(recorder.active()).toEqual([]);
+  expect(saved()).toEqual(["Let's meet on Monday"]);
+});
 
 test("words said before Start are never saved, even when their line goes on", async () => {
   const { recorder, say, saved } = setUp();

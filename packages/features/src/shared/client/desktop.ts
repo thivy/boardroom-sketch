@@ -1,4 +1,13 @@
+export type SpeechEvent =
+  { type: "ready" | "partial" | "final" | "error"; text: string } | { type: "unclear" | "end" };
+
+export type SpeechInput = {
+  stop(): void;
+  abort(): void;
+};
+
 export type DesktopApi = {
+  dictation?: { start(callback: (event: SpeechEvent) => void): SpeechInput };
   window: {
     minimize(): Promise<void>;
     toggleMaximize(): Promise<void>;

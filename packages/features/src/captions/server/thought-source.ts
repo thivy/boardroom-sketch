@@ -6,10 +6,7 @@ export const isThought = (meetingId: string) => meetingId.startsWith(PREFIX);
 
 type Thought = { meeting: Meeting; push?: (event: CaptionEvent) => void; lines: number };
 
-/**
- * Thinking aloud without a meeting: what a person types arrives as captions, so it is recorded,
- * understood and drawn exactly like speech. A microphone would be another source like this one.
- */
+/** Typed lines and final dictation results enter the same caption stream. */
 export function createThoughtSource() {
   const thoughts = new Map<string, Thought>();
 
@@ -27,7 +24,14 @@ export function createThoughtSource() {
         queue.push(event);
         wake?.();
       };
-      signal.addEventListener("abort", () => wake?.(), { once: true });
+      signal.addEventListener(
+        "abort",
+        () => {
+          thought.push = undefined;
+          wake?.();
+        },
+        { once: true },
+      );
       return (async function* () {
         try {
           while (true) {

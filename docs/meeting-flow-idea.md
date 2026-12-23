@@ -5,8 +5,8 @@
 > how it works now, see the [README](../README.md), [graph-model.md](graph-model.md),
 > [graph-pipeline.md](graph-pipeline.md) and [prototypes.md](prototypes.md).
 >
-> Two things are not what the text describes. **Thinking aloud** is typed on a page of its own; talking still goes
-> through a Teams meeting with only you in it, because there is no microphone yet. And the two saved meetings keep
+> Two things are not what the text describes. **Thinking aloud** now accepts typed and spoken lines without Teams
+> on Windows desktop and in browsers with speech recognition. The two saved meetings keep
 > their old graphs until somebody presses **Read it again**, because that sends them to Copilot.
 
 ## Creative freedom

@@ -2,19 +2,23 @@ import type { ActiveRecording } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Textarea } from "@app/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CornerDownLeftIcon } from "lucide-react";
+import { CornerDownLeftIcon, LoaderCircleIcon, MicIcon, MicOffIcon } from "lucide-react";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
+import { startSpeech, stopSpeech, useDictation } from "./dictation-store";
+import { speechSupport } from "./speech";
 import { RECORDINGS_KEY } from "./use-transcript";
 
 const draft = createStore({ text: "" });
 
 /** Says a line on a page of thoughts, opening the page when it is not. */
-export function useSay() {
+export function useSay(sessionId?: number) {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: "always",
+    scope: sessionId === undefined ? undefined : { id: `thought:${sessionId}` },
     mutationFn: (line: { text?: string; meetingId?: string; title?: string }) =>
-      request<ActiveRecording>("/api/captions/say", jsonRequest("POST", line)),
+      request<ActiveRecording>("/api/captions/say", jsonRequest("POST", { ...line, sessionId })),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: RECORDINGS_KEY });
       void queryClient.invalidateQueries({ queryKey: ["library"] });
@@ -22,34 +26,122 @@ export function useSay() {
   });
 }
 
-/** Where somebody thinks aloud by typing. Each line is kept as if it had been said. */
+function Microphone({ recording }: { recording: ActiveRecording }) {
+  const phase = useDictation((state) => state.phase);
+  const partial = useDictation((state) => state.partial);
+  const language = useDictation((state) => state.language);
+  const last = useDictation((state) => state.last);
+  const problem = useDictation((state) => state.problem);
+  const say = useSay(recording.session.id);
+  const support = speechSupport();
+  const off = phase === "off";
+  const busy = phase === "starting" || phase === "stopping";
+  if (support === "unsupported") {
+    return (
+      <p role="status" className="text-xs text-muted-foreground">
+        Speech recognition isn’t available here. Type below or use your keyboard’s dictation
+        feature.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Button
+        type="button"
+        variant={off ? "default" : "secondary"}
+        disabled={phase === "stopping"}
+        data-agent-confirm={
+          off ? "Turns on your microphone and saves recognized speech to this thought." : undefined
+        }
+        onClick={() => {
+          if (!off) {
+            void stopSpeech();
+            return;
+          }
+          startSpeech(
+            (text) => say.mutateAsync({ meetingId: recording.meetingId, text }),
+            (line) => draft.set(({ text }) => ({ text: [text, line].filter(Boolean).join("\n") })),
+          );
+        }}
+      >
+        {busy ? <LoaderCircleIcon className="animate-spin" /> : off ? <MicIcon /> : <MicOffIcon />}
+        {off
+          ? "Start microphone"
+          : phase === "starting"
+            ? "Cancel"
+            : phase === "stopping"
+              ? "Stopping…"
+              : "Stop microphone"}
+      </Button>
+      <span role="status" className="min-w-36 flex-1 text-xs text-muted-foreground">
+        {off ? (
+          support === "windows" ? (
+            "Mic off · Windows transcribes on this device."
+          ) : (
+            "Mic off · Your browser may send audio to its speech service."
+          )
+        ) : phase === "starting" ? (
+          "Waiting for microphone access…"
+        ) : phase === "stopping" ? (
+          "Finishing your last phrase…"
+        ) : (
+          <span className="flex items-center gap-2 text-ok">
+            <span className="size-2 animate-pulse-soft rounded-full bg-ok" />
+            Listening ({language}) · Pause between thoughts to save each line.
+          </span>
+        )}
+      </span>
+      {problem && (
+        <p role="alert" className="w-full text-[13px] text-destructive">
+          {problem}
+        </p>
+      )}
+      {(partial || last) && (
+        <p className="max-h-20 w-full overflow-y-auto text-sm wrap-anywhere">
+          <span className="me-2 text-xs text-muted-foreground">
+            {partial ? "Hearing" : "Last phrase"}
+          </span>
+          {partial || last}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ThoughtComposer({
-  meetingId,
+  recording,
   question,
 }: {
-  meetingId: string;
+  recording: ActiveRecording;
   /** One useful question for a pause. It can be ignored, and goes away by itself. */
   question?: string;
 }) {
   const text = draft.useStore((state) => state.text);
-  const say = useSay();
+  const { meetingId } = recording;
+  const say = useSay(recording.session.id);
+  const paused = recording.state !== "recording";
 
   function submit() {
     const line = text.trim();
-    if (!line || say.isPending) return;
+    if (!line || paused || say.isPending) return;
     draft.set({ text: "" });
-    say.mutate({ meetingId, text: line }, { onError: () => draft.set({ text: line }) });
+    say.mutate(
+      { meetingId, text: line },
+      {
+        onError: () => draft.set(({ text }) => ({ text: [line, text].filter(Boolean).join("\n") })),
+      },
+    );
   }
 
   return (
     <form
-      className="grid gap-1.5 border-t px-5 py-4"
+      className="grid shrink-0 gap-3 border-t bg-sidebar px-5 py-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      {question && (
+      {!paused && question && (
         <p
           key={question}
           role="status"
@@ -58,21 +150,27 @@ export function ThoughtComposer({
           {question}
         </p>
       )}
-      <div className="flex items-end gap-2">
+      {!paused && <Microphone recording={recording} />}
+      <div className="flex items-center gap-2">
         <Textarea
           aria-label="What are you thinking?"
-          rows={2}
+          rows={1}
           value={text}
-          placeholder="And then…"
+          placeholder={paused ? "Resume to add a thought" : "Or type a thought and press Enter…"}
           onValueChange={(text) => draft.set({ text })}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             submit();
           }}
-          className="min-h-16 flex-1 resize-none"
+          className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none"
         />
-        <Button type="submit" size="icon" aria-label="Keep this line" disabled={!text.trim()}>
+        <Button
+          type="submit"
+          size="icon"
+          aria-label="Keep this line"
+          disabled={paused || say.isPending || !text.trim()}
+        >
           <CornerDownLeftIcon />
         </Button>
       </div>

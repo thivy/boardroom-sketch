@@ -12,7 +12,9 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 4. **Finish properly.** When people start to wrap up, the unfinished things slide in. Hold a decision or an action to ink it; nothing the app does can change it after that.
 5. **Try the ideas.** Strong ideas are built as small prototypes by themselves, up to three a meeting; any other has a **Build a POC** button. While one is presented, what people ask for collects in a list, and becomes the next version only when somebody chooses it.
 
-No meeting? **Watch a sample**, or **Think aloud** and type an idea through on your own.
+No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start microphone**, wait for **Listening**, then speak. Each completed phrase becomes a transcript line. **Stop microphone** finishes the last phrase. Pausing, hiding or leaving the page turns off the mic; start it again when ready. You can also type a line and press Enter.
+
+The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
 Recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 

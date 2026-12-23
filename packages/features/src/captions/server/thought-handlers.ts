@@ -21,21 +21,38 @@ export async function sayThought(
 ): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  const body = await readJson<{ text: string; meetingId: string; title: string }>(request);
+  const body = await readJson<{
+    text: string;
+    meetingId: string;
+    title: string;
+    sessionId: number;
+  }>(request);
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length > MAX_TEXT) return json({ error: "That is too long for one line" }, 413);
-  if (body.meetingId !== undefined && !isThought(body.meetingId)) {
+  if (
+    body.meetingId !== undefined &&
+    (typeof body.meetingId !== "string" || !isThought(body.meetingId))
+  ) {
     return json({ error: "That is not a page of thoughts" }, 400);
   }
   try {
+    const speaker = (await settings.get()).signature ?? "You";
     const running = recorder.active().find((item) => item.meetingId === body.meetingId);
+    // A late recognition result must never reopen a finished thought or enter a new session.
+    if (body.sessionId !== undefined && (!running || running.session.id !== body.sessionId)) {
+      return json({ error: "This recording has ended. The line was not saved." }, 409);
+    }
+    if (text && running && running.state !== "recording") {
+      return json({ error: "Recording is paused. Resume before adding a line." }, 409);
+    }
     const title = body.title?.trim() || titleFrom(text) || "Thinking aloud";
     const meeting = running
       ? { id: running.meetingId, title: running.title }
       : thoughts.begin(title, body.meetingId);
-    const recording = await recorder.start(meeting.id, "thought");
-    const speaker = (await settings.get()).signature ?? "You";
-    if (text) thoughts.say(meeting.id, speaker, text);
+    const recording = running ?? (await recorder.start(meeting.id, "thought"));
+    if (text && !thoughts.say(meeting.id, speaker, text)) {
+      return json({ error: "This page closed before the line could be saved." }, 409);
+    }
     return json(recording);
   } catch (error) {
     return json({ error: errorMessage(error, "Could not keep that") }, 502);

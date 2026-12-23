@@ -80,7 +80,7 @@ export function PageCard({
         {live && (
           <span className="absolute top-3 left-4 flex items-center gap-2 rounded-full bg-popover/90 px-2.5 py-0.5 text-[13px] font-medium">
             <span className="size-2.5 animate-pulse-soft rounded-full bg-red-pencil" />
-            {occurrence.kind === "thought" ? "Listening now" : "Recording now"}
+            {occurrence.kind === "thought" ? "Thinking aloud" : "Recording now"}
           </span>
         )}
         {page.pocs > 0 && (

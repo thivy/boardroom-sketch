@@ -186,7 +186,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
             className="flex w-[clamp(17rem,23vw,24rem)] shrink-0 flex-col border-r max-md:hidden"
           >
             <div className="min-h-0 flex-1">{props.transcript}</div>
-            {props.composer}
           </aside>
         )}
 
@@ -263,6 +262,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {mode !== "play" && props.outcomes}
             </div>
           )}
+          {!safe && props.composer}
         </section>
 
         {side && (

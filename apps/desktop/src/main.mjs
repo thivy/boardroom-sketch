@@ -2,6 +2,7 @@ import electronUpdater from "electron-updater";
 import { app, BrowserWindow, ipcMain, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { startDictation } from "./dictation.mjs";
 import { createRecordingWatch } from "./recordings.mjs";
 import { startServer, stopServer } from "./server.mjs";
 
@@ -19,6 +20,12 @@ let recordings;
 let availableVersion;
 /** It was agreed that the app closes, so nothing asks again. */
 let leaving = false;
+let dictation;
+
+function discardDictation() {
+  dictation?.input.abort();
+  dictation = undefined;
+}
 
 // Keep the previous desktop app-data location so upgraded installs retain transcripts and settings.
 app.setPath(
@@ -89,6 +96,46 @@ function registerIpc() {
   handle("window:close", fromMain, () => mainWindow.close());
   handle("window:show", fromEither, showMain);
   handle("strip:hide", fromEither, () => recordings.hideStrip());
+  ipcMain.on("dictation:start", (event, id) => {
+    const sender = event.sender;
+    if (
+      sender !== mainWindow?.webContents ||
+      event.senderFrame !== sender.mainFrame ||
+      typeof id !== "string"
+    )
+      return;
+    if (
+      process.platform !== "win32" ||
+      !isOwn(sender.getURL()) ||
+      !/^\/meetings\/\d+\/?$/.test(new URL(sender.getURL()).pathname)
+    ) {
+      sender.send("dictation:event", id, {
+        type: "error",
+        text: "Open Think aloud to use the microphone.",
+      });
+      return;
+    }
+    discardDictation();
+    try {
+      const input = startDictation((message) => {
+        if (dictation?.id !== id) return;
+        if (!sender.isDestroyed()) sender.send("dictation:event", id, message);
+        if (message.type === "end" || message.type === "error") dictation = undefined;
+      });
+      dictation = { id, input };
+    } catch (error) {
+      console.error("Could not start Windows speech recognition.", error);
+      sender.send("dictation:event", id, {
+        type: "error",
+        text: "Windows speech recognition could not start.",
+      });
+    }
+  });
+  ipcMain.on("dictation:stop", (event, id, abort) => {
+    if (!dictation || event.sender !== mainWindow?.webContents || dictation.id !== id) return;
+    if (abort) discardDictation();
+    else dictation.input.stop();
+  });
   handle("startup:retry", fromMain, () => {
     stopServer();
     void start();
@@ -150,6 +197,11 @@ async function createWindow() {
   });
 
   const { webContents } = mainWindow;
+  webContents.on("render-process-gone", discardDictation);
+  webContents.on("destroyed", discardDictation);
+  webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) discardDictation();
+  });
   // Links to elsewhere, and a shared page to look at, open in the person's own browser.
   webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") || isOwn(url)) void shell.openExternal(url);
@@ -187,6 +239,7 @@ if (!app.requestSingleInstanceLock()) {
     void recordings.ask(leave);
   });
   app.on("will-quit", () => {
+    discardDictation();
     recordings?.close();
     stopServer();
   });

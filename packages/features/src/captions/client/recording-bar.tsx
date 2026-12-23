@@ -17,6 +17,7 @@ import { PauseIcon, PlayIcon, SquareIcon } from "lucide-react";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { useNow } from "../../shared/client/clock-store";
 import { elapsed, plural } from "../../shared/client/format";
+import { discardSpeech, stopSpeech } from "./dictation-store";
 import { useLiveStore } from "./live-store";
 import { RECORDINGS_KEY } from "./use-transcript";
 
@@ -128,7 +129,7 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
       <span className="flex items-center gap-2 font-medium" role="status">
         <RecordingMark state={recording.state} />
         {recording.kind === "thought" && recording.state === "recording"
-          ? "Listening"
+          ? "Think aloud"
           : LABEL[recording.state]}
       </span>
       <Elapsed since={recording.session.startedAt} />
@@ -147,7 +148,10 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
           title={
             paused ? "Keep what is said again" : "Stop keeping what is said, for the private part"
           }
-          onClick={() => pause.mutate(!paused)}
+          onClick={() => {
+            if (!paused && recording.kind === "thought") discardSpeech();
+            pause.mutate(!paused);
+          }}
         >
           {paused ? <PlayIcon /> : <PauseIcon />}
           {paused ? "Resume" : "Pause"}
@@ -167,12 +171,19 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
                 {recording.kind === "thought" ? "Finish this page?" : "Stop recording?"}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                Everything so far is saved. You can start again on the same page.
+                {recording.kind === "thought"
+                  ? "The microphone will stop. Only lines in the transcript are kept."
+                  : "Everything so far is saved. You can start again on the same page."}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Keep going</AlertDialogCancel>
-              <AlertDialogAction action={() => stop.mutateAsync()}>
+              <AlertDialogAction
+                action={async () => {
+                  if (recording.kind === "thought" && !(await stopSpeech())) return;
+                  await stop.mutateAsync();
+                }}
+              >
                 {recording.kind === "thought" ? "Finish" : "Stop recording"}
               </AlertDialogAction>
             </AlertDialogFooter>

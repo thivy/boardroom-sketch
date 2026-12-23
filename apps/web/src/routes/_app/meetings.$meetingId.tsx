@@ -77,13 +77,20 @@ function Meeting({ id }: { id: number }) {
           understoodFrom={since}
           empty={
             <p className="p-5 text-sm text-muted-foreground">
-              {recorded ? "The words appear here as people speak." : "No words were captured."}
+              {recorded
+                ? thought
+                  ? "Spoken and typed thoughts appear here."
+                  : "The words appear here as people speak."
+                : "No words were captured."}
             </p>
           }
         />
       }
       composer={
-        thought && recording && <ThoughtComposer meetingId={recording.meetingId} question={nudge} />
+        thought &&
+        recording && (
+          <ThoughtComposer key={recording.session.id} recording={recording} question={nudge} />
+        )
       }
       waiting={recording && <WaitingForWords recording={recording} />}
       drawing={
