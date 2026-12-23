@@ -1,5 +1,5 @@
 // Electron's sandboxed preload contract is CommonJS, not ESM.
-// oxlint-disable-next-line typescript/no-require-imports
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("boardroomSketch", {

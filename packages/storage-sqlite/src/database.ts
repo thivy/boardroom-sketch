@@ -36,8 +36,7 @@ export function openDatabase({
 /** Brings one module's tables up to date; each step runs once, in a transaction. */
 export function migrate(db: Database, { module, steps, adoptUserVersion }: Migration) {
   const row = db.prepare("SELECT version FROM schema_versions WHERE module = ?").get(module) as
-    | { version: number }
-    | undefined;
+    { version: number } | undefined;
 
   let current = row?.version;
   if (current === undefined) {

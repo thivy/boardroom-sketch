@@ -1,5 +1,5 @@
 import type { ChatStatus } from "@app/contracts";
-import { CopilotClient } from "@github/copilot-sdk";
+import { CopilotClient, RuntimeConnection } from "@microsoft/copilot-sdk";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,12 @@ let client: Promise<CopilotClient> | undefined;
 /** One runtime serves every chat and model call; it starts with the first use. */
 export function copilotClient(): Promise<CopilotClient> {
   client ??= (async () => {
-    const created = new CopilotClient();
+    const created = new CopilotClient({
+      mode: "coding-agent",
+      // By default the runtime loads into this process, where a crash in it would end the server and
+      // any recording with it. A process of its own keeps the two apart.
+      runtime: RuntimeConnection.forSpawnedStdio(),
+    });
     await created.start();
     return created;
   })().catch((error) => {

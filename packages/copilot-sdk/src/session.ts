@@ -1,5 +1,5 @@
 import type { ChatEvent, ChatSession, ChatSessionOptions } from "@app/contracts";
-import type { CopilotSession, SessionConfig } from "@github/copilot-sdk";
+import type { CopilotSession, SessionOptionsBase } from "@microsoft/copilot-sdk";
 import { createHash } from "node:crypto";
 import { NO_TOOLS, copilotClient, emptyWorkingDirectory } from "./runtime";
 
@@ -14,14 +14,14 @@ export async function createCopilotSession({
   key,
 }: ChatSessionOptions = {}): Promise<ChatSession> {
   const copilot = await copilotClient();
-  const config: SessionConfig = {
+  const config: SessionOptionsBase = {
     model,
-    ...(effort && { reasoningEffort: effort }),
-    streaming: true,
+    ...(effort && { inference: { reasoningEffort: effort } }),
     workingDirectory: emptyWorkingDirectory(),
-    excludedTools: NO_TOOLS,
+    events: { streaming: true },
+    tools: { excludedTools: NO_TOOLS },
     // Nothing is meant to ask, but if something does, the answer is no.
-    onPermissionRequest: () => ({ kind: "reject" as const }),
+    permissions: { onRequest: () => ({ kind: "reject" }) },
     ...(instructions && { systemMessage: { mode: "append" as const, content: instructions } }),
   };
   if (!key) return wrap(await copilot.createSession(config));

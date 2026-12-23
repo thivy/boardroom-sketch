@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "bun --bun vite dev",
     "build": "vite build",
     "start": "bun .output/server/index.mjs",
     "typecheck": "tsc --noEmit"
@@ -16,7 +16,7 @@
     "@app/storage-sqlite": "workspace:*",
     "@app/teams-cdp": "workspace:*",
     "@app/ui": "workspace:*",
-    "@github/copilot-sdk": "^1.0.34",
+    "@microsoft/copilot-sdk": "^2.0.14",
     "@tanstack/react-query": "^5.107.1",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-router-ssr-query": "^1.167.3",

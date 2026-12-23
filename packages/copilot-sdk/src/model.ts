@@ -24,7 +24,7 @@ function parseJson(text: string): unknown {
 }
 
 /**
- * Typed answers through the GitHub Copilot SDK. Each call is a session of its own with no tools, so
+ * Typed answers through the Microsoft Copilot SDK. Each call is a session of its own with no tools, so
  * the model sees only what the call gives it. Calls count against the signed-in account's Copilot usage.
  */
 export function copilotModel(): StructuredModel {
@@ -50,10 +50,10 @@ export function copilotModel(): StructuredModel {
         await copilotClient()
       ).createSession({
         model,
-        streaming: false,
         workingDirectory: emptyWorkingDirectory(),
-        excludedTools: NO_TOOLS,
-        onPermissionRequest: () => ({ kind: "reject" }),
+        events: { streaming: false },
+        tools: { excludedTools: NO_TOOLS },
+        permissions: { onRequest: () => ({ kind: "reject" }) },
         systemMessage: { mode: "replace", content: instructions },
       });
 

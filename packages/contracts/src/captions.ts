@@ -26,8 +26,7 @@ export const speakerKey = ({ speakerId, speaker }: Pick<Caption, "speakerId" | "
   speakerId || `name:${speaker}`;
 
 export type CaptionEvent =
-  | ({ type: "status" } & CaptionStatus)
-  | { type: "caption"; caption: Caption };
+  ({ type: "status" } & CaptionStatus) | { type: "caption"; caption: Caption };
 
 /**
  * Where captions come from. The Teams captions feature depends only on this port; an adapter

@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
-    "@github/copilot-sdk": "^1.0.34"
+    "@microsoft/copilot-sdk": "^2.0.14"
   }
 }

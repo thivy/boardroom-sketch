@@ -19,7 +19,7 @@ Endpoints that change something call `rejectNonJson` first. Use the helpers in `
 
 - Server state goes through TanStack Query. `apps/web/src/router.tsx` creates the `QueryClient` (one per request) and `@tanstack/react-router-ssr-query` provides it. Features use `useQuery` and `useMutation` and never create a client or provider. Call the API with `request` and `jsonRequest` from `shared/client/api-request.ts`.
 - Other client state (selections, drafts, streams, view filters) lives in Zustand stores, one `*-store.ts` per page or flow in the feature's `client/`, built with `createStore` from `shared/client/create-store.ts`. Follow the `react-state` skill. State stays inside the store, actions are exported plain functions (never selected from the store), components use atomic selectors, and the page calls `reset` when it unmounts. Use `whileUsed` and `onUnused` for timers and streams.
-- `useState`, `useReducer` and effect hooks are banned in features (oxlint `no-restricted-imports` on `react`, which also rejects `import React` and `import * as React`). Keep DOM refs in `useRef` and external subscriptions in `useSyncExternalStore`. The generated shadcn files in `packages/ui/src/components` are exempt.
+- `useState`, `useReducer` and effect hooks are banned in features (`no-restricted-imports` on `react`, which also rejects `import React` and `import * as React`). Keep DOM refs in `useRef` and external subscriptions in `useSyncExternalStore`. The generated shadcn files in `packages/ui/src/components` are exempt.
 - The sidebar in `packages/ui` keeps its open state in a per-provider store (`packages/ui/src/lib/sidebar-store.ts`), because a shared singleton would leak between server requests.
 
 ## Wiring in apps/web

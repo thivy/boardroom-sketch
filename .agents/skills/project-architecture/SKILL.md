@@ -1,6 +1,6 @@
 ---
 name: project-architecture
-description: How this repo is organised and where code belongs. Use when adding or changing a feature, page, server endpoint, API route, client state, a port or adapter, a SQLite store or migration, the meeting-graph pipeline or recording, or the Electron desktop shell, and when fixing an oxlint import-limit error.
+description: How this repo is organised and where code belongs. Use when adding or changing a feature, page, server endpoint, API route, client state, a port or adapter, a SQLite store or migration, the meeting-graph pipeline or recording, or the Electron desktop shell, and when fixing a lint import-limit error.
 ---
 
 # Boardroom Sketch architecture
@@ -19,7 +19,7 @@ A task often needs more than one. Adding a feature that stores data needs `featu
 
 ## Rules that apply to all of them
 
-- Layers: `apps/web` (routing and wiring) → `packages/features` (client and server per feature) → `packages/contracts` (ports) ← adapters (`teams-cdp`, `copilot-sdk`, `storage-sqlite`). Oxlint enforces the import limits.
+- Layers: `apps/web` (routing and wiring) → `packages/features` (client and server per feature) → `packages/contracts` (ports) ← adapters (`teams-cdp`, `copilot-sdk`, `storage-sqlite`). `bun lint` enforces the import limits (`bunfig.toml`).
 - A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.
 - Server handlers and large stores are split into groups of plain functions that a thin `handlers.ts` or `<store>.ts` composes.
 - The meeting graph's rules live in `packages/contracts/src/graph-vocabulary.ts`. Change them there, never in an adapter.

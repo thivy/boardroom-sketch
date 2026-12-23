@@ -9,7 +9,7 @@ apps/desktop         Electron shell: a native window on the web app, which runs 
 packages/ui  Styled ui-sdk components, shared layout, the `cn()` helper, and the Tailwind theme (`styles.css`).
 packages/contracts   Types shared by client, server and adapters, including the `CaptionSource` port.
 packages/teams-cdp   Interim `CaptionSource` that reads Teams captions over the Chrome DevTools Protocol.
-packages/copilot-sdk       `getCopilotStatus` and `createCopilotSession` (the chat ports) and `copilotModel`, through the GitHub Copilot SDK.
+packages/copilot-sdk       `getCopilotStatus` and `createCopilotSession` (the chat ports) and `copilotModel`, through the Microsoft Copilot SDK.
 packages/storage-sqlite     One SQLite file, using Bun's built-in `bun:sqlite`, shared by the app's stores.
 ```
 
@@ -38,7 +38,7 @@ The adapter only talks to DevTools on `127.0.0.1` (port from `TEAMS_CDP_PORT`, d
 
 ## Analysis chat
 
-The **Analysis chat** page is a chat window backed by the [GitHub Copilot SDK](https://www.npmjs.com/package/@github/copilot-sdk). Optionally pick a saved transcript first and the assistant answers from it (summaries, action items, decisions); the choice is fixed for that chat, so use **New chat** to switch.
+The **Analysis chat** page is a chat window backed by the [Microsoft Copilot SDK](https://www.npmjs.com/package/@microsoft/copilot-sdk). Optionally pick a saved transcript first and the assistant answers from it (summaries, action items, decisions); the choice is fixed for that chat, so use **New chat** to switch.
 
 It uses the account the machine is signed in with: run `gh auth login`. The page shows the account, or why it cannot be used. Requests count against that account's Copilot usage.
 
@@ -102,22 +102,16 @@ bun install
 bun run dev        # http://localhost:3000
 ```
 
-bun run dev # http://localhost:3000
-
-```
-
 ## Scripts
 
-| Command             | What it does                       |
-| ------------------- | ---------------------------------- |
-| `bun run dev`       | Start the Vite dev server          |
-| `bun run build`     | Production build of `apps/web`     |
-| `bun run start`     | Serve the production build (Nitro) |
-| `bun run typecheck` | Typecheck every workspace with tsrs (via oxlint, beta; also runs the lint rules) |
-| `bun run typecheck:tsc` | The same with `tsc` in each workspace, the reference |
-| `bun run lint`      | oxlint                             |
-| `bun run lint:types`| oxlint with tsrs: type-aware rules and a fast type check (beta; `typecheck` stays the reference) |
-| `bun run fmt`       | oxfmt (`fmt:check` to verify)      |
-| `bun test`          | Run package tests (`bun:test`)     |
-
-```
+| Command                 | What it does                                                   |
+| ----------------------- | -------------------------------------------------------------- |
+| `bun run dev`           | Start the Vite dev server                                      |
+| `bun run build`         | Production build of `apps/web`                                 |
+| `bun run start`         | Serve the production build (Nitro)                             |
+| `bun run typecheck`     | Lint and typecheck every workspace with Bun's built-in checker |
+| `bun run typecheck:tsc` | Typecheck with `tsc` in each workspace                         |
+| `bun run lint`          | `bun lint` (rules in `bunfig.toml`)                            |
+| `bun run lint:types`    | `bun lint` plus the type check, without the desktop check      |
+| `bun run fmt`           | `bun fmt` (`fmt:check` to verify)                              |
+| `bun test`              | Run package tests (`bun:test`)                                 |

@@ -32,15 +32,15 @@ If the user gave an area or concern as an argument, restrict steps 2–5 to it.
 
 Read `AGENTS.md` first. It is the source of truth for where code may live. Every fix must keep these true, and a fix that moves code must update `AGENTS.md`, the README and `docs/` where they describe it.
 
-- **Layers (enforced by `.oxlintrc.json`; don't loosen the rules to make a fix fit):**
-  - `apps/web` is routing, layout and `*-handlers.ts` wiring only. No feature code, no `node:*`, no `@github/copilot-sdk`, no `@app/contracts`.
+- **Layers (enforced by the lint overrides in `bunfig.toml`; don't loosen the rules to make a fix fit):**
+  - `apps/web` is routing, layout and `*-handlers.ts` wiring only. No feature code, no `node:*`, no `@microsoft/copilot-sdk`, no `@app/contracts`.
   - `packages/features/src/<feature>/server` knows only the ports in `@app/contracts`: no React, no `@app/ui`, no adapters, no `../client`. `client` never imports `server`.
   - Adapters (`teams-cdp`, `storage-sqlite`, `copilot-sdk`) implement a port and import no features, UI or web framework.
   - `packages/ui` and `packages/features` import no web framework (`@tanstack/react-start`, `@tanstack/react-router`).
   - The captions and graph features never import each other. `apps/web` joins them (for example the transcripts page `actions` slot).
 - **Rules live in one place.** Graph vocabulary and rules live in `packages/contracts/src/graph-vocabulary.ts` and `docs/graph-model.md`, never in an adapter or the model prompts. A model only proposes; plain code validates.
 - **Server state on the client** goes through TanStack Query hooks in features. Never create a `QueryClient` or provider there.
-- **Leave alone:** `apps/web/src/routeTree.gen.ts` (generated), the shared ui-sdk wrappers in `packages/ui/src/components`, `bun.lock` and `bunfig.toml` (the hoisted linker is deliberate), and the desktop updater and signing setup unless that is the area asked about.
+- **Leave alone:** `apps/web/src/routeTree.gen.ts` (generated), the shared ui-sdk wrappers in `packages/ui/src/components`, `bun.lock` and `bunfig.toml` (the hoisted linker and the lint limits are deliberate), and the desktop updater and signing setup unless that is the area asked about.
 - **Public contracts stay put:** HTTP routes under `apps/web/src/routes/api`, the `@app/features/*` entry points in `packages/features/package.json`, and the SQLite schema and migrations. Changing one is a behavior change, not a refactor. Ask first.
 - **Run server and SQLite code with Bun**, using the built-in `bun:sqlite` driver.
 
@@ -121,10 +121,10 @@ You're done when:
 - Subagents have no issues left that are worth fixing.
 - Intended behavior is the same as when you started, apart from bugs the refactor fixed. Test this at the end.
 
-Check after every batch of fixes, not only at the end. Use the repo's pinned Bun (`bun@1.4.4`; for example `npm exec --yes --package=bun@1.4.4 -- bun run <script>`):
+Check after every batch of fixes, not only at the end. Use the repo's pinned Bun (`bun@1.5.0`; for example `npm exec --yes --package=bun@1.5.0 -- bun run <script>`):
 
 - `bun run typecheck`, `bun run lint` and `bun run build`. The build catches import and bundling problems that typecheck misses.
-- `bun run fmt` on the files you touched only. `bun run fmt:check` across the whole repo may already fail on files you didn't touch; don't reformat them.
+- `bun run fmt`, and `bun run fmt:check` passes across the whole repo.
 - For anything the types and build can't prove (recording, live graph, chat streaming, exports), exercise the real endpoint with Node and compare responses before and after. Say what you ran and what you couldn't run.
 - Search for stale references to anything you moved or renamed, including `AGENTS.md`, the README and `docs/`.
 

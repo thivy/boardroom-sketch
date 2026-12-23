@@ -125,8 +125,7 @@ export function createGraphCommands(
       const quote = item.quote?.trim();
       if (!quote) fail("invalid_input", "Evidence needs the quoted words");
       const caption = findCaption.get(item.sessionId, item.captionId, meetingId) as
-        | { id: number }
-        | undefined;
+        { id: number } | undefined;
       if (!caption) {
         fail(
           "unknown_caption",
@@ -209,8 +208,7 @@ export function createGraphCommands(
     source: Origin,
   ) {
     const rules = STATUS_PRECONDITIONS[row.type] as
-      | Record<string, StatusPrecondition | undefined>
-      | undefined;
+      Record<string, StatusPrecondition | undefined> | undefined;
     const rule = rules?.[to];
     if (!rule) return;
     const refuse = (what: string) =>
@@ -443,8 +441,7 @@ export function createGraphCommands(
       }
       const oriented = orientEdge(edge.type, src, dst);
       const twin = findLiveEdge.get(oriented.srcId, oriented.dstId, edge.type, edge.id) as
-        | EdgeRow
-        | undefined;
+        EdgeRow | undefined;
       if (twin) {
         const stronger = originRank(edge.origin) > originRank(twin.origin);
         if (stronger) setEdgeOrigin.run(edge.origin, twin.id);

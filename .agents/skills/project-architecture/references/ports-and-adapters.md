@@ -7,9 +7,9 @@ A feature depends on a port, which is a type in `packages/contracts`. An adapter
 - `packages/contracts` holds the types shared by client, server and adapters. It includes the ports: `CaptionSource`, `TranscriptStore`, `GraphStore`, `PipelineLog`, `SettingsStore`, `WorkspaceStore`, `ChatStatus`/`CreateChatSession` and `StructuredModel`.
 - `packages/teams-cdp` implements `CaptionSource` over the Chrome DevTools Protocol.
 - `packages/storage-sqlite` implements the stores. See [storage-sqlite.md](storage-sqlite.md).
-- `packages/copilot-sdk` implements the chat (`GetChatStatus`, `CreateChatSession`) and `StructuredModel` ports with the GitHub Copilot SDK.
+- `packages/copilot-sdk` implements the chat (`GetChatStatus`, `CreateChatSession`) and `StructuredModel` ports with the Microsoft Copilot SDK.
 
-## Rules (oxlint enforces the import limits)
+## Rules (`bun lint` enforces the import limits)
 
 - An adapter must not import `@app/features`, `@app/ui`, React or a web framework. This applies to `teams-cdp`, `storage-sqlite` and `copilot-sdk`.
 - A feature's server must not import an adapter. The app wires it in one file: `apps/web/src/caption-handlers.ts` (teams-cdp and the stores), `chat-handlers.ts` and `graph-handlers.ts` (copilot-sdk), `workspace-handlers.ts` (the workspace store).

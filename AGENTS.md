@@ -7,13 +7,13 @@ A Bun workspaces monorepo. `apps/web` is a TanStack Start app (Vite + Nitro, fil
 Run from the repo root (Bun is pinned in `packageManager`).
 
 - `bun run dev`: the web app. `bun run build` and `bun run start`: the production build.
-- `bun run typecheck`: type-aware lint with tsrs, plus the desktop check. `bun run typecheck:tsc` is the `tsc` fallback.
-- `bun run lint`, `bun run lint:fix`: oxlint. `bun run fmt`: format. Format only the files you touch, because `fmt:check` fails on older files.
+- `bun run typecheck`: lint plus Bun's built-in type checker, and the desktop check. `bun run typecheck:tsc` runs `tsc` in each workspace.
+- `bun run lint`, `bun run lint:fix`: `bun lint`. `bun run fmt`, `bun run fmt:check`: `bun fmt`. Both are configured in `bunfig.toml`.
 - `bun test`: tests (the repo has none yet).
 
 ## Layout and boundaries
 
-Oxlint enforces most of these. Read the skill in the last column before you work in that area; it routes to the right reference.
+`bun lint` enforces most of these (`[[lint.overrides]]` in `bunfig.toml`). Read the skill in the last column before you work in that area; it routes to the right reference.
 
 | Package                                                                 | Holds                                                                                                    | Must not import                                                                       | Skill                    |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
