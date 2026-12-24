@@ -83,11 +83,12 @@ export async function extractTurns(
   turns: Turn[],
   touches: string[],
   signal: AbortSignal,
+  before: Turn[] = [],
 ): Promise<ExtractionResult> {
   const started = Date.now();
   const current = await deps.graph.getGraph(deps.graphId);
   const removed = await deps.graph.removedByPeople(deps.graphId);
-  const context = extractContext(turns, current, touches, removed);
+  const context = extractContext(turns, current, touches, removed, before);
   const answer = await deps.model.complete(
     {
       instructions: EXTRACT_INSTRUCTIONS,

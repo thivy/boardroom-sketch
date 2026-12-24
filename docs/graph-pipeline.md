@@ -50,11 +50,13 @@ was shown) and `wakeConnect`.
 
 ## Extract
 
-One call per batch (up to 8 turns), waiting up to 12 seconds for company. Calls are serial per recording
-(one writer). The prompt is the turns (each line labelled `c1`...), the people (`s1`...), open threads,
+One call per batch (up to 8 turns), waiting up to 12 seconds for company; a full batch starts immediately.
+Calls are serial per recording (one writer). The prompt is the turns (each line labelled `c1`...), the
+people (`s1`...), open threads,
 **every topic so far**, what the turns touch plus nodes sharing words with them (labelled `n1`...), and the
-vocabulary written from the same constants the store enforces, with one worked example. The model can
-only name what it was shown.
+vocabulary written from the same constants the store enforces, with one worked example. The two preceding
+turns are included as context for replies such as "yes, that one", not as new material to extract again.
+The model can only name what it was shown.
 
 Topics are few and broad, and nearly every item gets one, because the drawing depends on it. The prompt says
 when to reuse a topic and when to make one, and `update_node` can move an item later.
@@ -78,10 +80,16 @@ A failed call is tried twice, then the turns are dropped and the failure logged.
 
 ## Connect
 
-Looks across the last 30 turns and the whole graph after every fourth extraction, for what each part missed by
-itself: answers to earlier questions, objections, changes of mind, owners named later, duplicates and items
-without a topic. It proposes the same kinds of change through the same checks. What it works out by itself is
-`inferred` and carries a rationale.
+Looks across the conversation followed so far and the whole graph after every fourth extraction, for
+what each part missed by itself: answers to earlier questions, objections, changes of mind, owners named
+later, duplicates and items without a topic. It proposes the same kinds of change through the same checks.
+What it works out by itself is
+`inferred` and carries a rationale. Long conversations use the same transcript budget as Wrap up: keep
+quoted turns and then the newest turns, rather than always forgetting everything before the last 30.
+
+Teams meetings and thinking-aloud recordings both feed this pipeline as saved captions arrive. Once the
+live switch is enabled with consent, neither needs a manual build or the recording to end: the graph
+accumulates context and existing topics and items can change while the person is still speaking.
 
 ## Wrap up
 

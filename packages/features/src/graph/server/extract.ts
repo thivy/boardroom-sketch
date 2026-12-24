@@ -28,6 +28,7 @@ import type { Turn } from "./turns";
 const CONTEXT_BUDGET_CHARS = 10_000;
 /** The newest items are always shown, because people mostly go on with what was just said. */
 const RECENT_NODES = 10;
+const PREVIOUS_TURN_CHARS = 6_000;
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -261,12 +262,17 @@ export function extractContext(
   graph: MeetingGraph,
   touches: string[],
   removed: readonly RemovedNode[] = [],
+  before: Turn[] = [],
 ): ExtractContext {
   const aliases = createAliases();
-  const { labels, text: turnLines, people } = labelTurns(turns, aliases);
+  const previous = before.filter((turn) => turn.lines.length > 0).slice(-2);
+  const { labels, text, people } = labelTurns([...previous, ...turns], aliases);
+  const previousLines = previous.reduce((sum, turn) => sum + turn.lines.length, 0);
+  const earlierLines = withinBudget(text.slice(0, previousLines), PREVIOUS_TURN_CHARS);
+  const turnLines = text.slice(previousLines);
 
   // Threads first, then what the turns touch, then whatever the words suggest, then the newest.
-  const spoken = turns.map((turn) => turn.lines.map((line) => line.text).join(" ")).join(" ");
+  const spoken = [...earlierLines, ...turnLines].join(" ");
   const ordered = new Map<string, GraphNode>();
   const add = (nodes: GraphNode[]) => {
     for (const node of nodes) if (node.type !== "topic") ordered.set(node.id, node);
@@ -295,7 +301,10 @@ export function extractContext(
     "People:",
     ...people,
     "",
-    "Turns (quote only from these lines):",
+    ...(earlierLines.length > 0
+      ? ["Earlier turns (context for replies; do not extract these again):", ...earlierLines, ""]
+      : []),
+    "New turns (extract these, using earlier turns to understand replies):",
     ...turnLines,
     "",
     "Topics already in the graph (reuse one whenever it fits):",
