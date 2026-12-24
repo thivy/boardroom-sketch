@@ -8,7 +8,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@app/ui/components/sheet";
-import { Landscape } from "@app/ui/components/landscape";
 import { useIsMobile } from "@app/ui/hooks/use-mobile";
 import { cn } from "@app/ui/lib/utils";
 import {
@@ -111,12 +110,9 @@ const PANELS: { id: MeetingPanel; label: string; icon: ReactNode; hidden?: boole
 function Brief({ occurrence, children }: { occurrence: Occurrence; children: ReactNode }) {
   return (
     <div className="stationery min-h-full p-3 @lg/meeting:p-6 @4xl/meeting:p-10">
-      <article className="mx-auto max-w-[780px] overflow-hidden rounded-xl border bg-card shadow-float">
-        <div className="relative isolate h-28 overflow-hidden">
-          <Landscape />
-        </div>
-        <div className="relative px-5 pb-7 @lg/meeting:px-10">
-          <span className="-mt-6 mb-4 grid size-12 place-items-center rounded-xl border bg-popover text-highlight shadow-control">
+      <article className="mx-auto max-w-[780px] overflow-hidden rounded-panel bg-card p-1.5">
+        <div className="rounded-2xl bg-background px-5 py-7 @lg/meeting:px-10">
+          <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-highlight">
             <FileTextIcon className="size-6" />
           </span>
           <h2 className="text-2xl font-semibold tracking-[-0.035em] wrap-anywhere @lg/meeting:text-[30px]">

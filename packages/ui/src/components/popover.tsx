@@ -16,7 +16,7 @@ function PopoverContent({ className, sideOffset = 8, ...props }: ComponentProps<
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) w-80 origin-(--transform-origin) overflow-auto rounded-panel border bg-popover p-5 text-sm text-popover-foreground shadow-float outline-none transition-[opacity,scale] duration-200 ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-(--available-height) w-80 origin-(--transform-origin) overflow-auto rounded-panel bg-popover p-5 text-sm text-popover-foreground shadow-float outline-none transition-[opacity,scale] duration-200 ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         className,
       )}
       {...props}

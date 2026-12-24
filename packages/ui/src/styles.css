@@ -7,11 +7,11 @@
 }
 
 @utility field-surface {
-  @apply min-w-0 rounded-control border border-transparent bg-well text-sm shadow-well outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-muted-foreground hover:border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive;
+  @apply min-w-0 rounded-control border border-transparent bg-well text-sm outline-none transition-[border-color,box-shadow] duration-150 ease-snap placeholder:text-muted-foreground hover:border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive;
 }
 
 @utility panel-surface {
-  @apply rounded-panel border bg-card text-card-foreground shadow-panel;
+  @apply rounded-panel bg-card text-card-foreground;
 }
 
 @utility workspace {
@@ -23,11 +23,11 @@
 }
 
 @utility canvas {
-  @apply min-w-0 overflow-hidden rounded-[18px] border bg-background shadow-panel;
+  @apply min-w-0 overflow-hidden rounded-panel bg-background;
 }
 
 @utility stationery {
-  @apply bg-linear-to-br from-[#deedf9] via-[#eff0fb] to-[#e9eced] dark:from-[#2b3746] dark:via-[#2a2e3a] dark:to-[#24262c];
+  @apply bg-background;
 }
 
 @utility lift {
@@ -91,6 +91,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: 0.9rem;
+  --radius-3xl: 1.2rem;
   --color-ink: var(--ink);
   --color-graphite: var(--graphite);
   --color-red-pencil: var(--red);
@@ -108,8 +110,8 @@
 }
 
 @theme {
-  --radius-control: 0.5rem;
-  --radius-panel: 0.875rem;
+  --radius-control: 0.6rem;
+  --radius-panel: 0.9rem;
   --ease-snap: cubic-bezier(0.2, 0.85, 0.25, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.38, 1);
   --animate-check: check 220ms var(--ease-spring);
@@ -210,16 +212,16 @@
   :root,
   [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #212226;
-    --rail: #18191c;
-    --surface: #2a2b30;
-    --raised: #2e3035;
-    --control: #3c3e45;
-    --shelf: #25272c;
-    --well: #1b1c20;
+    --bg: #101010;
+    --rail: #0c0c0c;
+    --surface: #191919;
+    --raised: #252525;
+    --control: #252525;
+    --shelf: #141414;
+    --well: #101010;
     --hover: #ffffff12;
-    --fg: #f4f4f6;
-    --muted: #b2b4c0;
+    --fg: #f5f5f5;
+    --muted: #98989b;
     --border: #ffffff15;
     --border-strong: #ffffff38;
     --accent: #aed1ff;
@@ -243,23 +245,23 @@
     --danger: var(--red);
     --radius: 0.375rem;
     --panel-depth: 0 1px 2px #0002, 0 5px 12px -6px #0004;
-    --control-depth: inset 0 1px 0 #ffffff10, inset 0 0 0 1px #ffffff08, 0 1px 3px #0003;
-    --well-depth: inset 0 1px 3px #0003, 0 1px 0 #ffffff0a;
+    --control-depth: 0 0 #0000;
+    --well-depth: 0 0 #0000;
     --float-depth: inset 0 1px 0 #ffffff15, 0 2px 6px #0003, 0 16px 42px -8px #0008;
   }
 
   [data-theme="light"] {
     color-scheme: light;
-    --bg: #fafafc;
-    --rail: #ecedf2;
+    --bg: #f6f7f8;
+    --rail: #edeeef;
     --surface: #fff;
     --raised: #fff;
-    --control: #fff;
-    --shelf: #f7f7fa;
-    --well: #eaeaf0;
+    --control: #e1e2e4;
+    --shelf: #f2f2f3;
+    --well: #ededee;
     --hover: #18182a0e;
-    --fg: #24242b;
-    --muted: #5f5f6b;
+    --fg: #161618;
+    --muted: #636368;
     --border: #18182a1c;
     --border-strong: #18182a45;
     --accent: #245fc5;
@@ -282,8 +284,8 @@
     --ok: #2f7a4d;
     --danger: var(--red);
     --panel-depth: 0 0 0 1px #22223808, 0 2px 3px #22223808, 0 10px 24px -10px #22223820;
-    --control-depth: inset 0 1px 0 #fff, 0 0 0 1px #2222380a, 0 2px 4px #2222381a;
-    --well-depth: inset 0 1px 3px #22223810, 0 1px 0 #fff;
+    --control-depth: 0 0 #0000;
+    --well-depth: 0 0 #0000;
     --float-depth: 0 2px 6px #22223810, 0 16px 40px -8px #22223833;
   }
 

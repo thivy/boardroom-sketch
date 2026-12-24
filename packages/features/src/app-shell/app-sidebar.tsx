@@ -62,7 +62,7 @@ export function AppSidebar({
   return (
     <Sidebar className="top-12 h-[calc(100dvh-3rem)] border-none">
       <SidebarHeader className="flex-row items-center gap-2.5 px-5 pt-3 pb-4">
-        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-[#c1deff] to-[#97a2ec] text-[#243462] shadow-control">
+        <span className="grid size-7 place-items-center rounded-lg bg-secondary text-muted-foreground">
           <LayersIcon className="size-4" />
         </span>
         <span className="truncate text-sm font-semibold tracking-tight">Boardroom Sketch</span>

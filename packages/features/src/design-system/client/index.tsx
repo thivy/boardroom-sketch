@@ -73,7 +73,7 @@ function Appearance() {
             aria-label="Color theme"
             value={mode}
             onValueChange={(value) => value && preview.set({ mode: value })}
-            className="h-10 w-full rounded-full p-1 [&_[data-slot=segmented-control-indicator]]:rounded-full"
+            className="h-10 w-full p-1"
           >
             {[
               { label: "Light", Icon: SunIcon },

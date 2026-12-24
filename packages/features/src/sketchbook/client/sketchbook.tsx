@@ -42,14 +42,6 @@ export function useLibrary() {
   });
 }
 
-const covers = [
-  "from-[#c6dbff] to-[#d5cbff]",
-  "from-[#c2eceb] to-[#bedbec]",
-  "from-[#f3cdba] to-[#f9e3bb]",
-  "from-[#ebcdf2] to-[#ccc8ef]",
-  "from-[#ccdcb7] to-[#d9eee0]",
-];
-
 function Status({ page }: { page: SketchPage }) {
   const { ink, pencil } = page.headline;
   if (!page.hasGraph) return page.occurrence.captionCount ? "Transcript only" : "No transcript";
@@ -79,12 +71,7 @@ function Preview({ page }: { page: SketchPage }) {
   const { occurrence, topics, decisions, summary } = page;
   const Icon = occurrence.kind === "thought" ? MicIcon : AudioLinesIcon;
   return (
-    <div
-      className={cn(
-        "relative h-40 overflow-hidden rounded-[11px] bg-linear-to-br px-[9%] pt-5 shadow-well",
-        covers[occurrence.id % covers.length],
-      )}
-    >
+    <div className="relative h-40 overflow-hidden rounded-2xl bg-secondary px-[9%] pt-5">
       <div className="relative h-48 overflow-hidden rounded-t-lg bg-white p-4 text-[#232836] shadow-[0_4px_18px_#25233829] transition-transform duration-300 ease-snap motion-safe:group-hover/page:-translate-y-1">
         <div className="flex items-center gap-2 border-b border-black/10 pb-2">
           <Icon className="size-3.5 shrink-0 text-[#5071ac]" />
@@ -154,12 +141,7 @@ function PageCard({
     },
     <>
       {list ? (
-        <span
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-[10px] bg-linear-to-br text-[#2d3851]",
-            covers[occurrence.id % covers.length],
-          )}
-        >
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
           <Icon className="size-5" />
         </span>
       ) : (
@@ -358,11 +340,11 @@ export function SessionLibrary({
       {showVisual && visuals?.render(layout === "list", filter === "visual")}
       {library.data && !rest.length && !showVisual && (!live.length || filter !== "all") && (
         <div className="grid justify-items-center gap-2 py-12 text-center">
-          <span className="relative mb-4 h-20 w-24" aria-hidden="true">
-            <span className="absolute inset-y-1 start-3 w-14 -rotate-12 rounded-md border border-white/40 bg-[#b2c2fc] shadow-lg" />
-            <span className="absolute inset-y-1 end-3 grid w-14 rotate-12 place-items-center rounded-md border border-white/40 bg-linear-to-br from-[#f3f8ff] to-[#badfff] text-[#3468b2] shadow-lg">
-              <AudioLinesIcon className="size-7" />
-            </span>
+          <span
+            className="mb-3 grid size-14 place-items-center rounded-2xl bg-secondary text-muted-foreground"
+            aria-hidden="true"
+          >
+            <AudioLinesIcon className="size-6" />
           </span>
           <h3 className="text-lg font-semibold tracking-tight">
             {filter === "all"

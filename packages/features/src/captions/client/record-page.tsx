@@ -10,7 +10,6 @@ import {
   AlertDialogTitle,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
-import { Landscape } from "@app/ui/components/landscape";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +67,7 @@ function Step({
     <li
       className={cn(
         "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5 sm:p-6",
-        current ? "bg-card" : "bg-shelf",
+        current ? "bg-background" : "bg-shelf",
       )}
     >
       <span
@@ -210,18 +209,14 @@ export function RecordPage({
       <AppHeader title="Record a meeting" />
       <div className="stationery min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-[6vh] pb-16">
-          <div className="overflow-hidden rounded-2xl border shadow-float">
-            <div className="relative isolate flex min-h-32 flex-col justify-end gap-1 overflow-hidden px-7 py-6 text-white">
-              <Landscape />
-              <p className="relative text-xs font-medium text-white/85">Microsoft Teams</p>
-              <p
-                key={likely?.id}
-                className="relative animate-rise text-2xl font-semibold tracking-tight"
-              >
+          <div className="overflow-hidden rounded-panel bg-card p-1.5">
+            <div className="flex min-h-32 flex-col justify-end gap-1 px-6 py-6">
+              <p className="text-xs font-medium text-muted-foreground">Microsoft Teams</p>
+              <p key={likely?.id} className="animate-rise text-2xl font-semibold tracking-tight">
                 {likely?.title ?? "Set up recording"}
               </p>
             </div>
-            <ol className="grid divide-y">
+            <ol className="grid overflow-hidden rounded-2xl">
               <Step
                 done={connected}
                 current={!connected && view !== undefined}

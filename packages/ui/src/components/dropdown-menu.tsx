@@ -25,7 +25,7 @@ function DropdownMenuContent({
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-float ring-1 ring-foreground/10 outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-float outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ function DropdownMenuRadioItem({
   return (
     <MenuRadioItem
       className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8",
+        "relative flex cursor-default items-center gap-2 rounded-xl py-1.5 pr-8 pl-2.5 text-[13px] outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8",
         className,
       )}
       {...props}
@@ -58,7 +58,7 @@ function DropdownMenuItem({ className, ...props }: ComponentProps<typeof MenuIte
   return (
     <MenuItem
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8 [&_svg]:size-4 [&_svg]:text-muted-foreground",
+        "flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8 [&_svg]:size-4 [&_svg]:text-muted-foreground",
         className,
       )}
       {...props}
