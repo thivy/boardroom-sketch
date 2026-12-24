@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Boardroom Sketch · User journeys</title>
+<style>
+  * { box-sizing: border-box }
+  :root { --ink:#182d46; --muted:#52647a; --line:#d9e1e8; --blue:#2055ab; --green:#086959; --plum:#744195; --gold:#935008 }
+  body { margin:0; background:#f5f7fa; color:var(--ink); font:16px/1.6 system-ui,sans-serif }
+  main, .wrap { width:min(1180px,92%); margin:auto }
+  h1,h2,h3,p,figure { margin:0 }
+  h1,h2,h3 { letter-spacing:-.035em; line-height:1.15; text-wrap:balance }
+  h1 { font-size:clamp(2.25rem,5.4vw,4.5rem); max-width:17ch; margin:.35em 0 }
+  h2 { font-size:clamp(1.6rem,3vw,2.35rem) }
+  h3 { font-size:1.22rem; margin-bottom:1rem }
+  a { color:var(--blue); font-weight:650; text-underline-offset:3px }
+  a:hover { text-decoration-thickness:2px }
+  a:focus-visible { outline:3px solid #db7713; outline-offset:4px }
+  header { background:#132b47; color:white; padding:3rem 0 6rem; overflow:hidden; position:relative }
+  header .wrap { position:relative }
+  header svg { position:absolute; right:0; bottom:0; width:min(65%,980px); height:auto }
+  header p { color:#d5e3f5; max-width:48ch }
+  small { font:bold .74rem/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.13em }
+  header small { color:#98e7d7 }
+  .stages,.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+  .stages { position:relative; margin-top:-3.5rem }
+  figure,article,.map { background:white; border:1px solid var(--line); border-radius:18px; padding:1.35rem; box-shadow:0 4px 12px #122c4910 }
+  figure { display:flex; flex-direction:column; gap:.85rem; --accent:var(--blue) }
+  figure:nth-child(2) { --accent:var(--plum) }
+  figure:last-child { --accent:var(--green) }
+  figure small, section small { color:var(--accent) }
+  figcaption { font-size:.92rem; color:var(--muted) }
+  .screen { border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.77rem; min-height:180px; background:#f7f9fc; color:var(--ink) }
+  .bar { padding:.4rem .75rem; background:#e8edf4; font-weight:700; display:flex; justify-content:space-between }
+  .empty { margin:1rem; border:1px dashed #9aadc3; padding:1.15rem .3rem; text-align:center; border-radius:8px }
+  .empty strong { display:block; font-size:1.6rem; line-height:1.2; color:var(--blue) }
+  .screen svg { width:100%; height:130px }
+  .shelf { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; padding:.7rem }
+  .shelf a { padding:.5rem; border-radius:6px; background:#e4edff; text-decoration:none }
+  .shelf a:nth-child(2) { background:#fff0c8; color:var(--gold) }
+  .shelf a:nth-child(3) { background:#d7f5ea; color:var(--green) }
+  .shelf a:nth-child(4) { background:#f2e7fc; color:var(--plum) }
+  .shelf span { display:block; font-size:.68rem; font-weight:500 }
+  nav { position:sticky; top:0; z-index:1; background:#f5f7faf5; border-bottom:1px solid var(--line); margin:1.2rem 0; padding:.8rem 0; display:flex; gap:1.25rem; overflow:auto; font-size:.87rem; white-space:nowrap }
+  nav a { color:var(--ink); text-decoration:none; padding:0 .25rem }
+  nav a:hover,.shelf a:hover { text-decoration:underline }
+  nav a:focus-visible { outline-offset:-1px }
+  [id] { scroll-margin-top:5rem }
+  .map { padding:clamp(1rem,3vw,2rem) }
+  .map p,section>p,footer { color:var(--muted); margin:.5rem 0 1.3rem }
+  .route { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2rem; margin:.65rem 0; --accent:var(--blue) }
+  .route a { display:flex; align-items:center; position:relative; background:color-mix(in srgb,var(--accent) 7%,white); color:var(--accent); border-radius:9px; padding:.75rem; font-size:.92rem; text-decoration:none }
+  .route a:first-child { background:var(--accent); color:white }
+  .route a:hover { text-decoration:underline }
+  .route a+a:before { position:absolute; left:-2rem; width:2rem; text-align:center; content:"→"; color:var(--muted); font-size:1.35rem }
+  .route a:last-child { border:1px solid currentColor }
+  .map .key { margin:1.4rem 0 0; font-size:.87rem }
+  section { --accent:var(--blue); margin:3.7rem 0 }
+  .review { --accent:var(--green) }
+  .boards { --accent:var(--gold) }
+  .demos { --accent:var(--plum) }
+  .shell { --accent:#43536d }
+  section h2 { margin-top:.4rem }
+  article { border-top:4px solid var(--accent); border-radius:5px 5px 15px 15px; font-size:.94rem; overflow-wrap:anywhere }
+  article:target,section:target h2 { outline:3px solid var(--accent); outline-offset:5px }
+  article p+p { border-top:1px dashed var(--line); margin-top:.85rem; padding-top:.85rem }
+  article a { color:var(--accent) }
+  b { font-size:.92em; font-weight:650; background:#edf1f6; padding:.08em .35em; border-radius:4px; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+  em { color:var(--muted); font-style:normal; font-weight:600 }
+  .danger { color:#992d3b; background:#fcecef }
+  .path { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:1rem 0; font-size:.9rem; color:var(--muted) }
+  .path a { color:var(--accent) }
+  footer { border-top:1px solid var(--line); padding:1.5rem 0; font-size:.88rem; overflow-wrap:anywhere }
+  @media(max-width:960px) {
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .stages { gap:.5rem }
+    figure { padding:.75rem }
+    .shelf { padding:.35rem; gap:.25rem }
+    .shelf a { padding:.25rem }
+    .screen { min-height:160px }
+    header svg { opacity:.45 }
+  }
+  @media(max-width:740px) {
+    .grid,.stages,.route { grid-template-columns:1fr }
+    .stages { gap:1rem }
+    figure { padding:1rem }
+    .shelf { padding:.65rem; gap:.5rem }
+    .shelf a { padding:.5rem }
+    .route { margin:1.5rem 0; gap:1.5rem }
+    .route a+a:before { content:"↓"; left:0; top:-1.5rem; line-height:1.5rem }
+    header { padding-top:2rem }
+    header svg { width:100%; opacity:.24 }
+    section { margin:2.5rem 0 }
+  }
+  @media print {
+    body { background:white; font-size:10pt; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+    nav,header svg { display:none }
+    main,.wrap { width:100% }
+    header { padding:1rem }
+    h1 { font-size:24pt; max-width:none }
+    .stages { margin:1rem 0; grid-template-columns:repeat(3,1fr) }
+    .grid { display:block; columns:2 }
+    .route { grid-template-columns:repeat(4,1fr); gap:1.5rem; margin:.4rem 0 }
+    .route a+a:before { content:"→"; position:static; width:auto; margin-right:.3rem }
+    article,figure,.map { break-inside:avoid; box-shadow:none; padding:.75rem; margin-bottom:.75rem }
+    .screen { display:none }
+    section { break-before:page; margin:0 }
+    article,.route a { font-size:10pt }
+  }
+</style>
+</head>
+<body id="top">
+<header>
+  <svg viewBox="0 0 800 405" aria-hidden="true">
+    <circle cx="595" cy="165" r="82" fill="#ffda91"/>
+    <path fill="#41658d" d="M0 405 303 181 353 215 483 100 800 337V405Z"/>
+    <path fill="#7798b2" d="m483 100 120 90-57-16-36 13-31-37-57 18Z"/>
+    <path fill="#23516b" d="M0 405 305 278 442 307 705 146 800 197V405Z"/>
+    <path fill="#18716f" d="M0 405Q385 216 532 269T800 207V405Z"/>
+    <path fill="none" stroke="#a1f1d6" stroke-width="3" stroke-dasharray="6 7" d="M355 369Q660 290 622 265T685 200"/>
+    <circle cx="685" cy="200" r="8" fill="#a1f1d6"/>
+  </svg>
+  <div class="wrap">
+    <small>Boardroom Sketch &nbsp; / &nbsp; User journeys</small>
+    <h1>From a blank page to a shared plan</h1>
+    <p>Follow a meeting, a thought or a wall of Post-its through capture, review and follow-up.</p>
+  </div>
+</header>
+<main>
+  <div class="stages">
+    <figure>
+      <small>01 &nbsp; Empty workspace</small>
+      <div class="screen">
+        <div class="bar">Workspace <a href="#sample">Watch a sample</a></div>
+        <div class="empty"><strong>＋</strong>Your library starts here<br><a href="#start">Choose a first capture</a></div>
+      </div>
+      <figcaption>Explore without saving, start a session or make a folder for photos.</figcaption>
+    </figure>
+    <figure>
+      <small>02 &nbsp; First session</small>
+      <div class="screen">
+        <div class="bar">Launch review <a href="#live">● Recording</a></div>
+        <svg viewBox="0 0 310 130" role="img" aria-label="Example flow: Jo and Sam discuss launch. Friday is agreed, the budget is contested and a demo needs an owner.">
+          <g fill="none" stroke-width="2">
+            <path stroke="#6380c6" d="M49 40C88 40 69 65 107 65M49 90C88 90 69 65 107 65"/>
+            <path stroke="#086959" d="M160 65C205 65 174 24 218 24"/>
+            <path stroke="#b23948" d="M160 65H218"/>
+            <path stroke="#67758d" stroke-dasharray="4 3" d="M160 65C205 65 174 106 218 106"/>
+          </g>
+          <g fill="#e3eafb"><circle cx="32" cy="40" r="18"/><circle cx="32" cy="90" r="18"/><rect x="99" y="50" width="70" height="30" rx="8"/></g>
+          <g font-size="12" fill="#182d46" text-anchor="middle">
+            <text x="32" y="44">Jo</text><text x="32" y="94">Sam</text><text x="134" y="69">Launch</text>
+            <text x="257" y="28" fill="#086959">✓ Friday</text><text x="257" y="69" fill="#992d3b">! Budget</text><text x="257" y="110">○ Demo</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Keep the words. With Copilot, trace what’s open, agreed or contested.</figcaption>
+    </figure>
+    <figure>
+      <small>03 &nbsp; Populated workspace</small>
+      <div class="screen">
+        <div class="bar">Launch · Example folder <a href="#library">Library</a></div>
+        <div class="shelf">
+          <a href="#review">Launch review<span>Meeting · Brief</span></a>
+          <a href="#boards">Checkout wall<span>Visual note · 8 pins</span></a>
+          <a href="#thought">Demo script<span>Thought · 4 lines</span></a>
+          <a href="#viewer">Guest checkout<span>Linked demo · v2</span></a>
+        </div>
+      </div>
+      <figcaption>Reopen linked work, check off actions, compare versions and share the result.</figcaption>
+    </figure>
+  </div>
+  <nav aria-label="Journey index">
+    <a href="#map">Overview</a><a href="#start">01 Capture</a><a href="#live">02 Live</a>
+    <a href="#review">03 Review</a><a href="#library">04 Library</a><a href="#boards">05 Boards</a>
+    <a href="#workshop">06 Workshop</a><a href="#demos">07 Prototypes</a><a href="#settings">08 App &amp; desktop</a>
+  </nav>
+
+  <div class="map" id="map">
+    <h2>Choose a path</h2>
+    <p>Read across each row. Select any step to jump to its controls. The illustrations above use example data, not live screens.</p>
+    <div class="route"><a href="#sample">Watch a sample</a><a href="#sample">Trace a decision</a><a href="#sample">Replay</a><a href="#record">Try a real meeting</a></div>
+    <div class="route"><a href="#record">Record a meeting</a><a href="#live">Live captions</a><a href="#understand">Build a map</a><a href="#share">Share a brief</a></div>
+    <div class="route"><a href="#thought">Think aloud</a><a href="#thought">Speak or type</a><a href="#finish">Finish the page</a><a href="#confirm">Confirm a priority</a></div>
+    <div class="route"><a href="#quick">Quick capture</a><a href="#quick">Preview</a><a href="#quick">Keep this</a><a href="#folders">File the thought</a></div>
+    <div class="route review"><a href="#find">Search workspace</a><a href="#item">Check the evidence</a><a href="#confirm">Assign an owner</a><a href="#actions">Complete an action</a></div>
+    <div class="route boards"><a href="#folders">New folder</a><a href="#boards">Capture a board</a><a href="#pins">Mark Post-its</a><a href="#agenda">Review pins</a></div>
+    <div class="route boards"><a href="#words">Transcript line</a><a href="#evidence">Link a visual note</a><a href="#rehearse">Rehearse a path</a><a href="#agenda">Queue a question</a></div>
+    <div class="route demos"><a href="#demos">Meeting idea</a><a href="#build">Build a POC</a><a href="#present">Present it live</a><a href="#viewer">Make a new version</a></div>
+    <div class="route demos"><a href="#brief">Selected pins</a><a href="#brief">Try in prototype</a><a href="#compare">Compare with sketch</a><a href="#brief">Queue a revision</a></div>
+    <p class="key"><b>Control</b> = app label or icon name &nbsp; → next step &nbsp; / alternative &nbsp; <b class="danger">Destructive action</b> &nbsp; · &nbsp; Underlined links stay in this guide. Use Ctrl/⌘ F to find a label.</p>
+  </div>
+
+  <section id="start">
+    <small>01 &nbsp; / &nbsp; Workspace · /</small>
+    <h2>Start with or without a meeting</h2>
+    <p>Recording and typing work without a GitHub account. Copilot requests can lead to the <a href="#account">account chooser</a>.</p>
+    <div class="grid">
+      <article id="sample">
+        <h3>Explore a sample</h3>
+        <p><b>Watch a sample</b> → <em>/sample</em> → Spring launch plays with example lines and a drawing. No library entry is created.</p>
+        <p>Click a speaker, topic, type or item to highlight its path or words. Click again or click the background to clear.</p>
+        <p><b>Replay</b> starts over. <b>Record a meeting</b> opens <a href="#record">Teams setup</a>. The app mark returns to Workspace.</p>
+      </article>
+      <article id="quick">
+        <h3>Preview one idea</h3>
+        <p><b>Quick capture</b> → type up to 600 characters → <b>Preview</b> or Enter. Copilot reads the text before it’s saved.</p>
+        <p><em>Your drawing:</em> <b>Keep this</b> → a <a href="#thought">live thought</a> opens with the first line saved. It isn’t finished yet.</p>
+        <p><em>No result:</em> reword it. If Copilot is unavailable or declined, the example cannot be kept. <b>Start over</b> resets; <b>Close quick capture</b> dismisses without saving.</p>
+      </article>
+      <article id="thought">
+        <h3>Fill a thought page</h3>
+        <p><b>Think aloud</b> → a new page opens at <em>/meetings/:id</em>. Type → <b>Keep this line</b> or Enter. Shift+Enter adds a line break.</p>
+        <p><b>Start microphone</b> → allow access or <b>Cancel</b> while starting. Pause between phrases to save text. <b>Stop microphone</b> ends dictation, not the page.</p>
+        <p>If speech is unavailable, type or use keyboard dictation. Repeat → <a href="#finish">Finish</a>. Only transcript text is kept.</p>
+      </article>
+      <article id="record">
+        <h3>Connect Microsoft Teams</h3>
+        <p><b>Record a meeting</b> → <em>/record</em>. Already connected? Go straight to the meeting list.</p>
+        <p><b>Restart Teams</b> → <b>Restart now</b> closes and reopens Teams; rejoin the call. <b>Not now</b> cancels.</p>
+        <p><b>Use Teams in a browser instead</b> expands the Chrome or Edge setup. Follow the displayed instructions and join Teams in that browser.</p>
+      </article>
+      <article>
+        <h3>Choose the call</h3>
+        <p>Tell participants before recording. In Teams choose <b>More</b> → <b>Language and speech</b> → <b>Turn on live captions</b>.</p>
+        <p>Find the right call → <b>Start recording</b> → <a href="#live">live page</a>. Only new words count. Already recording? <b>Open</b> returns to it.</p>
+        <p><em>Nothing listed:</em> join or rejoin and wait for detection. <b>Watch a sample one</b> opens the demo; <b>Think aloud</b> here goes home, where you click it again.</p>
+      </article>
+      <article>
+        <h3>Start from a physical wall</h3>
+        <p>No session needed. <b>New folder</b> → name it → <b>Capture a Post-it board</b> → <a href="#boards">choose photos</a>.</p>
+        <p>Already in a meeting or thought? <b>Visual notes</b> → <b>Capture a Post-it board</b> links the session. A <a href="#words">saved line</a> can instead anchor the photo to the exact words.</p>
+        <p>Workspace itself lists sessions and folders. Open a folder or session to browse its boards.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="live">
+    <small>02 &nbsp; / &nbsp; Meetings &amp; thoughts · /meetings/:id</small>
+    <h2>Keep the words, then decide what to build</h2>
+    <div class="path"><a href="#record">Teams</a> or <a href="#thought">Thought</a> → live page → paused or recording → <a href="#finish">saved page</a></div>
+    <div class="grid">
+      <article>
+        <h3>Manage a live session</h3>
+        <p><b>Pause</b> stops keeping new words → <b>Resume</b> continues. Paused thoughts cannot accept typed lines.</p>
+        <p>While waiting, check the Teams caption language and connection. When captions return, capture picks up without another start click.</p>
+        <p>Navigate away without stopping. Pick a title in <b>Recording now</b>, <b>Also recording now</b> or the live sessions list to switch back. On desktop, use the <a href="#desktop">strip or tray</a>.</p>
+      </article>
+      <article id="words">
+        <h3>Follow the transcript</h3>
+        <p><b>Show what was said</b> / <b>Hide what was said</b>. On small screens, <b>Show transcript</b> opens a sheet. Click or drag the minimap to jump; <b>Back to now</b> or the new-line count resumes following.</p>
+        <p>Line menu <b>More about “…”</b> → <b>Copy</b> or, for a saved line, <b>Add visual note</b> → <a href="#boards">capture</a>. Click a linked note to revisit it.</p>
+        <p>In a live meeting, hold <b>I drifted off</b> or D to replay the last five minutes. Release to catch up. Recording continues.</p>
+      </article>
+      <article>
+        <h3>Remove sensitive words</h3>
+        <p>Line menu → <b>Remove this line…</b> → inspect the listed effects, including chat if present. Toggle <b>Also delete …</b> for affected prototypes when offered.</p>
+        <p><b>Keep it</b> cancels. <b class="danger">Remove</b> permanently removes the line and listed dependent data. Words already sent to Copilot cannot be recalled.</p>
+        <p>For privacy before capture, use <b>Pause</b>. <a href="#privacy">Safe view</a> hides information on screen; it does not pause recording.</p>
+      </article>
+      <article id="understand">
+        <h3>Choose when Copilot reads</h3>
+        <p><em>Live prompt:</em> <b>Turn on</b> sends incoming words for interpretation. <b>Not now</b> keeps recording without it → <b>Understand it as we talk</b> revisits the choice.</p>
+        <p><b>Got it</b> dismisses the language notice. If the drawing falls behind or pauses, keep the transcript and finish reading later.</p>
+        <p><em>Saved transcript:</em> <b>Understand it</b> sends it for a drawing. If only part was read, <b>Read all of it</b> / <b>Not now</b>. <b>Stop</b> on build progress cancels analysis, not capture.</p>
+      </article>
+      <article id="finish">
+        <h3>End or recover</h3>
+        <p><em>Meeting:</em> <b>Stop</b> → <b>Stop recording</b>. <em>Thought:</em> <b>Finish</b> → <b>Finish</b>. Either dialog offers <b>Keep going</b> to cancel.</p>
+        <p>After a stop or interruption, the recent notice may offer <b>Resume</b> or <b>Reconnect</b> on this page. If Teams is missing, <b>Look for it</b> → setup. <b>Dismiss</b> hides the notice.</p>
+        <p><em>Nothing captured:</em> <b>Record again</b> or <b class="danger">Delete this empty page</b> → Workspace. Otherwise <a href="#review">review the session</a>.</p>
+      </article>
+      <article id="privacy">
+        <h3>Control visibility</h3>
+        <p><b>More about this meeting</b> (⋯) → toggle <b>Confidential</b> to prevent automatic builds. This is different from hiding content while presenting.</p>
+        <p><b>Safe view</b> hides private surfaces such as the transcript, Ask, visual notes, search and account controls. The drawing remains visible. <b>Safe to share</b> restores normal view.</p>
+        <p>For a visual note, <b>Safe view</b> hides the private board and switches to review. <b>Exit safe view</b> restores editing.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="review" class="review">
+    <small>03 &nbsp; / &nbsp; Session review · /meetings/:id</small>
+    <h2>Turn discussion into decisions</h2>
+    <p>A saved transcript can stand alone. Reading it adds a map; a completed reading with substantive items also unlocks the brief.</p>
+    <div class="grid">
+      <article>
+        <h3>Read or replay</h3>
+        <p><b>Brief</b> → review decisions, action items and still-open questions. <b>Focus on the brief</b> removes distractions → <b>Exit focus</b> or Esc.</p>
+        <p><b>Map</b> shows the drawing and outcomes. <b>Replay</b> → drag <b>Where in the meeting</b> → <b>Pause</b> / <b>Resume</b> → <b>Done</b> returns to the end.</p>
+        <p><b>Version N</b> → <b>Read it again</b> retains previous readings and hand edits. <b>Use this one</b> switches readings. A failed rebuild can leave the previous one in use.</p>
+      </article>
+      <article id="drawing">
+        <h3>Trace the map</h3>
+        <p><b>Flow</b> → select a speaker, topic or type to trace the words through to an outcome. <b>and N earlier</b> expands a group. Select an item for details; click the background to clear.</p>
+        <p><b>Graph</b> → pan, select a node, <b>Zoom out</b> / <b>Zoom in</b> → <b>Fit</b> to recenter.</p>
+        <p>In recurring meetings, click the theme title or count → <b>Group the topics by theme</b> / <b>Show the topics again</b>. A dated echo opens earlier evidence → <b>Open that meeting</b> / <b>Not related</b>.</p>
+      </article>
+      <article id="item">
+        <h3>Inspect and correct</h3>
+        <p>Click an item → a quote under <b>Transcript evidence</b> jumps to the words. A connection opens the related item. Expand <b>How it got here</b> to inspect history.</p>
+        <p><b>Correct it</b> → edit <b>What it says</b>, <b>Where it landed</b> and <b>Topic</b> (existing, <b>Unsorted</b> or <b>New topic…</b> plus name). For actions set <b>Who has it</b> or <b>Nobody yet</b> and <b>Due</b>.</p>
+        <p><b>Save</b> / <b>Cancel</b>. <b class="danger">Remove it</b> removes the item, not its transcript. Use <b>Undo</b> when offered. <b>Close</b> or Esc leaves details.</p>
+      </article>
+      <article id="confirm">
+        <h3>Resolve an open item</h3>
+        <p><b>Open items</b> or the unfinished count opens the list. It can also appear during wrap-up. Select a row to inspect, or <b>Open that meeting</b> for an earlier item.</p>
+        <p>Hold an eligible proposal, decision or action, or hold <b>Hold to confirm</b>. For an unowned action, choose a speaker → <a href="#actions">My actions</a>. For a question, <b>It was answered</b> marks it answered.</p>
+        <p>On a thought, choose a suggested priority under “Which of these matters most?” or <b>None of them yet</b>. <b>Close</b> dismisses the panel.</p>
+      </article>
+      <article>
+        <h3>Ask about the meeting</h3>
+        <p><b>Ask</b> → <b>Choose an account</b> if needed. Pick a suggested question to send it, or type <b>Your question</b> → <b>Send</b> or Enter. Shift+Enter inserts a newline.</p>
+        <p><b>Stop</b> interrupts a reply. <b>Try again</b> resends a failed question. <b>New chat</b> starts over. <b>Close</b> returns to the page.</p>
+        <p>Other side panels: <a href="#boards">Visual notes</a> and <a href="#build">Prototypes</a>. Click a panel control again to toggle it.</p>
+      </article>
+      <article id="share">
+        <h3>Share a saved session</h3>
+        <p>End capture with at least one line → <b>Share</b>. <b>Preview</b> opens the page for inspection.</p>
+        <p><b>Save the page</b> downloads the drawing and outcomes. <b>With every word</b> includes the transcript too.</p>
+        <p>Under “Only the words”, choose <b>Plain text</b> / <b>Markdown</b> / <b>JSON</b>. For a standalone working demo, use the <a href="#viewer">prototype download</a> instead.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="library" class="review">
+    <small>04 &nbsp; / &nbsp; Workspace · /workspaces/:id · /actions</small>
+    <h2>Find, organise and finish work</h2>
+    <p>Sessions stay in the library even when filed. Folders can share the same sessions and visual notes.</p>
+    <div class="grid">
+      <article>
+        <h3>Browse the library</h3>
+        <p>App mark <b>Back to Workspace</b> or sidebar <b>Workspace</b> → live sessions and saved library. Pick <b>All</b> / <b>Meetings</b> / <b>Thoughts</b> → <b>Grid</b> / <b>List</b> → click a card or row.</p>
+        <p>Use <b>Recent</b> for the last six ended pages. A session may have no transcript, a transcript only, or a drawing. Switch back to <b>All</b> if the filter is empty.</p>
+        <p>In a folder, <b>Visual notes</b> → set or clear <b>Filter capture date</b> → click a board.</p>
+      </article>
+      <article id="find">
+        <h3>Jump to a source</h3>
+        <p><b>Search workspace</b> or Ctrl/⌘ K → choose a recent page or type a person, topic, decision, date, phrase or note text.</p>
+        <p>Click a result under Meetings, People, Decisions, Actions, Topics, Said and noted, Prototypes or Word for word → open its session, focused on the item or line when available.</p>
+        <p>A Visual notes result opens the matching photo or pin. No results? Shorten or clear the query. <b>Close search</b> returns without navigating.</p>
+      </article>
+      <article id="folders">
+        <h3>Build a project folder</h3>
+        <p><b>Folders</b> expands or collapses the shelf. <b>New folder</b> opens an empty folder → edit <b>Folder name</b>; it autosaves. Reopen via shelf or sidebar.</p>
+        <p><b>Add sessions</b> → click an unfiled-in-this-folder meeting or thought. If none are available, <a href="#start">capture another</a>. <b>Remove from folder</b> unfiles a session only.</p>
+        <p>From a session: <b>More about this meeting</b> → toggle folder names or <b>New folder with this session</b>. From a board, edit <a href="#details">folder checkboxes</a>.</p>
+      </article>
+      <article id="actions">
+        <h3>Close the action loop</h3>
+        <p>Sidebar <b>My actions</b> → <b>Mine</b> → select your speaker name when prompted. <b>Name · Change</b> picks another identity. <b>Everyone’s</b> includes unassigned work.</p>
+        <p>Click an action title to open the <a href="#item">original item</a> and correct its owner or due date. Return to the list → tick <b>Done: …</b> → <b>Undo</b> if needed.</p>
+        <p>Nothing waiting? Look at everyone’s list or <a href="#confirm">assign an open action</a> in a session.</p>
+      </article>
+      <article>
+        <h3>Manage repeated meetings</h3>
+        <p>Edit <b>Name of the meeting</b> → Enter or click away to save; Esc cancels. <b>More about this meeting</b> → choose a date under “Other times you met”.</p>
+        <p>On an ended page with multiple recordings, choose a later recording → <b>Give it its own page</b>. With an earlier occurrence, <b>Join it to the time before</b>.</p>
+        <p>The drawing stays with the page it came from. Use <b>Version N</b> → <b>Read it again</b> to reflect the new boundaries.</p>
+      </article>
+      <article>
+        <h3>Delete or recover</h3>
+        <p>Ended session → <b>More about this meeting</b> → <b>Delete this meeting…</b> → <b>Keep it</b> / <b class="danger">Delete</b>. The toast offers <b>Undo</b> briefly; restoration is allowed for an hour.</p>
+        <p>Folder → <b>Delete this folder</b> → <b>Keep it</b> / <b class="danger">Delete folder</b> → Workspace. Sessions stay in the library.</p>
+        <p>Lost a note’s last home? Open a folder or session’s Visual notes → <b>Attach unfiled note</b> → select the note. This is not recovery for a <a href="#details">permanently deleted board</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="boards" class="boards">
+    <small>05 &nbsp; / &nbsp; Visual notes · /notes/:id</small>
+    <h2>Turn a photo into a working board</h2>
+    <div class="path"><a href="#folders">Folder</a> or <a href="#words">session</a> → capture → digital pins → <a href="#evidence">evidence</a> → <a href="#agenda">review</a> or <a href="#brief">prototype</a></div>
+    <div class="grid">
+      <article>
+        <h3>Bring in photos</h3>
+        <p><b>Capture a Post-it board</b> / <b>Add visual note</b> → <b>Choose photos</b>, drop or paste. Use physical sticky notes, not loose writing. Up to 40 photos per note.</p>
+        <p>Check warnings, add close-ups, <b>Move photo N earlier</b> or <b>Remove photo N</b>. Fill in title, date and tags.</p>
+        <p>Choose privacy before saving. <b>Save visual note</b> opens the board; <b>Cancel</b> abandons import. On an existing board, <b>Add photos</b> → choose files → <b>Add photos</b>.</p>
+      </article>
+      <article id="analysis">
+        <h3>Local or automatic analysis</h3>
+        <p><b>Disable Copilot for this note</b> → local only → <a href="#pins">mark by hand</a>. A restricted linked source can lock this setting.</p>
+        <p>Otherwise, saving sends full previews of new photos to Copilot for background analysis. Originals stay local. Select a thumbnail to check its status.</p>
+        <p><b>Analyse photo</b> / <b>Analyse again</b> uses the full photo without masks. Check the account if needed. A failed analysis leaves previous content intact; retry or mark missed notes manually.</p>
+      </article>
+      <article>
+        <h3>Send only selected regions</h3>
+        <p>On a Copilot-enabled note, <b>Choose regions and mask</b> → check photos → optionally <b>Only this Post-it</b>. Drag over private areas or enter mask percentages → <b>Mask area</b> / <b>Undo mask</b>.</p>
+        <p><b>Retry preview for Photo N</b> if preparation fails. <b>Choose GitHub account</b> if prompted → inspect previews → <b>Send N previews</b> → <b>Retry Photo N</b> for failures → <b>Done</b>.</p>
+        <p>These masks apply to this send only, not to earlier imports or full-photo analysis.</p>
+      </article>
+      <article id="pins">
+        <h3>Locate and edit Post-its</h3>
+        <p><b>Notes</b> → select a photo → <b>Board</b> / <b>Photo</b>. Pan, <b>Zoom out</b> / <b>Zoom in</b>, <b>Rotate view</b> or <b>Crop view</b> → drag a box. <b>Fit board</b> clears the crop. In photo view, <b>Hide outlines</b> / <b>Show outlines</b>.</p>
+        <p>No notes? <b>View original photo</b> → <b>Mark Post-it</b> → drag a region or <b>Mark centre</b> → enter <b>Post-it text</b> and <b>Votes</b> → <b>Save Post-it</b> / <b>Cancel</b>.</p>
+        <p>Click a pin, list entry or interpretation reference → edit → <b>Save changes</b>.</p>
+      </article>
+      <article>
+        <h3>Repair the board</h3>
+        <p>Select a pin → expand <b>Arrows to other notes</b> → check or uncheck destinations to define the path for <a href="#rehearse">rehearsal</a>.</p>
+        <p><b>Adjust, split or merge</b> → <b>Redraw region</b> and drag a replacement, <b>Split into two notes</b> and edit the halves, or <b>Merge with …</b> to combine pins.</p>
+        <p><b class="danger">Remove note and links</b> removes the selected pin and its links. To experiment without changing the source, choose <a href="#working">Organise a copy</a>.</p>
+      </article>
+      <article id="details">
+        <h3>File, return or delete</h3>
+        <p>Click the board title or pencil → edit <b>Title</b>, <b>Date</b>, <b>Tags</b>, each photo caption, <b>Folders</b> and Copilot preference → <b>Save details</b> / <b>Cancel</b>.</p>
+        <p><b>Back to …</b> returns to the originating folder, session notes or Workspace. <b>Close visual notes</b> leaves the session panel.</p>
+        <p><b>Delete visual note</b> → <b>Cancel</b> / <b class="danger">Delete permanently</b>. This removes photos, pins, working board, review and links everywhere, but keeps meetings.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="workshop" class="boards">
+    <small>06 &nbsp; / &nbsp; Connections · Review · Workshop</small>
+    <h2>Check the story behind the wall</h2>
+    <p>Work from original pins or experiment on a copy. Workshop opens Compare for multiple photos and Working board for a single photo.</p>
+    <div class="grid">
+      <article id="evidence">
+        <h3>Link the discussion</h3>
+        <p><b>Connections</b> → <b>Evidence source</b> → choose a session or <b>Other visual notes</b> → <b>Find evidence</b> → click <b>Link · …</b> to connect a passage or pin.</p>
+        <p>In Idea history, select a source to revisit it, a prototype version to open it, or <b>Unlink pin</b> / <b>Unlink capture</b> to remove the relationship.</p>
+        <p><b>Look across Workspace</b> / <b>Limit to folder and chosen meetings</b> changes local suggestions. <b>Confirm</b> links, <b>Change</b> refines the search, <b>Dismiss</b> rejects the match.</p>
+      </article>
+      <article id="agenda">
+        <h3>Run a review</h3>
+        <p><b>Add to review</b> from Connections, or <b>Review</b> → <b>Add · …</b>. Click an agenda item, <b>Move item N up</b> / <b>down</b>, or <b>Park</b> it.</p>
+        <p><b>Start review</b> → <b>Resolve</b> or <b>Skip</b> to advance. Skipped pins stay open. <b>Return to current pin</b> after exploring elsewhere.</p>
+        <p>Leave and choose <b>Resume review</b> to continue, or <b>End review</b> to stop. <a href="#privacy">Safe view</a> hides the wall and limits changes.</p>
+      </article>
+      <article>
+        <h3>Compare two photos</h3>
+        <p><b>Workshop</b> → <b>Compare</b> → select <b>Before</b> and <b>After</b>. If a second image is missing, <b>Return to notes</b> → <b>Add photos</b>.</p>
+        <p>Toggle <b>Both photos show the whole wall</b> only if true. Drag <b>Photo split</b> and select a reported change. Compare labels and positions; movement alone does not imply approval.</p>
+        <p><b>Open pin to link discussion</b> → Connections. <b>Back to capture</b> exits Workshop.</p>
+      </article>
+      <article id="working">
+        <h3>Rearrange a copy</h3>
+        <p><b>Organise a copy</b> / <b>Open working board</b> or <b>Workshop</b> → <b>Working board</b>. <b>Continue on a board</b> copies notes and arrows. No pins? <b>Return to photo</b> to mark some.</p>
+        <p>Click a card or use <b>Selected card</b>. Drag or use arrow keys to move. Edit <b>Card text</b> → <b>Save text</b>. <b>Open original Post-it</b> returns to the source.</p>
+        <p><b>New card</b> → <b>Add card</b> or <b>Add branch</b> from the selection. <b>Connect</b> / <b>Disconnect</b> toggles an arrow → <b>Rehearse this board</b>.</p>
+      </article>
+      <article id="rehearse">
+        <h3>Walk a scenario</h3>
+        <p><b>Workshop</b> → <b>Rehearse</b> → <b>Photo</b> / <b>Working board</b>. Without steps, <b>Return to notes</b> or <b>Use working board</b> when offered.</p>
+        <p>Enter <b>Scenario</b> → pick <b>Starting step</b> → choose each fitting arrow destination. <b>Step back</b> reverses one step. <b>Replay</b> restarts the path.</p>
+        <p><b>No matching branch</b> → edit <b>Question at this branch</b> → <b>Pin and add to next review</b>. Use an imported step for a source pin.</p>
+      </article>
+      <article>
+        <h3>Try an alternative</h3>
+        <p><b>Sketch a proposed path</b> takes the scenario to the working board. Select the branch point → enter the missing step → <b>Add branch</b> → <b>Rehearse this board</b>.</p>
+        <p>To review the question with others, return to the capture → <a href="#agenda">Review</a>. To test the interaction in a demo, use the original pins → <a href="#brief">Prototype</a>.</p>
+        <p>The working copy and the imported photo are separate. Moving a card does not move a source pin.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="demos" class="demos">
+    <small>07 &nbsp; / &nbsp; Prototypes · /ideas</small>
+    <h2>Build, try and revise a prototype</h2>
+    <p>The gallery starts empty. A meeting idea or a visual note supplies the first draft. The controls inside each generated demo depend on its brief.</p>
+    <div class="grid">
+      <article id="build">
+        <h3>Start from a meeting</h3>
+        <p>Open a suitable idea → <b>Build a POC</b>. Alternatively click the drawing’s <b>Build a prototype of …</b> icon or <b>Prototypes</b> → a suggested idea → <b>Build a POC</b>.</p>
+        <p><b>Automatic prototypes</b> in <a href="#account">preferences</a> allows up to three per meeting. Manual builds remain available.</p>
+        <p>Building → <b>Cancel</b>. Failed → <b>Try again</b>. Source changed → <b>Update it</b>. Ready → click the icon, card or <b>Open</b> in the item or notification.</p>
+      </article>
+      <article id="brief">
+        <h3>Start from pins</h3>
+        <p>Note → <b>Prototype</b> → <b>Try in prototype</b> → check source pins → <b>Prototype to change</b> → <b>New prototype</b> or an existing one. <b>Dismiss match</b> rejects a suggested target.</p>
+        <p>Describe the audience, goal or proposed change and what should stay unchanged → <b>Build a prototype</b> / <b>Queue next version</b>. <b>Keep as note</b> / <b>Close</b> exits without building.</p>
+        <p>Confidential notes cannot build. <b>Auto-build from visual notes</b> permits at most one new draft per eligible future note, not automatic revisions.</p>
+      </article>
+      <article id="viewer">
+        <h3>Test a working version</h3>
+        <p>Open a ready demo → interact with its controls. Offline or stuck? Reconnect → <b>Restart</b>. <b>Download it as one file</b> saves a copy. <b>Close</b> leaves the viewer.</p>
+        <p><b>Change it</b> → describe the change → <b>Make a new version</b>. The last working demo remains available. <b>Versions</b> → choose a version to revisit.</p>
+        <p><b>Compare</b> → choose another available idea to see it alongside → <b>Put away</b>. For source validation use <a href="#compare">Compare with sketch</a> instead.</p>
+      </article>
+      <article id="present">
+        <h3>Present and listen</h3>
+        <p><b>Who asked for this?</b> → point at a demo element to see supporting words or assumptions. Toggle again to exit. <b>Behind this</b> shows the audience and rationale.</p>
+        <p><b>Present</b> opens presentation mode. When listening to a recording, the live graph needs consent. Return to the <a href="#understand">meeting</a> to enable it if necessary.</p>
+        <p><b>Listening</b> or suggestion count → check requests → <b>Make these changes</b> queues a new version. <b>Exit</b> returns to the viewer.</p>
+      </article>
+      <article id="compare">
+        <h3>Check against the sketch</h3>
+        <p>Note → <b>Prototype</b> → <b>Compare with sketch</b> → choose <b>Prototype version</b> → click a pin or its label → try the highlighted interaction. <b>Restart demo</b> resets the test.</p>
+        <p>Optionally select a discussion or <b>No explanation linked</b>. Record <b>I tried it · works</b>, <b>May be missing</b>, <b>Accept difference</b> or <b>Send to Start review</b>.</p>
+        <p><b>Propose revision</b> returns to the <a href="#brief">change brief</a> with the pin and target. <b>Close</b> returns to the note.</p>
+      </article>
+      <article>
+        <h3>Revisit or retire</h3>
+        <p>Sidebar <b>Prototypes</b> → choose a preview, or click <b>From …</b> for the meeting. <b>From a visual note</b> returns to its pin. A note’s <b>Open … · vN</b> opens that version.</p>
+        <p><b>Why this change? · Visual note</b> or viewer <b>Why this change?</b> → linked pin or meeting, <b>Read discussion</b> → <b>Open meeting</b>. Removed sources may be unavailable.</p>
+        <p><b>Delete …</b> → <b>Keep it</b> / <b class="danger">Delete</b> removes every prototype version but keeps the original sources.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="settings" class="shell">
+    <small>08 &nbsp; / &nbsp; Available across journeys</small>
+    <h2>Navigation, accounts and desktop controls</h2>
+    <p>These paths can interrupt a journey or bring you back to it. Desktop-only controls depend on the host platform and recording state.</p>
+    <div class="grid">
+      <article id="account">
+        <h3>Choose a Copilot account</h3>
+        <p><b>Account</b> or the current login → Account &amp; preferences. Select a listed account or <b>Same as GitHub CLI</b> when offered. A confirmation prompt offers <b>Use …</b> / <b>Not now</b>.</p>
+        <p>If signed out, <b>Get the GitHub CLI</b> if needed → copy the displayed login command → sign in in a terminal. <b>Check again</b> refreshes access.</p>
+        <p>Choosing an account can resume a pending request. It does not switch your terminal account.</p>
+      </article>
+      <article>
+        <h3>Set up the workspace</h3>
+        <p>Account → toggle <b>Automatic prototypes</b> → edit or clear <b>Signature on confirmed items</b> → click away to save → <b>Close settings</b>.</p>
+        <p><b>Toggle Sidebar</b> or Ctrl/⌘ B → select Workspace, Record a meeting, My actions, Prototypes, a folder or a recent session. Mobile navigation closes after a selection.</p>
+        <p><b>Light</b> / <b>Dark</b> switches the app theme. The old <em>/workspaces/</em> address redirects to Workspace.</p>
+      </article>
+      <article id="desktop">
+        <h3>Record in the background</h3>
+        <p>Desktop <b>Minimize</b> / <b>Maximize</b> toggles window layout. Away during capture, the floating strip at <em>/strip</em> offers <b>Open</b> or <b>Hide this strip</b>.</p>
+        <p>Tray → <b>Show the strip</b>, <b>Open Boardroom Sketch</b> or <b>Stop recording …</b> for a specific session.</p>
+        <p><b>Close</b> or tray <b>Quit</b> during capture → <b>Keep recording in the background</b>, <b>Stop and close</b> or <b>Cancel</b>.</p>
+      </article>
+      <article>
+        <h3>Recover from trouble</h3>
+        <p>Desktop launch failed → <b>Copy the details</b> / <b>Try again</b>. Update offered → <b>Update and restart</b> → download → restart. On failure, <b>Try again</b>.</p>
+        <p>Route error → expand <b>Technical details</b> → <b>Try again</b> when offered, or <b>Back to Workspace</b>. Missing note → <b>Workspace</b>. Missing session or folder → use the home link.</p>
+        <p>For a notification, use its action before it disappears or <b>Dismiss</b> to close it.</p>
+      </article>
+      <article>
+        <h3>Separate component preview</h3>
+        <p>Direct address <em>/design-system</em> only. These examples do not populate the library. Select a theme, an accent (Coral, Gold, Mint, Blue or Violet) and <b>Meeting reminders</b>.</p>
+        <p>Upcoming → <b>Details</b> / <b>Agenda</b> / <b>People</b> → <b>Accept</b> / <b>Decline</b> → <b>Change</b>. Check sample actions or enter a title, priority and assignee → <b>Add action</b>.</p>
+        <p><b>Play replay</b> / <b>Pause replay</b>, seek or go back / forward five seconds. <b>Reset preview</b> restores examples.</p>
+      </article>
+      <article>
+        <h3>What a filled workspace contains</h3>
+        <p><a href="#folders">Launch folder</a> → a recorded review, a personal thought and a photographed checkout wall. The sessions also remain in the library.</p>
+        <p><a href="#item">Decision</a> → original quote → linked board → <a href="#compare">tested prototype</a>. An unresolved branch stays on the next review agenda.</p>
+        <p><a href="#actions">My actions</a> → finish the demo task. <a href="#share">Share</a> the brief. At the next meeting, reopen earlier decisions and repeat the cycle.</p>
+      </article>
+    </div>
+  </section>
+  <footer>
+    <a href="#top">↑ Back to the beginning</a>
+    <p>Source guide: <code>apps/web/src/routes</code> for entry points and navigation, <code>packages/features/src</code> for screen controls and transitions, and <code>apps/desktop</code> for startup, tray and window behaviour. Repeated controls are shown once per context; names, counts and versions vary with the data.</p>
+  </footer>
+</main>
+</body>
+</html>
