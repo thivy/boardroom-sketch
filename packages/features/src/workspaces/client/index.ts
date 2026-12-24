@@ -1,4 +1,4 @@
 export { AddToWorkspace } from "./add-to-workspace";
-export { WorkspacePage } from "./workspace-page";
-export { WorkspacesPage } from "./workspaces-page";
+export { FolderPage } from "./folder-page";
+export { FolderShelf } from "./folder-shelf";
 export { useWorkspaces } from "./use-workspaces";

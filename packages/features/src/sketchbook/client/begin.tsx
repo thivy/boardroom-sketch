@@ -39,7 +39,7 @@ export function Begin({
         <Landscape />
         <div className="relative flex flex-col items-start gap-5">
           <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.045em] drop-shadow-sm">
-            Sketchbook
+            Workspace
           </h1>
           <nav aria-label="Capture" className="flex flex-wrap gap-2.5">
             {cloneElement(

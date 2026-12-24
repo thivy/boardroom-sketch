@@ -13,9 +13,8 @@ import {
   AudioLinesIcon,
   FileTextIcon,
   FolderIcon,
-  LibraryIcon,
+  LayoutDashboardIcon,
   MicIcon,
-  FoldersIcon,
   ListChecksIcon,
   ShapesIcon,
 } from "lucide-react";
@@ -32,14 +31,13 @@ export const Route = createFileRoute("/_app")({
 
 const NAV_ITEMS = [
   {
-    label: "Sketchbook",
-    icon: LibraryIcon,
+    label: "Workspace",
+    icon: LayoutDashboardIcon,
     link: <Link to="/" activeOptions={{ exact: true }} />,
   },
   { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
   { label: "My actions", icon: ListChecksIcon, link: <Link to="/actions" /> },
   { label: "Prototypes", icon: ShapesIcon, link: <Link to="/ideas" /> },
-  { label: "Workspaces", icon: FoldersIcon, link: <Link to="/workspaces" /> },
 ];
 
 const openMeeting = (id: number) => (
@@ -62,7 +60,7 @@ function AppLayout() {
       navItems={NAV_ITEMS}
       search={<LibrarySearch openMeeting={openMeeting} />}
       shortcuts={(workspaces.data ?? []).map(({ id, title }) => ({
-        label: title || "Untitled workspace",
+        label: title || "Untitled folder",
         icon: FolderIcon,
         link: <Link key={id} to="/workspaces/$workspaceId" params={{ workspaceId: String(id) }} />,
       }))}

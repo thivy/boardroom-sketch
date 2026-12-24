@@ -290,7 +290,7 @@ export function RecordPage({
                             <span className="block text-[13px] text-muted-foreground">
                               {meeting.recorded > 0 && meeting.lastRecordedAt
                                 ? `You've recorded this ${plural(meeting.recorded, "time")}, last ${friendlyDay(meeting.lastRecordedAt).toLowerCase()}`
-                                : "New to your sketchbook"}
+                                : "New to your workspace"}
                             </span>
                           </span>
                           {active ? (

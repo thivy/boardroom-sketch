@@ -16,33 +16,31 @@ import { Trash2Icon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { AppHeader } from "../../app-header";
 import { request } from "../../shared/client/api-request";
-import { usePlaceMeeting, workspaceKey, WORKSPACES_KEY } from "./use-workspaces";
+import { displayFolder, usePlaceMeeting, workspaceKey, WORKSPACES_KEY } from "./use-workspaces";
 import { WorkspaceTitle } from "./workspace-title";
 
-export type WorkspacePageProps = {
+type FolderPageProps = {
   id: number;
   backLink: ReactElement;
-  onDeleted: () => void;
-  /** The meetings themselves, which the sketchbook knows how to draw. */
+  onDeleted: () => Promise<void>;
   meetings: (options: { ids: number[]; onRemove: (occurrenceId: number) => void }) => ReactNode;
-  /** Chooses meetings to put in it. */
   picker: (options: { ids: number[]; onAdd: (occurrenceId: number) => void }) => ReactNode;
 };
 
-/** One workspace: its name, and the meetings that belong together in it. */
-export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: WorkspacePageProps) {
+export function FolderPage({ id, backLink, onDeleted, meetings, picker }: FolderPageProps) {
   const queryClient = useQueryClient();
   const place = usePlaceMeeting();
   const workspace = useQuery({
     queryKey: workspaceKey(id),
     queryFn: () => request<Workspace>(`/api/workspaces/item?id=${id}`),
+    select: displayFolder,
     refetchOnMount: "always",
   });
   const remove = useMutation({
     mutationFn: () => request(`/api/workspaces/item?id=${id}`, { method: "DELETE" }),
     onSuccess: async () => {
-      onDeleted();
-      queryClient.removeQueries({ queryKey: workspaceKey(id) });
+      await onDeleted();
+      queryClient.removeQueries({ queryKey: workspaceKey(id), type: "inactive" });
       await queryClient.invalidateQueries({ queryKey: WORKSPACES_KEY, exact: true });
     },
   });
@@ -51,40 +49,50 @@ export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: Wor
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <AppHeader title="Workspace">
+      <AppHeader title={backLink}>
         {workspace.data && (
           <>
-            {ids.length > 0 && picker({ ids, onAdd: add })}
+            {picker({ ids, onAdd: add })}
             <AlertDialog>
               <AlertDialogTrigger
                 render={
-                  <Button variant="ghost" size="icon-sm" aria-label="Delete this workspace">
+                  <Button variant="ghost" size="icon-sm" aria-label="Delete this folder">
                     <Trash2Icon />
                   </Button>
                 }
               />
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this workspace?</AlertDialogTitle>
+                  <AlertDialogTitle>Delete this folder?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Only the folder goes. The meetings in it stay in your sketchbook.
+                    All meetings and thoughts will stay in your workspace.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep it</AlertDialogCancel>
-                  <AlertDialogAction action={() => remove.mutateAsync()}>Delete</AlertDialogAction>
+                  <AlertDialogAction
+                    data-agent-confirm={`Deletes the folder ${workspace.data.title} but keeps its sessions`}
+                    action={() => remove.mutateAsync()}
+                  >
+                    Delete folder
+                  </AlertDialogAction>
                 </AlertDialogFooter>
+                {remove.isError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {remove.error.message}
+                  </p>
+                )}
               </AlertDialogContent>
             </AlertDialog>
           </>
         )}
       </AppHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="workspace grid gap-6">
+        <div className="workspace grid grid-cols-[minmax(0,1fr)] gap-6 pt-6">
           {workspace.isError && (
             <div role="alert" className="grid justify-items-start gap-3">
-              <p className="text-xl font-semibold tracking-tight">This workspace is not here</p>
-              {backLink}
+              <p className="text-xl font-semibold tracking-tight">Could not open this folder</p>
+              <p>{workspace.error.message}</p>
             </div>
           )}
           {place.isError && (
@@ -102,12 +110,11 @@ export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: Wor
                 })
               ) : (
                 <div className="panel-surface grid justify-items-start gap-4 p-6">
-                  <p className="text-lg font-semibold tracking-tight">Bring in the first meeting</p>
+                  <p className="text-lg font-semibold tracking-tight">This folder is empty</p>
                   <p className="max-w-md text-sm text-muted-foreground">
-                    Meetings that belong together are easier to follow side by side. They stay in
-                    your sketchbook too.
+                    Choose Add sessions to bring in meetings and thoughts from your workspace. They
+                    can belong to more than one folder.
                   </p>
-                  {picker({ ids, onAdd: add })}
                 </div>
               )}
             </>

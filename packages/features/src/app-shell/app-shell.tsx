@@ -65,7 +65,7 @@ export function AppShell({
           cloneElement(
             home,
             {
-              "aria-label": "Back to Sketchbook",
+              "aria-label": "Back to Workspace",
               className:
                 "rounded-lg transition-transform [-webkit-app-region:no-drag] motion-safe:hover:scale-105 motion-safe:active:scale-95",
             },

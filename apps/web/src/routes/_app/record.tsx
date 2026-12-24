@@ -24,7 +24,7 @@ function RecordRoute() {
           <Link to="/" className="font-medium text-foreground hover:underline">
             Think aloud
           </Link>{" "}
-          in your sketchbook to speak or type on your own.
+          in your workspace to speak or type on your own.
         </p>
       }
     />

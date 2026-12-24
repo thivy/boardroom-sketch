@@ -28,7 +28,7 @@ export function TroublePage({
       <p className="max-w-md text-sm text-muted-foreground">{children}</p>
       <div className="flex gap-2">
         {onRetry && <Button onClick={onRetry}>Try again</Button>}
-        <LinkButton link={home}>Back to the sketchbook</LinkButton>
+        <LinkButton link={home}>Back to Workspace</LinkButton>
       </div>
       {detail && (
         <Collapsible className="max-w-lg text-left text-[13px] text-muted-foreground">

@@ -6,7 +6,9 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
-**Sketchbook** brings meetings and thoughts together. Switch between document previews and a compact list, or filter by session type. The sidebar links to recent sessions and workspaces. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
+**Workspace** brings capture, folders and the full library of meetings and thoughts together. Use **New folder** to group related sessions, then **Add sessions** to choose from the library. A session can appear in several folders. Removing it from a folder or deleting the folder leaves the original in the library. The sidebar links directly to folders and recent sessions.
+
+Switch between document previews and a compact list, or filter by session type in the library or a folder. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
 2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. **Replay** follows the conversation and **Done** returns to your previous view.

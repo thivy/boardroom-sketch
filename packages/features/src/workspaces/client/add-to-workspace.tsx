@@ -8,10 +8,10 @@ export function AddToWorkspace({ occurrenceId, title }: { occurrenceId: number; 
   const workspaces = useWorkspaces();
   const place = usePlaceMeeting();
   const create = useCreateWorkspace();
-  const failed = place.error ?? create.error;
+  const failed = workspaces.error ?? place.error ?? create.error;
   return (
     <>
-      <h3 className="text-[13px] font-semibold">Workspaces</h3>
+      <h3 className="text-[13px] font-semibold">Folders</h3>
       <div className="grid max-h-40 gap-0.5 overflow-y-auto">
         {workspaces.data?.map((workspace) => {
           const inside = workspace.occurrenceIds.includes(occurrenceId);
@@ -27,7 +27,7 @@ export function AddToWorkspace({ occurrenceId, title }: { occurrenceId: number; 
                   place.mutate({ id: workspace.id, occurrenceId, inside: !inside })
                 }
               />
-              <span className="truncate">{workspace.title || "Untitled workspace"}</span>
+              <span className="truncate">{workspace.title || "Untitled folder"}</span>
             </label>
           );
         })}
@@ -43,7 +43,7 @@ export function AddToWorkspace({ occurrenceId, title }: { occurrenceId: number; 
           })
         }
       >
-        <PlusIcon /> New workspace with this meeting
+        <PlusIcon /> New folder with this session
       </Button>
       {failed && (
         <p role="alert" className="text-[13px] text-red-pencil">

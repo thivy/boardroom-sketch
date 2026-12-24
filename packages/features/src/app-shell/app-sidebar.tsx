@@ -70,7 +70,7 @@ export function AppSidebar({
       <SidebarContent className="gap-4">
         {live}
         <Navigation items={navItems} />
-        <Navigation title="Workspace shortcuts" items={shortcuts} />
+        <Navigation title="Folders" items={shortcuts} />
         <Navigation title="Recent" items={recent} />
       </SidebarContent>
       <SidebarFooter className="px-4 pb-3">

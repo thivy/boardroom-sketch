@@ -2,7 +2,7 @@ import type { WorkspaceStore } from "@app/contracts";
 import { idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
 
 const MAX_TITLE = 200;
-const DEFAULT_TITLE = "Untitled workspace";
+const DEFAULT_TITLE = "Untitled folder";
 
 /** A title may be empty while the person is typing, so only its length is limited. */
 const validTitle = (title: unknown): title is string =>
@@ -18,7 +18,7 @@ export async function getWorkspace(request: Request, store: WorkspaceStore): Pro
   const id = idParam(request, "id");
   if (id === undefined) return json({ error: "Missing or invalid id" }, 400);
   const workspace = await store.get(id);
-  return workspace ? json(workspace) : json({ error: "No such workspace" }, 404);
+  return workspace ? json(workspace) : json({ error: "No such folder" }, 404);
 }
 
 /** `POST {title?}`: makes a workspace. */
@@ -43,7 +43,7 @@ export async function renameWorkspace(request: Request, store: WorkspaceStore): 
     return json({ error: `Title must be text of at most ${MAX_TITLE} characters` }, 400);
   }
   const workspace = await store.rename(id, title);
-  return workspace ? json(workspace) : json({ error: "No such workspace" }, 404);
+  return workspace ? json(workspace) : json({ error: "No such folder" }, 404);
 }
 
 /** `DELETE ?id=<id>`: removes a workspace; the meetings in it stay. */
@@ -63,7 +63,7 @@ export async function addMeeting(request: Request, store: WorkspaceStore): Promi
     return json({ error: "Missing id or occurrenceId" }, 400);
   }
   const workspace = await store.addMeeting(id!, occurrenceId!);
-  return workspace ? json(workspace) : json({ error: "No such workspace" }, 404);
+  return workspace ? json(workspace) : json({ error: "No such folder" }, 404);
 }
 
 /** `DELETE ?id=<id>&occurrence=<id>`: takes a meeting out of a workspace. */
@@ -74,5 +74,5 @@ export async function removeMeeting(request: Request, store: WorkspaceStore): Pr
     return json({ error: "Missing id or occurrence" }, 400);
   }
   const workspace = await store.removeMeeting(id, occurrenceId);
-  return workspace ? json(workspace) : json({ error: "No such workspace" }, 404);
+  return workspace ? json(workspace) : json({ error: "No such folder" }, 404);
 }

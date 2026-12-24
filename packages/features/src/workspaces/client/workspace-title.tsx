@@ -10,8 +10,8 @@ export function WorkspaceTitle({ workspace }: { workspace: Workspace }) {
   return (
     <Input
       variant="bare"
-      aria-label="Workspace title"
-      placeholder="Untitled workspace"
+      aria-label="Folder name"
+      placeholder="Untitled folder"
       defaultValue={workspace.title}
       maxLength={200}
       onChange={(event) => editTitle(queryClient, workspace.id, event.currentTarget.value)}

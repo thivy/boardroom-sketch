@@ -1,4 +1,5 @@
 import type { SketchPage } from "@app/contracts";
+import { Button } from "@app/ui/components/button";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Skeleton } from "@app/ui/components/skeleton";
 import { cn } from "@app/ui/lib/utils";
@@ -14,6 +15,7 @@ import {
   LockKeyholeIcon,
   MicIcon,
   ShapesIcon,
+  XIcon,
 } from "lucide-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { request } from "../../shared/client/api-request";
@@ -127,7 +129,7 @@ function Preview({ page }: { page: SketchPage }) {
   );
 }
 
-export function PageCard({
+function PageCard({
   page,
   openMeeting,
   list = false,
@@ -231,11 +233,18 @@ const choices = [
   { value: "thought", label: "Thoughts" },
 ];
 
-export function Sketchbook({ openMeeting, begin }: { openMeeting: OpenMeeting; begin: ReactNode }) {
+type LibraryProps = { openMeeting: OpenMeeting } & (
+  | { folders: ReactNode; folder?: never }
+  | { folders?: never; folder: { ids: readonly number[]; onRemove: (id: number) => void } }
+);
+
+export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
   const layout = book.useStore((state) => state.layout);
   const filter = book.useStore((state) => state.filter);
   const library = useLibrary();
-  const pages = library.data ?? [];
+  const wanted = folder && new Set(folder.ids);
+  const all = library.data ?? [];
+  const pages = wanted ? all.filter(({ occurrence }) => wanted.has(occurrence.id)) : all;
   const live = pages.filter((page) => page.occurrence.endedAt === null);
   const rest = pages.filter(
     ({ occurrence }) =>
@@ -244,97 +253,118 @@ export function Sketchbook({ openMeeting, begin }: { openMeeting: OpenMeeting; b
   const groups = Map.groupBy(rest, ({ occurrence }) =>
     rest.length < 14 ? "" : month.format(occurrence.startedAt),
   );
-  return (
-    <div className="h-full overflow-y-auto">
-      {begin}
-      <div className="workspace @container/library grid grid-cols-[minmax(0,1fr)] gap-6 pt-7">
-        {library.isError && (
-          <p role="alert" className="text-destructive">
-            {library.error.message}
-          </p>
-        )}
-        {live.map((page) => (
-          <PageCard key={page.occurrence.id} page={page} list openMeeting={openMeeting} />
-        ))}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
-            Library
-            {!!pages.length && (
-              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-                {rest.length}
-              </span>
-            )}
-          </h2>
-          {!!pages.length && (
-            <div className="flex flex-wrap items-center gap-3">
-              <SegmentedControl
-                aria-label="Session type"
-                value={filter}
-                onValueChange={(value) => value && book.set({ filter: value })}
-              >
-                {choices.map(({ value, label }) => (
-                  <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
-                    {label}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-              <SegmentedControl
-                aria-label="Library layout"
-                value={layout}
-                onValueChange={(value) => value && book.set({ layout: value })}
-              >
-                <SegmentedControlItem value="grid" title="Grid" className="px-2.5">
-                  <LayoutGridIcon />
-                  <span className="sr-only">Grid</span>
-                </SegmentedControlItem>
-                <SegmentedControlItem value="list" title="List" className="px-2.5">
-                  <ListIcon />
-                  <span className="sr-only">List</span>
-                </SegmentedControlItem>
-              </SegmentedControl>
-            </div>
+  const card = (page: SketchPage, list: boolean) => (
+    <li
+      key={page.occurrence.id}
+      className={cn("group/entry relative min-w-0", folder && list && "pe-9")}
+    >
+      <PageCard page={page} openMeeting={openMeeting} list={list} />
+      {folder && (
+        <Button
+          size="icon-xs"
+          variant="secondary"
+          aria-label={`Remove ${page.occurrence.title} from this folder`}
+          title="Remove from folder"
+          className={cn(
+            "absolute pointer-fine:opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100",
+            list ? "end-1 top-1/2 -translate-y-1/2" : "end-2.5 top-2.5",
           )}
-        </div>
-        {library.isPending && <Skeleton className="h-40" />}
-        {library.data && !rest.length && (
-          <div className="grid justify-items-center gap-2 py-12 text-center">
-            <span className="relative mb-4 h-20 w-24" aria-hidden="true">
-              <span className="absolute inset-y-1 start-3 w-14 -rotate-12 rounded-md border border-white/40 bg-[#b2c2fc] shadow-lg" />
-              <span className="absolute inset-y-1 end-3 grid w-14 rotate-12 place-items-center rounded-md border border-white/40 bg-linear-to-br from-[#f3f8ff] to-[#badfff] text-[#3468b2] shadow-lg">
-                <AudioLinesIcon className="size-7" />
-              </span>
+          onClick={() => folder.onRemove(page.occurrence.id)}
+        >
+          <XIcon />
+        </Button>
+      )}
+    </li>
+  );
+  return (
+    <div className="@container/library grid grid-cols-[minmax(0,1fr)] gap-6">
+      {library.isError && (
+        <p role="alert" className="text-destructive">
+          {library.error.message}
+        </p>
+      )}
+      {!!live.length && (
+        <ul aria-label="Live sessions" className="grid gap-2">
+          {live.map((page) => card(page, true))}
+        </ul>
+      )}
+      {folders}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+          {folder ? "In this folder" : "Library"}
+          {!!pages.length && (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+              {rest.length}
             </span>
-            <h3 className="text-lg font-semibold tracking-tight">
-              {filter === "all"
-                ? "Your library starts here"
-                : filter === "thought"
-                  ? "No thoughts yet"
-                  : "No meetings yet"}
-            </h3>
-            <p className="max-w-sm text-[13px] text-muted-foreground">
-              Finished sessions appear here with their transcript, decisions and open questions.
-            </p>
+          )}
+        </h2>
+        {!!pages.length && (
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedControl
+              aria-label="Session type"
+              value={filter}
+              onValueChange={(value) => value && book.set({ filter: value })}
+            >
+              {choices.map(({ value, label }) => (
+                <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
+                  {label}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <SegmentedControl
+              aria-label="Library layout"
+              value={layout}
+              onValueChange={(value) => value && book.set({ layout: value })}
+            >
+              <SegmentedControlItem value="grid" title="Grid" className="px-2.5">
+                <LayoutGridIcon />
+                <span className="sr-only">Grid</span>
+              </SegmentedControlItem>
+              <SegmentedControlItem value="list" title="List" className="px-2.5">
+                <ListIcon />
+                <span className="sr-only">List</span>
+              </SegmentedControlItem>
+            </SegmentedControl>
           </div>
         )}
-        {[...groups].map(([name, items]) => (
-          <section key={name} aria-label={name || "Saved sessions"} className="grid min-w-0 gap-3">
-            {name && <h3 className="section-label">{name}</h3>}
-            <ul
-              className={
-                layout === "list"
-                  ? "divide-y border-y"
-                  : "grid gap-x-5 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
-              }
-            >
-              {items.map((page) => (
-                <li className="min-w-0" key={page.occurrence.id}>
-                  <PageCard page={page} openMeeting={openMeeting} list={layout === "list"} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
       </div>
+      {library.isPending && <Skeleton className="h-40" />}
+      {library.data && !rest.length && (!live.length || filter !== "all") && (
+        <div className="grid justify-items-center gap-2 py-12 text-center">
+          <span className="relative mb-4 h-20 w-24" aria-hidden="true">
+            <span className="absolute inset-y-1 start-3 w-14 -rotate-12 rounded-md border border-white/40 bg-[#b2c2fc] shadow-lg" />
+            <span className="absolute inset-y-1 end-3 grid w-14 rotate-12 place-items-center rounded-md border border-white/40 bg-linear-to-br from-[#f3f8ff] to-[#badfff] text-[#3468b2] shadow-lg">
+              <AudioLinesIcon className="size-7" />
+            </span>
+          </span>
+          <h3 className="text-lg font-semibold tracking-tight">
+            {filter === "all"
+              ? "Your library starts here"
+              : filter === "thought"
+                ? "No saved thoughts"
+                : "No saved meetings"}
+          </h3>
+          <p className="max-w-sm text-[13px] text-muted-foreground">
+            {folder
+              ? "Choose Add sessions to include more meetings or thoughts from your workspace."
+              : "Finished sessions appear here with their transcript, decisions and open questions."}
+          </p>
+        </div>
+      )}
+      {[...groups].map(([name, items]) => (
+        <section key={name} aria-label={name || "Saved sessions"} className="grid min-w-0 gap-3">
+          {name && <h3 className="section-label">{name}</h3>}
+          <ul
+            className={
+              layout === "list"
+                ? "divide-y border-y"
+                : "grid gap-x-5 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
+            }
+          >
+            {items.map((page) => card(page, layout === "list"))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

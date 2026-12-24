@@ -37,7 +37,7 @@ export function getRouter() {
     ),
     defaultNotFoundComponent: () => (
       <TroublePage title="There is no such page" home={<Link to="/" />}>
-        It may have moved. Everything you recorded is in the sketchbook.
+        It may have moved. Everything you recorded is in your workspace.
       </TroublePage>
     ),
   });

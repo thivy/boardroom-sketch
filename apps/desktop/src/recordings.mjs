@@ -157,7 +157,7 @@ export function createRecordingWatch({ origin, preload, mainWindow, showMain, qu
       if (window && !window.isVisible() && Notification.isSupported()) {
         const note = new Notification({
           title: "Saved",
-          body: `${before.map((item) => item.title).join(", ")} is in your sketchbook.`,
+          body: `${before.map((item) => item.title).join(", ")} is in your workspace.`,
           silent: true,
         });
         note.on("click", showMain);

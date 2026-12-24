@@ -1,29 +1,31 @@
-import { PageGrid, PagePicker } from "@app/features/sketchbook/client";
-import { WorkspacePage } from "@app/features/workspaces/client";
+import { PagePicker, SessionLibrary } from "@app/features/sketchbook/client";
+import { FolderPage } from "@app/features/workspaces/client";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ChevronLeftIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_app/workspaces/$workspaceId")({
-  component: WorkspaceRoute,
+  component: FolderRoute,
 });
 
-// The workspace keeps the list of meetings; the sketchbook knows how to draw them.
-function WorkspaceRoute() {
+function FolderRoute() {
   const { workspaceId } = Route.useParams();
   const navigate = useNavigate();
   return (
-    <WorkspacePage
+    <FolderPage
       key={workspaceId}
       id={Number(workspaceId)}
       backLink={
-        <Link to="/workspaces" className="underline underline-offset-4">
-          All workspaces
+        <Link
+          to="/"
+          className="flex items-center gap-1 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" /> Workspace
         </Link>
       }
-      onDeleted={() => void navigate({ to: "/workspaces" })}
-      meetings={({ ids, onRemove }) => (
-        <PageGrid
-          ids={ids}
-          onRemove={onRemove}
+      onDeleted={() => navigate({ to: "/", replace: true })}
+      meetings={(folder) => (
+        <SessionLibrary
+          folder={folder}
           openMeeting={(id) => (
             <Link to="/meetings/$meetingId" params={{ meetingId: String(id) }} />
           )}
