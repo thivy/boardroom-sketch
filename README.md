@@ -76,6 +76,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
 - [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
+- [Workshop Crew](https://thivy.github.io/boardroom-sketch/workshop-crew.html): a [concept proposal](docs/workshop-crew.html) for background agents that help during workshops.
 
 ## Your data
 
