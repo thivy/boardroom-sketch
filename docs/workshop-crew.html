@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop Crew · Boardroom Sketch</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#182d46; background:#f5f7fa; font:1rem/1.6 system-ui,sans-serif }
+  main, header div { width:min(1080px,92%); margin:auto }
+  header { background:#132b47; color:white; padding:3rem 0 }
+  header p { max-width:60ch; color:#d5e3f5; font-size:1.15rem }
+  header a { color:#98e7d7 }
+  h1,h2,h3 { letter-spacing:-.035em; line-height:1.15; margin:0 0 .6em }
+  h1 { font-size:clamp(2.5rem,7vw,5rem); margin:.3em 0 }
+  h2 { font-size:clamp(1.65rem,4vw,2.3rem) }
+  h3 { font-size:1.35rem; color:#086959 }
+  a { color:#2055ab; font-weight:650; text-underline-offset:3px }
+  a:focus-visible { outline:3px solid #db7713; outline-offset:4px }
+  nav { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; padding-top:1.25rem }
+  section { margin:3rem 0; scroll-margin-top:1rem }
+  blockquote { border-left:4px solid #086959; padding-left:1rem; margin:1.5rem 0; font-size:1.2rem }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr)); gap:1rem }
+  article { padding:1.4rem; border:1px solid #d9e1e8; border-radius:18px; background:white }
+  article p:last-child, dl { margin-bottom:0 }
+  dt { font-weight:700; margin-top:.85rem }
+  dd { margin:0; color:#52647a }
+  footer { padding:1rem 0 3rem; border-top:1px solid #d9e1e8 }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <a href="user-journeys.html#workshop">Boardroom Sketch / User journeys</a>
+    <h1>Workshop Crew</h1>
+    <p><strong>Concept proposal.</strong> What if the work that usually starts after a workshop could start while everyone is still in the room?</p>
+    <nav aria-label="On this page">
+      <a href="#example">Example</a>
+      <a href="#dispatch">Starting work</a>
+      <a href="#agents">Agent directory</a>
+      <a href="#crews">Suggested crews</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section id="example">
+    <h2>One idea, two jobs</h2>
+    <blockquote>“Could customers upload an invoice instead of typing in all the payment details?”</blockquote>
+    <p>The facilitator selects the idea on the meeting graph and sends two agents to work. The group keeps talking. When the results are ready, they appear beside the original idea, not in a separate chat.</p>
+    <div class="grid">
+      <article>
+        <h3>Prototype · Try the flow</h3>
+        <p>A clickable draft lets someone upload a sample invoice, check the extracted fields and confirm payment details. One field is deliberately wrong.</p>
+        <p><strong>Ask the room:</strong> How would you spot and correct the mistake?</p>
+      </article>
+      <article>
+        <h3>Researcher · Check the evidence</h3>
+        <p>A comparison of extraction services links to sources for supported formats, pricing and data retention. It marks accuracy on the team's invoices as unknown.</p>
+        <p><strong>Ask the room:</strong> What evidence would we need before choosing a service?</p>
+      </article>
+    </div>
+    <p>Instead of committing to a service, the group could ask the Experiment Designer for a pilot using 50 synthetic invoices. The Risk Analyst could add duplicate invoices and incorrect payment details to the test cases.</p>
+  </section>
+  <section id="dispatch">
+    <h2>How agents would start work</h2>
+    <dl>
+      <dt>Ambient</dt>
+      <dd>An enabled agent watches for a specific signal, such as an unanswered question or two conflicting requirements.</dd>
+      <dt>Suggested</dt>
+      <dd>The facilitator sees a proposal such as “Compare these three options?” and chooses whether to start it.</dd>
+      <dt>Dispatched</dt>
+      <dd>A participant selects a statement, pin or graph node and assigns a specific task to an agent.</dd>
+    </dl>
+    <p><strong>Agents work in pencil. People decide what goes into ink.</strong> Each draft stays linked to its source. Only a person can confirm a decision or commitment. Agents never overwrite human edits or publish externally without approval.</p>
+    <p>Give each agent only the context it needs. For example, a Researcher could look up public service documentation without sending a customer's invoice or the workshop transcript to a search engine.</p>
+  </section>
+  <section id="agents">
+    <h2>Agent directory</h2>
+    <p>Each agent should bring back something the group can use: a sketch, a source, a comparison or a question worth answering.</p>
+    <div class="grid">
+      <article>
+        <h3>Creation</h3>
+        <dl>
+          <dt>Prototype</dt><dd>Builds an interactive draft of a proposed experience.</dd>
+          <dt>Diagrammer</dt><dd>Draws a process, system architecture or sequence of interactions.</dd>
+          <dt>Journey Mapper</dt><dd>Maps customer steps, friction and opportunities.</dd>
+          <dt>Storyteller</dt><dd>Storyboards how a solution would work in everyday use.</dd>
+          <dt>Documenter</dt><dd>Maintains a draft specification, proposal or requirements document.</dd>
+          <dt>Data Mockup</dt><dd>Creates synthetic datasets, dashboards and sample reports.</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Research and context</h3>
+        <dl>
+          <dt>Researcher</dt><dd>Answers a question with cited findings and flags gaps in the evidence.</dd>
+          <dt>Competitive Analyst</dt><dd>Shows how other organisations approach the same problem.</dd>
+          <dt>Historian</dt><dd>Links to relevant decisions and commitments from earlier meetings.</dd>
+          <dt>Fact Checker</dt><dd>Checks a specific claim and presents conflicting sources.</dd>
+          <dt>Technical Scout</dt><dd>Finds technologies, APIs and integration options.</dd>
+          <dt>Knowledge Finder</dt><dd>Locates policies and existing solutions in approved internal documents.</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Critical thinking</h3>
+        <dl>
+          <dt>Devil's Advocate</dt><dd>Makes the strongest case against the leading option.</dd>
+          <dt>Assumption Hunter</dt><dd>Separates supported claims from assumptions that need testing.</dd>
+          <dt>Risk Analyst</dt><dd>Lists failure scenarios, dependencies and possible mitigations.</dd>
+          <dt>Blind Spot Finder</dt><dd>Identifies missing perspectives, stakeholders and scenarios.</dd>
+          <dt>Contradiction Detector</dt><dd>Pairs conflicting requirements with their original statements.</dd>
+          <dt>Simplifier</dt><dd>Proposes a smaller solution that still meets the goal.</dd>
+          <dt>Pre-mortem</dt><dd>Imagines the project failed a year from now and works backwards to likely causes.</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Decision-making</h3>
+        <dl>
+          <dt>Options Analyst</dt><dd>Compares alternatives against the group's criteria.</dd>
+          <dt>Business Case Builder</dt><dd>Drafts a case for investment with costs, benefits and explicit assumptions.</dd>
+          <dt>Estimator</dt><dd>Gives effort, cost and timeline ranges with sources of uncertainty.</dd>
+          <dt>Prioritiser</dt><dd>Organises ideas by impact, effort, urgency and dependencies.</dd>
+          <dt>Consensus Mapper</dt><dd>Shows apparent agreement, contested points and decisions awaiting confirmation.</dd>
+          <dt>Experiment Designer</dt><dd>Suggests a low-cost test and defines what result would change the decision.</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Private support for the facilitator</h3>
+        <dl>
+          <dt>Facilitator's Copilot</dt><dd>Suggests a question that could move the discussion forward.</dd>
+          <dt>Parking Lot Keeper</dt><dd>Captures tangents for the facilitator to revisit.</dd>
+          <dt>Goal Keeper</dt><dd>Highlights workshop objectives the group has yet to address.</dd>
+          <dt>Question Tracker</dt><dd>Maintains open questions and links answers back to them.</dd>
+          <dt>Alignment Checker</dt><dd>Flags terms that appear to have different meanings in the room.</dd>
+          <dt>Closure Agent</dt><dd>Lists decisions still needed before the session ends.</dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Delivery</h3>
+        <dl>
+          <dt>Backlog Builder</dt><dd>Turns agreed requirements into draft epics, stories and acceptance criteria.</dd>
+          <dt>Test Designer</dt><dd>Writes test scenarios and edge cases for proposed requirements.</dd>
+          <dt>Roadmap Planner</dt><dd>Groups agreed work into phases and maps dependencies.</dd>
+          <dt>Action Coordinator</dt><dd>Collects commitments, owners and dates for confirmation.</dd>
+          <dt>Communications Writer</dt><dd>Drafts stakeholder updates, executive summaries and follow-up emails.</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+  <section id="crews">
+    <h2>Suggested crews</h2>
+    <p>Choose a small crew for the outcome the workshop needs, rather than running every agent at once.</p>
+    <dl>
+      <dt>Product discovery</dt><dd>Researcher, Journey Mapper, Prototype and Experiment Designer</dd>
+      <dt>Solution architecture</dt><dd>Diagrammer, Technical Scout, Risk Analyst and Options Analyst</dd>
+      <dt>Strategy</dt><dd>Competitive Analyst, Business Case Builder, Devil's Advocate and Pre-mortem</dd>
+      <dt>Requirements gathering</dt><dd>Documenter, Contradiction Detector, Backlog Builder and Test Designer</dd>
+      <dt>Design thinking</dt><dd>Storyteller, Prototype, Blind Spot Finder and Simplifier</dd>
+    </dl>
+    <h3>Which eight to build first?</h3>
+    <p>Start with <strong>Prototype</strong> and <strong>Researcher</strong> so the room can try an idea and check the evidence. Add <strong>Historian</strong> and <strong>Diagrammer</strong> to make earlier decisions and complex systems visible. Then introduce <strong>Assumption Hunter</strong>, <strong>Facilitator's Copilot</strong> and <strong>Options Analyst</strong> to help the group decide, and <strong>Backlog Builder</strong> to turn agreements into draft work.</p>
+  </section>
+  <footer><a href="user-journeys.html#workshop">Back to the workshop journey</a></footer>
+</main>
+</body>
+</html>
