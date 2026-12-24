@@ -25,6 +25,23 @@ graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build
 - **The meeting becomes the prompt.** While a prototype is presented from a meeting that is being recorded, only the
   lines said since are read for requests. They collect in a list, and nothing is built until somebody chooses.
 
+## From a visual note
+
+A prototype can also start from one or more pins without creating a meeting. A version stores
+references to pins and discussions, not a copy of the photos. The author reviews the audience,
+goal and constraints before building. Copilot receives the brief, relative positions and flow,
+and the existing demo for a revision. Remove names and quotes from the brief before sending.
+The same checks and version history apply. Missing evidence is marked unavailable.
+
+**Compare with sketch** places a ready version beside the source. Select a pin and test the
+corresponding control. The app can point out a possible mismatch, but a person verifies behaviour,
+accepts a difference, proposes a revision or sends the pin to review.
+
+**Auto-build from visual notes** is separate from automatic meeting prototypes. Turning it on
+allows Copilot to use text from future notes with one clear interaction. At most one automatic
+draft is claimed per import. Linked, confidential, ambiguous and duplicate ideas are skipped.
+Revisions always require an explicit request.
+
 ## Safety
 
 A prototype is code a model wrote from what people said, so it is treated as untrusted.

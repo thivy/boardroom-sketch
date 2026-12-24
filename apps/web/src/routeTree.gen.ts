@@ -24,8 +24,10 @@ import { Route as ApiLibraryRouteImport } from './routes/api/library'
 import { Route as ApiMeetingsRouteImport } from './routes/api/meetings'
 import { Route as ApiPocsRouteImport } from './routes/api/pocs'
 import { Route as ApiPreferencesRouteImport } from './routes/api/preferences'
+import { Route as ApiVisualNotesRouteImport } from './routes/api/visual-notes'
 import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
 import { Route as AppMeetingsMeetingIdRouteImport } from './routes/_app/meetings.$meetingId'
+import { Route as AppNotesNoteIdRouteImport } from './routes/_app/notes.$noteId'
 import { Route as AppWorkspacesIndexRouteImport } from './routes/_app/workspaces.index'
 import { Route as AppWorkspacesWorkspaceIdRouteImport } from './routes/_app/workspaces.$workspaceId'
 import { Route as ApiCaptionsDiscoverRouteImport } from './routes/api/captions.discover'
@@ -51,8 +53,11 @@ import { Route as ApiMeetingsTranscriptRouteImport } from './routes/api/meetings
 import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
 import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
 import { Route as ApiPocsListenRouteImport } from './routes/api/pocs.listen'
+import { Route as ApiPocsNotesRouteImport } from './routes/api/pocs.notes'
 import { Route as ApiPocsTestRouteImport } from './routes/api/pocs.test'
 import { Route as ApiPocsViewRouteImport } from './routes/api/pocs.view'
+import { Route as ApiVisualNotesImageRouteImport } from './routes/api/visual-notes.image'
+import { Route as ApiVisualNotesReadRouteImport } from './routes/api/visual-notes.read'
 import { Route as ApiWorkspacesItemRouteImport } from './routes/api/workspaces.item'
 import { Route as ApiWorkspacesMeetingsRouteImport } from './routes/api/workspaces.meetings'
 
@@ -130,6 +135,11 @@ const ApiPreferencesRoute = ApiPreferencesRouteImport.update({
   path: '/api/preferences',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVisualNotesRoute = ApiVisualNotesRouteImport.update({
+  id: '/api/visual-notes',
+  path: '/api/visual-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
   id: '/api/workspaces',
   path: '/api/workspaces',
@@ -138,6 +148,11 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
 const AppMeetingsMeetingIdRoute = AppMeetingsMeetingIdRouteImport.update({
   id: '/meetings/$meetingId',
   path: '/meetings/$meetingId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotesNoteIdRoute = AppNotesNoteIdRouteImport.update({
+  id: '/notes/$noteId',
+  path: '/notes/$noteId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWorkspacesIndexRoute = AppWorkspacesIndexRouteImport.update({
@@ -266,6 +281,11 @@ const ApiPocsListenRoute = ApiPocsListenRouteImport.update({
   path: '/listen',
   getParentRoute: () => ApiPocsRoute,
 } as any)
+const ApiPocsNotesRoute = ApiPocsNotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => ApiPocsRoute,
+} as any)
 const ApiPocsTestRoute = ApiPocsTestRouteImport.update({
   id: '/test',
   path: '/test',
@@ -275,6 +295,16 @@ const ApiPocsViewRoute = ApiPocsViewRouteImport.update({
   id: '/view',
   path: '/view',
   getParentRoute: () => ApiPocsRoute,
+} as any)
+const ApiVisualNotesImageRoute = ApiVisualNotesImageRouteImport.update({
+  id: '/image',
+  path: '/image',
+  getParentRoute: () => ApiVisualNotesRoute,
+} as any)
+const ApiVisualNotesReadRoute = ApiVisualNotesReadRouteImport.update({
+  id: '/read',
+  path: '/read',
+  getParentRoute: () => ApiVisualNotesRoute,
 } as any)
 const ApiWorkspacesItemRoute = ApiWorkspacesItemRouteImport.update({
   id: '/item',
@@ -302,8 +332,10 @@ export interface FileRoutesByFullPath {
   '/api/meetings': typeof ApiMeetingsRouteWithChildren
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
+  '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
@@ -328,8 +360,11 @@ export interface FileRoutesByFullPath {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
+  '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
+  '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
   '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
   '/workspaces/': typeof AppWorkspacesIndexRoute
@@ -348,9 +383,11 @@ export interface FileRoutesByTo {
   '/api/meetings': typeof ApiMeetingsRouteWithChildren
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
+  '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
   '/': typeof AppIndexRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
@@ -375,8 +412,11 @@ export interface FileRoutesByTo {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
+  '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
+  '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
   '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
   '/workspaces': typeof AppWorkspacesIndexRoute
@@ -397,9 +437,11 @@ export interface FileRoutesById {
   '/api/meetings': typeof ApiMeetingsRouteWithChildren
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
+  '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/api/workspaces': typeof ApiWorkspacesRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
+  '/_app/notes/$noteId': typeof AppNotesNoteIdRoute
   '/_app/workspaces/$workspaceId': typeof AppWorkspacesWorkspaceIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
   '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
@@ -424,8 +466,11 @@ export interface FileRoutesById {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
+  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
+  '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
+  '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
   '/api/workspaces/item': typeof ApiWorkspacesItemRoute
   '/api/workspaces/meetings': typeof ApiWorkspacesMeetingsRoute
   '/_app/workspaces/': typeof AppWorkspacesIndexRoute
@@ -447,8 +492,10 @@ export interface FileRouteTypes {
     | '/api/meetings'
     | '/api/pocs'
     | '/api/preferences'
+    | '/api/visual-notes'
     | '/api/workspaces'
     | '/meetings/$meetingId'
+    | '/notes/$noteId'
     | '/workspaces/$workspaceId'
     | '/api/captions/discover'
     | '/api/captions/prepare'
@@ -473,8 +520,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
+    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
+    | '/api/visual-notes/image'
+    | '/api/visual-notes/read'
     | '/api/workspaces/item'
     | '/api/workspaces/meetings'
     | '/workspaces/'
@@ -493,9 +543,11 @@ export interface FileRouteTypes {
     | '/api/meetings'
     | '/api/pocs'
     | '/api/preferences'
+    | '/api/visual-notes'
     | '/api/workspaces'
     | '/'
     | '/meetings/$meetingId'
+    | '/notes/$noteId'
     | '/workspaces/$workspaceId'
     | '/api/captions/discover'
     | '/api/captions/prepare'
@@ -520,8 +572,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
+    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
+    | '/api/visual-notes/image'
+    | '/api/visual-notes/read'
     | '/api/workspaces/item'
     | '/api/workspaces/meetings'
     | '/workspaces'
@@ -541,9 +596,11 @@ export interface FileRouteTypes {
     | '/api/meetings'
     | '/api/pocs'
     | '/api/preferences'
+    | '/api/visual-notes'
     | '/api/workspaces'
     | '/_app/'
     | '/_app/meetings/$meetingId'
+    | '/_app/notes/$noteId'
     | '/_app/workspaces/$workspaceId'
     | '/api/captions/discover'
     | '/api/captions/prepare'
@@ -568,8 +625,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
+    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
+    | '/api/visual-notes/image'
+    | '/api/visual-notes/read'
     | '/api/workspaces/item'
     | '/api/workspaces/meetings'
     | '/_app/workspaces/'
@@ -586,6 +646,7 @@ export interface RootRouteChildren {
   ApiMeetingsRoute: typeof ApiMeetingsRouteWithChildren
   ApiPocsRoute: typeof ApiPocsRouteWithChildren
   ApiPreferencesRoute: typeof ApiPreferencesRoute
+  ApiVisualNotesRoute: typeof ApiVisualNotesRouteWithChildren
   ApiWorkspacesRoute: typeof ApiWorkspacesRouteWithChildren
   ApiCaptionsDiscoverRoute: typeof ApiCaptionsDiscoverRoute
   ApiCaptionsPrepareRoute: typeof ApiCaptionsPrepareRoute
@@ -702,6 +763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPreferencesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/visual-notes': {
+      id: '/api/visual-notes'
+      path: '/api/visual-notes'
+      fullPath: '/api/visual-notes'
+      preLoaderRoute: typeof ApiVisualNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/workspaces': {
       id: '/api/workspaces'
       path: '/api/workspaces'
@@ -714,6 +782,13 @@ declare module '@tanstack/react-router' {
       path: '/meetings/$meetingId'
       fullPath: '/meetings/$meetingId'
       preLoaderRoute: typeof AppMeetingsMeetingIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notes/$noteId': {
+      id: '/_app/notes/$noteId'
+      path: '/notes/$noteId'
+      fullPath: '/notes/$noteId'
+      preLoaderRoute: typeof AppNotesNoteIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/workspaces/': {
@@ -891,6 +966,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPocsListenRouteImport
       parentRoute: typeof ApiPocsRoute
     }
+    '/api/pocs/notes': {
+      id: '/api/pocs/notes'
+      path: '/notes'
+      fullPath: '/api/pocs/notes'
+      preLoaderRoute: typeof ApiPocsNotesRouteImport
+      parentRoute: typeof ApiPocsRoute
+    }
     '/api/pocs/test': {
       id: '/api/pocs/test'
       path: '/test'
@@ -904,6 +986,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/pocs/view'
       preLoaderRoute: typeof ApiPocsViewRouteImport
       parentRoute: typeof ApiPocsRoute
+    }
+    '/api/visual-notes/image': {
+      id: '/api/visual-notes/image'
+      path: '/image'
+      fullPath: '/api/visual-notes/image'
+      preLoaderRoute: typeof ApiVisualNotesImageRouteImport
+      parentRoute: typeof ApiVisualNotesRoute
+    }
+    '/api/visual-notes/read': {
+      id: '/api/visual-notes/read'
+      path: '/read'
+      fullPath: '/api/visual-notes/read'
+      preLoaderRoute: typeof ApiVisualNotesReadRouteImport
+      parentRoute: typeof ApiVisualNotesRoute
     }
     '/api/workspaces/item': {
       id: '/api/workspaces/item'
@@ -929,6 +1025,7 @@ interface AppRouteChildren {
   AppSampleRoute: typeof AppSampleRoute
   AppIndexRoute: typeof AppIndexRoute
   AppMeetingsMeetingIdRoute: typeof AppMeetingsMeetingIdRoute
+  AppNotesNoteIdRoute: typeof AppNotesNoteIdRoute
   AppWorkspacesWorkspaceIdRoute: typeof AppWorkspacesWorkspaceIdRoute
   AppWorkspacesIndexRoute: typeof AppWorkspacesIndexRoute
 }
@@ -940,6 +1037,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSampleRoute: AppSampleRoute,
   AppIndexRoute: AppIndexRoute,
   AppMeetingsMeetingIdRoute: AppMeetingsMeetingIdRoute,
+  AppNotesNoteIdRoute: AppNotesNoteIdRoute,
   AppWorkspacesWorkspaceIdRoute: AppWorkspacesWorkspaceIdRoute,
   AppWorkspacesIndexRoute: AppWorkspacesIndexRoute,
 }
@@ -1008,6 +1106,7 @@ interface ApiPocsRouteChildren {
   ApiPocsBehindRoute: typeof ApiPocsBehindRoute
   ApiPocsDownloadRoute: typeof ApiPocsDownloadRoute
   ApiPocsListenRoute: typeof ApiPocsListenRoute
+  ApiPocsNotesRoute: typeof ApiPocsNotesRoute
   ApiPocsTestRoute: typeof ApiPocsTestRoute
   ApiPocsViewRoute: typeof ApiPocsViewRoute
 }
@@ -1016,12 +1115,27 @@ const ApiPocsRouteChildren: ApiPocsRouteChildren = {
   ApiPocsBehindRoute: ApiPocsBehindRoute,
   ApiPocsDownloadRoute: ApiPocsDownloadRoute,
   ApiPocsListenRoute: ApiPocsListenRoute,
+  ApiPocsNotesRoute: ApiPocsNotesRoute,
   ApiPocsTestRoute: ApiPocsTestRoute,
   ApiPocsViewRoute: ApiPocsViewRoute,
 }
 
 const ApiPocsRouteWithChildren =
   ApiPocsRoute._addFileChildren(ApiPocsRouteChildren)
+
+interface ApiVisualNotesRouteChildren {
+  ApiVisualNotesImageRoute: typeof ApiVisualNotesImageRoute
+  ApiVisualNotesReadRoute: typeof ApiVisualNotesReadRoute
+}
+
+const ApiVisualNotesRouteChildren: ApiVisualNotesRouteChildren = {
+  ApiVisualNotesImageRoute: ApiVisualNotesImageRoute,
+  ApiVisualNotesReadRoute: ApiVisualNotesReadRoute,
+}
+
+const ApiVisualNotesRouteWithChildren = ApiVisualNotesRoute._addFileChildren(
+  ApiVisualNotesRouteChildren,
+)
 
 interface ApiWorkspacesRouteChildren {
   ApiWorkspacesItemRoute: typeof ApiWorkspacesItemRoute
@@ -1048,6 +1162,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeetingsRoute: ApiMeetingsRouteWithChildren,
   ApiPocsRoute: ApiPocsRouteWithChildren,
   ApiPreferencesRoute: ApiPreferencesRoute,
+  ApiVisualNotesRoute: ApiVisualNotesRouteWithChildren,
   ApiWorkspacesRoute: ApiWorkspacesRouteWithChildren,
   ApiCaptionsDiscoverRoute: ApiCaptionsDiscoverRoute,
   ApiCaptionsPrepareRoute: ApiCaptionsPrepareRoute,

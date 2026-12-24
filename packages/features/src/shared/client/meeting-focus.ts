@@ -62,7 +62,8 @@ export const goToLine = (line: string) =>
 // The originating meeting unmounts before the destination subscribes to its own focus state.
 const destination = createStore(
   {
-    target: undefined as { occurrenceId: number; nodeId?: string; line?: string } | undefined,
+    target: undefined as
+      { occurrenceId: number; nodeId?: string; line?: string; visual?: boolean } | undefined,
   },
   { onUnused: () => {} },
 );
@@ -71,6 +72,10 @@ export const useDestination = destination.useStore;
 
 export function requestDestination(occurrenceId: number, nodeId?: string, line?: string) {
   destination.set({ target: { occurrenceId, nodeId, line } });
+}
+
+export function returnToNotes(occurrenceId: number) {
+  destination.set({ target: { occurrenceId, visual: true } });
 }
 
 export function arrive(occurrenceId: number) {

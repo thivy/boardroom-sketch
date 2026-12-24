@@ -1,3 +1,4 @@
+export { NotePrototypes } from "./note-prototypes";
 export { MeetingPocs, PocGallery, PocShelf } from "./poc-gallery";
 export { PocMark } from "./poc-mark";
 export { PocOffer } from "./poc-offer";

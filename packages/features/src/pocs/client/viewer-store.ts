@@ -60,6 +60,9 @@ type FrameMessage = {
   message?: string;
   ref?: string | null;
   picked?: boolean;
+  found?: boolean;
+  signIn?: boolean;
+  guest?: boolean;
   problems?: string[];
   dead?: string[];
   empty?: boolean;

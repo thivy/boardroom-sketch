@@ -14,7 +14,7 @@ import {
 } from "@app/ui/components/dropdown-menu";
 import { cn } from "@app/ui/lib/utils";
 import { ArrowDownIcon, EllipsisIcon } from "lucide-react";
-import { memo, useMemo, useRef } from "react";
+import { createContext, memo, useContext, useMemo, useRef } from "react";
 import { useNow, useRecently } from "../../shared/client/clock-store";
 import { clockTime, duration, plural } from "../../shared/client/format";
 import { useMeetingFocus } from "../../shared/client/meeting-focus";
@@ -49,6 +49,11 @@ type Entry =
   | { kind: "understood"; key: string };
 
 const keyOf = (caption: OccurrenceCaption) => captionKey(caption.sessionId, caption.id);
+type LineTools = {
+  capture: (line: OccurrenceCaption) => void;
+  links: (line: OccurrenceCaption) => React.ReactNode;
+};
+const Tools = createContext<LineTools | undefined>(undefined);
 
 /** Lines as people read them: who spoke, in paragraphs, with everything that is missing marked. */
 export function entriesOf(
@@ -139,6 +144,7 @@ const Line = memo(function Line({
   apart: boolean;
 }) {
   const key = keyOf(caption);
+  const tools = useContext(Tools);
   // In a replay nobody knows yet what a line will come to.
   const replaying = usePlayback((state) => state.mode !== "off");
   const known = useMeetingFocus((state) => state.meaning.get(key));
@@ -169,6 +175,7 @@ const Line = memo(function Line({
       title={meaning ? `This ${MEANING_LABEL[meaning]}` : undefined}
     >
       {caption.text}
+      {tools?.links(caption)}
       {!saved && (
         <span className="ml-1 rounded-full bg-red-pencil/12 px-1.5 text-[11px] text-red-pencil no-underline">
           not saved yet
@@ -177,7 +184,8 @@ const Line = memo(function Line({
       <DropdownMenu
         onAction={(value) => {
           if (value === "copy") void navigator.clipboard.writeText(caption.text);
-          else askToRemove(caption);
+          else if (value === "visual") tools?.capture(caption);
+          else if (value === "remove") askToRemove(caption);
         }}
       >
         <DropdownMenuTrigger
@@ -188,6 +196,7 @@ const Line = memo(function Line({
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem value="copy">Copy</DropdownMenuItem>
+          {tools && saved && <DropdownMenuItem value="visual">Add visual note</DropdownMenuItem>}
           <DropdownMenuItem value="remove">Remove this line…</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>{" "}
@@ -267,6 +276,7 @@ function Resting({ since }: { since: number }) {
 }
 
 export type TranscriptPaneProps = {
+  tools?: LineTools;
   captions: readonly OccurrenceCaption[];
   gaps: readonly Gap[];
   /** Everybody who spoke, in the order they first did; it decides whose pencil is which. */
@@ -281,6 +291,7 @@ export type TranscriptPaneProps = {
 };
 
 export function TranscriptPane({
+  tools,
   captions,
   gaps,
   speakers,
@@ -335,48 +346,50 @@ export function TranscriptPane({
           else if (event.nativeEvent.isTrusted) lookAround();
         }}
       >
-        <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          {entries.map((entry) => {
-            if (entry.kind === "turn") {
+        <Tools value={tools}>
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
+            {entries.map((entry) => {
+              if (entry.kind === "turn") {
+                return (
+                  <TurnBlock
+                    key={entry.key}
+                    turn={entry.turn}
+                    colour={colours.get(entry.turn.speaker) ?? 0}
+                    solo={solo}
+                  />
+                );
+              }
+              if (entry.kind === "joined") {
+                return (
+                  <Marker key={entry.key} tone="text-ink">
+                    You joined here
+                  </Marker>
+                );
+              }
+              if (entry.kind === "understood") {
+                return (
+                  <Marker key={entry.key} tone="text-ink">
+                    Understanding from here
+                  </Marker>
+                );
+              }
+              if (entry.kind === "silence") {
+                return <Marker key={entry.key}>{duration(entry.ms)} of quiet</Marker>;
+              }
+              const { gap } = entry;
               return (
-                <TurnBlock
-                  key={entry.key}
-                  turn={entry.turn}
-                  colour={colours.get(entry.turn.speaker) ?? 0}
-                  solo={solo}
-                />
-              );
-            }
-            if (entry.kind === "joined") {
-              return (
-                <Marker key={entry.key} tone="text-ink">
-                  You joined here
+                <Marker key={entry.key} tone="text-amber">
+                  {GAP_TEXT[gap.kind]} at {clockTime(gap.startedAt)}
+                  {gap.endedAt && gap.endedAt - gap.startedAt > 1_500
+                    ? ` for ${duration(gap.endedAt - gap.startedAt)}`
+                    : gap.endedAt === null
+                      ? ", still"
+                      : ""}
                 </Marker>
               );
-            }
-            if (entry.kind === "understood") {
-              return (
-                <Marker key={entry.key} tone="text-ink">
-                  Understanding from here
-                </Marker>
-              );
-            }
-            if (entry.kind === "silence") {
-              return <Marker key={entry.key}>{duration(entry.ms)} of quiet</Marker>;
-            }
-            const { gap } = entry;
-            return (
-              <Marker key={entry.key} tone="text-amber">
-                {GAP_TEXT[gap.kind]} at {clockTime(gap.startedAt)}
-                {gap.endedAt && gap.endedAt - gap.startedAt > 1_500
-                  ? ` for ${duration(gap.endedAt - gap.startedAt)}`
-                  : gap.endedAt === null
-                    ? ", still"
-                    : ""}
-              </Marker>
-            );
-          })}
-        </ol>
+            })}
+          </ol>
+        </Tools>
         {live && mode === "off" && <Quiet since={captions.at(-1)!.at} />}
         {/* A new function on every render, so React calls it again and the view stays with each new line. */}
         <div ref={(end) => (pinned ? end?.scrollIntoView({ block: "end" }) : undefined)} />

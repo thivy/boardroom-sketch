@@ -1,4 +1,5 @@
 import type { Outcome } from "./graph-vocabulary";
+import type { NoteLink } from "./visual-notes";
 
 export const POC_STATES = [
   /** Waiting its turn, or for the conversation to move on. */
@@ -29,6 +30,22 @@ export type PocBrief = {
   assumptions: string[];
   /** How it should look, so a hospital does not look like a game shop. */
   look: string;
+  unchanged?: string;
+};
+
+type PinSource = {
+  ref: string;
+  noteId: string;
+  pinId: string;
+  evidence: NoteLink["target"][];
+};
+
+type Comparison = {
+  noteId: string;
+  pinId: string;
+  versionId: number;
+  verdict: "works" | "missing" | "accepted" | "review";
+  discussion?: Extract<NoteLink["target"], { occurrenceId: number }>;
 };
 
 /**
@@ -45,6 +62,7 @@ export type PocVersion = {
   request: string | null;
   brief: PocBrief | null;
   references: PocReference[];
+  pins: PinSource[];
   model: string | null;
   /** How long it took to write. */
   durationMs: number | null;
@@ -55,7 +73,9 @@ export type PocVersion = {
 
 export type Poc = {
   id: number;
-  occurrenceId: number;
+  occurrenceId: number | null;
+  /** A standalone build can be retried before it has a first working version. */
+  draft: { brief: PocBrief; pins: PinSource[] } | null;
   title: string;
   /** Why it was built, in a sentence: "Built because Dana and Raj spent four minutes on this". */
   why: string;
@@ -87,7 +107,8 @@ export interface PocStore {
   list(filter?: { occurrenceId?: number }): Promise<Poc[]>;
   get(id: number): Promise<Poc | undefined>;
   create(input: {
-    occurrenceId: number;
+    occurrenceId: number | null;
+    draft?: Poc["draft"];
     title: string;
     why: string;
     origin: Poc["origin"];
@@ -103,6 +124,7 @@ export interface PocStore {
     request: string | null;
     brief: PocBrief;
     references: PocReference[];
+    pins?: PinSource[];
     html: string;
     model: string | null;
     durationMs: number | null;
@@ -115,6 +137,16 @@ export interface PocStore {
 
   suggestions(occurrenceId: number): Promise<PocSuggestion[]>;
   saveSuggestion(suggestion: PocSuggestion): Promise<void>;
+  noteOptions(noteId: string): Promise<{
+    automatic: boolean;
+    dismissed: { pinId: string; pocId: number }[];
+    comparisons: Comparison[];
+  }>;
+  setNoteAutomatic(on: boolean): Promise<void>;
+  automaticNotesSince(): Promise<number | null>;
+  claimNoteBuild(noteId: string, fingerprint: string): Promise<boolean>;
+  dismissMatch(noteId: string, pinId: string, pocId: number): Promise<void>;
+  saveComparison(result: Comparison): Promise<void>;
 }
 
 /**

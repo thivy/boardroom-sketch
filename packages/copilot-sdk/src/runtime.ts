@@ -44,21 +44,28 @@ export const asAccount = async (account: AccountRef): Promise<SessionGitHubOptio
 });
 
 const MODELS_MS = 30 * 60_000;
-const models = new Map<string, { ids: Promise<string[]>; at: number }>();
+type AvailableModel = { id: string; vision: boolean };
+const models = new Map<string, { list: Promise<AvailableModel[]>; at: number }>();
 
 /** The models an account may use. Accounts can have different ones, so each is asked for itself. */
-export function modelsOf(account: AccountRef): Promise<string[]> {
+export function modelsOf(account: AccountRef): Promise<AvailableModel[]> {
   const key = accountKey(account);
   const known = models.get(key);
-  if (known && Date.now() - known.at < MODELS_MS) return known.ids;
-  const ids = (async () => {
+  if (known && Date.now() - known.at < MODELS_MS) return known.list;
+  const list = (async () => {
     const runtime = await copilotClient();
-    const list = await runtime.rpc.models.list({ gitHubToken: await tokenFor(account) });
-    return list.models.map((model) => model.id);
+    const response = await runtime.rpc.models.list({ gitHubToken: await tokenFor(account) });
+    return response.models.map(({ id, capabilities, policy }) => ({
+      id,
+      vision:
+        capabilities.supports?.vision === true &&
+        policy?.state !== "disabled" &&
+        (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
+    }));
   })();
-  models.set(key, { ids, at: Date.now() });
-  ids.catch(() => models.delete(key));
-  return ids;
+  models.set(key, { list, at: Date.now() });
+  list.catch(() => models.delete(key));
+  return list;
 }
 
 /** Why Copilot refused an account, from the only thing the runtime gives: its message. */

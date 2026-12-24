@@ -6,6 +6,8 @@ export type StructuredRequest = {
   prompt: string;
   /** A JSON Schema the answer must follow. */
   schema: Record<string, unknown>;
+  /** An approved, metadata-free JPEG. Image requests require a vision-capable model. */
+  jpegBase64?: string;
   /** How hard to think (`low`, `medium`, `high`). Omitted, the model's own default applies. */
   effort?: string;
 };

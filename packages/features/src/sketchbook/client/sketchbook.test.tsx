@@ -56,6 +56,7 @@ test("filter and layout changes preserve meeting links and keep live sessions re
       ),
     );
     expect(links()).toEqual(["/meetings/1", "/workspaces/7", "/meetings/2", "/meetings/3"]);
+    expect(box.textContent).not.toContain("Visual notes");
     expect(box.textContent).toContain("A saved summary");
     await act(async () => {
       const result = await agent.act({

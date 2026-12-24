@@ -1,6 +1,10 @@
 # Visual notes in Workspace
 
-**Proposal.** Photograph a workshop wall once. Later, find the exact sticky note, read what people
+> **Product brief.** For the implemented workflow, see [Visual notes](../README.md#visual-notes).
+> Detection is limited to physical Post-it notes. Comparisons use pins and positions, not
+> automatic image registration. The editable board lives on this device.
+
+Photograph a workshop wall once. Later, find the exact sticky note, read what people
 said about it and try the idea in a prototype.
 
 The question worth answering is **"What happened to this idea?"** A photo remembers where someone
@@ -43,45 +47,56 @@ mean the group approved it. Save the review position so the meeting can end mid-
 
 ## One place to capture and find things
 
-- **Add visual note** sits beside **Quick capture** in Workspace. Drop, paste or choose one or
-  several images. From a folder, include the note there automatically. From a meeting, offer to
-  link it to that meeting or the selected transcript passage. No meeting is required.
+- **Add visual note** lives inside a folder or the **Visual notes** panel of a meeting or thought.
+  Drop, paste or choose one or several images. Link them to the current folder, session or selected
+  transcript passage. There is no standalone capture or note card on the Workspace home screen.
 - **Before you erase.** Check each photo locally for glare, blur, writing cut off at the edges
   and areas that may be hard to read. Highlight the problem on the photo: "The top-right corner
   is washed out." Let me add a close-up of just that corner or keep the shot as it is. Never
   block saving or require a Copilot account while the room is packing up.
-- **One capture, one library item.** A visual note holds the original photos in order, a title,
-  date, category (whiteboard, sticky notes, sketch or other) and tags. It can belong to several
+- **One capture, one note.** A visual note holds the original photos in order, a title,
+  date and tags. It can belong to several
   folders. A wall with 40 stickies should not create 40 library cards.
-- **A pin is a part of a photo worth coming back to.** Draw a box around one sticky, a cluster,
-  an arrow or a screen. Give it a label or type what it says. A pin always opens in context.
+- **A pin marks one sticky.** If a sticky is missed, outline the full paper with **Mark Post-it**
+  and type what it says. A pin always opens in context.
   Keep the original intact when rotating, cropping or adjusting a selection.
-- **Find it again.** Add **Visual notes** alongside Meetings and Thoughts in the existing library
-  and folders. Use photo previews in grid view and compact thumbnails in list view. Global search
+- **Find it again.** Browse notes in the session or folder where they belong.
+  Use photo previews in grid view and compact thumbnails in list view. Global search
   covers titles, tags, captions and pin text. Group matches by capture; selecting a match opens
-  the right photo and highlights the wording or region. Offer filters for folder, category and date.
+  the right photo and highlights the wording or region. Filter by date inside a folder.
 
 ## Reading a board
 
-Open on the photograph, not a generated summary. Keep zoom, pan and **Fit board** close at hand.
+Only extract physical sticky notes. Ignore bare whiteboard writing, diagram nodes and headings
+outside the paper. A successful scan with none shows **No Post-it notes found**, not a fabricated
+board or a generic summary. Keep analysis failures distinct from empty results.
+
+Open the digital **Board** with the original relative positions, sizes, tilt and colours. Never
+sort stickies into a grid. Use **Photo** to compare with the original and **Organise a copy** to
+rearrange the notes separately. Keep zoom, pan and **Fit board** close at hand.
 Use one side panel for **Notes** and **Connections**. Selecting a pin highlights its row and vice
 versa. Hide the overlays to see the unmarked photo. The list is also a keyboard-accessible way to
 explore the board without aiming at tiny targets.
 
-**Read with Copilot** is optional. Show the selected photos or regions and the account before
-sending anything. Let the person exclude a photo or mask a sensitive area locally. Send only the
-approved pixels, without location metadata. Saving, manual pins, tagging, search and manual links
-work without AI. A failed read leaves the photos usable and can be retried per image.
+**Disable Copilot for this note** prevents image analysis. Otherwise, saving a capture or adding
+photos starts background analysis of the new images. Show the destination account and explain that
+whole-photo previews are sent without location metadata. A confidential source blocks analysis.
+Saving, manual pins, tagging, search and manual links work without AI.
+
+**Analyse again** refreshes just the selected image using a new full preview, without previous
+masks. Replace generated pins and interpretations only after a successful read. Keep human edits,
+removed regions, evidence links, the working board and other photos intact. **Choose regions and
+mask** adds suggestions from a selected area without replacing the rest of the board.
 
 Keep three kinds of information visibly separate:
 
-| Layer | What belongs here | How to check it |
-| --- | --- | --- |
-| On the board | Handwriting, headings, arrows, groupings and drawings | Select the text to see the original region. Mark unclear words rather than guessing. |
-| Interpretation | A short summary, recurring themes, proposals, questions, risks and possible actions | Each point cites one or more pins. A colour or a vote dot alone doesn't establish agreement or ownership. |
-| Confirmed by me | Corrections, accepted links, chosen tags and edits to the brief | Keep these when reading again. Show new suggestions separately. |
+| Layer           | What belongs here                                                                   | How to check it                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| On the board    | Sticky text, paper colours, positions and explicit connections between notes        | Select the text to see the original region. Mark unclear words rather than guessing.                      |
+| Interpretation  | A short summary, recurring themes, proposals, questions, risks and possible actions | Each point cites one or more pins. A colour or a vote dot alone doesn't establish agreement or ownership. |
+| Confirmed by me | Corrections, accepted links, chosen tags and edits to the brief                     | Keep these when reading again. Show new suggestions separately.                                           |
 
-Let people split a pin that covers two stickies, merge fragments of one diagram, or correct a
+Let people split a pin that covers two stickies, merge fragments of one sticky, or correct a
 misread word. A correction should update search and flag dependent suggestions for review. Don't
 make people verify every sticky before they can use the one they care about.
 
@@ -174,13 +189,13 @@ that lost their evidence; don't silently attach them to similar-looking content.
 
 ## Build order
 
-| Release | What someone can do | Test that proves it |
-| --- | --- | --- |
-| 1. Capture and retrieve | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways. Removing the folder keeps the note. |
-| 2. Start review | Build an agenda from open pins and linked prototypes. Resume where the team stopped. | Review six of 24 pins. Skip one, resolve one and stop midway. Reopen at the right pin with the skipped item still open. Safe view reveals no private excerpts. |
-| 3. Read and connect | Review extracted pins, get a cited summary, compare wall photos and find overlooked ideas. | Correct a misread sticky and dismiss a false link. Both choices survive a reread. A moved sticky stays unconfirmed, a cropped one isn't marked removed and an overlooked idea can join the agenda. |
-| 4. Continue the workshop | Create a working board and rehearse a process. | Move a card, add a missing branch and replay the no-receipt scenario. The imported card still opens its original pin and the source photo is unchanged. |
-| 5. Try and compare | Build from a note, suggest a revision and compare a version with the sketch. Add opt-in automation last. | Build without a meeting. Catch a guest path that requires sign-in and trace the revision to its sources. A failed revision leaves the previous version usable. A confidential import never triggers a build. |
+| Release                  | What someone can do                                                                                      | Test that proves it                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways. Removing the folder keeps the note.                   |
+| 2. Start review          | Build an agenda from open pins and linked prototypes. Resume where the team stopped.                     | Review six of 24 pins. Skip one, resolve one and stop midway. Reopen at the right pin with the skipped item still open. Safe view reveals no private excerpts.                                               |
+| 3. Read and connect      | Review extracted pins, get a cited summary, compare wall photos and find overlooked ideas.               | Correct a misread sticky and dismiss a false link. Both choices survive a reread. A moved sticky stays unconfirmed, a cropped one isn't marked removed and an overlooked idea can join the agenda.           |
+| 4. Continue the workshop | Create a working board and rehearse a process.                                                           | Move a card, add a missing branch and replay the no-receipt scenario. The imported card still opens its original pin and the source photo is unchanged.                                                      |
+| 5. Try and compare       | Build from a note, suggest a revision and compare a version with the sketch. Add opt-in automation last. | Build without a meeting. Catch a guest path that requires sign-in and trace the revision to its sources. A failed revision leaves the previous version usable. A confidential import never triggers a build. |
 
 Use synthetic boards and conversations for these tests. Include glare, overlapping photos,
 illegible handwriting, two meetings with the same title and a board with no actionable idea.

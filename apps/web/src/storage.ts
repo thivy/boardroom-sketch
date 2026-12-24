@@ -9,6 +9,7 @@ import {
   seriesSqlite,
   settingsSqlite,
   transcriptsSqlite,
+  visualNotesSqlite,
   workspacesSqlite,
 } from "@app/storage-sqlite";
 
@@ -19,6 +20,7 @@ export const graphStore = graphSqlite(database);
 export const pipelineLog = pipelineLogSqlite(database);
 export const settingsStore = settingsSqlite(database);
 export const workspaceStore = workspacesSqlite(database);
+export const visualNoteStore = visualNotesSqlite(database);
 export const chatStore = chatsSqlite(database);
 export const pocStore = pocsSqlite(database);
 export const seriesStore = seriesSqlite(database);

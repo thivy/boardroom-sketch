@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
 import { finishPage, originalPage } from "./page";
 import { listenForChanges, type PocHandlerDeps } from "./poc-handlers";
 
@@ -67,4 +68,42 @@ test("a finished page locks itself down before anything in it can run, and can b
   const page = finishPage(written);
   expect(page.indexOf("Content-Security-Policy")).toBeLessThan(page.indexOf("go()"));
   expect(originalPage(page)).toBe(written);
+});
+
+test("comparison highlights the chosen control and reports sign-in after a guest click without returning page text", async () => {
+  const page = finishPage(
+    '<html><head></head><body><button data-ref="p1">Continue as guest</button></body></html>',
+  );
+  const { window } = new JSDOM(page, { runScripts: "outside-only" });
+  const messages: unknown[] = [];
+  const parent = { postMessage: (message: unknown) => messages.push(message) };
+  Object.defineProperty(window, "parent", { value: parent });
+  try {
+    window.eval(window.document.querySelector("script")!.textContent!);
+    const button = window.document.querySelector("button")!;
+    button.scrollIntoView = () => {};
+    button.getBoundingClientRect = () => new window.DOMRect(0, 0, 100, 30);
+    button.onclick = () => {
+      window.document.body.innerText = "Sign in to your private account";
+    };
+    window.dispatchEvent(
+      new window.MessageEvent("message", {
+        source: parent as unknown as Window,
+        data: { to: "boardroom-poc", kind: "locate", ref: "p1" },
+      }),
+    );
+    expect(button.style.outline).toContain("solid");
+    button.click();
+    await Bun.sleep(550);
+    expect(messages).toContainEqual({
+      from: "boardroom-poc",
+      kind: "tried",
+      ref: "p1",
+      guest: true,
+      signIn: true,
+    });
+    expect(JSON.stringify(messages)).not.toContain("private account");
+  } finally {
+    window.close();
+  }
 });

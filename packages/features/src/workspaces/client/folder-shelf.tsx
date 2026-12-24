@@ -7,11 +7,12 @@ import { friendlyDay, plural } from "../../shared/client/format";
 import { useCreateWorkspace, useWorkspaces } from "./use-workspaces";
 
 type FolderShelfProps = {
+  countExtras: (id: number) => number;
   openLink: (id: number) => ReactElement<Record<string, unknown>>;
   onCreated: (id: number) => void;
 };
 
-function Folder({ workspace }: { workspace: Workspace }) {
+function Folder({ workspace, extras }: { workspace: Workspace; extras: number }) {
   const tints = [
     "from-[#b0dafa] to-[#6995de]",
     "from-[#cfbef5] to-[#9675ce]",
@@ -37,7 +38,7 @@ function Folder({ workspace }: { workspace: Workspace }) {
           {workspace.title || "Untitled folder"}
         </span>
         <span className="truncate text-xs text-muted-foreground">
-          {plural(workspace.occurrenceIds.length, "session")} · Updated{" "}
+          {plural(workspace.occurrenceIds.length + extras, "item")} · Updated{" "}
           {friendlyDay(workspace.updatedAt).toLowerCase()}
         </span>
       </span>
@@ -45,7 +46,7 @@ function Folder({ workspace }: { workspace: Workspace }) {
   );
 }
 
-export function FolderShelf({ openLink, onCreated }: FolderShelfProps) {
+export function FolderShelf({ openLink, onCreated, countExtras }: FolderShelfProps) {
   const workspaces = useWorkspaces();
   const create = useCreateWorkspace();
   const make = () => create.mutate(undefined, { onSuccess: ({ id }) => onCreated(id) });
@@ -72,7 +73,7 @@ export function FolderShelf({ openLink, onCreated }: FolderShelfProps) {
       )}
       {workspaces.data?.length === 0 && (
         <p className="mt-1 text-[13px] text-muted-foreground">
-          Group meetings and thoughts by project, customer or topic.
+          Group meetings, thoughts and visual notes by project, customer or topic.
         </p>
       )}
       {!!workspaces.data?.length && (
@@ -86,7 +87,7 @@ export function FolderShelf({ openLink, onCreated }: FolderShelfProps) {
                     className:
                       "group flex min-w-0 items-center gap-3 rounded-xl bg-muted/50 p-3 outline-offset-2 transition-colors hover:bg-muted",
                   },
-                  <Folder workspace={workspace} />,
+                  <Folder workspace={workspace} extras={countExtras(workspace.id)} />,
                 )}
               </li>
             ))}

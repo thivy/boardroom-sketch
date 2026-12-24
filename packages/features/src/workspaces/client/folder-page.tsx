@@ -21,13 +21,23 @@ import { WorkspaceTitle } from "./workspace-title";
 
 type FolderPageProps = {
   id: number;
+  hasVisuals: boolean;
+  addVisual: ReactNode;
   backLink: ReactElement;
   onDeleted: () => Promise<void>;
   meetings: (options: { ids: number[]; onRemove: (occurrenceId: number) => void }) => ReactNode;
   picker: (options: { ids: number[]; onAdd: (occurrenceId: number) => void }) => ReactNode;
 };
 
-export function FolderPage({ id, backLink, onDeleted, meetings, picker }: FolderPageProps) {
+export function FolderPage({
+  id,
+  backLink,
+  onDeleted,
+  meetings,
+  picker,
+  addVisual,
+  hasVisuals,
+}: FolderPageProps) {
   const queryClient = useQueryClient();
   const place = usePlaceMeeting();
   const workspace = useQuery({
@@ -40,6 +50,7 @@ export function FolderPage({ id, backLink, onDeleted, meetings, picker }: Folder
     mutationFn: () => request(`/api/workspaces/item?id=${id}`, { method: "DELETE" }),
     onSuccess: async () => {
       await onDeleted();
+      await queryClient.invalidateQueries({ queryKey: ["visual-notes"] });
       queryClient.removeQueries({ queryKey: workspaceKey(id), type: "inactive" });
       await queryClient.invalidateQueries({ queryKey: WORKSPACES_KEY, exact: true });
     },
@@ -53,6 +64,7 @@ export function FolderPage({ id, backLink, onDeleted, meetings, picker }: Folder
         {workspace.data && (
           <>
             {picker({ ids, onAdd: add })}
+            {addVisual}
             <AlertDialog>
               <AlertDialogTrigger
                 render={
@@ -65,7 +77,8 @@ export function FolderPage({ id, backLink, onDeleted, meetings, picker }: Folder
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this folder?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    All meetings and thoughts will stay in your workspace.
+                    Meetings and thoughts stay in the library. Notes with no other home can be
+                    attached from another folder or session using Attach unfiled note.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -103,7 +116,7 @@ export function FolderPage({ id, backLink, onDeleted, meetings, picker }: Folder
           {workspace.data && (
             <>
               <WorkspaceTitle workspace={workspace.data} />
-              {ids.length > 0 ? (
+              {ids.length > 0 || hasVisuals ? (
                 meetings({
                   ids,
                   onRemove: (occurrenceId) => place.mutate({ id, occurrenceId, inside: false }),
@@ -112,8 +125,7 @@ export function FolderPage({ id, backLink, onDeleted, meetings, picker }: Folder
                 <div className="panel-surface grid justify-items-start gap-4 p-6">
                   <p className="text-lg font-semibold tracking-tight">This folder is empty</p>
                   <p className="max-w-md text-sm text-muted-foreground">
-                    Choose Add sessions to bring in meetings and thoughts from your workspace. They
-                    can belong to more than one folder.
+                    Add sessions or a visual note. They can belong to more than one folder.
                   </p>
                 </div>
               )}

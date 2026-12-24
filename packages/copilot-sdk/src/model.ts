@@ -1,4 +1,4 @@
-import type { AccountRef, ModelsForAccount } from "@app/contracts";
+import type { ModelsForAccount, StructuredRequest } from "@app/contracts";
 import { NO_TOOLS, asAccount, copilotClient, emptyWorkingDirectory, modelsOf } from "./runtime";
 
 /** How long one typed answer may take. */
@@ -20,10 +20,34 @@ const PREFERRED = ["gpt-5.6-luna", "mai-code-2-flash"];
  */
 const PREFERRED_FOR_CODE = ["gpt-6-sol", "claude-sonnet-5.6", "claude-sonnet-5.5", "gpt-5.6-sol"];
 
-const firstOf = async (account: AccountRef, wanted: string[]) => {
-  const ids = new Set(await modelsOf(account));
-  return wanted.find((id) => ids.has(id));
-};
+type Catalog = Awaited<ReturnType<typeof modelsOf>>;
+
+const firstOf = (available: Catalog, wanted: string[]) =>
+  wanted.find((id) => available.some((item) => item.id === id));
+
+export function structuredTurn(
+  available: Catalog,
+  { prompt, schema, jpegBase64 }: StructuredRequest,
+) {
+  const message = { prompt, responseSchema: schema };
+  if (jpegBase64 === undefined) return { model: firstOf(available, PREFERRED), message };
+  const vision = available.filter((item) => item.vision);
+  if (!vision.length) throw new Error("No Copilot vision model is available on this account.");
+  return {
+    model: firstOf(vision, PREFERRED) ?? vision[0].id,
+    message: {
+      ...message,
+      attachments: [
+        {
+          type: "blob" as const,
+          mimeType: "image/jpeg",
+          data: jpegBase64,
+          displayName: "board.jpg",
+        },
+      ],
+    },
+  };
+}
 
 /** The answer, parsed; some models wrap JSON in a code fence even when asked for JSON only. */
 function parseJson(text: string): unknown {
@@ -43,10 +67,11 @@ function parseJson(text: string): unknown {
  */
 export const copilotModels: ModelsForAccount = {
   structured: (account) => ({
-    async complete({ instructions, prompt, schema, effort }, signal) {
+    async complete(request, signal) {
       signal?.throwIfAborted();
       const started = Date.now();
-      const model = await firstOf(account, PREFERRED);
+      const { instructions, effort } = request;
+      const { model, message } = structuredTurn(await modelsOf(account), request);
       const session = await (
         await copilotClient()
       ).createSession({
@@ -63,10 +88,8 @@ export const copilotModels: ModelsForAccount = {
       const abort = () => void session.abort().catch(() => {});
       signal?.addEventListener("abort", abort, { once: true });
       try {
-        const reply = await session.sendAndWait(
-          { prompt, responseSchema: schema },
-          CALL_TIMEOUT_MS,
-        );
+        signal?.throwIfAborted();
+        const reply = await session.sendAndWait(message, CALL_TIMEOUT_MS);
         signal?.throwIfAborted();
         const content = reply?.data.content;
         if (!content) throw new Error("The model gave no answer");
@@ -82,7 +105,7 @@ export const copilotModels: ModelsForAccount = {
     async write({ instructions, prompt, onProgress }, signal) {
       signal?.throwIfAborted();
       const started = Date.now();
-      const model = await firstOf(account, PREFERRED_FOR_CODE);
+      const model = firstOf(await modelsOf(account), PREFERRED_FOR_CODE);
       const session = await (
         await copilotClient()
       ).createSession({

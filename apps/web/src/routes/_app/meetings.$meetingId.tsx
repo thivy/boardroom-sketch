@@ -25,6 +25,8 @@ import { MeetingPocs, PocMark, PocOffer, PocShelf } from "@app/features/pocs/cli
 import { useAccounts, usePreferences } from "@app/features/settings/client";
 import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
 import { AddToWorkspace } from "@app/features/workspaces/client";
+import { SessionNotes, backlinks, startCapture, useNotes } from "@app/features/visual-notes/client";
+import { openNote } from "../_app";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/meetings/$meetingId")({ component: MeetingRoute });
@@ -40,6 +42,9 @@ function MeetingRoute() {
 
 /** One meeting's page. The transcript, graph, chat and prototypes are separate features that meet here. */
 function Meeting({ id }: { id: number }) {
+  const notes = useNotes();
+  const openHere = (noteId: string, pin?: string, photo?: string) =>
+    openNote(noteId, pin, photo, { occurrenceId: id });
   const navigate = useNavigate();
   const transcript = useTranscript(id);
   const { occurrence, captions, gaps, speakers, recording } = transcript;
@@ -71,6 +76,14 @@ function Meeting({ id }: { id: number }) {
       recordingBar={recording && <RecordingBar recording={recording} />}
       transcript={
         <TranscriptPane
+          tools={{
+            capture: (line) =>
+              startCapture({
+                label: `${occurrence?.title} · ${line.speaker}`,
+                target: { occurrenceId: id, sessionId: line.sessionId, captionId: line.id },
+              }),
+            links: (line) => backlinks(notes.data ?? [], id, openHere, line),
+          }}
           captions={captions}
           gaps={gaps}
           speakers={speakers}
@@ -155,6 +168,17 @@ function Meeting({ id }: { id: number }) {
         ) : null
       }
       panels={{
+        visual: ({ onClose }) =>
+          occurrence && (
+            <SessionNotes
+              notes={notes.data ?? []}
+              error={notes.error?.message}
+              occurrenceId={id}
+              title={occurrence.title}
+              open={openHere}
+              onClose={onClose}
+            />
+          ),
         pencil: ({ wrappingUp, onClose }) => (
           <StillInPencil
             occurrenceId={id}

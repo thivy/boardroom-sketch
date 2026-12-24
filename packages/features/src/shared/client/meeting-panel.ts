@@ -1,7 +1,6 @@
 import { createStore } from "./create-store";
 
-/** What is open beside the drawing: what is unfinished, a conversation about the meeting, or its prototypes. */
-export type MeetingPanel = "pencil" | "ask" | "ideas";
+export type MeetingPanel = "pencil" | "ask" | "ideas" | "visual";
 
 const panel = createStore({
   open: undefined as MeetingPanel | undefined,

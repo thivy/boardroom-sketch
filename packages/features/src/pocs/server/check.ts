@@ -55,7 +55,7 @@ export type PageRules = {
 
 /** The references a page really uses, in its markup or from its scripts. */
 export function refsIn(html: string, known: readonly string[]): string[] {
-  const used = new Set([...html.matchAll(/["'`=](r\d+)(?=["'`\s>])/g)].map((match) => match[1]));
+  const used = new Set([...html.matchAll(/["'`=]([rp]\d+)(?=["'`\s>])/g)].map((match) => match[1]));
   return known.filter((ref) => used.has(ref));
 }
 

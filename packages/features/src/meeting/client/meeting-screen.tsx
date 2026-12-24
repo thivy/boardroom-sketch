@@ -13,6 +13,7 @@ import { useIsMobile } from "@app/ui/hooks/use-mobile";
 import { cn } from "@app/ui/lib/utils";
 import {
   EyeOffIcon,
+  ImagesIcon,
   LoaderCircleIcon,
   MessageSquareTextIcon,
   CircleDashedIcon,
@@ -102,6 +103,7 @@ export type MeetingScreenProps = {
 
 const PANELS: { id: MeetingPanel; label: string; icon: ReactNode; hidden?: boolean }[] = [
   { id: "pencil", label: "Open items", icon: <CircleDashedIcon /> },
+  { id: "visual", label: "Visual notes", icon: <ImagesIcon />, hidden: true },
   { id: "ideas", label: "Prototypes", icon: <ShapesIcon /> },
   { id: "ask", label: "Ask", icon: <MessageSquareTextIcon />, hidden: true },
 ];
@@ -194,9 +196,10 @@ export function MeetingScreen(props: MeetingScreenProps) {
     wrappingUpAt > answeredAt &&
     props.inPencil > 0;
   const panel: MeetingPanel | undefined = open ?? (wrappingUp ? "pencil" : undefined);
+  const privatePanel = PANELS.some((item) => item.id === panel && item.hidden);
   const side =
     props.item ??
-    (panel && !(safe && panel === "ask")
+    (panel && !(safe && privatePanel)
       ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) })
       : null);
   const silent = captions.length === 0;
@@ -210,7 +213,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
       ref={(element) => {
         if (!element) return;
         if (target?.occurrenceId === occurrence.id) {
-          openPanel(undefined);
+          openPanel(target.visual ? "visual" : undefined);
           if (target.line) layout.set({ transcript: true, mobileTranscript: mobile, focus: false });
           arrive(occurrence.id);
         }
@@ -439,7 +442,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
         {side && (
           <aside
             aria-label="Details"
-            data-private={panel === "ask" && !props.item ? "" : undefined}
+            data-private={privatePanel && !props.item ? "" : undefined}
             className={cn(
               "w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0 overflow-y-auto border-l bg-shelf",
               "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:bg-popover max-lg:shadow-2xl",

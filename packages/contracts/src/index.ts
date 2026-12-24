@@ -166,4 +166,5 @@ export type { Echo, LeftOpen, SeriesNode, SeriesStore, Theme, ThemeTopic } from 
 export { PIPELINE_EVENT_KINDS } from "./pipeline-log";
 export type { PipelineEvent, PipelineEventKind, PipelineLog } from "./pipeline-log";
 export type { Workspace, WorkspaceStore } from "./workspaces";
+export * from "./visual-notes";
 export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";

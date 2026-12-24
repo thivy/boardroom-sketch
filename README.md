@@ -24,6 +24,21 @@ Choose **Focus on the brief** to hide the meeting controls and transcript. Press
 
 Teams recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 
+## Visual notes
+
+Open a folder and choose **Add visual note**, or open a meeting or thought and choose **Visual notes → Add visual note**. Use a transcript line’s menu to attach a photo to that exact moment. Notes stay inside their folder or session, not in the top-level library. **Attach unfiled note** recovers an older note or one whose last folder or session was removed.
+
+Visual notes now recognise **physical Post-it notes only**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and clipped writing. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
+
+- **Board** shows the detected Post-its with their text, colours, relative sizes, tilt and spacing. **Photo** shows the original for comparison. Choose **Organise a copy** to move and edit cards without changing the captured layout. Earlier captures keep their annotations; choose **Analyse again** to run Post-it detection on an old photo.
+- A successful scan without stickies shows **No Post-it notes found**. Bare writing and diagram boxes are not notes. If the detector missed a sticky, use **Photo → Mark Post-it** to outline it and enter its text. You can also work manually with Copilot disabled. **Ctrl+K** finds notes by their text.
+- **Connections** links a pin or the whole note to another board, a meeting or a transcript line. Suggestions compare wording locally, not intent. Widen the scope with **Look across Workspace**. A missing match is a prompt to check, not proof that nothing happened.
+- **Review** lets you reorder open pins, park them or step through them with linked demos. Skip leaves the item open. Reopen the note and choose **Resume review** to continue. **Safe view** hides the board and its evidence.
+- **Workshop** compares pinned regions across two photos, copies a photo’s pins and arrows into an editable board and lets you rehearse a scenario. Mark a missing branch for review or try a new path on the copy. Board edits are local, not shared live with other devices.
+- **Disable Copilot for this note** keeps the note local. Leave it unchecked and saving starts background analysis of each new photo with the chosen GitHub account. Copilot gets a re-encoded preview of the whole image, not the original file or its location metadata. Choosing files alone sends nothing. Confidential sources block analysis.
+- To refresh a board, select a photo and choose **Analyse again** in **Notes**. This sends the full image preview without previous masks. A successful read replaces that photo’s generated pins and interpretations, preserving your edits, linked evidence and other photos. A failed read leaves the previous content intact. **Choose regions and mask** is a separate, additive read for selected areas. If no account is available, the note remains saved and you can choose an account and retry.
+- **Prototype** turns selected pins into an editable brief or compares the sketch with an existing version. Test the interaction yourself before marking it verified. Automatic drafts are a separate, off-by-default preference for future imports. See [Prototypes](docs/prototypes.md).
+
 ## Design system
 
 Open `/design-system` on the web dev server for a working preview. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
@@ -44,6 +59,7 @@ packages/features        One folder per feature, with a client and a server:
   chat                   Questions about a meeting
   design-system          Interactive component previews with local sample data
   sketchbook             Home, the sample, search, my actions, sharing
+  visual-notes           Photo capture, pins, evidence, reviews and editable workshop boards
   meeting                The page that brings those together
   settings               The GitHub account and preferences
   workspaces, updates    Folders of meetings; the desktop app's updates

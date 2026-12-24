@@ -1,0 +1,80 @@
+import { expect, test } from "bun:test";
+import type { VisualNote } from "@app/contracts";
+import {
+  openDatabase,
+  visualNotesSqlite,
+  workspacesSqlite,
+  transcriptsSqlite,
+  housekeepingSqlite,
+} from "./index";
+
+test("visual notes retain sources across splits and lose only references when evidence or folders go", async () => {
+  const db = openDatabase({ path: ":memory:" });
+  try {
+    const meetings = transcriptsSqlite(db);
+    const folders = workspacesSqlite(db);
+    const notes = visualNotesSqlite(db);
+    const housekeeping = housekeepingSqlite(db);
+    const folder = await folders.create("Workshop");
+    const meeting = { id: "test", title: "Launch review" };
+    const first = await meetings.startSession(meeting, 1000);
+    await meetings.endSession(first.id, 2000, "ended");
+    const second = await meetings.startSession(meeting, 3000);
+    await meetings.saveCaption(second.id, {
+      id: "a",
+      at: 3100,
+      text: "Try checkout",
+      speaker: "Demo",
+      speakerId: "d",
+    });
+    await meetings.endSession(second.id, 4000, "ended");
+    const capture: VisualNote = {
+      id: "board",
+      revision: 0,
+      createdAt: 0,
+      title: "Checkout",
+      date: "2026-12-24",
+      category: "Sketch",
+      tags: [],
+      photos: [{ id: "photo", caption: "Wall", width: 640, height: 480, warnings: [] }],
+      folderIds: [folder.id],
+      pins: [],
+      insights: [],
+      retired: [],
+      cards: [],
+      reviewing: null,
+      agenda: [],
+      confidential: false,
+      links: [
+        {
+          pinId: null,
+          dismissed: false,
+          target: { occurrenceId: second.occurrenceId, sessionId: second.id, captionId: "a" },
+        },
+      ],
+    };
+    const saved = await notes.save(capture, [{ id: "photo", data: "AQID", thumbnail: "BA==" }]);
+    expect(saved?.revision).toBe(1);
+    expect(await notes.save(capture, [])).toBeUndefined();
+    const split = await housekeeping.split(second.id);
+    await meetings.updateOccurrence(split, { confidential: true });
+    await folders.remove(folder.id);
+    const reopened = await visualNotesSqlite(db).get("board");
+    expect(reopened?.links[0].target).toEqual({
+      occurrenceId: split,
+      sessionId: second.id,
+      captionId: "a",
+    });
+    expect(reopened?.folderIds).toEqual([]);
+    expect(reopened?.confidential).toBe(true);
+    expect(Array.from((await notes.image("photo", false)) ?? [])).toEqual([1, 2, 3]);
+    await housekeeping.removeLine(second.id, "a", { pocs: true });
+    expect((await notes.get("board"))?.links).toEqual([]);
+    await notes.remove("board");
+    expect(await notes.image("photo", true)).toBeUndefined();
+    expect(await notes.image("photo", false)).toBeUndefined();
+    expect(await notes.list()).toEqual([]);
+  } finally {
+    db.close();
+  }
+});

@@ -12,6 +12,7 @@ import type { Database } from "bun:sqlite";
 import { migrate, type Migration } from "./database";
 import { graphMigration } from "./graph-schema";
 import { inTransaction } from "./graph-statements";
+import { notePocCommands, notePocSchema } from "./poc-notes";
 import { transcriptsMigration } from "./transcripts-schema";
 
 /** Append a step to change the schema; never edit one that has shipped. */
@@ -74,12 +75,14 @@ export const pocsMigration: Migration = {
       PRIMARY KEY (occurrence_id, root_id)
     );
     `,
+    notePocSchema,
   ],
 };
 
 type PocRow = {
   id: number;
-  occurrence_id: number;
+  occurrence_id: number | null;
+  draft: string | null;
   title: string;
   why: string;
   origin: Poc["origin"];
@@ -95,6 +98,7 @@ type VersionRow = {
   poc_id: number;
   version: number;
   request: string | null;
+  pins: string;
   brief: string;
   model: string | null;
   duration_ms: number | null;
@@ -103,7 +107,7 @@ type VersionRow = {
 };
 
 const VERSION_COLUMNS =
-  "id, poc_id, version, request, brief, model, duration_ms, state, created_at";
+  "id, poc_id, version, request, brief, pins, model, duration_ms, state, created_at";
 
 /** Keeps prototypes and their versions in the shared database. */
 export function pocsSqlite(db: Database): PocStore {
@@ -112,7 +116,8 @@ export function pocsSqlite(db: Database): PocStore {
   migrate(db, graphMigration);
   migrate(db, pocsMigration);
 
-  const VISIBLE = "p.occurrence_id IN (SELECT id FROM occurrences WHERE deleted_at IS NULL)";
+  const VISIBLE =
+    "(p.occurrence_id IS NULL OR p.occurrence_id IN (SELECT id FROM occurrences WHERE deleted_at IS NULL))";
   const selectAll = db.prepare(
     `SELECT p.* FROM pocs p WHERE (? IS NULL OR p.occurrence_id = ?) AND ${VISIBLE} ORDER BY p.id DESC`,
   );
@@ -121,8 +126,8 @@ export function pocsSqlite(db: Database): PocStore {
     SELECT * FROM pocs
     WHERE state NOT IN ('ready', 'failed', 'cancelled', 'testing') ORDER BY id`);
   const insert = db.prepare(`
-    INSERT INTO pocs (occurrence_id, title, why, origin, state, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'queued', ?, ?) RETURNING id`);
+    INSERT INTO pocs (occurrence_id, title, why, origin, state, created_at, updated_at, draft)
+    VALUES (?, ?, ?, ?, 'queued', ?, ?, ?) RETURNING id`);
   const save = db.prepare(
     "UPDATE pocs SET title = ?, why = ?, state = ?, error = ?, moved = ?, updated_at = ? WHERE id = ?",
   );
@@ -140,9 +145,9 @@ export function pocsSqlite(db: Database): PocStore {
   );
   const versionById = db.prepare(`SELECT ${VERSION_COLUMNS} FROM poc_versions WHERE id = ?`);
   const insertVersion = db.prepare(`
-    INSERT INTO poc_versions (poc_id, version, request, brief, html, model, duration_ms, state, created_at)
+    INSERT INTO poc_versions (poc_id, version, request, brief, html, model, duration_ms, state, created_at, pins)
     VALUES (?1, (SELECT COALESCE(MAX(version), 0) + 1 FROM poc_versions WHERE poc_id = ?1),
-      ?2, ?3, ?4, ?5, ?6, 'testing', ?7) RETURNING id`);
+      ?2, ?3, ?4, ?5, ?6, 'testing', ?7, ?8) RETURNING id`);
   const setVersion = db.prepare("UPDATE poc_versions SET state = ? WHERE id = ?");
   const htmlOf = db.prepare("SELECT html FROM poc_versions WHERE id = ?");
   const referencesOf = db.prepare(
@@ -164,6 +169,7 @@ export function pocsSqlite(db: Database): PocStore {
     version: row.version,
     request: row.request,
     brief: JSON.parse(row.brief) as PocBrief,
+    pins: JSON.parse(row.pins) as PocVersion["pins"],
     references: (
       referencesOf.all(row.id) as { ref: string; session_id: number; source_id: string }[]
     ).map((item): PocReference => ({
@@ -185,6 +191,7 @@ export function pocsSqlite(db: Database): PocStore {
     return {
       id: row.id,
       occurrenceId: row.occurrence_id,
+      draft: row.draft ? (JSON.parse(row.draft) as Poc["draft"]) : null,
       title: row.title,
       why: row.why,
       origin: row.origin,
@@ -205,6 +212,7 @@ export function pocsSqlite(db: Database): PocStore {
   };
 
   return {
+    ...notePocCommands(db),
     async list({ occurrenceId } = {}) {
       const only = occurrenceId ?? null;
       return (selectAll.all(only, only) as PocRow[]).map(toPoc);
@@ -214,10 +222,19 @@ export function pocsSqlite(db: Database): PocStore {
       return find(id);
     },
 
-    async create({ occurrenceId, title, why, origin, ideas }) {
+    async create({ occurrenceId, title, why, origin, ideas, draft }) {
+      if (occurrenceId === null && !draft?.pins.length) throw new Error("Missing note source");
       return inTransaction(db, () => {
         const now = Date.now();
-        const { id } = insert.get(occurrenceId, title, why, origin, now, now) as { id: number };
+        const { id } = insert.get(
+          occurrenceId,
+          title,
+          why,
+          origin,
+          now,
+          now,
+          draft ? JSON.stringify(draft) : null,
+        ) as { id: number };
         for (const idea of ideas) insertIdea.run(id, idea);
         return find(id)!;
       });
@@ -242,7 +259,7 @@ export function pocsSqlite(db: Database): PocStore {
       insertIdea.run(id, rootId);
     },
 
-    async addVersion({ pocId, request, brief, references, html, model, durationMs }) {
+    async addVersion({ pocId, request, brief, references, html, model, durationMs, pins = [] }) {
       return inTransaction(db, () => {
         const { id } = insertVersion.get(
           pocId,
@@ -252,6 +269,7 @@ export function pocsSqlite(db: Database): PocStore {
           model,
           durationMs,
           Date.now(),
+          JSON.stringify(pins),
         ) as { id: number };
         for (const { ref, sessionId, captionId } of references) {
           insertReference.run(id, ref, sessionId, captionId);

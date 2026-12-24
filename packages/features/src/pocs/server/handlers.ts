@@ -1,3 +1,4 @@
+import { noteAction, noteOptions } from "./note-handlers";
 import {
   actOnPoc,
   behindPoc,
@@ -14,6 +15,8 @@ import {
 /** Composes the prototype endpoints into plain `(Request) => Response` handlers. */
 export function createPocHandlers(deps: PocHandlerDeps) {
   return {
+    noteOptions: (request: Request) => noteOptions(request, deps),
+    noteAction: (request: Request) => noteAction(request, deps),
     list: (request: Request) => listPocs(request, deps),
     build: (request: Request) => buildPoc(request, deps),
     act: (request: Request) => actOnPoc(request, deps),

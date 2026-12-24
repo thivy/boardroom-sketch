@@ -1,0 +1,184 @@
+import type { NoteImage, NoteLink, VisualNote, VisualNoteStore } from "@app/contracts";
+import type { Database } from "bun:sqlite";
+import { migrate } from "./database";
+import { transcriptsMigration } from "./transcripts-schema";
+import { workspacesMigration } from "./workspaces";
+
+export function visualNotesSqlite(db: Database): VisualNoteStore {
+  migrate(db, transcriptsMigration);
+  migrate(db, workspacesMigration);
+  migrate(db, {
+    module: "visual-notes",
+    steps: [
+      `
+      CREATE TABLE visual_notes (
+        id TEXT PRIMARY KEY, revision INTEGER NOT NULL, created_at INTEGER NOT NULL,
+        body TEXT NOT NULL CHECK(json_valid(body))
+      );
+      CREATE TABLE visual_images (
+        id TEXT PRIMARY KEY, note_id TEXT NOT NULL REFERENCES visual_notes(id) ON DELETE CASCADE,
+        image BLOB NOT NULL, thumbnail BLOB NOT NULL
+      );
+      CREATE INDEX visual_images_note ON visual_images(note_id);
+      CREATE TABLE visual_folders (
+        note_id TEXT NOT NULL REFERENCES visual_notes(id) ON DELETE CASCADE,
+        folder_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+        PRIMARY KEY(note_id, folder_id)
+      );
+      CREATE TABLE visual_links (
+        note_id TEXT NOT NULL REFERENCES visual_notes(id) ON DELETE CASCADE,
+        pin TEXT, dismissed INTEGER NOT NULL,
+        occurrence INTEGER REFERENCES occurrences(id) ON DELETE CASCADE,
+        line INTEGER REFERENCES captions(id) ON DELETE CASCADE,
+        other TEXT REFERENCES visual_notes(id) ON DELETE CASCADE, other_pin TEXT,
+        CHECK ((occurrence IS NOT NULL) + (line IS NOT NULL) + (other IS NOT NULL) = 1)
+      );
+      CREATE INDEX visual_links_note ON visual_links(note_id);
+    `,
+    ],
+  });
+
+  const rows = db.query<{ body: string }, []>(
+    "SELECT body FROM visual_notes ORDER BY created_at DESC",
+  );
+  const folders = db.query<{ note_id: string; folder_id: number }, []>(
+    "SELECT * FROM visual_folders",
+  );
+  // Resolve the sitting through the saved line: splitting or joining sessions can change it.
+  const links = db.query<
+    {
+      note_id: string;
+      pin: string | null;
+      dismissed: number;
+      other: string | null;
+      other_pin: string;
+      occurrence_id: number;
+      session_id: number | null;
+      source_id: string;
+      confidential: number;
+    },
+    []
+  >(`SELECT l.*, c.session_id, c.source_id, o.id AS occurrence_id, o.confidential
+    FROM visual_links l LEFT JOIN captions c ON c.id=l.line
+    LEFT JOIN sessions s ON s.id=c.session_id
+    LEFT JOIN occurrences o ON o.id=COALESCE(s.occurrence_id,l.occurrence)
+    WHERE o.deleted_at IS NULL ORDER BY l.rowid`);
+  function list() {
+    const notes = rows.all().map(({ body }): VisualNote => JSON.parse(body));
+    const byId = new Map(notes.map((n) => [n.id, n]));
+    for (const row of folders.all()) byId.get(row.note_id)!.folderIds.push(row.folder_id);
+    const neighbours = new Map<string, Set<string>>();
+    const restrict = (note: VisualNote) => {
+      note.restricted = true;
+      note.confidential = true;
+    };
+    for (const row of links.all()) {
+      const note = byId.get(row.note_id)!;
+      let target: NoteLink["target"];
+      if (row.other) {
+        const other = byId.get(row.other)!;
+        if (!other.pins.some((p) => p.id === row.other_pin)) continue;
+        target = { noteId: row.other, pinId: row.other_pin };
+        if (!row.dismissed) {
+          if (!neighbours.has(note.id)) neighbours.set(note.id, new Set());
+          neighbours.get(note.id)!.add(other.id);
+        }
+      } else {
+        target = {
+          occurrenceId: row.occurrence_id,
+          ...(row.session_id && { sessionId: row.session_id, captionId: row.source_id }),
+        };
+        if (row.confidential && !row.dismissed) restrict(note);
+      }
+      note.links.push({ pinId: row.pin, target, dismissed: !!row.dismissed });
+    }
+    // Any chain to a confidential source restricts automatic work, including cycles.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [id, ids] of neighbours) {
+        const note = byId.get(id)!;
+        if (!note.restricted && [...ids].some((other) => byId.get(other)?.confidential)) {
+          restrict(note);
+          changed = true;
+        }
+      }
+    }
+    return notes;
+  }
+  const get = (id: string) => list().find((note) => note.id === id);
+  const insertLink =
+    db.prepare(`INSERT INTO visual_links(note_id,pin,dismissed,occurrence,line,other,other_pin)
+    VALUES (?,?,?,?,?,?,?)`);
+  const line = db.query<{ id: number }, [number, string, number]>(`SELECT c.id FROM captions c
+    JOIN sessions s ON s.id=c.session_id WHERE c.session_id=? AND c.source_id=? AND s.occurrence_id=?`);
+  const save = db.transaction((input: VisualNote, images: NoteImage[]) => {
+    const { id, revision, folderIds, links, ...rest } = input;
+    const existing = get(id);
+    if ((existing?.revision ?? 0) !== revision) return;
+    const createdAt = existing?.createdAt ?? Date.now();
+    const body = JSON.stringify({
+      ...rest,
+      id,
+      revision: revision + 1,
+      createdAt,
+      folderIds: [],
+      links: [],
+      restricted: false,
+    });
+    db.query(
+      `INSERT INTO visual_notes VALUES (?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET revision=excluded.revision, body=excluded.body`,
+    ).run(id, revision + 1, createdAt, body);
+    const keep = new Set(input.photos.map((photo) => photo.id));
+    for (const photo of existing?.photos ?? [])
+      if (!keep.has(photo.id)) db.query("DELETE FROM visual_images WHERE id=?").run(photo.id);
+    for (const image of images)
+      db.query("INSERT INTO visual_images VALUES (?,?,?,?)").run(
+        image.id,
+        id,
+        Buffer.from(image.data, "base64"),
+        Buffer.from(image.thumbnail, "base64"),
+      );
+    db.query("DELETE FROM visual_folders WHERE note_id=?").run(id);
+    for (const folder of folderIds)
+      db.query("INSERT INTO visual_folders VALUES (?,?)").run(id, folder);
+    db.query("DELETE FROM visual_links WHERE note_id=?").run(id);
+    db.query(
+      `DELETE FROM visual_links WHERE other=? AND other_pin NOT IN
+      (SELECT json_extract(value,'$.id') FROM json_each(?, '$.pins'))`,
+    ).run(id, body);
+    for (const { pinId, target, dismissed } of links) {
+      const common = [id, pinId, Number(dismissed)];
+      if ("noteId" in target) insertLink.run(...common, null, null, target.noteId, target.pinId);
+      else if (target.sessionId) {
+        const caption = line.get(target.sessionId, target.captionId!, target.occurrenceId);
+        if (!caption) throw new Error("This transcript line is no longer available.");
+        insertLink.run(...common, null, caption.id, null, null);
+      } else insertLink.run(...common, target.occurrenceId, null, null, null);
+    }
+    return get(id);
+  });
+  return {
+    async list() {
+      return list();
+    },
+    async get(id) {
+      return get(id);
+    },
+    async save(note, images) {
+      return save.immediate(note, images);
+    },
+    async image(id, thumbnail) {
+      return db
+        .query<{ bytes: Uint8Array }, [string]>(
+          `SELECT ${thumbnail ? "thumbnail" : "image"} AS bytes FROM visual_images WHERE id=?`,
+        )
+        .get(id)?.bytes;
+    },
+    async remove(id) {
+      db.query("DELETE FROM visual_notes WHERE id=?").run(id);
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    },
+  };
+}

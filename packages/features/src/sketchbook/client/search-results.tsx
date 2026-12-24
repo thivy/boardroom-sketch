@@ -11,7 +11,7 @@ import { Kbd } from "@app/ui/components/kbd";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { FileTextIcon, SearchIcon, XIcon } from "lucide-react";
-import { cloneElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { cloneElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { request } from "../../shared/client/api-request";
 import { friendlyDay, plural } from "../../shared/client/format";
@@ -87,20 +87,26 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
   );
 }
 
-export function LibrarySearch({ openMeeting }: { openMeeting: OpenMeeting }) {
+export function LibrarySearch({
+  openMeeting,
+  visual,
+}: {
+  openMeeting: OpenMeeting;
+  visual: (query: string) => ReactNode[];
+}) {
   const open = finder.useStore((state) => state.open);
   const query = finder.useStore((state) => state.query);
   return (
     <Dialog open={open} onOpenChange={(open) => finder.set({ open, query: "" })}>
       <DialogTrigger
         ref={shortcut}
-        aria-label="Search every meeting"
+        aria-label="Search workspace"
         aria-keyshortcuts="Control+k Meta+k"
         className="flex h-8 w-full items-center gap-2.5 rounded-[10px] border bg-foreground/4 px-3 text-[13px] text-muted-foreground transition-colors hover:border-input hover:bg-muted"
       >
         <SearchIcon className="size-3.5 shrink-0" />
         <span className="flex-1 truncate text-start">
-          Search<span className="max-sm:hidden"> meetings, people, decisions…</span>
+          Search<span className="max-sm:hidden"> meetings, notes, decisions…</span>
         </span>
         <Kbd
           aria-hidden="true"
@@ -122,7 +128,7 @@ export function LibrarySearch({ openMeeting }: { openMeeting: OpenMeeting }) {
             id="library-search"
             aria-label="Search library"
             className="flex-1 text-base"
-            placeholder="Search all meetings…"
+            placeholder="Search meetings, visual notes and pins…"
             value={query}
             onValueChange={(query) => finder.set({ query })}
           />
@@ -143,7 +149,7 @@ export function LibrarySearch({ openMeeting }: { openMeeting: OpenMeeting }) {
           }}
         >
           {query.trim() ? (
-            <SearchResults query={query} openMeeting={openMeeting} />
+            <SearchResults query={query} openMeeting={openMeeting} visual={visual(query)} />
           ) : (
             <Recent openMeeting={openMeeting} />
           )}
@@ -179,7 +185,15 @@ function Marked({ text, query }: { text: string; query: string }) {
 }
 
 /** Everything that matches, by what it is. Opening one goes to the exact place. */
-export function SearchResults({ query, openMeeting }: { query: string; openMeeting: OpenMeeting }) {
+export function SearchResults({
+  query,
+  openMeeting,
+  visual,
+}: {
+  query: string;
+  openMeeting: OpenMeeting;
+  visual: ReactNode[];
+}) {
   const wanted = query.trim();
   const search = useQuery({
     queryKey: ["library", "search", wanted],
@@ -195,9 +209,15 @@ export function SearchResults({ query, openMeeting }: { query: string; openMeeti
         </p>
       )}
       <p role="status" className="sr-only">
-        {plural(hits.length, "result")}
+        {plural(hits.length + visual.length, "result")}
       </p>
-      {search.data && hits.length === 0 && (
+      {visual.length > 0 && (
+        <section className="grid gap-1">
+          <h2 className="section-label">Visual notes</h2>
+          {visual}
+        </section>
+      )}
+      {search.data && hits.length === 0 && !visual.length && (
         <p className="py-7 text-center text-sm wrap-anywhere text-muted-foreground">
           No results for “{wanted}”
         </p>

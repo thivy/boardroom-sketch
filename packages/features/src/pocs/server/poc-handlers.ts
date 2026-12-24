@@ -9,7 +9,9 @@ import {
   type SettingsStore,
   type StructuredModel,
   type TranscriptStore,
+  type VisualNoteStore,
 } from "@app/contracts";
+import { sameTarget, sources } from "../note-idea";
 import { accountProblem } from "../../shared/server/account-problem";
 import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
 import { exportFileName } from "../../shared/server/transcript-export";
@@ -28,6 +30,7 @@ const LISTEN_TIMEOUT_MS = 60_000;
 
 export type PocHandlerDeps = {
   pocs: PocStore;
+  notes: VisualNoteStore;
   graph: GraphStore;
   transcripts: TranscriptStore;
   settings: SettingsStore;
@@ -44,7 +47,7 @@ export type PocList = {
   automatic: { on: boolean; built: number; limit: number };
 };
 
-const failure = (error: unknown): Response => {
+export const failure = (error: unknown): Response => {
   if (error instanceof WorkshopError) return json({ error: error.message }, error.status);
   const problem = accountProblem(error);
   if (problem) return problem;
@@ -170,6 +173,8 @@ export async function downloadPoc(request: Request, deps: PocHandlerDeps): Promi
   const id = idParam(request, "id");
   const versionId = idParam(request, "version");
   const poc = id === undefined ? undefined : await deps.pocs.get(id);
+  if (!poc?.versions.some((version) => version.id === versionId && version.state === "ready"))
+    return json({ error: "No such working version" }, 404);
   const html = versionId === undefined ? undefined : await deps.pocs.html(versionId);
   if (!poc || !html) return json({ error: "No such prototype" }, 404);
   const name = exportFileName({ title: poc.title, startedAt: poc.createdAt }, "html");
@@ -184,6 +189,7 @@ export async function downloadPoc(request: Request, deps: PocHandlerDeps): Promi
 
 export type BehindPoc = {
   brief: PocBrief | null;
+  pins: (Poc["versions"][number]["pins"][number] & { label: string | null; lost: boolean })[];
   /** The words each part came from, looked up now, so a removed line is gone from here too. */
   quotes: (PocReference & { speakerId: string; speaker: string; text: string; saidAt: number })[];
 };
@@ -192,15 +198,31 @@ export type BehindPoc = {
 export async function behindPoc(request: Request, deps: PocHandlerDeps): Promise<Response> {
   const id = idParam(request, "id");
   const poc = id === undefined ? undefined : await deps.pocs.get(id);
-  const transcript = poc && (await deps.transcripts.getOccurrence(poc.occurrenceId));
-  if (!poc || !transcript) return json({ error: "No such prototype" }, 404);
+  if (!poc) return json({ error: "No such prototype" }, 404);
+  const transcript =
+    poc.occurrenceId !== null ? await deps.transcripts.getOccurrence(poc.occurrenceId) : undefined;
   const wanted = idParam(request, "version");
   const version = poc.versions.find((item) => item.id === wanted) ?? poc.versions[0];
   const byKey = new Map(
-    transcript.captions.map((caption) => [captionKey(caption.sessionId, caption.id), caption]),
+    transcript?.captions.map((caption) => [captionKey(caption.sessionId, caption.id), caption]),
   );
+  const notes = version?.pins.length ? await deps.notes.list() : [];
   return json({
     brief: version?.brief ?? null,
+    pins: (version?.pins ?? []).map((reference) => {
+      const note = notes.find((n) => n.id === reference.noteId);
+      const pin = note?.pins.find((p) => p.id === reference.pinId);
+      const current = note && pin ? sources(note, pin.id) : [];
+      const evidence = reference.evidence.filter((target) =>
+        current.some((item) => sameTarget(target, item)),
+      );
+      return {
+        ...reference,
+        evidence,
+        label: pin?.text ?? null,
+        lost: !pin || evidence.length < reference.evidence.length,
+      };
+    }),
     quotes: (version?.references ?? []).flatMap((reference) => {
       const line = byKey.get(captionKey(reference.sessionId, reference.captionId));
       return line
@@ -239,7 +261,8 @@ export async function listenForChanges(request: Request, deps: PocHandlerDeps): 
     return json({ error: "Listening needs your consent first", code: "consent" }, 409);
   }
   const poc = await deps.pocs.get(id!);
-  const transcript = poc && (await deps.transcripts.getOccurrence(poc.occurrenceId));
+  const transcript =
+    poc && poc.occurrenceId !== null && (await deps.transcripts.getOccurrence(poc.occurrenceId));
   if (!poc || !transcript) return json({ error: "No such prototype" }, 404);
   const lines = transcript.captions.filter((caption) => caption.startedAt > since);
   if (lines.length === 0) return json({ suggestions: [], heard: since });

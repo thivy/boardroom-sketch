@@ -75,7 +75,9 @@
         "@tanstack/react-query": "^5.107.1",
         "@ui-sdk/core": "^0.1.0-beta.1",
         "@ui-sdk/react": "^0.1.0-beta.1",
+        "jpeg-js": "^0.4.4",
         "lucide-react": "^1.71.0",
+        "zod": "^4.6.7",
         "zustand": "^5.1.0",
       },
       "devDependencies": {
@@ -754,6 +756,8 @@
     "jake": ["jake@10.9.4", "https://packagefeedproxy.microsoft.io/npm/jake/-/jake-10.9.4.tgz", { "dependencies": { "async": "^3.2.6", "filelist": "^1.0.4", "picocolors": "^1.1.1" }, "bin": { "jake": "bin/cli.js" } }, "sha512-wpHYzhxiVQL+IV05BLE2Xn34zW1S223hvjtqk0+gsPrwd/8JNLXJgZZM/iPFsYc1xyphF+6M6EvdE5E9MBGkDA=="],
 
     "jiti": ["jiti@2.7.0", "https://packagefeedproxy.microsoft.io/npm/jiti/-/jiti-2.7.0.tgz", { "bin": { "jiti": "./lib/jiti-cli.mjs" } }, "sha1-l0Io8vTKK8IYhaF5e0X+po6VDGQ="],
+
+    "jpeg-js": ["jpeg-js@0.4.4", "https://ms-feed-25.pkgs.visualstudio.com/1es-public/_packaging/npm-public/npm/registry/jpeg-js/-/jpeg-js-0.4.4.tgz", {}, "sha1-qfHG8fnw+oDNs0hO2WNQVNKJNqo="],
 
     "js-tokens": ["js-tokens@4.0.0", "https://packagefeedproxy.microsoft.io/npm/js-tokens/-/js-tokens-4.0.0.tgz", {}, "sha1-GSA/tZmR35jjoocFDUZHzerzJJk="],
 

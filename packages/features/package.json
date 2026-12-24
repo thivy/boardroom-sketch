@@ -22,6 +22,8 @@
     "./sketchbook/client": "./src/sketchbook/client/index.ts",
     "./sketchbook/server": "./src/sketchbook/server/index.ts",
     "./updates/client": "./src/updates/client/index.ts",
+    "./visual-notes/client": "./src/visual-notes/client/index.ts",
+    "./visual-notes/server": "./src/visual-notes/server/index.ts",
     "./workspaces/client": "./src/workspaces/client/index.ts",
     "./workspaces/server": "./src/workspaces/server/index.ts"
   },
@@ -34,7 +36,9 @@
     "@tanstack/react-query": "^5.107.1",
     "@ui-sdk/core": "^0.1.0-beta.1",
     "@ui-sdk/react": "^0.1.0-beta.1",
+    "jpeg-js": "^0.4.4",
     "lucide-react": "^1.71.0",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

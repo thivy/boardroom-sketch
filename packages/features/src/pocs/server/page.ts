@@ -78,10 +78,32 @@ const HARNESS = `(() => {
   };
   for (const type of ["pointermove", "pointerdown", "click"]) addEventListener(type, point, true);
 
+  let comparing;
+  addEventListener("click", (event) => {
+    if (!comparing || !(event.target instanceof Element)) return;
+    const control = event.target.closest("button, a, [role=button], [data-ref]");
+    if (!control) return;
+    const ref = comparing;
+    const guest = /\\bguest\\b/i.test(name(control));
+    setTimeout(() => {
+      const signIn = /\\b(?:sign[ -]?in|log[ -]?in|password)\\b/i.test(document.body.innerText || "")
+        || [...document.querySelectorAll("input[type=password]")].some(visible);
+      send("tried", { ref, guest, signIn });
+    }, 500);
+  }, true);
+
   addEventListener("message", async (event) => {
-    if (event.source !== app || !event.data || event.data.to !== "boardroom-poc") return;
+    if (!app || event.source !== app || !event.data || event.data.to !== "boardroom-poc") return;
     const { kind } = event.data;
     if (kind === "ping") send("pong", {});
+    if (kind === "locate" && /^p\\d+$/.test(event.data.ref)) {
+      comparing = event.data.ref;
+      const match = [...document.querySelectorAll("[data-ref]")].find((item) =>
+        item.getAttribute("data-ref") === comparing && visible(item));
+      outline(match || null);
+      if (match) match.scrollIntoView({ block: "nearest" });
+      send("located", { ref: comparing, found: !!match });
+    }
     if (kind === "pointing") {
       pointing = event.data.on === true;
       document.documentElement.style.cursor = pointing ? "help" : "";

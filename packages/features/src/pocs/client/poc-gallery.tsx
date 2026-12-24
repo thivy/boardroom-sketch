@@ -16,10 +16,13 @@ import { Trash2Icon, XIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import { friendlyDay } from "../../shared/client/format";
 import { LinkButton } from "../../shared/client/link-button";
+import { notePath } from "../note-idea";
+import { useSafeView } from "../../shared/client/safe-view";
 import { DOING } from "./poc-mark";
 import { ScreenOutline } from "./screen-outline";
 import {
   isWorking,
+  hasNote,
   readyVersions,
   useAllPocs,
   useBuildPoc,
@@ -27,7 +30,7 @@ import {
   usePocs,
   type PocView,
 } from "./use-pocs";
-import { openPoc, useViewer } from "./viewer-store";
+import { openPoc, togglePanel, useViewer } from "./viewer-store";
 
 /** A prototype as it is right now, running but small. Opening it is one click. */
 function PocCard({
@@ -39,11 +42,13 @@ function PocCard({
   meeting?: ReactElement<Record<string, unknown>>;
 }) {
   const { act, remove } = usePocActions();
+  const safe = useSafeView();
   const [version] = readyVersions(poc);
   const working = isWorking(poc);
   // Locked frames share a process, so a small copy that hangs would also hang the one being looked at.
   const viewing = useViewer((state) => state.pocId !== undefined || state.resting);
   const hung = useViewer((state) => version !== undefined && state.hung.has(version.id));
+  if (safe && hasNote(poc)) return null;
   return (
     <article
       aria-label={poc.title}
@@ -147,7 +152,7 @@ function PocCard({
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete this prototype?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Every version of “{poc.title}” goes. The idea behind it stays in the meeting.
+                  Every version of “{poc.title}” goes. The original sources stay.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -261,7 +266,49 @@ export function PocShelf({ occurrenceId }: { occurrenceId: number }) {
   );
 }
 
-/** Every prototype from every meeting: a gallery of ideas. */
+function Origin({
+  poc,
+  openMeeting,
+}: {
+  poc: PocView;
+  openMeeting: (id: number) => ReactElement<Record<string, unknown>>;
+}) {
+  const version = readyVersions(poc)[0];
+  const pin = version?.pins.at(-1) ?? poc.draft?.pins[0];
+  return (
+    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+      {poc.occurrenceId !== null && (
+        <LinkButton
+          link={openMeeting(poc.occurrenceId)}
+          variant="link"
+          size="xs"
+          className="-ml-2.5 text-muted-foreground"
+        >
+          From {friendlyDay(poc.createdAt).toLowerCase()}
+        </LinkButton>
+      )}
+      {pin &&
+        (version ? (
+          <Button
+            variant="link"
+            size="xs"
+            className="-ml-2.5"
+            onClick={() => {
+              openPoc(poc.id, version.id);
+              togglePanel("behind");
+            }}
+          >
+            Why this change? · Visual note
+          </Button>
+        ) : (
+          <a className="self-center hover:underline" href={notePath(pin.noteId, pin.pinId)}>
+            From a visual note
+          </a>
+        ))}
+    </div>
+  );
+}
+
 export function PocGallery({
   openMeeting,
 }: {
@@ -277,7 +324,8 @@ export function PocGallery({
         <p className="text-xl font-semibold tracking-tight">No prototypes yet</p>
         <p className="max-w-md text-sm text-muted-foreground">
           When somebody says “what if you could drag it to another day?”, the app can build that
-          while people are still talking. Open an idea in any meeting and choose <b>Build a POC</b>.
+          while people are still talking. Open a meeting idea and choose <b>Build a POC</b>, or
+          choose <b>Try in prototype</b> on a visual note.
         </p>
       </div>
     );
@@ -286,19 +334,7 @@ export function PocGallery({
     <ul className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
       {pocs.map((poc) => (
         <li key={poc.id}>
-          <PocCard
-            poc={poc}
-            meeting={
-              <LinkButton
-                link={openMeeting(poc.occurrenceId)}
-                variant="link"
-                size="xs"
-                className="-ml-2.5 text-muted-foreground"
-              >
-                From {friendlyDay(poc.createdAt).toLowerCase()}
-              </LinkButton>
-            }
-          />
+          <PocCard poc={poc} meeting={<Origin poc={poc} openMeeting={openMeeting} />} />
         </li>
       ))}
     </ul>

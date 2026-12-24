@@ -2,7 +2,7 @@ import { jsonRequest, request } from "../../shared/client/api-request";
 import { toast } from "@app/ui/components/toast";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useVisible } from "../../shared/client/use-visible";
-import { useAllPocs, type PocList } from "./use-pocs";
+import { hasNote, useAllPocs, type PocList } from "./use-pocs";
 import { hearFrame, openPoc, tellFrame, viewerState } from "./viewer-store";
 
 const LOAD_MS = 20_000;
@@ -39,7 +39,7 @@ function runTest(
     if (now?.state !== "ready" || now.versions[0]?.id !== poc.versionId || viewerState().pocId)
       return;
     toast(poc.version > 1 ? "The new version is ready" : "Hang on, it's already built", {
-      description: poc.title,
+      description: hasNote(now) ? "Visual note prototype" : poc.title,
       action: { label: "Open", onAction: () => openPoc(poc.id) },
     });
   };

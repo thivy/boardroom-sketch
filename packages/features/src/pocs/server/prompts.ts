@@ -120,6 +120,7 @@ const describeBrief = (brief: PocBrief) => [
   "What a person can do:",
   ...brief.does.map((item) => `- ${item}`),
   `Main screen: ${brief.mainScreen}`,
+  ...(brief.unchanged ? [`Leave unchanged: ${brief.unchanged}`] : []),
   `Look: ${brief.look}`,
   ...(brief.assumptions.length > 0
     ? ["Assumed, because nobody said:", ...brief.assumptions.map((item) => `- ${item}`)]

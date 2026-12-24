@@ -23,9 +23,13 @@ import {
 import type { ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, friendlyDay } from "../../shared/client/format";
+import { useSafeView } from "../../shared/client/safe-view";
+import { notePath } from "../note-idea";
+import { EvidenceLink } from "./note-evidence";
 import { DOING } from "./poc-mark";
 import {
   isWorking,
+  hasNote,
   readyVersions,
   useAllPocs,
   useBehind,
@@ -140,6 +144,7 @@ const Beside = ({ poc }: { poc: PocView }) => {
 function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
   const pointed = useViewer((state) => state.pointed);
   const behind = useBehind(poc.id, versionId);
+  const pin = behind.data?.pins.find((item) => item.ref === pointed?.ref);
   const quote = pointed?.ref
     ? behind.data?.quotes.find((item) => item.ref === pointed.ref)
     : undefined;
@@ -150,6 +155,8 @@ function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
     >
       {!pointed ? (
         <p className="font-pencil text-2xl leading-tight">Point at any part of it</p>
+      ) : pin ? (
+        <p className="text-sm">{pin.label ?? "The source pin is gone."}</p>
       ) : quote ? (
         <>
           <p className="text-[13px] text-muted-foreground">
@@ -252,6 +259,30 @@ function BehindPanel({ poc, versionId }: { poc: PocView; versionId: number }) {
       <div className="grid gap-1">
         <h3 className="font-ink text-xl font-medium text-ink">Behind this</h3>
         <p className="text-[13px] text-muted-foreground">{poc.why}</p>
+        {!!behind.data?.pins.length && (
+          <div data-private="" className="grid gap-2 text-sm">
+            <h4 className="font-semibold">Why this change?</h4>
+            <p>{brief?.does.join(" ")}</p>
+            {brief?.unchanged && <p>Leave unchanged: {brief.unchanged}</p>}
+            {behind.data.pins.map((pin) => (
+              <div key={pin.ref} className="grid gap-1">
+                {pin.label && (
+                  <a className="text-highlight underline" href={notePath(pin.noteId, pin.pinId)}>
+                    {pin.label}
+                  </a>
+                )}
+                {pin.evidence.map((target) => (
+                  <EvidenceLink key={JSON.stringify(target)} target={target} />
+                ))}
+                {pin.lost && (
+                  <p className="text-muted-foreground">
+                    Source removed or unlinked. Check this change.
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <div className="grid gap-2.5">
         {quotes.map((quote) => (
@@ -326,6 +357,7 @@ export function PocViewer({
   recording: readonly number[];
 }) {
   const pocId = useViewer((state) => state.pocId);
+  const safe = useSafeView();
   const versionId = useViewer((state) => state.versionId);
   const besideId = useViewer((state) => state.besideId);
   const panel = useViewer((state) => state.panel);
@@ -342,11 +374,12 @@ export function PocViewer({
     all.data?.pocs.filter(
       (item) =>
         item.id !== pocId &&
+        (!safe || !hasNote(item)) &&
         item.occurrenceId === poc?.occurrenceId &&
         readyVersions(item).length > 0,
     ) ?? [];
   const beside = others.find((item) => item.id === besideId);
-  const open = poc !== undefined && version !== undefined;
+  const open = poc !== undefined && version !== undefined && (!safe || !hasNote(poc));
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closePoc()}>
@@ -389,7 +422,7 @@ export function PocViewer({
                 <Tool
                   key={id}
                   icon={icon}
-                  label={label}
+                  label={id === "behind" && version.pins.length ? "Why this change?" : label}
                   pressed={panel === id}
                   onClick={() => togglePanel(id)}
                 />
@@ -473,7 +506,9 @@ export function PocViewer({
                 </aside>
               )}
               {pointing && <AskedFor poc={poc} versionId={version.id} />}
-              {presenting && <Wishes poc={poc} listening={recording.includes(poc.occurrenceId)} />}
+              {presenting && poc.occurrenceId !== null && (
+                <Wishes poc={poc} listening={recording.includes(poc.occurrenceId)} />
+              )}
             </div>
           </>
         )}

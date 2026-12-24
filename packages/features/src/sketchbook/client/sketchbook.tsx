@@ -231,16 +231,32 @@ const choices = [
   { value: "all", label: "All" },
   { value: "meeting", label: "Meetings" },
   { value: "thought", label: "Thoughts" },
+  { value: "visual", label: "Visual notes" },
 ];
 
-type LibraryProps = { openMeeting: OpenMeeting } & (
-  | { folders: ReactNode; folder?: never }
-  | { folders?: never; folder: { ids: readonly number[]; onRemove: (id: number) => void } }
+type LibraryProps = {
+  openMeeting: OpenMeeting;
+} & (
+  | { folders: ReactNode; folder?: never; visuals?: never; visualError?: never }
+  | {
+      folders?: never;
+      folder: { ids: readonly number[]; onRemove: (id: number) => void };
+      visuals?: { count: number; render: (list: boolean, filtering: boolean) => ReactNode };
+      visualError?: string;
+    }
 );
 
-export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
+export function SessionLibrary({
+  openMeeting,
+  folders,
+  folder,
+  visuals,
+  visualError,
+}: LibraryProps) {
   const layout = book.useStore((state) => state.layout);
-  const filter = book.useStore((state) => state.filter);
+  const filter = book.useStore((state) =>
+    !visuals && state.filter === "visual" ? "all" : state.filter,
+  );
   const library = useLibrary();
   const wanted = folder && new Set(folder.ids);
   const all = library.data ?? [];
@@ -253,6 +269,9 @@ export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
   const groups = Map.groupBy(rest, ({ occurrence }) =>
     rest.length < 14 ? "" : month.format(occurrence.startedAt),
   );
+  const showVisual = filter === "visual" || (filter === "all" && !!visuals?.count);
+  const total = pages.length + (visuals?.count ?? 0);
+  const count = rest.length + (showVisual ? (visuals?.count ?? 0) : 0);
   const card = (page: SketchPage, list: boolean) => (
     <li
       key={page.occurrence.id}
@@ -289,27 +308,34 @@ export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
         </ul>
       )}
       {folders}
+      {visualError && (
+        <p role="alert" className="text-sm text-destructive">
+          {visualError}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
           {folder ? "In this folder" : "Library"}
-          {!!pages.length && (
+          {!!total && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-              {rest.length}
+              {count}
             </span>
           )}
         </h2>
-        {!!pages.length && (
+        {!!total && (
           <div className="flex flex-wrap items-center gap-3">
             <SegmentedControl
               aria-label="Session type"
               value={filter}
               onValueChange={(value) => value && book.set({ filter: value })}
             >
-              {choices.map(({ value, label }) => (
-                <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
-                  {label}
-                </SegmentedControlItem>
-              ))}
+              {choices
+                .filter((c) => visuals || c.value !== "visual")
+                .map(({ value, label }) => (
+                  <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
+                    {label}
+                  </SegmentedControlItem>
+                ))}
             </SegmentedControl>
             <SegmentedControl
               aria-label="Library layout"
@@ -329,7 +355,8 @@ export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
         )}
       </div>
       {library.isPending && <Skeleton className="h-40" />}
-      {library.data && !rest.length && (!live.length || filter !== "all") && (
+      {showVisual && visuals?.render(layout === "list", filter === "visual")}
+      {library.data && !rest.length && !showVisual && (!live.length || filter !== "all") && (
         <div className="grid justify-items-center gap-2 py-12 text-center">
           <span className="relative mb-4 h-20 w-24" aria-hidden="true">
             <span className="absolute inset-y-1 start-3 w-14 -rotate-12 rounded-md border border-white/40 bg-[#b2c2fc] shadow-lg" />
@@ -353,7 +380,9 @@ export function SessionLibrary({ openMeeting, folders, folder }: LibraryProps) {
       )}
       {[...groups].map(([name, items]) => (
         <section key={name} aria-label={name || "Saved sessions"} className="grid min-w-0 gap-3">
-          {name && <h3 className="section-label">{name}</h3>}
+          {(name || showVisual) && (
+            <h3 className="section-label">{name || "Meetings and thoughts"}</h3>
+          )}
           <ul
             className={
               layout === "list"
