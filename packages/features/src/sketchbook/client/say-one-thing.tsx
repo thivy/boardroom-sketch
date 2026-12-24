@@ -10,7 +10,7 @@ import { ApiError, jsonRequest, request } from "../../shared/client/api-request"
 import { useNow } from "../../shared/client/clock-store";
 import { createStore } from "../../shared/client/create-store";
 import { FlowDrawing } from "../../shared/client/flow/flow-drawing";
-import type { LooseLine } from "../../shared/client/sketch/flow-scene";
+import type { LooseLine } from "../../shared/flow/flow-model";
 import { buildFlow } from "../../shared/flow/flow-model";
 
 type Item = {

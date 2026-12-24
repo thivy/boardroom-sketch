@@ -1,5 +1,5 @@
 import { captionKey, speakerKey, type GraphQuote, type OccurrenceCaption } from "@app/contracts";
-import type { LooseLine } from "../../shared/client/sketch/flow-scene";
+import type { LooseLine } from "../../shared/flow/flow-model";
 import { coloursOf } from "../../shared/flow/palette";
 
 const LIVE_LINES = 34;
