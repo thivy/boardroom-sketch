@@ -9,11 +9,12 @@ import {
   type FlowItem,
   type FlowStroke,
   type FlowTopic,
+  type LooseLine,
 } from "../../flow/flow-model";
-import { createFlowScene, type LooseLine } from "../sketch/flow-scene";
 import { Scratch } from "../sketch/scribble";
-import { pencilVar, prefersStill, usePalette } from "../theme";
+import { pencilVar, usePalette } from "../theme";
 import { useSize } from "../use-size";
+import { FlowStreams } from "./flow-streams";
 import { TYPE_ICONS } from "./icons";
 
 export type FlowPath = { kind: "speaker" | "topic" | "type"; id: string };
@@ -23,8 +24,6 @@ export type FlowDrawingProps = {
   loose?: readonly LooseLine[];
   /** One voice: no column for who is speaking. */
   solo?: boolean;
-  /** Opened rather than watched, so everything is drawn at once. */
-  quick?: boolean;
   selectedId?: string;
   path?: FlowPath;
   onSelectItem?: (item: FlowItem) => void;
@@ -279,15 +278,14 @@ function Labels({
 const MIN_WIDTH = 740;
 
 /**
- * The flow: who said what, what it was about, and where it landed. The strokes are drawn on a canvas and
- * the words are ordinary buttons over it, so all of it can be read and used without seeing the drawing.
+ * The flow: who said what, what it was about, and where it landed. The words are ordinary buttons
+ * over the streams, so all of it can be read and used without seeing the drawing.
  */
 export function FlowDrawing(props: FlowDrawingProps) {
   const {
     flow,
     loose,
     solo,
-    quick,
     selectedId,
     path,
     expanded,
@@ -297,11 +295,6 @@ export function FlowDrawing(props: FlowDrawingProps) {
   } = props;
   const palette = usePalette();
   const { measure, width: roomX, height: roomY } = useSize();
-  const scene = useMemo(
-    () => ({ current: undefined as ReturnType<typeof createFlowScene> | undefined }),
-    [],
-  );
-
   const width = Math.max(MIN_WIDTH, roomX);
   const height = grows ? minHeight : Math.max(minHeight, roomY);
   const layout = useMemo(
@@ -337,18 +330,12 @@ export function FlowDrawing(props: FlowDrawingProps) {
           style={{ width: layout.width, height: layout.height }}
           onClick={() => props.onClear?.()}
         >
-          <canvas
-            aria-hidden="true"
-            className="absolute inset-0 size-full"
-            // A new function on every render, so the drawing always hears how things stand now.
-            ref={(canvas) => {
-              if (!canvas) return;
-              scene.current ??= createFlowScene(canvas);
-              scene.current.setStill(prefersStill());
-              scene.current.setPalette(palette);
-              scene.current.sync({ layout, loose: loose ?? [], quick });
-              scene.current.light(lit);
-            }}
+          <FlowStreams
+            layout={layout}
+            loose={loose ?? []}
+            lit={lit}
+            palette={palette}
+            solo={solo}
           />
           <Labels
             layout={layout}

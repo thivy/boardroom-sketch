@@ -41,8 +41,4 @@ export const outcomeOfNode = (node: { type: NodeType; status: string }): Outcome
 
 export const humanize = (value: string) => value.replaceAll("_", " ");
 
-/** The node's drawn radius: topics are hubs, and a node grows a little with the edges it has. */
-export const nodeRadius = (type: NodeType, degree: number) =>
-  type === "topic" ? 20 + Math.min(degree, 8) : 11 + Math.min(degree * 1.2, 7);
-
 export const edgeLabel = (type: EdgeType) => humanize(type);

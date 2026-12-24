@@ -447,6 +447,10 @@ A failure should be calm, specific and honest about what is safe. Always say wha
 
 ## The flow view
 
+The implemented flow uses visx to draw dotted streams, with one stream per evidence stroke. The
+Graph toggle uses visx with a repulsive force layout; its dotted topic links show membership rather
+than inferred claims.
+
 ### The look
 
 The inspiration is a dark "Semantic cache" dashboard card with these features:

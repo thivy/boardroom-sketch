@@ -460,7 +460,6 @@ export function FlowView({
             flow={flow}
             loose={loose}
             solo={solo}
-            quick={!live && !replaying}
             grows={grows}
             minHeight={grows ? 540 : undefined}
             selectedId={nodeId}

@@ -48,6 +48,15 @@ export type FlowSpeaker = {
   colour: number;
 };
 
+export type LooseLine = {
+  line: string;
+  speaker: string;
+  colour: number;
+  words: number;
+  saying: boolean;
+  passedOver: boolean;
+};
+
 export type FlowTopic = { id: string; title: string; kind: "topic" | "unsorted" | "others" };
 
 export type FlowItem = {

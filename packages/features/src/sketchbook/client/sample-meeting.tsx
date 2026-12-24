@@ -14,9 +14,8 @@ import {
   useMeetingFocus,
 } from "../../shared/client/meeting-focus";
 import { startPlay, stopPlayback, usePlayback } from "../../shared/client/playback-store";
-import type { LooseLine } from "../../shared/client/sketch/flow-scene";
 import { pencilVar } from "../../shared/client/theme";
-import { buildFlow } from "../../shared/flow/flow-model";
+import { buildFlow, type LooseLine } from "../../shared/flow/flow-model";
 import {
   SAMPLE_LINES,
   SAMPLE_MOMENTS,

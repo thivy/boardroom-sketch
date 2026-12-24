@@ -1,23 +1,14 @@
-import { EDGE_RULES, OUTCOMES, type GraphEdge, type MeetingGraph } from "@app/contracts";
+import { EDGE_RULES, OUTCOMES, type MeetingGraph } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { CheckIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { useCallback, useId, useMemo } from "react";
+import { Circle, Line } from "@visx/shape";
+import { Zoom } from "@visx/zoom";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { useId, useMemo, useRef, useSyncExternalStore } from "react";
+import { useSize } from "../../shared/client/use-size";
 import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
-import { createCanvasController } from "./graph-canvas-controller";
-import { setHoveredNode, useGraphCanvasStore } from "./graph-canvas-store";
-import {
-  FAMILY_VISUALS,
-  NODE_VISUALS,
-  OUTCOME_COLORS,
-  edgeLabel,
-  humanize,
-  nodeRadius,
-  outcomeOfNode,
-} from "./visuals";
-
-const truncate = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+import { createForceGraph } from "./force-graph";
+import { edgeLabel, FAMILY_VISUALS, NODE_VISUALS, OUTCOME_COLORS, outcomeOfNode } from "./visuals";
 
 export type GraphCanvasProps = {
   graph: MeetingGraph;
@@ -25,320 +16,270 @@ export type GraphCanvasProps = {
   onSelect: (id: string | undefined) => void;
 };
 
-/** How the items hang together: what supports, blocks, answers or challenges what. */
-export function GraphCanvas({ graph, selectedId, onSelect }: GraphCanvasProps) {
+function ForceGraph({
+  graph,
+  selectedId,
+  onSelect,
+  width,
+  height,
+}: GraphCanvasProps & { width: number; height: number }) {
   const uid = useId().replaceAll(":", "");
-  const controller = useMemo(() => createCanvasController(), []);
-  const attach = useCallback((svg: SVGSVGElement) => controller.attach(svg), [controller]);
-  const following = useGraphCanvasStore((state) => state.following);
-  const hover = useGraphCanvasStore((state) => state.hoveredNodeId);
-
-  const model = useMemo(() => {
-    const { nodes } = graph;
-    const ids = new Set(nodes.map((node) => node.id));
-    const edges = graph.edges.filter((edge) => ids.has(edge.srcId) && ids.has(edge.dstId));
-
-    const degree = new Map<string, number>();
-    const adjacency = new Map<string, Set<string>>(nodes.map((node) => [node.id, new Set()]));
-    for (const { srcId, dstId } of edges) {
-      degree.set(srcId, (degree.get(srcId) ?? 0) + 1);
-      degree.set(dstId, (degree.get(dstId) ?? 0) + 1);
-      adjacency.get(srcId)?.add(dstId);
-      adjacency.get(dstId)?.add(srcId);
-    }
-
-    // Edges between the same two nodes fan out instead of overlapping.
-    const pairs = new Map<string, GraphEdge[]>();
-    for (const edge of edges) {
-      const key = [edge.srcId, edge.dstId].sort().join("|");
-      pairs.set(key, [...(pairs.get(key) ?? []), edge]);
-    }
-    const curves = new Map<string, number>();
-    for (const group of pairs.values()) {
-      group.forEach((edge, index) => {
-        const sign = edge.srcId < edge.dstId ? 1 : -1;
-        curves.set(edge.id, sign * (0.12 + (index - (group.length - 1) / 2) * 0.22));
-      });
-    }
-
-    const topicLinks = nodes
-      .filter((node) => node.topicId && ids.has(node.topicId))
-      .filter((node) => !adjacency.get(node.id)?.has(node.topicId!))
-      .map((node) => ({
-        source: node.topicId!,
-        target: node.id,
-        distance: 180,
-        strength: 0.03,
-      }));
-
-    return {
-      nodes: nodes.map((node) => ({
-        node,
-        radius: nodeRadius(node.type, degree.get(node.id) ?? 0),
-      })),
-      edges,
-      adjacency,
-      curves,
-      links: [
-        ...edges.map((edge) => ({
-          source: edge.srcId,
-          target: edge.dstId,
-          distance: edge.family === "struct" ? 170 : 140,
-          strength: edge.family === "struct" ? 0.06 : 0.09,
-        })),
-        ...topicLinks,
-      ],
-    };
-  }, [graph]);
-
-  controller.sync(model);
-
-  const release = () => {
-    const clicked = controller.release();
-    if (clicked) onSelect(clicked.select);
-  };
-
-  const active = hover ?? selectedId;
+  const model = useMemo(() => createForceGraph(graph, width, height), [graph, width, height]);
+  useSyncExternalStore(model.subscribe, model.getSnapshot, model.getSnapshot);
+  const drag = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+  const pan = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const active = model.getHovered() ?? selectedId;
   const linked = active ? model.adjacency.get(active) : undefined;
-  const families = [...new Set(model.edges.map((edge) => edge.family))];
+  const families = [...new Set(model.links.map(({ edge }) => edge?.family ?? "struct"))];
 
   return (
-    <div className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
-      <svg
-        ref={attach}
-        data-zoom="high"
-        className="group/graph size-full touch-none cursor-grab select-none active:cursor-grabbing"
-        onPointerDown={controller.startPan}
-        onPointerMove={controller.move}
-        onPointerUp={release}
-        onPointerCancel={release}
-      >
-        <defs>
-          <pattern
-            data-pattern
-            id={`${uid}-dots`}
-            width="28"
-            height="28"
-            patternUnits="userSpaceOnUse"
+    <Zoom<SVGSVGElement>
+      key={`${width}x${height}`}
+      width={width}
+      height={height}
+      initialTransformMatrix={model.initialTransform}
+      scaleXMin={0.05}
+      scaleXMax={3}
+      scaleYMin={0.05}
+      scaleYMax={3}
+    >
+      {(zoom) => (
+        <>
+          <svg
+            ref={zoom.containerRef}
+            className="size-full touch-none select-none"
+            role="group"
+            aria-label="Meeting relationship graph"
+            onPointerDown={(event) => {
+              if (event.target === event.currentTarget) {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                pan.current = { x: event.clientX, y: event.clientY, moved: false };
+                zoom.dragStart(event);
+              }
+            }}
+            onPointerMove={(event) => {
+              if (drag.current) {
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const point = zoom.applyInverseToPoint({
+                  x: event.clientX - bounds.left,
+                  y: event.clientY - bounds.top,
+                });
+                if (
+                  Math.hypot(event.clientX - drag.current.x, event.clientY - drag.current.y) > 3
+                ) {
+                  drag.current.moved = true;
+                }
+                if (drag.current.moved) model.pin(drag.current.id, point.x, point.y);
+              } else if (pan.current) {
+                if (Math.hypot(event.clientX - pan.current.x, event.clientY - pan.current.y) > 3) {
+                  pan.current.moved = true;
+                }
+                zoom.dragMove(event);
+              }
+            }}
+            onPointerUp={() => {
+              if (drag.current) {
+                const { id, moved } = drag.current;
+                model.release(id);
+                if (!moved) onSelect(id === selectedId ? undefined : id);
+                drag.current = null;
+              } else if (pan.current) {
+                zoom.dragEnd();
+                if (!pan.current.moved) onSelect(undefined);
+                pan.current = null;
+              } else {
+                onSelect(undefined);
+              }
+            }}
+            onPointerCancel={() => {
+              if (drag.current) model.release(drag.current.id);
+              drag.current = null;
+              pan.current = null;
+              zoom.dragEnd();
+            }}
           >
-            <circle cx="1.5" cy="1.5" r="1.1" className="fill-foreground/10" />
-          </pattern>
-          {Object.entries(FAMILY_VISUALS).map(([family, { color }]) => (
-            <marker
-              key={family}
-              id={`${uid}-arrow-${family}`}
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="9"
-              markerHeight="9"
-              markerUnits="userSpaceOnUse"
-              orient="auto"
-            >
-              <path d="M1 1.5 9 5 1 8.5 3 5z" fill={color} />
-            </marker>
-          ))}
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#${uid}-dots)`} />
-
-        <g data-world>
-          <g>
-            {model.edges.map((edge) => {
-              const { color, dash } = FAMILY_VISUALS[edge.family];
-              const symmetric = EDGE_RULES[edge.type].symmetric;
-              const touching =
-                active !== undefined && (edge.srcId === active || edge.dstId === active);
-              const dimmed = active !== undefined && !touching;
-              return (
-                <g
-                  key={edge.id}
-                  ref={(element) => controller.registerEdge(edge.id, element)}
-                  className={cn(
-                    "transition-opacity duration-200",
-                    dimmed ? "opacity-10" : "opacity-100",
-                  )}
+            <defs>
+              {families.map((family) => (
+                <marker
+                  key={family}
+                  id={`${uid}-${family}`}
+                  viewBox="0 0 10 10"
+                  refX="25"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
                 >
-                  <path
-                    fill="none"
-                    stroke={color}
-                    strokeWidth={touching ? 2 : 1.4}
-                    strokeOpacity={touching ? 1 : 0.35 + edge.confidence * 0.4}
-                    strokeDasharray={edge.origin === "inferred" ? "5 4" : dash}
-                    strokeLinecap="round"
-                    markerEnd={symmetric ? undefined : `url(#${uid}-arrow-${edge.family})`}
-                  />
-                  <path fill="none" stroke="transparent" strokeWidth={12}>
-                    <title>
-                      {`${edgeLabel(edge.type)} · ${edge.origin}${edge.rationale ? ` — ${edge.rationale}` : ""}`}
-                    </title>
-                  </path>
-                  <text
-                    textAnchor="middle"
-                    dy="-4"
-                    fontSize="10"
-                    fill={color}
-                    className={cn(
-                      "pointer-events-none stroke-background font-medium [paint-order:stroke]",
-                      touching ? "opacity-100" : "opacity-0",
-                    )}
-                    strokeWidth={3}
-                    strokeLinejoin="round"
-                  >
-                    {edgeLabel(edge.type)}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-
-          <g>
-            {model.nodes.map(({ node, radius }) => {
-              const { icon: Icon } = NODE_VISUALS[node.type];
-              const outcome = outcomeOfNode(node);
-              const color = node.type === "topic" ? "var(--fg)" : OUTCOME_COLORS[outcome];
-              const selected = node.id === selectedId;
-              const dimmed = linked !== undefined && node.id !== active && !linked.has(node.id);
-              const resting = outcome === "dropped" ? 0.5 : 1;
-              const inked = outcome === "agreed" || node.type === "topic";
-
-              return (
-                <g
-                  key={node.id}
-                  ref={(element) => controller.registerNode(node.id, element)}
-                  className="cursor-pointer"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    controller.startNodeDrag(event, node.id);
-                  }}
-                  onPointerEnter={() => setHoveredNode(node.id)}
-                  onPointerLeave={() => setHoveredNode(undefined)}
-                >
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill={FAMILY_VISUALS[family].color} />
+                </marker>
+              ))}
+            </defs>
+            <g transform={zoom.toString()}>
+              {model.links.map(({ edge, source, target }) => {
+                const touching = !active || source.id === active || target.id === active;
+                const visual = FAMILY_VISUALS[edge?.family ?? "struct"];
+                return (
                   <g
-                    className="origin-center animate-[node-pop_360ms_cubic-bezier(0.2,1.2,0.4,1)_both] transition-opacity duration-200 [transform-box:fill-box]"
-                    style={{ opacity: dimmed ? 0.14 : resting }}
+                    key={edge?.id ?? `topic:${source.id}:${target.id}`}
+                    opacity={touching ? 0.9 : 0.12}
                   >
-                    {outcome === "contested" && (
-                      <circle
-                        r={radius + 5}
-                        fill="none"
-                        stroke="var(--red)"
-                        strokeWidth={1.5}
-                        strokeDasharray="3 4"
-                        className="animate-pulse-soft"
-                      />
-                    )}
-                    {selected && (
-                      <circle
-                        r={radius + 7}
-                        fill="none"
-                        className="stroke-foreground"
-                        strokeWidth={1.5}
-                      />
-                    )}
-                    <circle
-                      r={radius}
-                      fill={color}
-                      fillOpacity={inked ? 1 : 0.12}
-                      stroke={color}
-                      strokeWidth={1.6}
-                      strokeDasharray={outcome === "dropped" ? "3 3" : undefined}
-                    />
-                    <Icon
-                      x={-radius * 0.5}
-                      y={-radius * 0.5}
-                      width={radius}
-                      height={radius}
-                      strokeWidth={2.2}
-                      color={inked ? "var(--bg)" : color}
+                    <Line
+                      from={source}
+                      to={target}
+                      stroke={visual.color}
+                      strokeWidth={touching && active ? 2 : 1.4}
+                      strokeDasharray={edge?.origin === "inferred" ? "5 4" : visual.dash}
+                      markerEnd={
+                        !edge || EDGE_RULES[edge.type].symmetric
+                          ? undefined
+                          : `url(#${uid}-${edge.family})`
+                      }
                     />
                     <text
-                      y={radius + 14}
+                      x={(source.x + target.x) / 2}
+                      y={(source.y + target.y) / 2 - 5}
                       textAnchor="middle"
-                      fontSize="11.5"
-                      className={cn(
-                        "pointer-events-none fill-foreground stroke-background font-medium [paint-order:stroke] group-data-[zoom=low]/graph:opacity-0",
-                        node.type === "topic" && "group-data-[zoom=low]/graph:opacity-100",
-                        outcome === "dropped" && "stroke-transparent line-through",
-                      )}
-                      strokeWidth={3.5}
-                      strokeLinejoin="round"
+                      fill={visual.color}
+                      fontSize={10}
+                      paintOrder="stroke"
+                      stroke="var(--bg)"
+                      strokeWidth="4"
                     >
-                      {truncate(node.title, node.type === "topic" ? 30 : 26)}
-                      <tspan
-                        x={0}
-                        dy={12}
-                        fontSize="9.5"
-                        className="fill-muted-foreground font-normal"
-                      >
-                        {humanize(node.status)}
-                      </tspan>
+                      {edge ? edgeLabel(edge.type) : "about"}
                     </text>
                   </g>
-                </g>
-              );
-            })}
-          </g>
-        </g>
-      </svg>
+                );
+              })}
+              {model.nodes.map(({ node, x, y }) => {
+                const outcome = outcomeOfNode(node);
+                const dimmed = active && node.id !== active && !linked?.has(node.id);
+                const selected = node.id === selectedId;
+                const title = node.title.length > 32 ? `${node.title.slice(0, 31)}…` : node.title;
+                return (
+                  <g
+                    key={node.id}
+                    transform={`translate(${x},${y})`}
+                    opacity={dimmed ? 0.2 : 1}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${NODE_VISUALS[node.type].label}: ${node.title}, ${OUTCOME_LABELS[outcome]}`}
+                    aria-pressed={selected}
+                    className="cursor-grab focus:outline-none focus-visible:[&>circle]:stroke-highlight focus-visible:[&>circle]:stroke-[4px] active:cursor-grabbing"
+                    onPointerEnter={() => model.hover(node.id)}
+                    onPointerLeave={() => model.hover(undefined)}
+                    onFocus={() => model.hover(node.id)}
+                    onBlur={() => model.hover(undefined)}
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);
+                      drag.current = {
+                        id: node.id,
+                        x: event.clientX,
+                        y: event.clientY,
+                        moved: false,
+                      };
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onSelect(selected ? undefined : node.id);
+                      }
+                    }}
+                  >
+                    <title>{node.title}</title>
+                    <Circle
+                      r={node.type === "topic" ? 23 : 17}
+                      fill={outcome === "agreed" ? OUTCOME_COLORS[outcome] : "var(--bg)"}
+                      stroke={selected ? "var(--highlight)" : OUTCOME_COLORS[outcome]}
+                      strokeWidth={selected ? 3 : 2}
+                      strokeDasharray={outcome === "dropped" ? "3 3" : undefined}
+                    />
+                    <text
+                      y={node.type === "topic" ? 38 : 32}
+                      textAnchor="middle"
+                      fill="var(--ink)"
+                      fontSize="12"
+                      fontWeight={selected ? 700 : 500}
+                      paintOrder="stroke"
+                      stroke="var(--bg)"
+                      strokeWidth="4"
+                    >
+                      {title}
+                    </text>
+                    <text
+                      y={node.type === "topic" ? 53 : 47}
+                      textAnchor="middle"
+                      fill="var(--graphite)"
+                      fontSize="10"
+                      paintOrder="stroke"
+                      stroke="var(--bg)"
+                      strokeWidth="3"
+                    >
+                      {NODE_VISUALS[node.type].label} · {OUTCOME_LABELS[outcome]}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+          <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[70%] flex-wrap gap-x-3 gap-y-1 rounded-xl border bg-card/80 px-3 py-2 text-[11px] text-muted-foreground backdrop-blur">
+            {families.map((family) => (
+              <span key={family} className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-0.5 w-4 rounded-full"
+                  style={{ background: FAMILY_VISUALS[family].color }}
+                />
+                {FAMILY_VISUALS[family].label}
+              </span>
+            ))}
+            {OUTCOMES.map((outcome) => (
+              <span key={outcome} className="inline-flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "size-2.5 rounded-full border-[1.5px]",
+                    outcome === "dropped" && "border-dashed",
+                  )}
+                  style={{
+                    borderColor: OUTCOME_COLORS[outcome],
+                    background: outcome === "agreed" ? OUTCOME_COLORS[outcome] : "transparent",
+                  }}
+                />
+                {OUTCOME_LABELS[outcome]}
+              </span>
+            ))}
+          </div>
+          <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-xl border bg-card/80 p-1 backdrop-blur">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom out"
+              onClick={() => zoom.scale({ scaleX: 0.8, scaleY: 0.8 })}
+            >
+              <MinusIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom in"
+              onClick={() => zoom.scale({ scaleX: 1.25, scaleY: 1.25 })}
+            >
+              <PlusIcon />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => zoom.setTransformMatrix(model.fit())}>
+              <MaximizeIcon /> Fit
+            </Button>
+          </div>
+        </>
+      )}
+    </Zoom>
+  );
+}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1.5 rounded-xl border bg-card/80 px-3 py-2 text-[11px] text-muted-foreground backdrop-blur">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {families.map((family) => (
-            <span key={family} className="inline-flex items-center gap-1.5">
-              <span
-                className="h-0.5 w-4 rounded-full"
-                style={{ background: FAMILY_VISUALS[family].color }}
-              />
-              {FAMILY_VISUALS[family].label}
-            </span>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {OUTCOMES.map((outcome) => (
-            <span key={outcome} className="inline-flex items-center gap-1.5">
-              <span
-                className={cn(
-                  "size-2.5 rounded-full border-[1.5px]",
-                  outcome === "dropped" && "border-dashed",
-                )}
-                style={{
-                  borderColor: OUTCOME_COLORS[outcome],
-                  background: outcome === "agreed" ? OUTCOME_COLORS[outcome] : "transparent",
-                }}
-              />
-              {OUTCOME_LABELS[outcome]}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-xl border bg-card/80 p-1 backdrop-blur">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Zoom out"
-          onClick={() => controller.zoomBy(0.8)}
-        >
-          <MinusIcon />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Zoom in"
-          onClick={() => controller.zoomBy(1.25)}
-        >
-          <PlusIcon />
-        </Button>
-        <Button
-          variant={following ? "secondary" : "ghost"}
-          size="sm"
-          aria-pressed={following}
-          onClick={controller.fit}
-        >
-          {following ? <CheckIcon /> : <MaximizeIcon />}
-          Fit
-        </Button>
-      </div>
+export function GraphCanvas(props: GraphCanvasProps) {
+  const { measure, width, height } = useSize();
+  return (
+    <div ref={measure} className="relative h-full min-h-0 overflow-hidden rounded-[inherit]">
+      {width > 0 && height > 0 && <ForceGraph {...props} width={width} height={height} />}
     </div>
   );
 }
