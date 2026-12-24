@@ -96,8 +96,12 @@ export function createTurnBuilder(sessionId: number, onTurn: (turn: Turn) => voi
     add(caption: Caption) {
       if (handedOn.has(caption.id) || !caption.text.trim()) return;
       const key = speakerKey(caption);
+      const chars = open ? [...open.lines.values()].reduce((sum, text) => sum + text.length, 0) : 0;
       const tooLong =
-        open && Date.now() - open.startedAt > MAX_TURN_MS && !open.lines.has(caption.id);
+        open &&
+        !open.lines.has(caption.id) &&
+        (Date.now() - open.startedAt >= MAX_TURN_MS ||
+          chars + caption.text.length > MAX_TURN_CHARS);
       if (open && (open.speakerKey !== key || tooLong)) close();
       open ??= {
         speakerKey: key,

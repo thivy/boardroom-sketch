@@ -39,7 +39,7 @@ export type GraphPipelineOptions = {
   ideas?: IdeaObserver[];
 };
 
-type Entry = { turn: Turn; queuedAt: number; verdict?: Verdict; attempts: number };
+type Entry = { turn: Turn; before: Turn[]; queuedAt: number; verdict?: Verdict; attempts: number };
 
 const MAX_ATTEMPTS = 2;
 /** How long turns wait for company before being extracted. */
@@ -51,9 +51,8 @@ const TRIAGE_BACKLOG = 6;
 const TRIAGE_TIMEOUT_MS = 30_000;
 /** A ceiling on model calls per recording, so a long meeting cannot run up usage unnoticed. */
 const MAX_MODEL_CALLS = 400;
-/** Extractions between two looks across the graph, and how many turns each look reads. */
+/** Extractions between two looks across the conversation and graph. */
 const CONNECT_EVERY = 4;
-const CONNECT_TURNS = 30;
 /** Words this old that are still not understood mean the graph is falling behind. */
 const BEHIND_MS = 75_000;
 
@@ -98,7 +97,7 @@ export function createGraphPipeline({
   function createRun(recording: ActiveRecording) {
     const { occurrenceId } = recording.session;
     const stop = new AbortController();
-    const recent: Turn[] = [];
+    const history: Turn[] = [];
     const pending: Entry[] = [];
     const triageQueue: { entry: Entry; before: Turn[] }[] = [];
     const read = new Set<string>();
@@ -229,7 +228,8 @@ export function createGraphPipeline({
       const oldest = Math.min(...pending.map((entry) => entry.queuedAt));
       const wait = FLUSH_MS - (Date.now() - oldest);
       const urgent = pending.some((entry) => entry.verdict?.route === "extract_now");
-      if (!force && !ended && !urgent && wait > 0) {
+      const full = pending.length >= EXTRACT_MAX_TURNS;
+      if (!force && !ended && !urgent && !full && wait > 0) {
         schedule(wait);
         return Promise.resolve();
       }
@@ -271,6 +271,7 @@ export function createGraphPipeline({
           batch.map((entry) => entry.turn),
           [...new Set(batch.flatMap((entry) => entry.verdict?.touches ?? []))],
           AbortSignal.any([stop.signal, AbortSignal.timeout(EXTRACT_TIMEOUT_MS)]),
+          batch[0].before,
         );
         pending.splice(0, batch.length);
         for (const key of lineKeys(batch.map((entry) => entry.turn))) read.add(key);
@@ -305,7 +306,7 @@ export function createGraphPipeline({
         const result = await reviewGraph(
           context,
           "connect",
-          recent.slice(-CONNECT_TURNS),
+          history,
           AbortSignal.any([stop.signal, AbortSignal.timeout(REVIEW_TIMEOUT_MS)]),
         );
         worked();
@@ -344,10 +345,9 @@ export function createGraphPipeline({
       if (lines.length === 0) return;
       const kept = { ...turn, lines };
       since ??= kept.startedAt;
-      const entry: Entry = { turn: kept, queuedAt: Date.now(), attempts: 0 };
-      const before = recent.slice(-2);
-      recent.push(kept);
-      if (recent.length > CONNECT_TURNS) recent.shift();
+      const before = history.slice(-2);
+      const entry: Entry = { turn: kept, before, queuedAt: Date.now(), attempts: 0 };
+      history.push(kept);
       pending.push(entry);
       triageQueue.push({ entry, before });
       while (triageQueue.length > TRIAGE_BACKLOG) {
@@ -359,7 +359,7 @@ export function createGraphPipeline({
         });
       }
       pumpTriage();
-      schedule(FLUSH_MS);
+      schedule(pending.length >= EXTRACT_MAX_TURNS ? 0 : FLUSH_MS);
     });
 
     return {
@@ -374,7 +374,7 @@ export function createGraphPipeline({
       forget(captionId: string) {
         forgotten.add(captionId);
         builder.forget(captionId);
-        for (const turn of [...recent, ...pending.map((entry) => entry.turn)]) {
+        for (const turn of history) {
           turn.lines = turn.lines.filter((line) => line.id !== captionId);
         }
       },

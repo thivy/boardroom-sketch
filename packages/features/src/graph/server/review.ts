@@ -116,7 +116,7 @@ function reviewContext(turns: Turn[], graph: MeetingGraph, removed: readonly Rem
 export type ReviewResult = ExtractionResult & { summary?: string };
 
 /**
- * One look across a whole graph: Connect during a meeting, over the last few minutes, and Wrap up at
+ * One look across a whole graph: Connect during a meeting, over the conversation so far, and Wrap up at
  * the end, over all of it. Both propose the same kinds of change, which the same checks hold to the words.
  */
 export async function reviewGraph(

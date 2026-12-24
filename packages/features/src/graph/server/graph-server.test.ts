@@ -12,7 +12,7 @@ import { extractContext } from "./extract";
 import { createLiveGraphSwitch } from "./live-graph-switch";
 import { planChanges } from "./plan";
 import { trimTurns } from "./review";
-import type { Turn } from "./turns";
+import { createTurnBuilder, type Turn } from "./turns";
 
 const turn = (speaker: string, text: string, id = text): Turn => ({
   id: `1:${id}`,
@@ -201,6 +201,55 @@ test("a meeting too long to read whole keeps the lines its items came from", () 
   expect(kept).toHaveLength(10);
   expect(kept[0]).toBe("l3");
   expect(kept.at(-1)).toBe("l49");
+});
+
+test("continuous speech produces finished turns at the character limit without a pause", () => {
+  const finished: Turn[] = [];
+  const builder = createTurnBuilder(1, (turn) => finished.push(turn));
+  const caption = (id: string, text: string) => ({
+    id,
+    text,
+    speaker: "You",
+    speakerId: "you",
+    at: Date.now(),
+  });
+  builder.add(caption("first", "a".repeat(700)));
+  builder.add(caption("first", "b".repeat(800)));
+  expect(finished).toEqual([]);
+  builder.add(caption("second", "c".repeat(700)));
+  expect(finished.map((turn) => turn.lines)).toEqual([[{ id: "first", text: "b".repeat(800) }]]);
+  builder.add(caption("first", "This line was already handed on"));
+  builder.flush();
+  expect(finished.map((turn) => turn.lines.map((line) => line.id))).toEqual([
+    ["first"],
+    ["second"],
+  ]);
+});
+
+test("a short reply carries earlier words and retrieves their existing item", () => {
+  const question = node("earlier", {
+    type: "question",
+    status: "answered",
+    title: "Who will own the astronaut launch?",
+  });
+  const graph: MeetingGraph = {
+    graphId: 1,
+    occurrenceId: 1,
+    nodes: [
+      question,
+      ...Array.from({ length: 12 }, (_, index) => node(`other-${index}`, { status: "adopted" })),
+    ],
+    edges: [],
+  };
+  const earlier = turn("Dana", "Who will own the astronaut launch?", "before");
+  const reply = turn("Raj", "Actually I will take that on", "reply");
+  const { prompt, labels } = extractContext([reply], graph, [], [], [earlier]);
+  expect(prompt).toContain("Earlier turns (context for replies; do not extract these again)");
+  expect(prompt).toContain("[c1] Dana: Who will own the astronaut launch?");
+  expect(prompt).toContain("[c2] Raj: Actually I will take that on");
+  expect(prompt).toContain('question/answered "Who will own the astronaut launch?"');
+  expect(labels.lines.get("c1")?.captionId).toBe("before");
+  expect(labels.lines.get("c2")?.captionId).toBe("reply");
 });
 
 const saved: Partial<AppSettings> = {};
