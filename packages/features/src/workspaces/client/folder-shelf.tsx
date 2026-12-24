@@ -1,7 +1,7 @@
 import type { Workspace } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
-import { FolderPlusIcon } from "lucide-react";
+import { FolderIcon, FolderPlusIcon } from "lucide-react";
 import { cloneElement, type ReactElement } from "react";
 import { friendlyDay, plural } from "../../shared/client/format";
 import { useCreateWorkspace, useWorkspaces } from "./use-workspaces";
@@ -13,25 +13,13 @@ type FolderShelfProps = {
 };
 
 function Folder({ workspace, extras }: { workspace: Workspace; extras: number }) {
-  const tints = [
-    "from-[#b0dafa] to-[#6995de]",
-    "from-[#cfbef5] to-[#9675ce]",
-    "from-[#b5e6d9] to-[#4ea99c]",
-    "from-[#f8cfaa] to-[#de936d]",
-  ];
   return (
     <>
-      <span className="relative block h-9 w-11 shrink-0" aria-hidden="true">
-        <span className="absolute inset-0 rounded-md bg-[#648aca] [clip-path:polygon(0_0,36%_0,47%_14%,100%_14%,100%_100%,0_100%)]" />
-        {workspace.occurrenceIds.slice(0, 2).map((id, i) => (
-          <span
-            key={id}
-            className={`absolute inset-x-1 bottom-1 h-6 rounded bg-[#fdfdff] shadow-control transition-transform duration-300 ${i === 0 ? "-rotate-6 motion-safe:group-hover:-translate-y-1" : "rotate-3 motion-safe:group-hover:-translate-y-0.5"}`}
-          />
-        ))}
-        <span
-          className={`absolute inset-x-0 bottom-0 h-6 rounded-md bg-linear-to-b shadow-control ring-1 ring-white/35 transition-transform duration-300 motion-safe:group-hover:translate-y-0.5 ${tints[(workspace.id - 1) % tints.length]}`}
-        />
+      <span
+        className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground"
+        aria-hidden="true"
+      >
+        <FolderIcon className="size-5" />
       </span>
       <span className="grid min-w-0 gap-0.5">
         <span className="truncate text-sm font-semibold" title={workspace.title}>

@@ -16,7 +16,7 @@ function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigg
   return (
     <Trigger
       className={cn(
-        "field-surface flex h-9 w-full cursor-pointer items-center gap-2 px-3 text-left data-disabled:opacity-50 data-open:border-ring",
+        "field-surface flex h-9 w-full cursor-pointer items-center gap-2 rounded-control px-3.5 text-left data-disabled:opacity-50 data-open:border-ring",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ function SelectContent({ className, sideOffset = 4, ...props }: ComponentProps<t
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-float outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) origin-(--transform-origin) overflow-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-float outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
         className,
       )}
       {...props}
@@ -48,7 +48,7 @@ function SelectItem({
   return (
     <Item
       className={cn(
-        "relative flex cursor-default items-center rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-none select-none data-disabled:opacity-50 data-highlighted:bg-foreground/8 data-selected:font-medium",
+        "relative flex cursor-default items-center rounded-xl py-1.5 pr-8 pl-2.5 text-[13px] outline-none select-none data-disabled:opacity-50 data-highlighted:bg-foreground/8 data-selected:font-medium",
         className,
       )}
       {...props}
