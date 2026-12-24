@@ -80,7 +80,7 @@ export function WorkspacePage({ id, backLink, onDeleted, meetings, picker }: Wor
         )}
       </AppHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-5xl gap-8 px-8 pt-8 pb-20">
+        <div className="workspace grid gap-6">
           {workspace.isError && (
             <div role="alert" className="grid justify-items-start gap-3">
               <p className="text-xl font-semibold tracking-tight">This workspace is not here</p>

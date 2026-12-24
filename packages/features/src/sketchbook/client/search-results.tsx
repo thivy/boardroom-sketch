@@ -1,11 +1,157 @@
 import type { SearchHit } from "@app/contracts";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@app/ui/components/dialog";
+import { Input } from "@app/ui/components/input";
+import { Kbd } from "@app/ui/components/kbd";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { cloneElement } from "react";
+import { FileTextIcon, SearchIcon, XIcon } from "lucide-react";
+import { cloneElement, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createStore } from "../../shared/client/create-store";
 import { request } from "../../shared/client/api-request";
 import { friendlyDay, plural } from "../../shared/client/format";
-import { focusNode, goToLine } from "../../shared/client/meeting-focus";
-import type { OpenMeeting } from "./sketchbook";
+import { requestDestination } from "../../shared/client/meeting-focus";
+import { useLibrary, type OpenMeeting } from "./sketchbook";
+
+const finder = createStore({ query: "", open: false });
+
+function navigateResults(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+  const { key, target } = event;
+  if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Enter") return;
+  const input = event.currentTarget.querySelector<HTMLInputElement>("#library-search");
+  const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>("[data-results] a")];
+  if (key === "Enter") {
+    if (target !== input) return;
+    event.preventDefault();
+    links[0]?.click();
+    return;
+  }
+  const current = links.findIndex((link) => link === target);
+  if (current < 0 && target !== input) return;
+  event.preventDefault();
+  const next =
+    key === "ArrowDown" ? current + 1 : target === input ? links.length - 1 : current - 1;
+  (links[next] ?? input)?.focus();
+}
+
+function shortcut(element: HTMLElement | null) {
+  if (!element) return;
+  function key(event: KeyboardEvent) {
+    if (
+      event.defaultPrevented ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.key.toLowerCase() !== "k"
+    )
+      return;
+    if (document.querySelector('[role="dialog"][data-open],[role="alertdialog"][data-open]'))
+      return;
+    event.preventDefault();
+    finder.set({ open: true, query: "" });
+  }
+  window.addEventListener("keydown", key);
+  return () => window.removeEventListener("keydown", key);
+}
+
+function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
+  const library = useLibrary();
+  const pages = library.data?.slice(0, 6) ?? [];
+  return (
+    <div className="grid gap-1 p-3">
+      <h3 className="section-label px-3 py-1">
+        {pages.length ? "Recently recorded" : "Search by person, topic, decision or date"}
+      </h3>
+      {pages.map(({ occurrence }) =>
+        cloneElement(
+          openMeeting(occurrence.id),
+          {
+            key: occurrence.id,
+            className:
+              "flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:bg-muted",
+          },
+          <>
+            <FileTextIcon className="size-4 shrink-0 text-highlight" />
+            <span className="flex-1 truncate">{occurrence.title}</span>
+            <span className="text-xs text-muted-foreground">
+              {friendlyDay(occurrence.startedAt)}
+            </span>
+          </>,
+        ),
+      )}
+    </div>
+  );
+}
+
+export function LibrarySearch({ openMeeting }: { openMeeting: OpenMeeting }) {
+  const open = finder.useStore((state) => state.open);
+  const query = finder.useStore((state) => state.query);
+  return (
+    <Dialog open={open} onOpenChange={(open) => finder.set({ open, query: "" })}>
+      <DialogTrigger
+        ref={shortcut}
+        aria-label="Search every meeting"
+        aria-keyshortcuts="Control+k Meta+k"
+        className="flex h-8 w-full items-center gap-2.5 rounded-[10px] border bg-foreground/4 px-3 text-[13px] text-muted-foreground transition-colors hover:border-input hover:bg-muted"
+      >
+        <SearchIcon className="size-3.5 shrink-0" />
+        <span className="flex-1 truncate text-start">
+          Search<span className="max-sm:hidden"> meetings, people, decisions…</span>
+        </span>
+        <Kbd
+          aria-hidden="true"
+          className="hidden h-5 bg-transparent text-muted-foreground shadow-none ring-0 sm:inline-flex"
+        >
+          Ctrl / ⌘ K
+        </Kbd>
+      </DialogTrigger>
+      <DialogContent
+        initialFocus="#library-search"
+        onKeyDown={navigateResults}
+        className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
+      >
+        <DialogTitle className="sr-only">Search library</DialogTitle>
+        <div className="flex items-center gap-3 border-b px-5 py-4">
+          <SearchIcon className="size-5 text-muted-foreground" />
+          <Input
+            variant="bare"
+            id="library-search"
+            aria-label="Search library"
+            className="flex-1 text-base"
+            placeholder="Search all meetings…"
+            value={query}
+            onValueChange={(query) => finder.set({ query })}
+          />
+          <DialogClose
+            aria-label="Close search"
+            className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+          >
+            <XIcon className="size-4" />
+          </DialogClose>
+        </div>
+        <div
+          data-results=""
+          key={query}
+          className="min-h-0 overflow-y-auto"
+          onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest("a"))
+              finder.set({ open: false });
+          }}
+        >
+          {query.trim() ? (
+            <SearchResults query={query} openMeeting={openMeeting} />
+          ) : (
+            <Recent openMeeting={openMeeting} />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 const KINDS: { kind: SearchHit["kind"]; label: string }[] = [
   { kind: "meeting", label: "Meetings" },
@@ -38,23 +184,30 @@ export function SearchResults({ query, openMeeting }: { query: string; openMeeti
   const search = useQuery({
     queryKey: ["library", "search", wanted],
     queryFn: () => request<SearchHit[]>(`/api/library/search?q=${encodeURIComponent(wanted)}`),
-    placeholderData: (before) => before,
   });
   const hits = search.data ?? [];
   return (
-    <div className="mx-auto grid max-w-3xl gap-9 px-8 pt-8 pb-20" aria-busy={search.isFetching}>
+    <div className="grid gap-4 px-6 py-4" aria-busy={search.isFetching}>
+      {search.isPending && <p role="status">Searching…</p>}
+      {search.isError && (
+        <p role="alert" className="text-destructive">
+          {search.error.message}
+        </p>
+      )}
       <p role="status" className="sr-only">
         {plural(hits.length, "result")}
       </p>
       {search.data && hits.length === 0 && (
-        <p className="font-pencil pt-10 text-center text-3xl">Nothing about “{wanted}” yet</p>
+        <p className="py-7 text-center text-sm wrap-anywhere text-muted-foreground">
+          No results for “{wanted}”
+        </p>
       )}
       {KINDS.map(({ kind, label }) => {
         const found = hits.filter((hit) => hit.kind === kind).slice(0, 12);
         if (found.length === 0) return null;
         return (
           <section key={kind} className="grid gap-2">
-            <h2 className="text-[13px] font-semibold">{label}</h2>
+            <h2 className="section-label">{label}</h2>
             <ul className="grid">
               {found.map((hit, index) => (
                 <li
@@ -65,20 +218,22 @@ export function SearchResults({ query, openMeeting }: { query: string; openMeeti
                   {cloneElement(
                     openMeeting(hit.occurrenceId),
                     {
-                      className: "grid gap-0.5 rounded-2xl px-3 py-2 -mx-3 hover:bg-secondary/70",
-                      onClick: () => {
-                        if (hit.nodeId) focusNode(hit.nodeId);
-                        if (hit.captionId) goToLine(`${hit.sessionId}:${hit.captionId}`);
+                      className:
+                        "grid gap-0.5 rounded-lg px-3 py-2 -mx-3 hover:bg-muted focus-visible:bg-muted",
+                      onClick: (event: React.MouseEvent) => {
+                        if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
+                          requestDestination(
+                            hit.occurrenceId,
+                            hit.nodeId,
+                            hit.captionId ? `${hit.sessionId}:${hit.captionId}` : undefined,
+                          );
                       },
                     },
                     <>
                       <span
                         className={cn(
-                          kind === "decision"
-                            ? "text-base font-semibold text-ink"
-                            : kind === "line"
-                              ? "text-[15px]"
-                              : "text-base leading-snug",
+                          "line-clamp-2 text-sm leading-snug wrap-anywhere",
+                          kind === "decision" && "font-semibold",
                         )}
                       >
                         <Marked

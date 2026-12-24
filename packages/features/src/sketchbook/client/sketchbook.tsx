@@ -1,21 +1,35 @@
 import type { SketchPage } from "@app/contracts";
-import { Button } from "@app/ui/components/button";
+import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
+import { Skeleton } from "@app/ui/components/skeleton";
 import { cn } from "@app/ui/lib/utils";
-import { Input } from "@app/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
-import { SearchIcon, XIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  AudioLinesIcon,
+  CheckCircle2Icon,
+  CircleDashedIcon,
+  FileTextIcon,
+  LayoutGridIcon,
+  ListIcon,
+  LockKeyholeIcon,
+  MicIcon,
+  ShapesIcon,
+} from "lucide-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
-import { AppHeader } from "../../app-header";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
-import { clockTime, duration, friendlyDay, plural, recordedMs } from "../../shared/client/format";
+import {
+  clockTime,
+  duration,
+  friendlyDay,
+  plural,
+  recordedMs,
+  shortDay,
+} from "../../shared/client/format";
 import { PageDrawing } from "./page-drawing";
-import { SearchResults } from "./search-results";
 
-type Link = ReactElement<Record<string, unknown>>;
-export type OpenMeeting = (occurrenceId: number) => Link;
-
-const book = createStore({ query: "" });
+export type OpenMeeting = (occurrenceId: number) => ReactElement<Record<string, unknown>>;
+const book = createStore({ layout: "grid", filter: "all" });
 
 export function useLibrary() {
   return useQuery({
@@ -26,196 +40,300 @@ export function useLibrary() {
   });
 }
 
-export function standing(page: SketchPage): ReactNode {
-  if (!page.hasGraph) {
-    return page.occurrence.captionCount === 0 ? "Nothing was captured" : "Transcript only";
-  }
+const covers = [
+  "from-[#c6dbff] to-[#d5cbff]",
+  "from-[#c2eceb] to-[#bedbec]",
+  "from-[#f3cdba] to-[#f9e3bb]",
+  "from-[#ebcdf2] to-[#ccc8ef]",
+  "from-[#ccdcb7] to-[#d9eee0]",
+];
+
+function Status({ page }: { page: SketchPage }) {
   const { ink, pencil } = page.headline;
-  if (ink + pencil === 0) {
-    const things = Object.values(page.outcomes).reduce((sum, count) => sum + count, 0);
-    return plural(things, "item");
-  }
+  if (!page.hasGraph) return page.occurrence.captionCount ? "Transcript only" : "No transcript";
+  if (!ink && !pencil)
+    return plural(
+      Object.values(page.outcomes).reduce((n, v) => n + v, 0),
+      "item",
+    );
   return (
     <>
-      <span className="font-medium text-ok">{ink} confirmed</span>
-      {pencil > 0 && <span className="text-amber">{pencil} open</span>}
+      <span className="inline-flex items-center gap-1.5">
+        <CheckCircle2Icon className="size-3.5 text-ok" />
+        {ink} confirmed
+      </span>
+      {pencil > 0 && (
+        <span className="inline-flex items-center gap-1.5">
+          <CircleDashedIcon className="size-3.5 text-amber" />
+          {pencil} open
+        </span>
+      )}
     </>
   );
 }
 
-/** One meeting as a page: its drawing, its name, and how finished it is. */
+/** The preview is built only from the saved page, not a second transcript request. */
+function Preview({ page }: { page: SketchPage }) {
+  const { occurrence, topics, decisions, summary } = page;
+  const Icon = occurrence.kind === "thought" ? MicIcon : AudioLinesIcon;
+  return (
+    <div
+      className={cn(
+        "relative h-40 overflow-hidden rounded-[11px] bg-linear-to-br px-[9%] pt-5 shadow-well",
+        covers[occurrence.id % covers.length],
+      )}
+    >
+      <div className="relative h-48 overflow-hidden rounded-t-lg bg-white p-4 text-[#232836] shadow-[0_4px_18px_#25233829] transition-transform duration-300 ease-snap motion-safe:group-hover/page:-translate-y-1">
+        <div className="flex items-center gap-2 border-b border-black/10 pb-2">
+          <Icon className="size-3.5 shrink-0 text-[#5071ac]" />
+          <span className="truncate text-[12px] font-semibold tracking-tight">
+            {occurrence.title}
+          </span>
+        </div>
+        {page.strokes.length > 0 && (decisions.length > 1 || !summary) ? (
+          <PageDrawing
+            page={page}
+            className="mt-1 h-24 w-full [--ink:#4d6390] [--graphite:#727886]"
+          />
+        ) : summary || decisions.length ? (
+          <div className="mt-2.5 grid gap-2 text-[10px] leading-[1.55] text-[#535764]">
+            {summary && <p className="line-clamp-3">{summary}</p>}
+            {[...new Set(decisions)].slice(0, 2).map((title) => (
+              <p key={title} className="flex gap-1.5">
+                <CheckCircle2Icon className="mt-0.5 size-3 shrink-0 text-[#31826f]" />
+                {title}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-[#535764]">
+            <Icon className="size-7" />
+            {plural(occurrence.captionCount, "line")}
+          </div>
+        )}
+        {!!topics.length && (
+          <p className="mt-2 truncate text-[10px] font-medium text-[#5168a0]">
+            {topics.join("   ·   ")}
+          </p>
+        )}
+      </div>
+      {page.pocs > 0 && (
+        <span className="absolute end-2 bottom-2 flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-[11px] font-medium text-[#353b50] shadow-control">
+          <ShapesIcon className="size-3" />
+          {plural(page.pocs, "prototype")}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function PageCard({
   page,
   openMeeting,
-  large,
+  list = false,
 }: {
   page: SketchPage;
   openMeeting: OpenMeeting;
-  large?: boolean;
+  list?: boolean;
 }) {
-  const { occurrence } = page;
+  const { occurrence, inSeries } = page;
   const live = occurrence.endedAt === null;
+  const Icon = occurrence.kind === "thought" ? MicIcon : FileTextIcon;
   return cloneElement(
     openMeeting(occurrence.id),
     {
       className: cn(
-        "panel-surface lift group flex h-full flex-col overflow-hidden outline-offset-4",
-        large && "lg:grid lg:grid-cols-[1fr_1fr] lg:items-center",
+        "group/page min-w-0 rounded-xl outline-offset-2",
+        list
+          ? "flex items-center gap-3 px-3 py-3.5 transition-colors hover:bg-muted"
+          : "block h-full",
+        live && "bg-highlight/10",
       ),
     },
     <>
-      <div
-        className={cn(
-          "relative grid place-items-center overflow-hidden bg-well shadow-well",
-          large && "h-full",
-        )}
-      >
-        <PageDrawing
-          page={page}
+      {list ? (
+        <span
           className={cn(
-            "w-full p-3 transition-transform duration-300 ease-snap motion-safe:group-hover:scale-105",
-            large ? "h-56" : "h-36",
-          )}
-        />
-        {live && (
-          <span className="absolute top-3 left-4 flex items-center gap-2 rounded-full bg-popover/90 px-2.5 py-0.5 text-[13px] font-medium">
-            <span className="size-2.5 animate-pulse-soft rounded-full bg-red-pencil" />
-            {occurrence.kind === "thought" ? "Thinking aloud" : "Recording now"}
-          </span>
-        )}
-        {page.pocs > 0 && (
-          <span className="absolute right-3 bottom-2.5 rounded-full bg-popover/90 px-2.5 py-0.5 text-[12.5px]">
-            {plural(page.pocs, "prototype")}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3
-          className={cn(
-            "line-clamp-2 font-semibold tracking-tight wrap-anywhere",
-            large ? "text-xl" : "text-base",
+            "grid size-10 shrink-0 place-items-center rounded-[10px] bg-linear-to-br text-[#2d3851]",
+            covers[occurrence.id % covers.length],
           )}
         >
-          {occurrence.title}
+          <Icon className="size-5" />
+        </span>
+      ) : (
+        <div aria-hidden="true">
+          <Preview page={page} />
+        </div>
+      )}
+      <div
+        className={cn("grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1", !list && "px-1 pt-3")}
+      >
+        <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-[-0.015em]">
+          {live && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-highlight">
+              <span className="size-1.5 animate-pulse-soft rounded-full bg-red-pencil" />
+              {occurrence.kind === "meeting" ? "Recording" : "In progress"}
+            </span>
+          )}
+          {occurrence.confidential && (
+            <LockKeyholeIcon aria-label="Confidential" className="size-3.5 shrink-0" />
+          )}
+          <span className="truncate" title={occurrence.title}>
+            {occurrence.title}
+          </span>
         </h3>
-        <p className="text-[13px] text-muted-foreground">
-          {friendlyDay(occurrence.startedAt)}, {clockTime(occurrence.startedAt)} ·{" "}
-          {duration(recordedMs(occurrence.sessions))}
-          {page.inSeries > 1 && ` · one of ${page.inSeries}`}
+        <p
+          className="flex flex-wrap gap-x-1 text-xs text-muted-foreground"
+          title={`${friendlyDay(occurrence.startedAt)}, ${clockTime(occurrence.startedAt)}`}
+        >
+          <span>
+            {list ? friendlyDay(occurrence.startedAt) : shortDay(occurrence.startedAt)},{" "}
+            {clockTime(occurrence.startedAt)}
+          </span>
+          <span>· {duration(recordedMs(occurrence.sessions))}</span>
+          {inSeries > 1 && <span className={cn(!list && "sr-only")}>· Series of {inSeries}</span>}
         </p>
-        {large && page.summary && <p className="leading-relaxed text-pretty">{page.summary}</p>}
-        <p className="mt-auto flex gap-3 pt-2 text-xs text-muted-foreground">{standing(page)}</p>
+        {!list && page.pocs > 0 && (
+          <span className="sr-only">{plural(page.pocs, "prototype")}</span>
+        )}
+        <span
+          className={cn(
+            "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+            list ? "@2xl/library:hidden" : "pt-1",
+          )}
+        >
+          <Status page={page} />
+          {list && page.pocs > 0 && <span>{plural(page.pocs, "prototype")}</span>}
+        </span>
       </div>
+      {list && (
+        <>
+          {page.pocs > 0 && (
+            <span className="hidden items-center gap-1.5 text-xs text-muted-foreground @2xl/library:flex">
+              <ShapesIcon className="size-3.5" />
+              {plural(page.pocs, "prototype")}
+            </span>
+          )}
+          <span className="hidden w-48 gap-3 text-xs text-muted-foreground @2xl/library:flex">
+            <Status page={page} />
+          </span>
+          <ArrowUpRightIcon className="size-4 text-muted-foreground transition-transform motion-safe:group-hover/page:translate-x-0.5" />
+        </>
+      )}
     </>,
   );
 }
 
-/** Pages under the month they belong to once there are enough of them to get lost in. */
-function byMonth(pages: SketchPage[]) {
-  if (pages.length < 14) return [{ month: "", pages }];
-  const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
-  return [...Map.groupBy(pages, (page) => month.format(page.occurrence.startedAt))].map(
-    ([name, group]) => ({ month: name, pages: group }),
-  );
-}
+const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+const choices = [
+  { value: "all", label: "All" },
+  { value: "meeting", label: "Meetings" },
+  { value: "thought", label: "Thoughts" },
+];
 
-export type SketchbookProps = {
-  openMeeting: OpenMeeting;
-  /** The ways to begin: record, think aloud, watch the sample. */
-  begin: ReactNode;
-  /** The line that turns one sentence into a drawing. */
-  thought: (first: boolean) => ReactNode;
-};
-
-/** Home: every meeting as a page of one book. An empty book asks for one thought. */
-export function Sketchbook({ openMeeting, begin, thought }: SketchbookProps) {
-  const query = book.useStore((state) => state.query);
+export function Sketchbook({ openMeeting, begin }: { openMeeting: OpenMeeting; begin: ReactNode }) {
+  const layout = book.useStore((state) => state.layout);
+  const filter = book.useStore((state) => state.filter);
   const library = useLibrary();
   const pages = library.data ?? [];
   const live = pages.filter((page) => page.occurrence.endedAt === null);
-  const rest = pages.filter((page) => page.occurrence.endedAt !== null);
-
-  if (library.data && pages.length === 0) {
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <AppHeader title="Sketchbook" />
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto grid min-h-full max-w-4xl content-center gap-5 px-5 py-10 sm:px-8">
-            {thought(true)}
-            {begin}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const rest = pages.filter(
+    ({ occurrence }) =>
+      occurrence.endedAt !== null && (filter === "all" || filter === occurrence.kind),
+  );
+  const groups = Map.groupBy(rest, ({ occurrence }) =>
+    rest.length < 14 ? "" : month.format(occurrence.startedAt),
+  );
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <AppHeader title="Sketchbook">
-        <label className="field-surface flex h-9 w-[min(48vw,19rem)] items-center gap-2 px-3">
-          <SearchIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-          <span className="sr-only">Search every meeting</span>
-          <Input
-            variant="bare"
-            type="search"
-            value={query}
-            placeholder="A person, topic, decision or date"
-            onValueChange={(query) => book.set({ query })}
-            className="flex-1 text-[13.5px] [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Clear the search"
-              onClick={() => book.set({ query: "" })}
-            >
-              <XIcon className="size-4 text-muted-foreground" />
-            </Button>
+    <div className="h-full overflow-y-auto">
+      {begin}
+      <div className="workspace @container/library grid grid-cols-[minmax(0,1fr)] gap-6 pt-7">
+        {library.isError && (
+          <p role="alert" className="text-destructive">
+            {library.error.message}
+          </p>
+        )}
+        {live.map((page) => (
+          <PageCard key={page.occurrence.id} page={page} list openMeeting={openMeeting} />
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+            Library
+            {!!pages.length && (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+                {rest.length}
+              </span>
+            )}
+          </h2>
+          {!!pages.length && (
+            <div className="flex flex-wrap items-center gap-3">
+              <SegmentedControl
+                aria-label="Session type"
+                value={filter}
+                onValueChange={(value) => value && book.set({ filter: value })}
+              >
+                {choices.map(({ value, label }) => (
+                  <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
+                    {label}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+              <SegmentedControl
+                aria-label="Library layout"
+                value={layout}
+                onValueChange={(value) => value && book.set({ layout: value })}
+              >
+                <SegmentedControlItem value="grid" title="Grid" className="px-2.5">
+                  <LayoutGridIcon />
+                  <span className="sr-only">Grid</span>
+                </SegmentedControlItem>
+                <SegmentedControlItem value="list" title="List" className="px-2.5">
+                  <ListIcon />
+                  <span className="sr-only">List</span>
+                </SegmentedControlItem>
+              </SegmentedControl>
+            </div>
           )}
-        </label>
-      </AppHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {query.trim() ? (
-          <SearchResults query={query} openMeeting={openMeeting} />
-        ) : (
-          <div className="mx-auto grid max-w-6xl gap-8 px-5 pt-8 pb-20 sm:px-8">
-            {library.isError && (
-              <p role="alert" className="text-sm text-red-pencil">
-                {library.error.message}
-              </p>
-            )}
-            {live.map((page) => (
-              <PageCard key={page.occurrence.id} page={page} openMeeting={openMeeting} large />
-            ))}
-            {library.data && (
-              <div className="grid gap-5">
-                {thought(false)}
-                {begin}
-              </div>
-            )}
-            {rest.length === 1 && live.length === 0 ? (
-              <PageCard page={rest[0]} openMeeting={openMeeting} large />
-            ) : (
-              byMonth(rest).map(({ month, pages: group }) => (
-                <section key={month} aria-label={month || "Meetings"} className="grid gap-6">
-                  {group.length > 0 && (
-                    <h2 className="text-lg font-semibold tracking-tight">
-                      {month || "Recent meetings"}
-                    </h2>
-                  )}
-                  <ul className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr))]">
-                    {group.map((page) => (
-                      <li key={page.occurrence.id}>
-                        <PageCard page={page} openMeeting={openMeeting} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )}
+        </div>
+        {library.isPending && <Skeleton className="h-40" />}
+        {library.data && !rest.length && (
+          <div className="grid justify-items-center gap-2 py-12 text-center">
+            <span className="relative mb-4 h-20 w-24" aria-hidden="true">
+              <span className="absolute inset-y-1 start-3 w-14 -rotate-12 rounded-md border border-white/40 bg-[#b2c2fc] shadow-lg" />
+              <span className="absolute inset-y-1 end-3 grid w-14 rotate-12 place-items-center rounded-md border border-white/40 bg-linear-to-br from-[#f3f8ff] to-[#badfff] text-[#3468b2] shadow-lg">
+                <AudioLinesIcon className="size-7" />
+              </span>
+            </span>
+            <h3 className="text-lg font-semibold tracking-tight">
+              {filter === "all"
+                ? "Your library starts here"
+                : filter === "thought"
+                  ? "No thoughts yet"
+                  : "No meetings yet"}
+            </h3>
+            <p className="max-w-sm text-[13px] text-muted-foreground">
+              Finished sessions appear here with their transcript, decisions and open questions.
+            </p>
           </div>
         )}
+        {[...groups].map(([name, items]) => (
+          <section key={name} aria-label={name || "Saved sessions"} className="grid min-w-0 gap-3">
+            {name && <h3 className="section-label">{name}</h3>}
+            <ul
+              className={
+                layout === "list"
+                  ? "divide-y border-y"
+                  : "grid gap-x-5 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
+              }
+            >
+              {items.map((page) => (
+                <li className="min-w-0" key={page.occurrence.id}>
+                  <PageCard page={page} openMeeting={openMeeting} list={layout === "list"} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );

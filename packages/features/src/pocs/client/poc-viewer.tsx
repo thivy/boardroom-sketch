@@ -354,7 +354,7 @@ export function PocViewer({
         bare
         className={cn(
           "flex flex-col overflow-hidden bg-background",
-          presenting ? "inset-0" : "inset-3 rounded-3xl border shadow-2xl sm:inset-6",
+          presenting ? "inset-0" : "inset-2 rounded-panel border shadow-float sm:inset-4",
         )}
         ref={(element: HTMLElement | null) => {
           stage = element;
@@ -367,12 +367,12 @@ export function PocViewer({
           <>
             <header
               className={cn(
-                "flex shrink-0 items-center gap-1 px-4 py-2.5",
+                "flex shrink-0 flex-wrap items-center gap-1 border-b bg-card px-4 py-3",
                 presenting && "sr-only focus-within:not-sr-only focus-within:flex",
               )}
             >
-              <div className="mr-auto min-w-0">
-                <DialogTitle className="font-ink truncate text-xl leading-tight font-medium text-ink">
+              <div className="mr-auto min-w-0 flex-1 max-md:basis-full">
+                <DialogTitle className="truncate text-base font-semibold tracking-tight">
                   {poc.title}
                 </DialogTitle>
                 <p className="truncate text-[13px] text-muted-foreground">
@@ -462,11 +462,11 @@ export function PocViewer({
               </p>
             )}
 
-            <div className={cn("relative flex min-h-0 flex-1 gap-3", !presenting && "px-3 pb-3")}>
+            <div className={cn("relative flex min-h-0 flex-1 gap-3", !presenting && "p-3")}>
               <Stage versionId={version.id} title={poc.title} run={run} />
               {beside && !presenting && <Beside poc={beside} />}
               {panel && !presenting && (
-                <aside className="w-80 shrink-0 animate-slide-in overflow-y-auto rounded-2xl border bg-card/70 p-5">
+                <aside className="panel-surface w-80 max-w-full shrink-0 animate-slide-in overflow-y-auto p-5 max-md:absolute max-md:inset-y-3 max-md:right-3 max-md:z-10">
                   {panel === "change" && <ChangePanel poc={poc} />}
                   {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
                   {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}

@@ -65,6 +65,8 @@ function Meeting({ id }: { id: number }) {
       loading={transcript.loading}
       error={transcript.error}
       inPencil={graph.data?.pencil ?? 0}
+      hasBrief={nodes.some((node) => node.type !== "topic" && node.type !== "entity")}
+      building={graph.data?.build.state === "running" || graph.data?.live.state === "finishing"}
       series={series.data?.occurrences ?? []}
       recordingBar={recording && <RecordingBar recording={recording} />}
       transcript={
@@ -89,7 +91,12 @@ function Meeting({ id }: { id: number }) {
       composer={
         thought &&
         recording && (
-          <ThoughtComposer key={recording.session.id} recording={recording} question={nudge} />
+          <ThoughtComposer
+            key={recording.session.id}
+            recording={recording}
+            question={nudge}
+            empty={captions.length === 0}
+          />
         )
       }
       waiting={recording && <WaitingForWords recording={recording} />}

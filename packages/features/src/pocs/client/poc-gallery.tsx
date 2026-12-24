@@ -48,19 +48,20 @@ function PocCard({
     <article
       aria-label={poc.title}
       className={cn(
-        "group grid content-start gap-2.5",
+        "group grid min-w-0 content-start gap-3",
         poc.ideaOutcome === "dropped" && "opacity-55",
       )}
     >
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="auto"
         disabled={!version}
         aria-label={version ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
         onClick={() => openPoc(poc.id)}
         className={cn(
-          "relative aspect-[16/10] w-full overflow-hidden rounded-2xl border text-left transition-[translate,box-shadow] duration-300",
+          "relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-border text-left transition-[translate,box-shadow] duration-300",
           version
-            ? "bg-white shadow-md hover:-translate-y-1 hover:shadow-xl"
+            ? "bg-white shadow-md motion-safe:hover:-translate-y-1 hover:shadow-xl"
             : "border-dashed border-graphite/50",
         )}
       >
@@ -84,15 +85,10 @@ function PocCard({
             A new version is on its way
           </span>
         )}
-      </button>
+      </Button>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3
-            className={cn(
-              version ? "font-ink text-[18px] font-medium text-ink" : "font-pencil text-[22px]",
-              "leading-tight",
-            )}
-          >
+          <h3 className="mb-1 text-[15px] leading-snug font-semibold tracking-tight wrap-anywhere">
             {poc.title}
           </h3>
           <p role={working ? "status" : undefined} className="text-[13px] text-muted-foreground">
@@ -141,7 +137,7 @@ function PocCard({
                   size="icon-xs"
                   variant="ghost"
                   aria-label={`Delete ${poc.title}`}
-                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2Icon />
                 </Button>
@@ -196,7 +192,7 @@ export function MeetingPocs({
       className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-6 p-5"
     >
       <header className="flex items-start justify-between">
-        <h2 className="font-ink text-2xl leading-tight font-medium text-ink">Prototypes</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Prototypes</h2>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
           <XIcon />
         </Button>
@@ -218,7 +214,7 @@ export function MeetingPocs({
               key={idea.rootId}
               className="grid gap-1.5 rounded-2xl px-2.5 py-2 hover:bg-secondary/50"
             >
-              <p className="font-pencil text-[22px] leading-[1.1]">{idea.title}</p>
+              <p className="text-sm font-semibold">{idea.title}</p>
               <p className="text-[13px] text-muted-foreground">{idea.why}</p>
               <Button
                 size="sm"
@@ -256,7 +252,7 @@ export function PocShelf({ occurrenceId }: { occurrenceId: number }) {
   return (
     <section className="grid content-start gap-2.5">
       <h3 className="text-[13px] font-semibold">Prototypes</h3>
-      <div className="grid gap-5">
+      <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
         {pocs.slice(0, 2).map((poc) => (
           <PocCard key={poc.id} poc={poc} />
         ))}
@@ -277,8 +273,8 @@ export function PocGallery({
   if (pocs.length === 0) {
     return (
       <div className="grid justify-items-center gap-4 py-24 text-center">
-        <ScreenOutline state="idea" className="h-24 w-32" />
-        <p className="font-pencil text-4xl leading-tight">No prototypes yet</p>
+        <ScreenOutline state="idea" className="h-16 w-20 text-highlight" />
+        <p className="text-xl font-semibold tracking-tight">No prototypes yet</p>
         <p className="max-w-md text-sm text-muted-foreground">
           When somebody says “what if you could drag it to another day?”, the app can build that
           while people are still talking. Open an idea in any meeting and choose <b>Build a POC</b>.
@@ -287,7 +283,7 @@ export function PocGallery({
     );
   }
   return (
-    <ul className="grid gap-x-8 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(18rem,1fr))]">
+    <ul className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
       {pocs.map((poc) => (
         <li key={poc.id}>
           <PocCard

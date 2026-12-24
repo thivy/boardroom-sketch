@@ -6,17 +6,21 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
+**Sketchbook** brings meetings and thoughts together. Switch between document previews and a compact list, or filter by session type. The sidebar links to recent sessions and workspaces. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
+
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
-2. **Watch it draw itself.** The meeting's page has the transcript, the drawing and what is still in pencil. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording.
+2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. **Replay** follows the conversation and **Done** returns to your previous view.
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
-4. **Finish properly.** When people start to wrap up, the unfinished things slide in. Hold a decision or an action to ink it; nothing the app does can change it after that.
+4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
 5. **Try the ideas.** Strong ideas are built as small prototypes by themselves, up to three a meeting; any other has a **Build a POC** button. While one is presented, what people ask for collects in a list, and becomes the next version only when somebody chooses it.
 
 No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start microphone**, wait for **Listening**, then speak. Each completed phrase becomes a transcript line. **Stop microphone** finishes the last phrase. Pausing, hiding or leaving the page turns off the mic; start it again when ready. You can also type a line and press Enter.
 
 The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
-Recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
+Choose **Focus on the brief** to hide the meeting controls and transcript. Press **Escape** to bring them back. For screen sharing use **Safe view** instead: it hides the transcript, chat, library search, account and navigation.
+
+Teams recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 
 ## Design system
 

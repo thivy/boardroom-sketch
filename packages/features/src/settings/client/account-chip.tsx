@@ -1,10 +1,16 @@
 import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@app/ui/components/dialog";
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
-import { ChevronsUpDownIcon, CircleUserRoundIcon } from "lucide-react";
+import { Settings2Icon, CircleUserRoundIcon, XIcon } from "lucide-react";
 import { AccountPicker, Avatar } from "./account-picker";
 import { useAccountActions, useAccounts } from "./use-accounts";
 import { usePreferences, useUpdatePreferences } from "./use-preferences";
@@ -12,15 +18,21 @@ import { usePreferences, useUpdatePreferences } from "./use-preferences";
 function Preferences() {
   const preferences = usePreferences();
   const update = useUpdatePreferences();
-  if (!preferences.data) return null;
+  if (preferences.isError)
+    return (
+      <p role="alert" className="text-destructive">
+        {preferences.error.message}
+      </p>
+    );
+  if (!preferences.data) return <p role="status">Loading preferences…</p>;
   const { autoPocs, signature } = preferences.data;
   return (
-    <div className="grid gap-3 border-t pt-4">
-      <label className="flex items-center justify-between gap-3">
+    <div className="grid divide-y overflow-hidden rounded-xl border bg-background">
+      <label className="flex items-center justify-between gap-5 p-4">
         <span>
-          <span className="block font-medium">Build prototypes by itself</span>
+          <span className="block font-medium">Automatic prototypes</span>
           <span className="block text-xs text-muted-foreground">
-            Up to three strong ideas a meeting. The button always works.
+            Build up to three per meeting. You can still build one manually.
           </span>
         </span>
         <Switch
@@ -29,10 +41,8 @@ function Preferences() {
           onCheckedChange={(checked) => update.mutate({ autoPocs: checked })}
         />
       </label>
-      <Field className="gap-1.5">
-        <FieldLabel className="text-sm text-foreground">
-          Your mark, for what you press to ink
-        </FieldLabel>
+      <Field className="items-center gap-3 p-4 sm:grid-cols-2">
+        <FieldLabel className="text-sm text-foreground">Signature on confirmed items</FieldLabel>
         <Input
           key={signature ?? ""}
           defaultValue={signature ?? ""}
@@ -44,6 +54,11 @@ function Preferences() {
           }}
         />
       </Field>
+      {update.isError && (
+        <p role="alert" className="p-4 text-destructive">
+          {update.error.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -62,16 +77,17 @@ export function AccountChip() {
       : "bg-muted-foreground/50";
 
   return (
-    <Popover onOpenChange={(open) => open && !checking && check.mutate(false)}>
-      <PopoverTrigger
+    <Dialog onOpenChange={(open) => open && !checking && check.mutate(false)}>
+      <DialogTrigger
+        title="Account and preferences"
         aria-label={current ? `GitHub account: ${current.login}` : "Choose a GitHub account"}
-        className="flex w-full items-center gap-2.5 rounded-xl bg-shelf px-3 py-2.5 text-left text-[13px] shadow-control transition-colors outline-none hover:bg-card focus-visible:outline-2"
+        className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] transition-colors outline-none hover:bg-muted focus-visible:outline-2 aria-expanded:bg-muted"
       >
         <span className="relative">
           {current ? (
             <Avatar login={current.login} host={current.host} />
           ) : (
-            <CircleUserRoundIcon className="size-7 p-1 text-muted-foreground" />
+            <CircleUserRoundIcon className="size-6 text-muted-foreground" strokeWidth={1.5} />
           )}
           <span
             className={cn(
@@ -80,30 +96,43 @@ export function AccountChip() {
             )}
           />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{current?.login ?? "No account yet"}</span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {current
-              ? "Copilot"
-              : view?.problem?.code === "not_chosen"
-                ? "Only needed for Copilot"
-                : (view?.problem?.message ?? "Checking…")}
-          </span>
+        <span className="hidden max-w-24 truncate font-medium xl:block">
+          {current?.login ?? "Account"}
         </span>
-        <ChevronsUpDownIcon className="size-3.5 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="grid w-88 gap-4">
-        <PopoverTitle className="font-ink text-lg font-medium text-ink">
-          GitHub account
-        </PopoverTitle>
+        <Settings2Icon className="hidden size-4 text-muted-foreground lg:block" />
+      </DialogTrigger>
+      <DialogContent className="max-w-xl gap-3 text-sm">
+        <div className="mb-2 flex items-center justify-between border-b pb-4">
+          <DialogTitle className="text-lg font-semibold tracking-tight">
+            Account &amp; preferences
+          </DialogTitle>
+          <DialogClose
+            className="rounded-full bg-muted p-1.5 hover:bg-secondary"
+            aria-label="Close settings"
+          >
+            <XIcon className="size-4" />
+          </DialogClose>
+        </div>
+        <h3 className="section-label">GitHub Copilot</h3>
+        {accounts.isPending && <p className="text-xs text-muted-foreground">Checking…</p>}
         {view?.problem?.code === "changed" && (
           <p className="rounded-xl bg-amber/12 px-3 py-2 text-[13px]">
             {view.problem.message} Use it here too? Nothing is sent until you choose.
           </p>
         )}
-        {view && <AccountPicker view={view} />}
+        {accounts.isError && (
+          <p role="alert" className="text-destructive">
+            {accounts.error.message}
+          </p>
+        )}
+        {view && (
+          <div className="rounded-xl border bg-background p-3">
+            <AccountPicker view={view} />
+          </div>
+        )}
+        <h3 className="section-label mt-2">Meeting preferences</h3>
         <Preferences />
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 }

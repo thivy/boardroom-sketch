@@ -191,13 +191,10 @@ function Thinking() {
 export function SayOneThing({
   keep,
   keeping,
-  first,
 }: {
   /** Makes it a page of the sketchbook, ready to go on with. */
   keep: (text: string) => void;
   keeping: boolean;
-  /** Nothing has been recorded yet, so this is the whole page. */
-  first: boolean;
 }) {
   const draft = thought.useStore((state) => state.draft);
   const phase = thought.useStore((state) => state.phase);
@@ -206,15 +203,15 @@ export function SayOneThing({
   const blank = phase === "blank";
 
   return (
-    <section aria-label="Say one thing" className="grid gap-3">
-      <Panel>
+    <section aria-label="Say one thing" className="grid min-w-0 gap-3">
+      <Panel className="border-0 bg-transparent shadow-none">
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void say(draft);
           }}
         >
-          <PanelHeader>
+          <PanelHeader className="pe-14">
             <PanelTitle className="flex items-center gap-2.5">
               <SparklesIcon className="size-5 text-highlight" aria-hidden="true" />
               <label htmlFor="one-thing">Quick capture</label>
@@ -224,24 +221,18 @@ export function SayOneThing({
           <PanelBody>
             <Textarea
               id="one-thing"
-              rows={1}
+              rows={4}
               value={draft}
               maxLength={600}
               autoComplete="off"
-              placeholder={
-                first ? "What’s on your mind?" : "Capture an idea, question or decision…"
-              }
+              placeholder="Capture an idea, question or decision…"
               onValueChange={(draft) => thought.set({ draft: draft.replace(/\n/g, " ") })}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                 event.preventDefault();
                 if (phase !== "thinking") void say(draft);
               }}
-              className={
-                first
-                  ? "field-sizing-content min-h-28 resize-none p-4 text-lg tracking-tight"
-                  : "field-sizing-content min-h-16 resize-none p-4"
-              }
+              className="field-sizing-content min-h-32 resize-none p-4 text-base leading-relaxed"
             />
           </PanelBody>
           <PanelFooter className="justify-between">
@@ -264,7 +255,7 @@ export function SayOneThing({
       </Panel>
 
       {!blank && (
-        <div className="animate-rise">
+        <div className="min-w-0 animate-rise px-5 pb-5">
           <Drawing />
           <div className="flex min-h-10 flex-wrap items-center gap-3 text-sm">
             <p role="status" className="mr-auto text-muted-foreground">

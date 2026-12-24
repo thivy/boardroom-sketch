@@ -110,7 +110,7 @@ export function SampleMeeting({
       <AppHeader
         title={
           <h1 className="flex min-w-0 items-center gap-3">
-            <span className="hidden truncate text-base font-semibold sm:block">Spring launch</span>
+            <span className="truncate text-base font-semibold">Spring launch</span>
             <span className="rounded-full bg-highlight/15 px-2.5 py-1 text-xs font-medium text-highlight">
               Sample
             </span>
@@ -125,12 +125,12 @@ export function SampleMeeting({
         </LinkButton>
       </AppHeader>
       <div className="flex min-h-0 flex-1">
-        <ol className="no-scrollbar w-80 shrink-0 overflow-y-auto border-r bg-sidebar px-5 py-4 max-md:hidden">
+        <ol className="no-scrollbar w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto border-r bg-shelf px-5 py-4 max-md:hidden">
           {shown.map((line, index) => (
             <li
               key={line.key}
               className={cn(
-                "grid animate-rise grid-cols-[3px_1fr] gap-x-3 pb-3.5 transition-opacity duration-500",
+                "grid animate-rise grid-cols-[7px_1fr] gap-x-2.5 pb-4 transition-opacity duration-500",
                 lit.size > 0 && !lit.has(line.key) && "opacity-35",
               )}
               // The newest line is kept in sight as they arrive.
@@ -141,14 +141,12 @@ export function SampleMeeting({
               }
             >
               <span
-                className="rounded-full opacity-70"
+                className="mt-1.5 size-[7px] rounded-full"
                 style={{ background: pencilVar(line.colour) }}
               />
               <span>
                 <span className="flex justify-between text-[12.5px]">
-                  <b className="font-semibold" style={{ color: pencilVar(line.colour) }}>
-                    {line.speaker.name}
-                  </b>
+                  <b className="font-semibold">{line.speaker.name}</b>
                   <span className="text-muted-foreground tabular-nums">
                     {elapsed(line.at - STARTS[0])}
                   </span>
@@ -173,7 +171,7 @@ export function SampleMeeting({
           >
             {playing ? says : "Select anything to see the words behind it."}
           </p>
-          <div className="min-h-0 flex-1">
+          <div className="ruled mt-3 min-h-0 flex-1">
             <FlowDrawing
               flow={flow}
               loose={loose}

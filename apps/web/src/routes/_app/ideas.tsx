@@ -9,7 +9,7 @@ function IdeasRoute() {
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Prototypes" />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-8 pt-8 pb-20">
+        <div className="workspace">
           <PocGallery
             openMeeting={(id) => (
               <Link to="/meetings/$meetingId" params={{ meetingId: String(id) }} />

@@ -1,4 +1,5 @@
 import type { KnownSpeaker, OpenAction } from "@app/contracts";
+import { Avatar } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
@@ -9,8 +10,8 @@ import { cloneElement } from "react";
 import { AppHeader } from "../../app-header";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
-import { friendlyDay, plural } from "../../shared/client/format";
-import { focusNode } from "../../shared/client/meeting-focus";
+import { friendlyDay, initials, plural } from "../../shared/client/format";
+import { requestDestination } from "../../shared/client/meeting-focus";
 import type { OpenMeeting } from "./sketchbook";
 
 const actionsView = createStore({ whose: "mine" as "mine" | "everyone", choosing: false });
@@ -28,23 +29,28 @@ function WhoAreYou({
   onMe: (key: string) => void;
 }) {
   return (
-    <section className="grid max-w-2xl gap-5">
-      <h2 className="text-2xl font-semibold tracking-tight">Which of these is you?</h2>
+    <section className="panel-surface mx-auto mt-[5vh] grid w-full max-w-xl gap-4 p-6 sm:p-8">
+      <h2 className="text-xl font-semibold tracking-tight">Which speaker are you?</h2>
       <p className="text-sm text-muted-foreground">
-        It is asked once, so your own actions can be told from everybody else&apos;s.
+        Select your name to see your action items. You can change it later.
       </p>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {speakers.map((speaker) => (
           <li key={speaker.key}>
             <Button
-              size="lg"
+              size="auto"
+              className="h-14 w-full justify-start gap-3 px-3"
               variant={speaker.key === me ? "default" : "outline"}
               onClick={() => {
                 actionsView.set({ choosing: false });
                 onMe(speaker.key);
               }}
             >
-              {speaker.name}
+              <Avatar
+                initials={initials(speaker.name)}
+                className="size-8 bg-well text-foreground"
+              />
+              <span className="truncate">{speaker.name}</span>
             </Button>
           </li>
         ))}
@@ -124,7 +130,7 @@ export function ActionsPage({
         )}
       </AppHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-3xl gap-10 px-8 pt-10 pb-20">
+        <div className="workspace grid gap-5">
           {list.isError && (
             <p role="alert" className="text-sm text-red-pencil">
               {list.error.message}
@@ -135,49 +141,56 @@ export function ActionsPage({
           ) : (
             <>
               {list.data && (
-                <div>
-                  <p className="text-2xl font-semibold tracking-tight">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-base font-medium tracking-tight">
                     {shown.length === 0
                       ? whose === "mine"
                         ? "Nothing is waiting for you"
                         : "Nothing is waiting"
-                      : `${plural(shown.length, "thing")} to do`}
+                      : plural(shown.length, "open action")}
                   </p>
                   {whose === "mine" && you && (
-                    <button
-                      type="button"
-                      className="pt-2 text-[13px] text-muted-foreground hover:underline"
+                    <Button
+                      variant="ghost"
+                      className="text-muted-foreground"
                       onClick={() => actionsView.set({ choosing: true })}
                     >
-                      As {you.name}. Not you?
-                    </button>
+                      <Avatar initials={initials(you.name)} className="size-6" />
+                      {you.name} · Change
+                    </Button>
                   )}
                 </div>
               )}
               {meetings.map((group) => (
-                <section key={group[0].occurrenceId} className="panel-surface grid gap-3 p-5">
-                  <h2 className="text-[13px] font-semibold">
+                <section key={group[0].occurrenceId} className="panel-surface overflow-hidden">
+                  <h2 className="flex flex-wrap items-center justify-between gap-2 border-b bg-shelf px-5 py-3 text-[13px] font-semibold">
                     {group[0].occurrenceTitle}
-                    <span className="font-normal text-muted-foreground">
-                      , {friendlyDay(group[0].startedAt)}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {friendlyDay(group[0].startedAt)}
                     </span>
                   </h2>
-                  <ul className="grid gap-1">
+                  <ul className="grid divide-y">
                     {group.map((action) => (
                       <li
                         key={action.nodeId}
-                        className="flex items-start gap-3 rounded-2xl px-2 py-1.5 -mx-2 hover:bg-secondary/60"
+                        className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted"
                       >
                         <Checkbox
                           aria-label={`Done: ${action.title}`}
                           checked={finish.isPending && finish.variables.nodeId === action.nodeId}
                           disabled={finish.isPending}
                           onCheckedChange={() => finish.mutate(action)}
-                          className="mt-2 size-4.5"
+                          className="size-4.5 rounded-full"
                         />
                         {cloneElement(
                           openMeeting(action.occurrenceId),
-                          { className: "min-w-0 flex-1", onClick: () => focusNode(action.nodeId) },
+                          {
+                            className: "min-w-0 flex-1",
+                            onClick: (event: React.MouseEvent) => {
+                              if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
+                                requestDestination(action.occurrenceId, action.nodeId);
+                            },
+                          },
                           <>
                             <span
                               className={cn(

@@ -203,7 +203,7 @@ function Headline({
       )}
       <p
         aria-live="polite"
-        className="h-6 truncate pt-1 text-[13px] leading-5 text-muted-foreground"
+        className="truncate pt-1 text-[13px] leading-5 text-muted-foreground empty:hidden"
       >
         {news && (
           <span
@@ -421,7 +421,7 @@ export function FlowView({
 
   return (
     <section aria-label="Flow" className={cn("relative flex flex-col", !grows && "h-full min-h-0")}>
-      <div className="flex items-start gap-4 px-6 pt-3">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
         {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {themes && <ThemeSwitch themes={themes} shown={topicRoots} />}
@@ -447,7 +447,7 @@ export function FlowView({
         // A new function on every render, so it hears of every change in height.
         ref={(element) => (grows && !replaying ? noticeHeight(element) : undefined)}
         style={grows && replaying ? { minHeight: tall } : undefined}
-        className={cn("relative", grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1")}
+        className={cn("ruled relative", grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1")}
       >
         {look === "graph" && graph && graph.nodes.length > 0 ? (
           <GraphCanvas

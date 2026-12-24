@@ -29,7 +29,7 @@ const about = (calls: number) => {
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div
     className={cn(
-      "grid max-w-lg animate-rise gap-3 rounded-3xl border bg-popover/95 p-5 text-sm shadow-xl backdrop-blur",
+      "grid max-w-[min(100%,32rem)] animate-rise gap-3 rounded-panel border bg-popover p-5 text-sm shadow-float",
       className,
     )}
   >

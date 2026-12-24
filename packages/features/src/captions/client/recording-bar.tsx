@@ -125,9 +125,13 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
   const paused = recording.state === "paused";
 
   return (
-    <div className="flex items-center gap-3 text-[13px]">
+    <div className="flex items-center gap-3 text-[13px] max-sm:gap-1.5">
       <span className="flex items-center gap-2 font-medium" role="status">
-        <RecordingMark state={recording.state} />
+        {recording.kind === "thought" && !paused ? (
+          <span aria-hidden="true" className="size-2 rounded-full bg-highlight" />
+        ) : (
+          <RecordingMark state={recording.state} />
+        )}
         {recording.kind === "thought" && recording.state === "recording"
           ? "Think aloud"
           : LABEL[recording.state]}
@@ -136,7 +140,7 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
       <span
         aria-live="polite"
         title={status.text}
-        className={cn("max-w-80 truncate max-md:hidden", status.tone)}
+        className={cn("max-w-[min(18vw,20rem)] truncate max-md:hidden", status.tone)}
       >
         {status.text}
       </span>
@@ -154,7 +158,7 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
           }}
         >
           {paused ? <PlayIcon /> : <PauseIcon />}
-          {paused ? "Resume" : "Pause"}
+          <span className="max-sm:sr-only">{paused ? "Resume" : "Pause"}</span>
         </Button>
         <AlertDialog>
           <AlertDialogTrigger

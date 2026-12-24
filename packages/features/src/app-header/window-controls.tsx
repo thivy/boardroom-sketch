@@ -1,3 +1,4 @@
+import { Button } from "@app/ui/components/button";
 import { MinusIcon, SquareIcon, XIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { desktop } from "../shared/client/desktop";
@@ -25,15 +26,16 @@ export function WindowControls() {
   return (
     <div className="ml-auto flex items-center [-webkit-app-region:no-drag]">
       {buttons.map(({ label, icon: Icon, run }) => (
-        <button
+        <Button
           key={label}
-          type="button"
+          variant="ghost"
+          size="icon"
           aria-label={label}
           onClick={() => void run()}
-          className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md text-muted-foreground last:hover:bg-destructive/15 last:hover:text-destructive"
         >
           <Icon className="size-3.5" />
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -25,11 +25,11 @@ function HomeRoute() {
           sample={<Link to="/sample" />}
           onThink={() => think({})}
           opening={say.isPending}
-        />
+          error={say.error?.message}
+        >
+          <SayOneThing keeping={say.isPending} keep={(text) => think({ text })} />
+        </Begin>
       }
-      thought={(first) => (
-        <SayOneThing first={first} keeping={say.isPending} keep={(text) => think({ text })} />
-      )}
     />
   );
 }

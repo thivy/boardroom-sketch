@@ -59,6 +59,29 @@ export function setMeaning(
 export const goToLine = (line: string) =>
   focus.set((state) => ({ goTo: { line, nonce: (state.goTo?.nonce ?? 0) + 1 } }));
 
+// The originating meeting unmounts before the destination subscribes to its own focus state.
+const destination = createStore(
+  {
+    target: undefined as { occurrenceId: number; nodeId?: string; line?: string } | undefined,
+  },
+  { onUnused: () => {} },
+);
+
+export const useDestination = destination.useStore;
+
+export function requestDestination(occurrenceId: number, nodeId?: string, line?: string) {
+  destination.set({ target: { occurrenceId, nodeId, line } });
+}
+
+export function arrive(occurrenceId: number) {
+  const { target } = destination.get();
+  if (!target || target.occurrenceId !== occurrenceId) return;
+  destination.reset();
+  clearFocus();
+  if (target.nodeId) focusNode(target.nodeId);
+  if (target.line) goToLine(target.line);
+}
+
 export const noticeWrapUp = (at: number) => focus.set({ wrappingUpAt: at });
 
 /** Phrases that mean a meeting is ending. English only; the list can always be opened by hand. */

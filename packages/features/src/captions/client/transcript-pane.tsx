@@ -206,22 +206,20 @@ const TurnBlock = memo(function TurnBlock({
 }) {
   const unsaved = useLiveStore((state) => state.unsaved);
   return (
-    <li className="grid grid-cols-[3px_1fr] gap-x-3 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto]">
+    <li className="grid grid-cols-[7px_1fr] gap-x-2.5 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto]">
       <span
         aria-hidden="true"
-        className="mt-1 rounded-full opacity-70"
+        className="mt-1.5 size-[7px] rounded-full"
         style={{ background: pencilVar(colour) }}
       />
       <div className="min-w-0 pb-0.5">
-        <p className="flex items-baseline justify-between gap-2 text-[12.5px]">
-          <span className="truncate font-semibold" style={{ color: pencilVar(colour) }}>
-            {solo ? "" : turn.name}
-          </span>
-          <time className="shrink-0 text-muted-foreground/80 tabular-nums">
+        <p className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
+          <span className="truncate font-semibold">{solo ? "" : turn.name}</span>
+          <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
             {clockTime(turn.at)}
           </time>
         </p>
-        <div className="text-[15px] leading-[1.55] text-pretty break-words">
+        <div className="text-[13.5px] leading-[1.6] text-pretty break-words">
           {turn.lines.map((caption) => (
             <Line
               key={keyOf(caption)}

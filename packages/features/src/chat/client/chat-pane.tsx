@@ -27,7 +27,9 @@ const QUESTIONS = [
 const Message = ({ mine, children }: { mine: boolean; children: ReactNode }) => (
   <li className={cn("flex text-[14.5px] leading-relaxed", mine && "justify-end")}>
     <div
-      className={mine ? "max-w-[88%] rounded-3xl rounded-br-lg bg-secondary px-4 py-2" : "min-w-0"}
+      className={
+        mine ? "max-w-[88%] rounded-2xl rounded-br-sm bg-highlight/10 px-4 py-2" : "min-w-0"
+      }
     >
       {children}
     </div>
@@ -89,16 +91,17 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             </Button>
           </div>
         ) : empty ? (
-          <ul className="grid gap-1">
+          <ul className="grid gap-2">
             {QUESTIONS.map((question) => (
               <li key={question}>
-                <button
-                  type="button"
+                <Button
+                  variant="bare"
+                  size="auto"
                   onClick={() => send(question)}
-                  className="lift w-full rounded-xl bg-card px-3 py-3 text-left text-sm text-foreground shadow-panel"
+                  className="w-full justify-start border-border bg-card px-3 py-3 text-left text-sm whitespace-normal hover:border-input hover:shadow-control"
                 >
                   {question}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

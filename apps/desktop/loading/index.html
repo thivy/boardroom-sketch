@@ -5,10 +5,10 @@
     <title>Boardroom Sketch</title>
     <style>
       :root {
-        --paper: #1e1e21;
-        --ink: #b3acff;
-        --text: #fafafc;
-        --muted: #c2c2ca;
+        --paper: #18191c;
+        --ink: #aed1ff;
+        --text: #f4f4f6;
+        --muted: #b2b4c0;
         --line: rgba(236, 231, 219, 0.24);
       }
       body {
@@ -34,7 +34,7 @@
       }
       #line {
         stroke-dasharray: 1;
-        animation: draw 5s cubic-bezier(0.25, 0.5, 0.3, 1) infinite alternate;
+        animation: draw 1.6s cubic-bezier(0.25, 0.5, 0.3, 1) infinite alternate;
       }
       .failed #line {
         animation: none;
@@ -46,7 +46,7 @@
         text-align: center;
         color: var(--muted);
         opacity: 0;
-        animation: appear 600ms 4s forwards;
+        animation: appear 300ms 250ms forwards;
       }
       .failed #note {
         display: none;
@@ -70,7 +70,7 @@
         margin: 20px 8px 0 0;
         padding: 8px 18px;
         border: 1px solid var(--line);
-        border-radius: 999px;
+        border-radius: 8px;
         background: none;
         color: var(--text);
         font: inherit;

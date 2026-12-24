@@ -326,7 +326,7 @@ export function ItemPanel({
       aria-label={node.title}
       className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
     >
-      <header className="grid gap-2">
+      <header className="grid gap-3 border-b pb-4">
         <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
           <span className="flex items-center gap-2">
             <Icon aria-hidden="true" className="size-4" />
@@ -404,7 +404,7 @@ export function ItemPanel({
       )}
 
       <div className="grid gap-3">
-        <h3 className="text-[13px] font-semibold">The words behind it</h3>
+        <h3 className="section-label">Transcript evidence</h3>
         {own.length === 0 && (
           <p className="text-[13px] text-muted-foreground">Added by hand, so nobody said it.</p>
         )}
@@ -414,10 +414,10 @@ export function ItemPanel({
             type="button"
             title="Show it in the transcript"
             onClick={() => goToLine(captionKey(quote.sessionId, quote.captionId))}
-            className="grid gap-0.5 rounded-r-xl border-l-[3px] bg-card/80 px-3.5 py-2.5 text-left hover:bg-card"
+            className="grid gap-2 rounded-r-lg border-l-[3px] bg-card px-3.5 py-3 text-left shadow-panel transition-colors hover:bg-secondary"
             style={{ borderLeftColor: pencilVar(colourOf(quote)) }}
           >
-            <span className="font-ink text-[16px] leading-snug">“{quote.quote}”</span>
+            <span className="text-sm leading-relaxed">“{quote.quote}”</span>
             <span className="text-xs text-muted-foreground">
               {quote.speaker || "Unknown speaker"} at {clockTime(quote.saidAt)}
             </span>
@@ -427,7 +427,7 @@ export function ItemPanel({
 
       {links.length > 0 && (
         <div className="grid gap-1.5">
-          <h3 className="text-[13px] font-semibold">How it hangs together</h3>
+          <h3 className="section-label">Connections</h3>
           {links.map(({ edge, outgoing, other }) => (
             <button
               key={edge.id}

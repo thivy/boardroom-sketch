@@ -18,7 +18,7 @@ export function PageGrid({
   const wanted = new Set(ids);
   const pages = library.data?.filter((page) => wanted.has(page.occurrence.id)) ?? [];
   return (
-    <ul className="grid gap-x-7 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
+    <ul className="grid gap-x-5 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]">
       {pages.map((page) => (
         <li key={page.occurrence.id} className="group/page relative">
           <PageCard page={page} openMeeting={openMeeting} />

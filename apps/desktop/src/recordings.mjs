@@ -119,7 +119,7 @@ export function createRecordingWatch({ origin, preload, mainWindow, showMain, qu
         skipTaskbar: true,
         alwaysOnTop: true,
         title: "Boardroom Sketch",
-        backgroundColor: "#15171e",
+        backgroundColor: "#212226",
         webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload },
       });
       strip.setAlwaysOnTop(true, "floating");

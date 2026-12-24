@@ -128,7 +128,7 @@ export function PressToInk({ className, ...props }: InkProps & { className?: str
       <button
         type="button"
         disabled={edit.isPending}
-        aria-label={`Hold to ink: ${node.title}`}
+        aria-label={`Hold to confirm: ${node.title}`}
         onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
           if (event.button !== 0) return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -146,7 +146,7 @@ export function PressToInk({ className, ...props }: InkProps & { className?: str
         onContextMenu={(event) => event.preventDefault()}
         onClick={(event) => event.preventDefault()}
         className={cn(
-          "relative shrink-0 touch-none overflow-hidden rounded-full border border-dashed border-graphite/60 px-3 py-1 text-[12.5px] font-medium text-muted-foreground transition-colors select-none hover:border-ink hover:text-ink",
+          "relative shrink-0 touch-none overflow-hidden rounded-lg border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors select-none hover:border-ring hover:text-highlight",
           amount > 0 && "border-solid border-ink",
           className,
         )}
@@ -157,7 +157,7 @@ export function PressToInk({ className, ...props }: InkProps & { className?: str
           style={{ width: `${amount * 100}%` }}
         />
         <span className={cn("relative", amount > 0.45 && "text-background")}>
-          {edit.isPending ? "Inking…" : "Hold to ink"}
+          {edit.isPending ? "Confirming…" : "Hold to confirm"}
         </span>
       </button>
     </OwnerQuestion>
@@ -187,11 +187,11 @@ export function Inkable({
   const inkable = canInk(node);
 
   return (
-    <div className="group/ink relative -mx-2.5 rounded-2xl px-2.5 py-1.5 hover:bg-secondary/50">
+    <div className="group/ink relative -mx-2.5 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-muted">
       <button
         type="button"
         className="block w-full touch-manipulation text-left select-none"
-        title={inkable ? "Click to see the words behind it. Hold to ink it." : undefined}
+        title={inkable ? "Click to see the original words. Hold to confirm." : undefined}
         onPointerDown={(event) => {
           if (!inkable || event.button !== 0 || prefersStill()) return;
           begin(node.id, finish);

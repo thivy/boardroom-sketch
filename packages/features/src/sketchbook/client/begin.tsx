@@ -1,85 +1,107 @@
-import { Button } from "@app/ui/components/button";
+import { Button, buttonVariants } from "@app/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@app/ui/components/dialog";
+import { Landscape } from "@app/ui/components/landscape";
 import { cn } from "@app/ui/lib/utils";
-import { ArrowUpRightIcon, AudioLinesIcon, LightbulbIcon, PlayIcon } from "lucide-react";
+import { LoaderCircleIcon, MicIcon, PlayIcon, SquarePenIcon, XIcon } from "lucide-react";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
+import { createStore } from "../../shared/client/create-store";
 
 type Link = ReactElement<Record<string, unknown>>;
+const capture = createStore({ open: false });
+const glass =
+  "border-white/20 bg-[#122342]/55 text-white shadow-sm backdrop-blur-md hover:bg-[#122342]/75 focus-visible:outline-white";
 
-const Choice = ({
-  icon,
-  title,
-  note,
-  tone,
-}: {
-  icon: ReactNode;
-  title: string;
-  note: string;
-  tone: string;
-}) => (
-  <span className="flex h-full w-full items-center gap-3 px-4 py-4 text-left sm:flex-col sm:items-start sm:gap-4 sm:p-5">
-    <span className="flex shrink-0 items-center justify-between sm:w-full">
-      <span
-        className={cn(
-          "grid size-10 place-items-center rounded-xl shadow-control transition-transform duration-200 ease-spring motion-safe:group-hover:scale-105 [&_svg]:size-5",
-          tone,
-        )}
-      >
-        {icon}
-      </span>
-      <ArrowUpRightIcon className="hidden size-4 text-muted-foreground transition-transform sm:block motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
-    </span>
-    <span className="grid gap-1">
-      <span className="text-[15px] font-semibold tracking-tight">{title}</span>
-      <span className="text-xs font-normal text-muted-foreground">{note}</span>
-    </span>
-  </span>
-);
-
-/** The three ways to begin. Recording is the main one; the others need nothing at all. */
 export function Begin({
   record,
   sample,
   onThink,
   opening,
+  children,
+  error,
 }: {
   record: Link;
   sample: Link;
-  /** Opens a page for one person's thoughts. */
   onThink: () => void;
   opening: boolean;
+  children: ReactNode;
+  error?: string;
 }) {
-  const className =
-    "panel-surface lift group block w-full rounded-panel border-0 text-sm whitespace-normal outline-offset-2";
+  const open = capture.useStore((state) => state.open);
   return (
-    <nav aria-label="Begin" className="grid gap-4 sm:grid-cols-3">
-      {cloneElement(
-        record,
-        { className },
-        <Choice
-          tone="bg-primary text-primary-foreground"
-          icon={<AudioLinesIcon />}
-          title="Record a meeting"
-          note="Capture Teams captions"
-        />,
-      )}
-      <Button variant="bare" size="auto" disabled={opening} onClick={onThink} className={className}>
-        <Choice
-          tone="bg-amber-200 text-amber-950"
-          icon={<LightbulbIcon className="size-5" />}
-          title="Think aloud"
-          note="Speak or type an idea"
-        />
-      </Button>
-      {cloneElement(
-        sample,
-        { className },
-        <Choice
-          icon={<PlayIcon />}
-          tone="bg-emerald-200 text-emerald-950"
-          title="Watch a sample"
-          note="See a 30-second meeting"
-        />,
-      )}
-    </nav>
+    <Dialog open={open} onOpenChange={(open) => capture.set({ open })}>
+      <section className="relative isolate flex min-h-56 shrink-0 flex-col justify-end overflow-hidden px-5 pt-16 pb-6 text-white sm:min-h-48 sm:px-9 sm:pb-8 lg:min-h-54 lg:px-12">
+        <Landscape />
+        <div className="relative flex flex-col items-start gap-5">
+          <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.045em] drop-shadow-sm">
+            Sketchbook
+          </h1>
+          <nav aria-label="Capture" className="flex flex-wrap gap-2.5">
+            {cloneElement(
+              record,
+              {
+                className: cn(
+                  buttonVariants({ size: "lg", variant: "bare" }),
+                  "bg-white text-[#202f47] shadow-md hover:bg-blue-50 focus-visible:outline-white",
+                ),
+              },
+              <>
+                <span className="me-1 size-2.5 rounded-full bg-[#ee5361] ring-2 ring-[#ee5361]/20" />
+                Record a meeting
+              </>,
+            )}
+            <Button size="lg" variant="bare" className={glass} onClick={onThink} disabled={opening}>
+              {opening ? <LoaderCircleIcon className="animate-spin" /> : <MicIcon />} Think aloud
+            </Button>
+            <DialogTrigger
+              render={
+                <Button size="lg" variant="bare" className={glass}>
+                  <SquarePenIcon />
+                  Quick capture
+                </Button>
+              }
+            />
+          </nav>
+        </div>
+        {cloneElement(
+          sample,
+          {
+            className: cn(
+              buttonVariants({ variant: "bare", size: "sm" }),
+              "absolute top-4 right-4 rounded-full border-white/20 bg-[#172945]/60 text-xs text-white backdrop-blur-md hover:bg-[#172945]/85 focus-visible:outline-white",
+            ),
+          },
+          <>
+            <PlayIcon className="size-3 fill-current" />
+            Watch a sample
+          </>,
+        )}
+        {!open && error && (
+          <p role="alert" className="relative mt-2">
+            {error}
+          </p>
+        )}
+      </section>
+      <DialogContent keepMounted initialFocus="#one-thing" className="max-w-2xl gap-0 p-0">
+        <DialogTitle className="sr-only">Quick capture</DialogTitle>
+        <DialogClose
+          aria-label="Close quick capture"
+          className="absolute top-4 right-4 z-10 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+        >
+          <XIcon className="size-4" />
+        </DialogClose>
+        {children}
+        {error && (
+          <p role="alert" className="px-5 py-3 text-destructive">
+            {error}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

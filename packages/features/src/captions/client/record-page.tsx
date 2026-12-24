@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
+import { Landscape } from "@app/ui/components/landscape";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +65,12 @@ function Step({
   children?: ReactNode;
 }) {
   return (
-    <li className="panel-surface grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5">
+    <li
+      className={cn(
+        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5 sm:p-6",
+        current ? "bg-card" : "bg-shelf",
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn(
@@ -202,116 +208,128 @@ export function RecordPage({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Record a meeting" />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-2xl gap-6 px-6 pt-[8vh] pb-16">
-          <p key={likely?.id} className="animate-rise text-2xl font-semibold tracking-tight">
-            {likely?.title ?? "Set up recording"}
-          </p>
-          <ol className="grid gap-4">
-            <Step
-              done={connected}
-              current={!connected && view !== undefined}
-              title={connected ? "Teams connected" : "Connect to Teams"}
-            >
-              {restart.isPending ? (
-                <p role="status" className="flex items-center gap-2 text-sm">
-                  <LoaderCircleIcon className="size-4 animate-spin" />
-                  Restarting Teams. This can take up to a minute.
-                </p>
-              ) : (
-                <>
-                  <p className="max-w-md text-sm text-muted-foreground">
-                    {view?.canPrepare
-                      ? "Teams needs to restart so its captions can be read. If you are in a meeting right now, you will need to rejoin it."
-                      : "Teams can only be restarted from here on Windows. Open it in a browser instead."}
+      <div className="stationery min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-[6vh] pb-16">
+          <div className="overflow-hidden rounded-2xl border shadow-float">
+            <div className="relative isolate flex min-h-32 flex-col justify-end gap-1 overflow-hidden px-7 py-6 text-white">
+              <Landscape />
+              <p className="relative text-xs font-medium text-white/85">Microsoft Teams</p>
+              <p
+                key={likely?.id}
+                className="relative animate-rise text-2xl font-semibold tracking-tight"
+              >
+                {likely?.title ?? "Set up recording"}
+              </p>
+            </div>
+            <ol className="grid divide-y">
+              <Step
+                done={connected}
+                current={!connected && view !== undefined}
+                title={connected ? "Teams connected" : "Connect to Teams"}
+              >
+                {restart.isPending ? (
+                  <p role="status" className="flex items-center gap-2 text-sm">
+                    <LoaderCircleIcon className="size-4 animate-spin" />
+                    Restarting Teams. This can take up to a minute.
                   </p>
-                  {view?.canPrepare && (
-                    <Button size="lg" className="w-fit" onClick={() => page.set({ warning: true })}>
-                      Restart Teams
-                    </Button>
-                  )}
-                  {restart.isError && (
-                    <p role="alert" className="max-w-md text-sm text-red-pencil">
-                      {restart.error.message} Quit Teams yourself and try again, or use a browser.
+                ) : (
+                  <>
+                    <p className="max-w-md text-sm text-muted-foreground">
+                      {view?.canPrepare
+                        ? "Teams needs to restart so its captions can be read. If you are in a meeting right now, you will need to rejoin it."
+                        : "Teams can only be restarted from here on Windows. Open it in a browser instead."}
                     </p>
-                  )}
-                  <BrowserRoute open={view?.canPrepare === false} />
-                </>
-              )}
-            </Step>
-
-            <Step
-              done={connected && meetings.length > 0}
-              current={connected}
-              title={
-                meetings.length > 1
-                  ? `${meetings.length} meetings found`
-                  : meetings.length === 1
-                    ? "Meeting found"
-                    : "Join your meeting"
-              }
-            >
-              {meetings.length === 0 ? (
-                <p role="status" className="max-w-md text-sm text-muted-foreground">
-                  {gone && <>“{gone}” has ended. </>}
-                  {restarted
-                    ? "Teams is back. Rejoin your meeting and it will appear here."
-                    : "Join your meeting and it will appear here."}
-                </p>
-              ) : (
-                <ul className="grid gap-2.5">
-                  {meetings.map((meeting) => {
-                    const active = running.get(meeting.id);
-                    return (
-                      <li
-                        key={meeting.id}
-                        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/70 py-3 pr-3 pl-4"
+                    {view?.canPrepare && (
+                      <Button
+                        size="lg"
+                        className="w-fit"
+                        onClick={() => page.set({ warning: true })}
                       >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{meeting.title}</span>
-                          <span className="block text-[13px] text-muted-foreground">
-                            {meeting.recorded > 0 && meeting.lastRecordedAt
-                              ? `You've recorded this ${plural(meeting.recorded, "time")}, last ${friendlyDay(meeting.lastRecordedAt).toLowerCase()}`
-                              : "New to your sketchbook"}
-                          </span>
-                        </span>
-                        {active ? (
-                          <LinkButton link={openLink(active.session.occurrenceId)}>
-                            <RecordingMark state={active.state} /> Open
-                          </LinkButton>
-                        ) : (
-                          <Button
-                            size="lg"
-                            variant={meeting.id === likely?.id ? "default" : "outline"}
-                            disabled={start.isPending}
-                            onClick={() => start.mutate(meeting.id)}
-                          >
-                            {start.isPending && start.variables === meeting.id && (
-                              <LoaderCircleIcon className="animate-spin" />
-                            )}
-                            Start recording
-                          </Button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {start.isError && (
-                <p role="alert" className="text-sm text-red-pencil">
-                  {start.error.message}
-                </p>
-              )}
-              {meetings.length > 0 && (
-                <p className="max-w-lg text-[13px] text-muted-foreground">
-                  Tell the others they are being recorded, and turn on live captions in Teams. Only
-                  what is said after you start is kept.
-                </p>
-              )}
-            </Step>
-          </ol>
+                        Restart Teams
+                      </Button>
+                    )}
+                    {restart.isError && (
+                      <p role="alert" className="max-w-md text-sm text-red-pencil">
+                        {restart.error.message} Quit Teams yourself and try again, or use a browser.
+                      </p>
+                    )}
+                    <BrowserRoute open={view?.canPrepare === false} />
+                  </>
+                )}
+              </Step>
 
-          {secondary && <div className="border-t pt-8">{secondary}</div>}
+              <Step
+                done={connected && meetings.length > 0}
+                current={connected}
+                title={
+                  meetings.length > 1
+                    ? `${meetings.length} meetings found`
+                    : meetings.length === 1
+                      ? "Meeting found"
+                      : "Join your meeting"
+                }
+              >
+                {meetings.length === 0 ? (
+                  <p role="status" className="max-w-md text-sm text-muted-foreground">
+                    {gone && <>“{gone}” has ended. </>}
+                    {restarted
+                      ? "Teams is back. Rejoin your meeting and it will appear here."
+                      : "Join your meeting and it will appear here."}
+                  </p>
+                ) : (
+                  <ul className="grid gap-2.5">
+                    {meetings.map((meeting) => {
+                      const active = running.get(meeting.id);
+                      return (
+                        <li
+                          key={meeting.id}
+                          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/70 py-3 pr-3 pl-4"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{meeting.title}</span>
+                            <span className="block text-[13px] text-muted-foreground">
+                              {meeting.recorded > 0 && meeting.lastRecordedAt
+                                ? `You've recorded this ${plural(meeting.recorded, "time")}, last ${friendlyDay(meeting.lastRecordedAt).toLowerCase()}`
+                                : "New to your sketchbook"}
+                            </span>
+                          </span>
+                          {active ? (
+                            <LinkButton link={openLink(active.session.occurrenceId)}>
+                              <RecordingMark state={active.state} /> Open
+                            </LinkButton>
+                          ) : (
+                            <Button
+                              size="lg"
+                              variant={meeting.id === likely?.id ? "default" : "outline"}
+                              disabled={start.isPending}
+                              onClick={() => start.mutate(meeting.id)}
+                            >
+                              {start.isPending && start.variables === meeting.id && (
+                                <LoaderCircleIcon className="animate-spin" />
+                              )}
+                              Start recording
+                            </Button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {start.isError && (
+                  <p role="alert" className="text-sm text-red-pencil">
+                    {start.error.message}
+                  </p>
+                )}
+                {meetings.length > 0 && (
+                  <p className="max-w-lg text-[13px] text-muted-foreground">
+                    Tell the others they are being recorded, and turn on live captions in Teams.
+                    Only what is said after you start is kept.
+                  </p>
+                )}
+              </Step>
+            </ol>
+          </div>
+          {secondary && <div className="px-3 text-center">{secondary}</div>}
         </div>
       </div>
       <RestartWarning onRestart={() => restart.mutate()} />

@@ -88,16 +88,16 @@ export function StillInPencil({
   const before = series?.leftOpen;
   return (
     <section
-      aria-label="Still in pencil"
+      aria-label="Open items"
       className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
     >
       <header className="flex items-start justify-between gap-3">
         <div className="grid gap-1.5">
           {wrappingUp && <p className="text-[13px] text-muted-foreground">Before you go</p>}
-          <h2 className="font-pencil text-[32px] leading-[1.02] text-balance">
+          <h2 className="text-xl font-semibold tracking-tight text-balance">
             {open.length === 0
-              ? "Nothing is left in pencil"
-              : `${spelled(open.length)} ${open.length === 1 ? "thing is" : "things are"} still in pencil`}
+              ? "No open items"
+              : `${spelled(open.length)} open ${open.length === 1 ? "item" : "items"}`}
           </h2>
           <p className="text-sm text-muted-foreground">
             {open.length === 0 ? "Everything that came up has somewhere to go." : unfinished(open)}
@@ -118,7 +118,7 @@ export function StillInPencil({
                 occurrenceId={occurrenceId}
                 speakers={speakers}
                 onSelect={onSelect}
-                className="font-pencil text-[23px] leading-[1.08]"
+                className="text-[15px] leading-snug font-medium"
                 detail={
                   <>
                     <Icon aria-hidden="true" className="size-3.5" />
@@ -138,10 +138,7 @@ export function StillInPencil({
           <h3 className="text-[13px] font-semibold">Left open on {shortDay(before.startedAt)}</h3>
           <ul className="grid gap-1.5">
             {before.items.slice(0, 8).map((item) => (
-              <li
-                key={item.rootId}
-                className="font-pencil text-[20px] leading-tight text-foreground/75"
-              >
+              <li key={item.rootId} className="text-sm text-muted-foreground">
                 {item.title}
               </li>
             ))}
@@ -167,9 +164,14 @@ function OutcomeList({
   if (children.length === 0 && !empty) return null;
   return (
     <section className="grid content-start gap-2.5">
-      <h3 className="text-[13px] font-semibold">{title}</h3>
+      <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+        {title}
+        <span className="rounded-md bg-muted px-1.5 text-xs text-muted-foreground">
+          {children.length}
+        </span>
+      </h3>
       {children.length > 0 ? (
-        <ul className="grid gap-1">{children}</ul>
+        <ul className="grid gap-1 border-s-2 border-highlight/25 ps-4">{children}</ul>
       ) : (
         <p className="text-sm text-muted-foreground">{empty}</p>
       )}
@@ -195,8 +197,8 @@ function Answered({ node, occurrenceId }: { node: GraphNode; occurrenceId: numbe
 
 const titleClass = (node: GraphNode) =>
   isInInk(node)
-    ? "font-ink text-[18px] leading-snug font-medium text-ink"
-    : "font-pencil text-[22px] leading-[1.1]";
+    ? "text-[15px] leading-relaxed font-medium text-ink"
+    : "text-[15px] leading-relaxed";
 
 /** What it came to: what was decided, who is doing what, and what is still open. Every line opens its words. */
 export function Outcomes({
@@ -230,30 +232,32 @@ export function Outcomes({
 
   if (nodes.every((node) => node.type === "topic" || node.type === "entity")) return null;
   return (
-    <section aria-label="What it came to" className="grid gap-6 border-t bg-card/60 px-7 py-6">
+    <section
+      aria-label="What it came to"
+      className="mx-auto grid max-w-4xl gap-6 py-6 [[data-page]>&]:px-6"
+    >
       {(ink === 0 || summary) && (
-        <p className="font-ink max-w-4xl text-[21px] leading-[1.4] text-pretty">
+        <p className="rounded-xl bg-highlight/8 px-5 py-4 text-[15px] leading-[1.7] text-pretty">
           {ink === 0
-            ? `Nothing in ink yet${questions > 0 ? `, ${questions} open ${questions === 1 ? "question" : "questions"}` : ""}. That is useful to know too. `
+            ? `Nothing confirmed yet${questions > 0 ? `, ${questions} open ${questions === 1 ? "question" : "questions"}` : ""}. `
             : ""}
           {summary?.text}
         </p>
       )}
       {nodes.some(canInk) && (
-        <p className="text-[13px] text-muted-foreground">
-          Hold a decision or an action to ink it. It gets your mark, and nothing the app does can
-          change it after that.
+        <p className="order-last border-t pt-4 text-xs text-muted-foreground">
+          Hold a decision or action to confirm it. Your changes are preserved.
         </p>
       )}
-      <div className="grid gap-8 [grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))]">
-        <OutcomeList title="Decided" empty="Nothing was decided.">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7">
+        <OutcomeList title="Decisions" empty="Nothing was decided.">
           {decided.map((node) => (
             <li key={node.id}>
               <Inkable {...shared} node={node} className={titleClass(node)} />
             </li>
           ))}
         </OutcomeList>
-        <OutcomeList title="Who is doing what" empty="Nobody took anything on.">
+        <OutcomeList title="Action items" empty="No actions were assigned.">
           {taken.map((node) => (
             <li key={node.id}>
               <Inkable
@@ -314,7 +318,7 @@ export function WhatMattersMost({
       aria-label="Which of these matters most?"
       className="grid animate-rise gap-4 border-t bg-card/60 px-7 py-6"
     >
-      <h2 className="font-pencil text-[32px] leading-none">Which of these matters most?</h2>
+      <h2 className="text-xl font-semibold tracking-tight">Which of these matters most?</h2>
       <ul className="flex flex-wrap gap-2.5">
         {ideas.slice(0, 9).map((node) => (
           <li key={node.id}>
@@ -322,7 +326,7 @@ export function WhatMattersMost({
               type="button"
               disabled={edit.isPending}
               onClick={() => edit.mutate({ action: "ink", nodeId: node.id })}
-              className="font-pencil group flex items-center gap-2 rounded-full border border-dashed border-graphite/60 px-4 py-1.5 text-[21px] leading-tight hover:border-ink hover:border-solid hover:text-ink"
+              className="group flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-start text-sm font-medium transition-colors hover:border-ring"
             >
               {node.title}
               <ArrowRightIcon className="size-4 opacity-0 group-hover:opacity-100" />

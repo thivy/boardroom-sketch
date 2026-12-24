@@ -100,8 +100,8 @@ const Row = memo(function Row({
           onSelect?.(item);
         }}
         className={cn(
-          "flex max-h-full min-w-0 items-center gap-2 rounded-full py-0.5 pr-3 pl-2 text-left hover:bg-secondary/80",
-          selected && "bg-secondary",
+          "flex max-h-full min-w-0 items-center gap-2 rounded-md bg-background py-0.5 pr-3 pl-2 text-left transition-[background-color,box-shadow] hover:bg-card hover:shadow-control",
+          selected && "bg-card shadow-control ring-1 ring-highlight",
         )}
       >
         <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -205,7 +205,7 @@ function Labels({
             aria-pressed={on("topic", topic.id)}
             onClick={toggle({ kind: "topic", id: topic.id })}
             className={cn(
-              "max-w-full animate-rise truncate rounded-full bg-background/75 px-2 text-[13px] leading-5 hover:underline",
+              "max-w-full animate-rise truncate rounded-lg bg-card px-2 text-xs leading-5 shadow-control hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring",
               topic.kind === "topic" ? "font-semibold" : "text-muted-foreground",
             )}
           >
@@ -222,7 +222,7 @@ function Labels({
             type="button"
             aria-pressed={on("type", type)}
             onClick={toggle({ kind: "type", id: type })}
-            className="absolute flex -translate-x-1/2 -translate-y-full animate-rise items-center gap-1.5 rounded-full bg-background/75 px-2 text-[13px] leading-5 font-medium transition-[top] duration-500 hover:underline"
+            className="absolute flex -translate-x-1/2 -translate-y-full animate-rise items-center gap-1.5 rounded-lg bg-card px-2 text-xs leading-5 font-medium shadow-control transition-[top] duration-500 hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring"
             style={{ left: columns.types, top: y - 7 }}
           >
             <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />

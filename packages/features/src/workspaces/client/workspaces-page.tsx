@@ -1,6 +1,6 @@
 import type { Workspace } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { PlusIcon } from "lucide-react";
+import { ArrowUpRightIcon, PlusIcon } from "lucide-react";
 import { cloneElement, type ReactElement } from "react";
 import { AppHeader } from "../../app-header";
 import { friendlyDay, plural } from "../../shared/client/format";
@@ -13,28 +13,36 @@ export type WorkspacesPageProps = {
   onCreated: (id: number) => void;
 };
 
-/** A folder with as many sheets sticking out of it as there are meetings inside, up to four. */
 function Folder({ workspace }: { workspace: Workspace }) {
-  const sheets = Math.min(4, workspace.occurrenceIds.length);
+  const tints = [
+    "from-[#b0dafa] to-[#6995de]",
+    "from-[#cfbef5] to-[#9675ce]",
+    "from-[#b5e6d9] to-[#4ea99c]",
+    "from-[#f8cfaa] to-[#de936d]",
+  ];
   return (
-    <span className="relative block h-36">
-      {Array.from({ length: sheets }, (_, index) => (
+    <span className="block">
+      <span className="relative mx-auto block h-40" aria-hidden="true">
+        <span className="absolute inset-0 rounded-xl bg-[#648aca] [clip-path:polygon(0_0,36%_0,43%_10%,100%_10%,100%_100%,0_100%)]" />
+        {workspace.occurrenceIds.slice(0, 2).map((id, i) => (
+          <span
+            key={id}
+            className={`absolute inset-x-4 bottom-4 h-29 rounded-lg bg-[#fdfdff] shadow-control transition-transform duration-300 ${i === 0 ? "-rotate-3 motion-safe:group-hover:-translate-y-3" : "rotate-3 motion-safe:group-hover:-translate-y-1.5"}`}
+          />
+        ))}
         <span
-          key={index}
-          aria-hidden="true"
-          className="ruled absolute inset-x-5 top-0 h-28 rounded-xl border bg-card transition-transform duration-300 group-hover:-translate-y-1.5"
-          style={{ rotate: `${(index - (sheets - 1) / 2) * 2.4}deg`, top: index * 3 }}
-        />
-      ))}
-      <span className="panel-surface absolute inset-x-0 bottom-0 grid h-26 content-end gap-1 px-5 py-4">
-        <span className="truncate text-base font-semibold tracking-tight">
+          className={`absolute inset-x-0 bottom-0 flex h-28 items-end justify-between rounded-xl bg-linear-to-b p-4 text-sm font-semibold text-[#15273d] shadow-panel ring-1 ring-white/35 transition-transform duration-300 motion-safe:group-hover:translate-y-0.5 ${tints[(workspace.id - 1) % tints.length]}`}
+        >
+          {plural(workspace.occurrenceIds.length, "meeting")}
+          <ArrowUpRightIcon className="size-4" />
+        </span>
+      </span>
+      <span className="mt-3 grid gap-1 px-1">
+        <span className="truncate text-sm font-semibold">
           {workspace.title || "Untitled workspace"}
         </span>
         <span className="text-[13px] text-muted-foreground">
-          {workspace.occurrenceIds.length === 0
-            ? "Nothing in it yet"
-            : plural(workspace.occurrenceIds.length, "meeting")}
-          , changed {friendlyDay(workspace.updatedAt).toLowerCase()}
+          Updated {friendlyDay(workspace.updatedAt).toLowerCase()}
         </span>
       </span>
     </span>
@@ -55,7 +63,7 @@ export function WorkspacesPage({ openLink, onCreated }: WorkspacesPageProps) {
         </Button>
       </AppHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-8 pt-10 pb-20">
+        <div className="workspace">
           {failed && (
             <p role="alert" className="pb-6 text-sm text-red-pencil">
               {failed.message}
@@ -75,7 +83,7 @@ export function WorkspacesPage({ openLink, onCreated }: WorkspacesPageProps) {
               </Button>
             </div>
           )}
-          <ul className="grid gap-x-8 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))]">
+          <ul className="grid gap-x-6 gap-y-8 pt-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]">
             {workspaces.data?.map((workspace) => (
               <li key={workspace.id}>
                 {cloneElement(

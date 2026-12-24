@@ -33,7 +33,13 @@ export function listenForDrift({
   onEscape: () => void;
 }) {
   const down = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || isTyping(event.target)) return;
+    if (
+      event.defaultPrevented ||
+      isTyping(event.target) ||
+      (event.target instanceof Element &&
+        event.target.closest('[role="dialog"], [role="alertdialog"]'))
+    )
+      return;
     if (event.key === "Escape") onEscape();
     if (!live || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.toLowerCase() === DRIFT_KEY) startDrift(starts());
@@ -114,14 +120,14 @@ export function ReplayBar({ captions }: { captions: readonly OccurrenceCaption[]
   if (starts.length < 4) return null;
   const on = mode === "play";
   return (
-    <div className="sticky bottom-0 z-10 mx-6 mb-3 flex items-center gap-3 rounded-full border bg-popover/95 py-1.5 pr-4 pl-1.5 text-[13px] shadow-sm backdrop-blur">
+    <div className="flex shrink-0 items-center gap-3 border-t bg-shelf px-4 py-2.5 text-xs">
       <Button
         size="sm"
         variant={on ? "secondary" : "default"}
         onClick={() => (playing ? pausePlay() : startPlay(starts))}
       >
         {playing ? <PauseIcon /> : <PlayIcon />}
-        {playing ? "Pause" : on && progress < 1 ? "Carry on" : "Watch it unfold"}
+        {playing ? "Pause" : on && progress < 1 ? "Resume" : "Replay"}
       </Button>
       <Slider
         max={1000}

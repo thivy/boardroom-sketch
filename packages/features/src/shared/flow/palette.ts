@@ -12,8 +12,8 @@ export type Palette = {
 
 export const PALETTES: Record<"light" | "dark", Palette> = {
   light: {
-    paper: "#efeff3",
-    ink: "#23232c",
+    paper: "#fafafc",
+    ink: "#22232d",
     red: "#b62f44",
     graphite: "#61616f",
     rule: "#d2d2dc",
@@ -29,11 +29,11 @@ export const PALETTES: Record<"light" | "dark", Palette> = {
     ],
   },
   dark: {
-    paper: "#1e1e21",
-    ink: "#f5f5fa",
+    paper: "#212226",
+    ink: "#f4f4f6",
     red: "#ff9998",
-    graphite: "#b8b8c2",
-    rule: "#49494f",
+    graphite: "#b2b4c0",
+    rule: "#454850",
     pencils: [
       "#76dec2",
       "#ffda76",

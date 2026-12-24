@@ -1,13 +1,13 @@
 import { Avatar } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { Kbd } from "@app/ui/components/kbd";
+import { Mark } from "@app/ui/components/mark";
 import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { RadioGroup, Swatch } from "@app/ui/components/radio";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import {
-  AudioLinesIcon,
   BellIcon,
   BellOffIcon,
   CalendarDaysIcon,
@@ -28,7 +28,7 @@ const accents = [
   {
     name: "Coral",
     dot: "bg-[#ff697c] text-zinc-950",
-    theme: "[--accent:#bb304d] [--highlight:light-dark(#ad2441,#ff99a5)]",
+    theme: "[--accent:#bb304d] [--accent-fg:white] [--highlight:light-dark(#ad2441,#ff99a5)]",
   },
   {
     name: "Gold",
@@ -45,12 +45,16 @@ const accents = [
   {
     name: "Blue",
     dot: "bg-[#479aff] text-zinc-950",
-    theme: "[--accent:#2264d2] [--highlight:light-dark(#1657be,#87c4ff)]",
+    theme: "",
   },
-  { name: "Violet", dot: "bg-[#685bfc] text-white", theme: "" },
+  {
+    name: "Violet",
+    dot: "bg-[#685bfc] text-white",
+    theme: "[--accent:#6256e8] [--accent-fg:white] [--highlight:light-dark(#5142cc,#b3acff)]",
+  },
 ];
 
-const preview = createStore({ mode: "Dark", accent: "Violet", generation: 0 });
+const preview = createStore({ mode: "Dark", accent: "Blue", generation: 0 });
 const meeting = createStore({ tab: "Details", reply: "", reminders: true });
 
 function Appearance() {
@@ -250,6 +254,12 @@ function Shortcuts() {
           </span>
         </div>
         <div className="flex items-center justify-between">
+          Search library
+          <span>
+            <Kbd>Ctrl / ⌘</Kbd> + <Kbd>K</Kbd>
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
           Rewind live meeting{" "}
           <span className="text-xs text-muted-foreground">
             Hold &nbsp;<Kbd>D</Kbd>
@@ -274,18 +284,14 @@ export function DesignSystem() {
       )}
     >
       <header className="mx-auto flex max-w-[1060px] items-center gap-3 py-7 text-sm">
-        <span className="grid size-8 place-items-center rounded-control bg-primary text-primary-foreground shadow-action">
-          <AudioLinesIcon className="size-5" />
-        </span>
+        <Mark />
         <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
         <span className="hidden text-muted-foreground sm:inline">/</span>
         <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
         <Button
           className="ms-auto max-sm:px-1"
           variant="ghost"
-          onClick={() =>
-            preview.set({ generation: generation + 1, mode: "Dark", accent: "Violet" })
-          }
+          onClick={() => preview.set({ generation: generation + 1, mode: "Dark", accent: "Blue" })}
         >
           <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
           <span>

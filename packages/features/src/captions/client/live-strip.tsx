@@ -1,4 +1,5 @@
 import { speakerKey } from "@app/contracts";
+import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -63,23 +64,20 @@ export function LiveStrip({
       ) : (
         <p className="flex-1 text-[13px] text-muted-foreground">Nothing is being recorded</p>
       )}
-      <button
-        type="button"
-        onClick={open}
-        className="shrink-0 rounded-full border px-3 py-1 text-[12.5px] font-medium [-webkit-app-region:no-drag] hover:bg-secondary"
-      >
+      <Button size="sm" onClick={open} className="[-webkit-app-region:no-drag]">
         Open
-      </button>
+      </Button>
       {hide && (
-        <button
-          type="button"
+        <Button
+          size="icon-sm"
+          variant="ghost"
           onClick={hide}
           aria-label="Hide this strip"
           title="Hide until the next recording"
-          className="-ml-1.5 shrink-0 rounded-full p-1.5 text-muted-foreground [-webkit-app-region:no-drag] hover:bg-secondary hover:text-foreground"
+          className="-ml-1.5 text-muted-foreground [-webkit-app-region:no-drag]"
         >
           <XIcon className="size-4" />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -100,7 +98,7 @@ function Strip({ occurrenceId, news }: { occurrenceId: number; news: (id: number
       )}
       <LivePencil seed={last?.id ?? "resting"} moving={moving} colour={colour ?? -1} />
       <span className="relative min-w-0 flex-1">
-        <span className="font-pencil block truncate text-[21px] leading-tight">
+        <span className="block truncate text-[15px] leading-tight">
           {last ? last.text : recording?.kind === "thought" ? "Thinking aloud" : "Listening"}
         </span>
         {news(occurrenceId)}

@@ -1,6 +1,7 @@
 import type { ActiveRecording } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Textarea } from "@app/ui/components/textarea";
+import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CornerDownLeftIcon, LoaderCircleIcon, MicIcon, MicOffIcon } from "lucide-react";
 import { jsonRequest, request } from "../../shared/client/api-request";
@@ -48,6 +49,7 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <Button
         type="button"
+        size="lg"
         variant={off ? "default" : "secondary"}
         disabled={phase === "stopping"}
         data-agent-confirm={
@@ -111,8 +113,10 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
 export function ThoughtComposer({
   recording,
   question,
+  empty,
 }: {
   recording: ActiveRecording;
+  empty?: boolean;
   /** One useful question for a pause. It can be ignored, and goes away by itself. */
   question?: string;
 }) {
@@ -135,12 +139,25 @@ export function ThoughtComposer({
 
   return (
     <form
-      className="grid shrink-0 gap-3 border-t bg-sidebar px-5 py-4"
+      className={cn(
+        "grid min-w-0 gap-4",
+        empty
+          ? "mx-auto w-full max-w-xl rounded-2xl border bg-card p-5 shadow-float sm:p-7"
+          : "border-t bg-shelf px-5 py-4",
+      )}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
+      {empty && (
+        <div className="grid gap-2 border-b pb-5">
+          <h2 className="text-2xl font-semibold tracking-tight">What’s on your mind?</h2>
+          <p className="text-[13px] text-muted-foreground">
+            Speak or type your thoughts. Only the text is saved.
+          </p>
+        </div>
+      )}
       {!paused && question && (
         <p
           key={question}
@@ -151,8 +168,9 @@ export function ThoughtComposer({
         </p>
       )}
       {!paused && <Microphone recording={recording} />}
-      <div className="flex items-center gap-2">
+      <div className="field-surface flex items-end gap-2 p-2">
         <Textarea
+          variant="bare"
           aria-label="What are you thinking?"
           rows={1}
           value={text}
@@ -163,7 +181,10 @@ export function ThoughtComposer({
             event.preventDefault();
             submit();
           }}
-          className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none"
+          className={cn(
+            "field-sizing-content max-h-32 min-h-8 flex-1 resize-none px-2 py-1.5",
+            empty && "min-h-24 text-base",
+          )}
         />
         <Button
           type="submit"
