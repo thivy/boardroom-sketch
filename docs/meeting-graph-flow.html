@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From transcript to meeting map · Boardroom Sketch</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing: border-box }
+    body { margin:0; background:var(--cp-bg);color:var(--cp-text);font:16px/1.55 "Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif }
+    main { width:min(1120px,92%); margin:auto; padding:28px 0 64px }
+    header,footer,nav { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+    header,footer { justify-content:space-between; font-size:14px }
+    header { padding-bottom:20px; border-bottom:1px solid var(--cp-border-strong) }
+    header strong { display:flex; gap:10px; align-items:center }
+    svg { color:var(--cp-accent) }
+    h1,h2,h3,p,blockquote { margin:0 }
+    h1,h2,h3 { letter-spacing:-.035em; line-height:1.12; text-wrap:balance }
+    h1 { font-size:clamp(2.3rem,5.4vw,4.5rem); margin:36px 0 16px; letter-spacing:-.055em }
+    h2 { font-size:clamp(1.6rem,3vw,2.3rem); margin:8px 0 16px }
+    h3 { font-size:1.25rem; margin-bottom:8px }
+    p,footer { color:color-mix(in srgb,var(--cp-text) 78%,var(--cp-bg)) }
+    p strong { color:var(--cp-text) }
+    .intro {font-size:1.2rem; max-width:68ch}
+    a { color:var(--cp-accent); text-underline-offset:4px; font-weight:600 }
+    a:hover {color:var(--cp-accent-hover)}
+    :focus-visible { outline:3px solid var(--cp-accent); outline-offset:4px }
+    small,.label,time { font:600 .78rem/1.5 Consolas,"Courier New",Courier,monospace; color:var(--cp-accent); text-transform:uppercase;letter-spacing:.055em }
+    section { margin-top:44px; scroll-margin-top:16px }
+    .map, article, details { border:1px solid var(--cp-border); border-radius:16px; background:var(--cp-surface) }
+    .map { margin:28px 0 0; padding:24px; background:var(--cp-bg-elevated) }
+    .rail { display:grid; grid-template-columns:repeat(6,1fr); gap:24px; list-style:none; margin:0; padding:0 }
+    .rail li { position:relative }
+    .rail li:not(:last-child)::after { content:"→"; position:absolute; left:100%;width:24px;top:calc(50% - 14px);text-align:center;color:var(--cp-text-soft) }
+    .rail a { display:block; border:1px solid var(--cp-border); border-radius:10px; background:var(--cp-surface); color:var(--cp-text); text-decoration:none; padding:12px 14px; height:100% }
+    .rail small {display:block;margin-bottom:4px}
+    .rail li:nth-child(3) a,.rail a:hover { background:var(--cp-accent-soft); border-color:var(--cp-accent) }
+    .rail a:hover {text-decoration:underline}
+    .map p {margin-top:16px; font-size:.92rem}
+    .map p+p {margin-top:6px}
+    .rows { list-style:none; margin:0; padding:0 }
+    .rows li {display:grid; grid-template-columns:40px minmax(0,1.15fr) minmax(0,1fr); gap:20px; padding:24px 12px; border-top:1px solid var(--cp-border-strong); scroll-margin-top:12px}
+    .rows li:target {background:var(--cp-accent-soft);border-color:var(--cp-accent)}
+    .rows li>small {font-size:1rem}
+    .example {border-left:3px solid var(--cp-accent); padding:12px 16px; background:var(--cp-surface);border-radius:0 10px 10px 0;align-self:start}
+    blockquote {font-size:1.04rem;font-weight:500;margin:4px 0}
+    .example p {font-size:.93rem;margin-top:6px}
+    .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+    article {padding:24px}
+    article h3 {margin-top:8px}
+    .series {margin-top:20px; display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:16px}
+    .series article {display:grid;gap:10px;align-content:center}
+    .series span {background:var(--cp-surface-soft);padding:8px 12px;border-radius:10px}
+    .series .linked {background:var(--cp-accent-soft);color:var(--cp-accent);font-weight:600}
+    .result {border-color:var(--cp-accent)}
+    .result h3 {margin:0}
+    details {margin-top:20px; padding:16px 24px}
+    summary {font-weight:600;cursor:pointer}
+    details p {margin-top:12px}
+    footer {margin-top:36px; border-top:1px solid var(--cp-border-strong);padding-top:20px}
+    @media(max-width:880px){
+      .rail {grid-template-columns:repeat(3,1fr); gap:16px 24px}
+      .rail li:nth-child(3)::after {display:none}
+      .series {grid-template-columns:1fr 1fr}
+      .result {grid-column:1/-1}
+    }
+    @media(max-width:640px){
+      .pair,.series,.rail {grid-template-columns:1fr;gap:12px}
+      .map,article {padding:16px}
+      .rail a {display:flex;align-items:center;gap:16px;padding:8px 12px}
+      .rail small {margin:0}
+      .rail li::after {display:none}
+      .rows li {grid-template-columns:24px minmax(0,1fr);gap:12px;padding:20px 0}
+      .example {grid-column:2}
+      nav {gap:12px}
+    }
+    @media print {
+      nav,footer a {display:none}
+      main {width:100%;padding:0}
+      body {font-size:10pt}
+      .rows li,article,.map,.series {break-inside:avoid}
+      .rows li {padding:12px 0}
+      section {margin-top:20px}
+      h2 {break-after:avoid}
+    }
+  </style>
+</head>
+<body>
+<main id="top">
+  <header>
+    <strong>
+      <svg aria-hidden="true" width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M2 10v6m5-11v16m5-18v20m5-16v12m0-6h4l5-7m-5 7 5 7"/>
+        <circle cx="28" cy="5" r="2"/><circle cx="28" cy="21" r="2"/>
+      </svg>
+      Boardroom Sketch
+    </strong>
+    <nav aria-label="Documentation">
+      <a href="index.html">← Documentation</a>
+      <a href="user-journeys.html">User journeys</a>
+      <a href="workshop-crew.html">Workshop Crew</a>
+    </nav>
+  </header>
+  <nav aria-label="Guide sections" style="margin-top:20px;font-size:.875rem">
+      <a href="#live">Live flow</a><a href="#parallel">Parallel work</a><a href="#themes">Themes</a>
+  </nav>
+  <h1>From transcript to meeting map</h1>
+  <p class="intro"><strong>Topics come before themes.</strong> The app finds topics and the ideas discussed under them in the same pass. Later, it looks for patterns across meetings in a recurring series.</p>
+
+  <div class="map">
+    <ol class="rail" aria-label="Select a step to see the example">
+      <li><a href="#save"><small>01</small>Save &amp; group</a></li>
+      <li><a href="#triage"><small>02</small>Triage</a></li>
+      <li><a href="#extract"><small>03</small>Extract</a></li>
+      <li><a href="#check"><small>04</small>Verify &amp; apply</a></li>
+      <li><a href="#connect"><small>05</small>Connect</a></li>
+      <li><a href="#wrap"><small>06</small>Wrap up</a></li>
+    </ol>
+    <p><strong>During the meeting:</strong> new turns keep entering the flow. Triage advises in parallel. Extract and Verify repeat for each batch. Connect periodically revisits the map.</p>
+    <p><strong>When the meeting ends:</strong> Wrap up reviews the result. <a href="#themes">Theme detection</a> is a separate step for recurring meetings.</p>
+  </div>
+
+  <section id="live">
+    <small>One meeting · Illustrative transcript</small>
+    <h2>Who will test guest checkout?</h2>
+    <ol class="rows">
+      <li id="save">
+        <small>01</small>
+        <div><h3>Save captions and group turns</h3>
+          <p>The app saves captions locally as they arrive. Teams can revise a line while someone is speaking. The app groups lines into turns so it doesn’t analyse the same sentence over and over.</p>
+          <p><strong>With live analysis off, recording still works.</strong> The remaining AI steps require consent and a selected GitHub Copilot account.</p>
+        </div>
+        <div class="example">
+          <time>09:01 · Maya</time><blockquote>“Could we let people check out as guests?”</blockquote>
+          <time>09:02 · Sam</time><blockquote>“Who will test that on mobile?”</blockquote>
+          <p>Sam starts speaking, so Maya’s turn is ready.</p>
+        </div>
+      </li>
+      <li id="triage">
+        <small>02</small>
+        <div><h3>Decide what needs attention</h3>
+          <p>Triage looks at the turn, recent context and open items. It recommends <strong>extract now</strong>, <strong>batch</strong> or <strong>skip</strong>. Extraction doesn’t wait for a late recommendation. A skipped turn stays in the transcript.</p>
+        </div>
+        <div class="example"><small>Possible routing</small>
+          <p>“Thanks, everyone” can be skipped. Sam’s question goes forward. A short reply like “I will” can matter because it answers that question.</p>
+        </div>
+      </li>
+      <li id="extract">
+        <small>03</small>
+        <div><h3>Extract topics and items together</h3>
+          <p>Copilot reads up to <strong>8 turns</strong> at a time. The app normally waits up to <strong>12 seconds</strong> to fill a batch. It supplies existing topics, relevant items and previous turns so the model can reuse what is already on the map.</p>
+          <p>Items can be proposals, decisions, actions, questions, risks, claims, constraints or named entities.</p>
+        </div>
+        <div class="example"><small>Proposed map</small>
+          <p><strong>Topic:</strong> Guest checkout</p>
+          <p><strong>Proposal:</strong> Let customers buy without an account.</p>
+          <p><strong>Open question:</strong> Who will test the mobile flow?</p>
+          <p>Both items belong to one topic. Neither is a confirmed decision.</p>
+        </div>
+      </li>
+      <li id="check">
+        <small>04</small>
+        <div><h3>Check the evidence and update the map</h3>
+          <p>Copilot proposes changes. The app checks the quoted words against the transcript, validates references and enforces status rules before saving changes. The map is a graph: items are <strong>nodes</strong> and their relationships are <strong>edges</strong>.</p>
+        </div>
+        <div class="example"><small>Why the distinction matters</small>
+          <p>“Could we” is not an agreement. “Who will test” does not name an owner. The app won’t turn an unowned task into a commitment.</p>
+        </div>
+      </li>
+      <li id="connect">
+        <small>05</small>
+        <div><h3>Connect later answers to earlier questions</h3>
+          <p>Normally after every <strong>four live extractions</strong>, or sooner at Triage’s request, Copilot reviews the conversation so far against the graph. It looks for answers, owners, dependencies, objections, reversals and duplicates. The app checks those changes too.</p>
+        </div>
+        <div class="example">
+          <time>09:14 · Jo</time><blockquote>“I’ll test guest checkout on mobile by Friday.”</blockquote>
+          <p><strong>Action:</strong> Test mobile guest checkout · Jo · Friday.</p>
+          <p><strong>Connection:</strong> Jo’s commitment answers Sam’s question. The test is not yet done.</p>
+        </div>
+      </li>
+      <li id="wrap">
+        <small>06</small>
+        <div><h3>Review the final outcome</h3>
+          <p>After recording ends, Wrap up checks what was settled, fills important gaps, merges duplicates and writes a short summary. The decision, action and open-item lists come from the graph. People’s corrections take priority over AI suggestions.</p>
+        </div>
+        <div class="example">
+          <time>09:22 · Maya</time><blockquote>“We’ve decided to pilot guest checkout on mobile. Desktop is still open.”</blockquote>
+          <p><strong>Example brief:</strong> The team agreed to a mobile pilot. Jo will test it by Friday. Desktop support remains undecided.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="parallel">
+    <small>Branches from the live map</small>
+    <h2>What else happens as the graph changes?</h2>
+    <div class="pair">
+      <article><small>Earlier meetings</small><h3>Match a returning topic</h3>
+        <p>When a topic appears, the app checks earlier meetings in the same series. A match can bring an earlier decision back into view. This is called an <strong>echo</strong>. It doesn’t require a theme.</p>
+      </article>
+      <article><small>Prototypes</small><h3>Try a promising idea</h3>
+        <p>A proposal like guest checkout can prompt a clickable demo. With automatic builds enabled, a strong idea can start building after it settles. Other ideas can be built on request. Neither path waits for theme detection.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="themes">
+    <small>After wrap-up · Recurring series</small>
+    <h2>When does a topic become part of a theme?</h2>
+    <p>A <strong>topic</strong> names what one meeting discussed. A <strong>theme</strong> explains a concern shared by several topics. The app only looks for themes when the series has at least <strong>four topics across two or more meetings</strong>.</p>
+    <div class="series">
+      <article><small>Meeting 1 · Topics</small><span class="linked">Guest checkout</span><span>Delivery dates</span></article>
+      <article><small>Meeting 2 · Topics</small><span class="linked">Shorter payment forms</span><span>Support coverage</span></article>
+      <article class="result"><small>Possible theme</small><h3>Fewer steps to purchase</h3><p>Both highlighted topics remove work a customer must do before placing an order.</p></article>
+    </div>
+    <p style="margin-top:16px">Four topics trigger the check, but a theme needs only two linked topics and a reason. The app may find no theme at all. Themes belong to the series and don’t replace individual meeting topics.</p>
+  </section>
+
+  <details>
+    <summary>What changes when I analyse a saved meeting?</summary>
+    <p><strong>Understand it</strong> builds a graph from a saved transcript. <strong>Read it again</strong> builds a new version without replacing the current one until it succeeds. Both skip Triage and process batches of up to eight turns or 6,000 characters. Connect runs every sixth extraction if at least two batches remain. Wrap up handles the final review.</p>
+  </details>
+  <footer><span>Boardroom Sketch · Meeting graph guide</span><a href="#top">Back to the flow ↑</a></footer>
+</main>
+</body>
+</html>

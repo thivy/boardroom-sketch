@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation · Boardroom Sketch</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--cp-bg); color:var(--cp-text); font:16px/1.55 "Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif }
+    main { width:min(1100px,90%); margin:auto; padding:32px 0 56px }
+    header, .title, nav { display:flex; align-items:center; gap:12px }
+    header { font-weight:700; border-bottom:1px solid var(--cp-border-strong); padding-bottom:20px }
+    svg { color:var(--cp-accent); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+    h1,h2,p { margin:0 }
+    h1 { font-size:clamp(2.2rem,6vw,4.5rem); line-height:1.1; letter-spacing:-.055em; margin:clamp(32px,6vw,72px) 0 12px }
+    p { color:color-mix(in srgb,var(--cp-text) 80%,var(--cp-bg)) }
+    main>p { font-size:1.15rem; max-width:60ch }
+    .guides { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:16px; margin-top:36px }
+    article { display:flex; flex-direction:column; gap:12px; border:1px solid var(--cp-border); border-radius:16px; background:var(--cp-surface); padding:24px }
+    article:focus-within,article:hover { border-color:var(--cp-accent) }
+    .cover { height:128px; display:grid; place-items:center; border-radius:.625rem; background:var(--cp-accent-soft); margin-bottom:8px }
+    .cover svg { width:100%; height:100px }
+    .paper { fill:var(--cp-surface) }
+    .dot { fill:var(--cp-accent) }
+    small { font:600 .78rem/1.5 Consolas,"Courier New",Courier,monospace; color:var(--cp-accent); letter-spacing:.06em; text-transform:uppercase }
+    h2 { font-size:1.5rem; line-height:1.15; letter-spacing:-.035em }
+    a { color:inherit; text-underline-offset:4px }
+    a:hover { color:var(--cp-accent-hover); text-decoration:underline }
+    a:focus-visible { outline:3px solid var(--cp-accent); outline-offset:4px; border-radius:4px }
+    .title { justify-content:space-between; text-decoration:none }
+    .title span { color:var(--cp-accent) }
+    nav { margin-top:auto; flex-wrap:wrap; padding-top:16px; border-top:1px solid var(--cp-border); font-weight:600; font-size:.875rem }
+    article p { margin-bottom:12px }
+    @media(max-width:690px){ article {padding:20px} .cover {height:96px} .cover svg {height:80px} }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <svg aria-hidden="true" width="32" height="26" viewBox="0 0 32 26">
+        <path d="M2 10v6m5-11v16m5-18v20m5-16v12m0-6h4l5-7m-5 7 5 7"/>
+        <circle cx="28" cy="5" r="2"/><circle cx="28" cy="21" r="2"/>
+      </svg>
+      Boardroom Sketch
+    </header>
+    <h1>Documentation</h1>
+    <p>Learn how to run a meeting, see how the app interprets a conversation, or explore a proposed way to work with AI agents.</p>
+    <div class="guides">
+      <article>
+        <div class="cover">
+          <svg aria-hidden="true" viewBox="0 0 240 100">
+            <path stroke-dasharray="4 6" d="M22 72H90Q112 72 112 50T134 28H215"/>
+            <circle class="paper" cx="25" cy="72" r="9"/><circle class="dot" cx="112" cy="50" r="6"/>
+            <path class="paper" d="M200 43V8l29 10-29 9"/>
+            <path d="M49 32v17m9-27v36m9-46v56m9-38v21m9-16v10"/>
+          </svg>
+        </div>
+        <small>01 / Product guide</small>
+        <h2><a class="title" href="user-journeys.html">User journeys <span aria-hidden="true">→</span></a></h2>
+        <p>Start a recording or a solo thought. Follow it through the transcript, Post-it board, review and prototype.</p>
+        <nav aria-label="User journey shortcuts">
+          <a href="user-journeys.html#start">First capture</a>
+          <a href="user-journeys.html#boards">Post-it boards</a>
+        </nav>
+      </article>
+      <article>
+        <div class="cover">
+          <svg aria-hidden="true" viewBox="0 0 240 100">
+            <path d="M18 32h46M18 50h66M18 68h35M84 50h34M118 50l66-30m-66 30 66 30m-66-30h93"/>
+            <circle class="dot" cx="118" cy="50" r="11"/>
+            <g class="paper"><circle cx="184" cy="20" r="9"/><circle cx="184" cy="80" r="9"/><circle cx="211" cy="50" r="9"/></g>
+          </svg>
+        </div>
+        <small>02 / How it works</small>
+        <h2><a class="title" href="meeting-graph-flow.html">Meeting graph flow <span aria-hidden="true">→</span></a></h2>
+        <p>Trace a conversation from the first caption to a decision. See how topics, actions and recurring themes fit together.</p>
+        <nav aria-label="Meeting graph shortcuts">
+          <a href="meeting-graph-flow.html#live">Live flow</a>
+          <a href="meeting-graph-flow.html#themes">Themes</a>
+        </nav>
+      </article>
+      <article>
+        <div class="cover">
+          <svg aria-hidden="true" viewBox="0 0 240 100">
+            <path d="M120 33v15M53 60V48h134v12m-67-12v12"/>
+            <rect class="dot" x="94" y="7" width="52" height="26" rx="6"/>
+            <g class="paper"><rect x="30" y="60" width="46" height="33" rx="6"/><rect x="97" y="60" width="46" height="33" rx="6"/><rect x="164" y="60" width="46" height="33" rx="6"/></g>
+            <path d="M44 73h18M44 80h12m58-10 13 7-13 7Zm65 7 6 6 11-13"/>
+          </svg>
+        </div>
+        <small>03 / Concept proposal</small>
+        <h2><a class="title" href="workshop-crew.html">Workshop Crew <span aria-hidden="true">→</span></a></h2>
+        <p>Explore how a facilitator could ask specialist agents to research an idea and build a demo while the workshop is still running.</p>
+        <nav aria-label="Workshop Crew shortcuts">
+          <a href="workshop-crew.html#example">Example</a>
+          <a href="workshop-crew.html#agents">Agent directory</a>
+        </nav>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
