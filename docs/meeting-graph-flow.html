@@ -93,7 +93,7 @@
     .rail li:not(:last-child)::after { content:"→"; position:absolute; left:100%;width:24px;top:calc(50% - 14px);text-align:center;color:var(--cp-text-soft) }
     .rail a { display:block; border:1px solid var(--cp-border); border-radius:10px; background:var(--cp-surface); color:var(--cp-text); text-decoration:none; padding:12px 14px; height:100% }
     .rail small {display:block;margin-bottom:4px}
-    .rail li:nth-child(3) a,.rail a:hover { background:var(--cp-accent-soft); border-color:var(--cp-accent) }
+    .rail a:hover { background:var(--cp-accent-soft); border-color:var(--cp-accent) }
     .rail a:hover {text-decoration:underline}
     .map p {margin-top:16px; font-size:.92rem}
     .map p+p {margin-top:6px}
@@ -117,6 +117,96 @@
     summary {font-weight:600;cursor:pointer}
     details p {margin-top:12px}
     footer {margin-top:36px; border-top:1px solid var(--cp-border-strong);padding-top:20px}
+    #simulator {margin-top:28px;overflow:hidden;border:1px solid var(--cp-border);border-radius:16px;background:var(--cp-surface)}
+    .toolbar,.transport,.trace-title,.legend {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+    .toolbar,.transport {padding:16px 20px;justify-content:space-between}
+    .toolbar h2 {font-size:1.35rem;margin:0}
+    .toolbar label,.transport label {font-size:.88rem;font-weight:600}
+    button,select {background:var(--cp-surface);color:var(--cp-text);font:600 .9rem/1.3 "Segoe UI",Aptos,Calibri,sans-serif;border:1px solid var(--cp-border-strong);border-radius:.625rem;cursor:pointer;padding:9px 12px;min-height:40px;max-width:100%}
+    button:hover:not(:disabled),select:hover {background:var(--cp-accent-soft);border-color:var(--cp-accent)}
+    button:disabled {cursor:default;opacity:.45}
+    #play {min-width:88px;background:var(--cp-accent);color:var(--cp-accent-fg);border-color:var(--cp-accent)}
+    #play:hover {background:var(--cp-accent-hover)}
+    .toolbar label {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+    .trace-title {padding:12px 20px;background:var(--cp-accent-soft);gap:12px}
+    .trace-title strong {font-size:1.05rem}
+    .trace-layout {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr)}
+    .diagram {display:flex;flex-direction:column;background:var(--cp-bg-elevated);padding:20px;gap:16px}
+    #states {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-content:start;margin:auto 0;padding:0;list-style:none}
+    #states li {position:relative;min-width:0}
+    [data-agent] {--cp-role:var(--cp-text-soft);--cp-role-ink:color-mix(in srgb,var(--cp-role) 54%,var(--cp-text))}
+    [data-agent="Triage"] {--cp-role:var(--cp-accent)}
+    [data-agent="Extract"] {--cp-role:var(--cp-link)}
+    [data-agent="Connect"] {--cp-role:oklch(from var(--cp-accent) l c 300)}
+    [data-agent="Wrap up"] {--cp-role:oklch(from var(--cp-accent) l c 180)}
+    [data-agent="Compare topics"] {--cp-role:var(--cp-warning)}
+    [data-agent="Find themes"] {--cp-role:oklch(from var(--cp-accent) l c 120)}
+    [data-agent="Assess idea"] {--cp-role:oklch(from var(--cp-accent) l c 50)}
+    [data-agent="Write brief"] {--cp-role:oklch(from var(--cp-accent) l c 335)}
+    [data-agent="Build demo"] {--cp-role:oklch(from var(--cp-accent) l c 215)}
+    [data-agent="Ask"] {--cp-role:var(--cp-success)}
+    .state {width:100%;height:100%;display:grid;gap:4px;align-content:center;text-align:left;padding:10px 12px;border-color:var(--cp-border);font-size:.97rem;box-shadow:inset 4px 0 var(--cp-role);background:color-mix(in srgb,var(--cp-role) 7%,var(--cp-surface))}
+    .state span {font-size:.78rem;font-weight:500;color:color-mix(in srgb,var(--cp-text) 79%,var(--cp-bg))}
+    .state b {font:600 .73rem Consolas,"Courier New",Courier,monospace;letter-spacing:.04em;color:var(--cp-text-soft)}
+    .state b,#stepLabel,#inspect dt,.rail small,.rows li>small {color:var(--cp-role-ink)}
+    .rail [data-agent] a {border-top:3px solid var(--cp-role)}
+    .rows li:target {background:color-mix(in srgb,var(--cp-role) 8%,var(--cp-bg));border-color:var(--cp-role)}
+    .state:hover:not(:disabled) {border-color:var(--cp-role);background:color-mix(in srgb,var(--cp-role) 13%,var(--cp-surface))}
+    .state.done {border-color:var(--cp-border-strong)}
+    .state[aria-current="step"] {background:color-mix(in srgb,var(--cp-role) 18%,var(--cp-surface));border-color:var(--cp-role);outline:2px solid var(--cp-role);outline-offset:1px}
+    .state[aria-current="step"]:focus-visible {outline-offset:4px}
+    .wire {position:absolute;display:grid;place-items:center;top:50%;left:100%;width:28px;height:24px;transform:translateY(-50%);color:var(--cp-border-strong);font:22px/1 "Segoe UI",sans-serif}
+    .left .wire {left:auto;right:100%;transform:translateY(-50%) rotate(180deg)}
+    .down .wire {top:100%;left:50%;height:28px;transform:translateX(-50%) rotate(90deg)}
+    .wire.passed {color:var(--cp-role)}
+    .wire.pulse::after {content:"";position:absolute;left:0;width:7px;height:7px;background:var(--cp-role);border-radius:50%;animation:handoff .65s ease-in-out both}
+    @keyframes handoff {from{translate:0;opacity:0} 40%{opacity:1} to{translate:22px;opacity:0}}
+    .legend {font-size:.81rem;gap:6px 16px}
+    .legend span {display:inline-flex;align-items:center;gap:6px}
+    .legend span::before,#stepLabel::before {content:"";display:inline-block;width:10px;height:10px;background:var(--cp-role);border-radius:50%}
+    .legend [aria-current="true"] {font-weight:700;text-decoration:underline;text-decoration-color:var(--cp-role);text-underline-offset:4px}
+    #stepLabel::before {margin-right:8px}
+    #inspect {border-left:1px solid var(--cp-border);padding:20px;min-height:370px;box-shadow:inset 0 4px var(--cp-role)}
+    #inspect h3 {margin:8px 0 12px;font-size:1.45rem}
+    #inspect p,#inspect dd {font-size:.93rem}
+    #inspect dl {margin:12px 0 0}
+    #inspect dt {font-size:.74rem;text-transform:uppercase;letter-spacing:.065em;font-weight:700;color:var(--cp-accent);margin-top:12px}
+    #inspect dd {margin:2px 0 0}
+    .transport {border-bottom:1px solid var(--cp-border);justify-content:flex-start}
+    .transport input {min-width:80px;flex:1;accent-color:var(--cp-accent);cursor:pointer}
+    .transport output {font:600 .85rem Consolas,monospace;min-width:65px;text-align:center}
+    .transport label {margin-left:auto}
+    .hint {padding:12px 20px;font-size:.85rem}
+    .fork {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 16px 16px;background:var(--cp-bg-elevated)}
+    .fork button {display:grid;text-align:left;gap:4px;align-content:start;border-color:var(--cp-border)}
+    .fork button[aria-pressed=true] {border-color:var(--cp-accent);background:var(--cp-accent-soft)}
+    .fork span {font-weight:400;font-size:.85rem}
+    .fork b {color:var(--cp-accent)}
+    .fork-title {font-weight:600;padding:12px 16px;background:var(--cp-bg-elevated);border-top:1px solid var(--cp-border)}
+    .wire {color:var(--cp-text-soft)}
+    .memory {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+    .memory article {padding:18px;font-size:.92rem}
+    .memory h3 {font-size:1.05rem}
+    @media(max-width:880px){
+      .trace-layout,.memory {grid-template-columns:1fr}
+      #inspect {min-height:0;border-left:0;border-top:1px solid var(--cp-border)}
+      .memory {gap:8px}
+    }
+    @media(max-width:580px){
+      .diagram,.toolbar,.transport,#inspect {padding:12px}
+      .toolbar label,.toolbar select {width:100%}
+      .state {padding:8px;font-size:.88rem}
+      #states {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+      .down .wire {height:22px}
+      .transport button {padding:8px}
+      .transport input {order:5;flex-basis:100%}
+      .hint {padding:0 12px 12px}
+      .trace-title {padding:12px}
+      .fork {grid-template-columns:1fr}
+      .transport {position:sticky;top:0;z-index:1;background:var(--cp-surface)}
+      #simulator {overflow:clip}
+    }
+    @media(prefers-reduced-motion:reduce){.wire.pulse::after {display:none}}
     @media(max-width:880px){
       .rail {grid-template-columns:repeat(3,1fr); gap:16px 24px}
       .rail li:nth-child(3)::after {display:none}
@@ -134,6 +224,7 @@
       nav {gap:12px}
     }
     @media print {
+      #simulator {display:none}
       nav,footer a {display:none}
       main {width:100%;padding:0}
       body {font-size:10pt}
@@ -161,19 +252,72 @@
     </nav>
   </header>
   <nav aria-label="Guide sections" style="margin-top:20px;font-size:.875rem">
-      <a href="#live">Live flow</a><a href="#parallel">Parallel work</a><a href="#themes">Themes</a>
+      <a href="#simulator">State diagram</a><a href="#memory">Session memory</a><a href="#live">Live flow</a><a href="#parallel">Parallel work</a><a href="#themes">Themes</a>
   </nav>
   <h1>From transcript to meeting map</h1>
   <p class="intro"><strong>Topics come before themes.</strong> The app finds topics and the ideas discussed under them in the same pass. Later, it looks for patterns across meetings in a recurring series.</p>
 
+  <section id="simulator" aria-label="Interactive state diagram" hidden>
+    <div class="toolbar">
+      <h2>Follow a conversation</h2>
+      <label>Scenario <select id="scenario"></select></label>
+    </div>
+    <div class="trace-title"><small id="speaker"></small><strong id="quote"></strong></div>
+    <div class="transport">
+      <button id="play" type="button">Play</button>
+      <button id="back" type="button">Previous</button>
+      <button id="next" type="button">Next</button>
+      <button id="reset" type="button">Restart</button>
+      <input type="range" min="1" value="1" id="seek" aria-label="Jump to step">
+      <output id="position" for="seek"></output>
+      <label>Speed <select id="speed"><option value="8000">0.5×</option><option value="4000" selected>1×</option><option value="2000">2×</option></select></label>
+    </div>
+    <div class="trace-layout">
+      <div class="diagram">
+        <ol id="states" aria-label="Select a state to inspect it"></ol>
+        <div class="legend" id="agents" role="group" aria-label="Agents in this scenario"></div>
+      </div>
+      <div id="inspect" aria-live="polite" aria-atomic="true">
+        <small id="stepLabel"></small>
+        <h3 id="stage"></h3>
+        <p id="why"></p>
+        <dl>
+          <dt>Context in</dt><dd id="context"></dd>
+          <dt>Result</dt><dd id="result"></dd>
+          <dt>Copilot session</dt><dd id="session"></dd>
+          <dt>What the app keeps</dt><dd id="kept"></dd>
+        </dl>
+      </div>
+    </div>
+    <p class="fork-title">Explore a Triage branch · select an example to start at the verdict</p>
+    <div class="fork">
+      <button type="button" data-route="extract_now"><b>Extract now →</b><span>Decision, commitment, correction or reversal</span></button>
+      <button type="button" data-route="batch"><b>Batch →</b><span>Agreement, objection, fact, question, answer, risk or intention</span></button>
+      <button type="button" data-route="skip"><b>Skip →</b><span>Greeting, small talk, filler or call setup</span></button>
+    </div>
+    <p class="hint">Colour identifies the agent, not the session. Grey steps run in the app. Each AI number is a fresh session; Chat A is persistent. This offline simulation shows parallel work one event at a time.</p>
+  </section>
+
+  <section id="memory">
+    <small>Session memory</small>
+    <h2>What remembers the meeting?</h2>
+    <p>One Copilot runtime serves the app. That does <strong>not</strong> mean one shared conversation. The app supplies context to each analysis call.</p>
+    <div class="memory">
+      <article><small>Not reused · AI 01, 02…</small><h3>Analysis calls</h3><p>Triage, Extract, Connect, Wrap up, topic matching, themes and prototype generation each start a fresh session when they call Copilot. The app disconnects after the response. It does not resume that conversation for the next call.</p></article>
+      <article><small>Persistent · Chat A</small><h3>Ask</h3><p>One conversation per meeting occurrence and GitHub account. A follow-up can use earlier chat turns. A different meeting or account gets a different conversation. Clearing chat requests deletion of its saved history.</p></article>
+      <article><small>Saved · SQLite</small><h3>Application memory</h3><p>The local database holds the transcript, accepted graph changes, evidence, summary and chat messages. A fresh AI session can still see earlier facts because the app selects and sends them again.</p></article>
+    </div>
+    <p class="hint" style="padding:12px 0 0">“Not reused” describes how the app handles a session. Disconnecting is not a guarantee that a provider or runtime deletes all data.</p>
+  </section>
+
   <div class="map">
     <ol class="rail" aria-label="Select a step to see the example">
-      <li><a href="#save"><small>01</small>Save &amp; group</a></li>
-      <li><a href="#triage"><small>02</small>Triage</a></li>
-      <li><a href="#extract"><small>03</small>Extract</a></li>
-      <li><a href="#check"><small>04</small>Verify &amp; apply</a></li>
-      <li><a href="#connect"><small>05</small>Connect</a></li>
-      <li><a href="#wrap"><small>06</small>Wrap up</a></li>
+      <li data-agent="App"><a href="#save"><small>01</small>Save &amp; group</a></li>
+      <li data-agent="Triage"><a href="#triage"><small>02</small>Triage</a></li>
+      <li data-agent="Extract"><a href="#extract"><small>03</small>Extract</a></li>
+      <li data-agent="App"><a href="#check"><small>04</small>Verify &amp; apply</a></li>
+      <li data-agent="Connect"><a href="#connect"><small>05</small>Connect</a></li>
+      <li data-agent="Wrap up"><a href="#wrap"><small>06</small>Wrap up</a></li>
     </ol>
     <p><strong>During the meeting:</strong> new turns keep entering the flow. Triage advises in parallel. Extract and Verify repeat for each batch. Connect periodically revisits the map.</p>
     <p><strong>When the meeting ends:</strong> Wrap up reviews the result. <a href="#themes">Theme detection</a> is a separate step for recurring meetings.</p>
@@ -183,7 +327,7 @@
     <small>One meeting · Illustrative transcript</small>
     <h2>Who will test guest checkout?</h2>
     <ol class="rows">
-      <li id="save">
+      <li id="save" data-agent="App">
         <small>01</small>
         <div><h3>Save captions and group turns</h3>
           <p>The app saves captions locally as they arrive. Teams can revise a line while someone is speaking. The app groups lines into turns so it doesn’t analyse the same sentence over and over.</p>
@@ -195,7 +339,7 @@
           <p>Sam starts speaking, so Maya’s turn is ready.</p>
         </div>
       </li>
-      <li id="triage">
+      <li id="triage" data-agent="Triage">
         <small>02</small>
         <div><h3>Decide what needs attention</h3>
           <p>Triage looks at the turn, recent context and open items. It recommends <strong>extract now</strong>, <strong>batch</strong> or <strong>skip</strong>. Extraction doesn’t wait for a late recommendation. A skipped turn stays in the transcript.</p>
@@ -204,7 +348,7 @@
           <p>“Thanks, everyone” can be skipped. Sam’s question goes forward. A short reply like “I will” can matter because it answers that question.</p>
         </div>
       </li>
-      <li id="extract">
+      <li id="extract" data-agent="Extract">
         <small>03</small>
         <div><h3>Extract topics and items together</h3>
           <p>Copilot reads up to <strong>8 turns</strong> at a time. The app normally waits up to <strong>12 seconds</strong> to fill a batch. It supplies existing topics, relevant items and previous turns so the model can reuse what is already on the map.</p>
@@ -217,7 +361,7 @@
           <p>Both items belong to one topic. Neither is a confirmed decision.</p>
         </div>
       </li>
-      <li id="check">
+      <li id="check" data-agent="App">
         <small>04</small>
         <div><h3>Check the evidence and update the map</h3>
           <p>Copilot proposes changes. The app checks the quoted words against the transcript, validates references and enforces status rules before saving changes. The map is a graph: items are <strong>nodes</strong> and their relationships are <strong>edges</strong>.</p>
@@ -226,7 +370,7 @@
           <p>“Could we” is not an agreement. “Who will test” does not name an owner. The app won’t turn an unowned task into a commitment.</p>
         </div>
       </li>
-      <li id="connect">
+      <li id="connect" data-agent="Connect">
         <small>05</small>
         <div><h3>Connect later answers to earlier questions</h3>
           <p>Normally after every <strong>four live extractions</strong>, or sooner at Triage’s request, Copilot reviews the conversation so far against the graph. It looks for answers, owners, dependencies, objections, reversals and duplicates. The app checks those changes too.</p>
@@ -237,7 +381,7 @@
           <p><strong>Connection:</strong> Jo’s commitment answers Sam’s question. The test is not yet done.</p>
         </div>
       </li>
-      <li id="wrap">
+      <li id="wrap" data-agent="Wrap up">
         <small>06</small>
         <div><h3>Review the final outcome</h3>
           <p>After recording ends, Wrap up checks what was settled, fills important gaps, merges duplicates and writes a short summary. The decision, action and open-item lists come from the graph. People’s corrections take priority over AI suggestions.</p>
@@ -281,5 +425,350 @@
   </details>
   <footer><span>Boardroom Sketch · Meeting graph guide</span><a href="#top">Back to the flow ↑</a></footer>
 </main>
+<script>
+  (() => {
+    const byId = id => document.getElementById(id);
+    const state = (name, why, context, result, kept, kind = "local", agent = "App") =>
+      ({ name, why, context, result, kept, kind, agent });
+    const ai = (name, why, context, result, kept, agent = name) =>
+      state(name, why, context, result, kept, "fresh", agent);
+    const chat = (...fields) => state(...fields, "chat", "Ask");
+    const saved = state("Save caption", "Recording does not wait for Copilot.",
+      "The speaker, words, recording ID and time from Teams.",
+      "Insert a new caption or update the same line if Teams revises it.",
+      "The transcript is saved locally before analysis starts.");
+    const turn = state("Finish turn", "A speaker change or four seconds of silence ends a turn. Long monologues also split at a line break after 45 seconds or 1,200 characters.",
+      "Saved caption lines from the same speaker.",
+      "Add the turn to the pending batch and start Triage alongside the batch timer.",
+      "The caption lines stay in SQLite. The live queues are in memory.");
+    const triage = (route, expects, touches, wake = false) => ai("Triage",
+      "Advise how soon to read this turn. Triage cannot write to the meeting graph.",
+      "The new turn, up to two previous turns and a list of open questions, decisions, claims and actions.",
+      `Route: ${route}. Likely content: ${expects}. Open items touched: ${touches}. Request early Connect: ${wake ? "yes" : "no"}.`,
+      "The app logs the verdict. The next turn gets its own Triage call.");
+    const batch = state("Wait for batch", "Questions, answers, risks, facts, intentions, agreements and objections usually wait for nearby turns.",
+      "Pending turns that have not been skipped.",
+      "Flush when the oldest has waited 12 seconds, eight turns are queued, an urgent verdict arrives or recording ends.",
+      "Pending turns wait in memory. The original words remain saved.");
+    const urgent = state("Extract now", "A commitment, decision, correction or reversal can bring extraction forward.",
+      "The urgent verdict and the current queue.",
+      "Schedule a flush now. An extraction already running finishes first.",
+      "This only changes scheduling. No decision or action has been saved yet.");
+    const extract = result => ai("Extract", "Identify topics and items in the same call. Reuse known topics where possible.",
+      "Up to eight new turns, the preceding two for context, existing topics, relevant items, open threads and speaker labels.",
+      result, "Proposals are not graph facts yet. They must pass the app’s checks.");
+    const verify = result => state("Verify & apply", "Check evidence against the quoted transcript lines, validate IDs and statuses, and protect human edits.",
+      "Proposed changes, the current graph and transcript references.",
+      result, "Valid changes, evidence and an operation history in SQLite. Rejections are logged.");
+    const nextTurn = state("Wait for speech", "The recording is still running. The next turn repeats the cycle.",
+      "The saved meeting graph and recent speaking turns.",
+      "New captions can extend existing topics or introduce new ones.",
+      "The app carries the context forward. No analysis chat is kept open.");
+    const connect = ai("Connect", "Usually due after four successful extractions. A possible reversal can trigger it sooner. It can be deferred if the queue is busy.",
+      "The conversation so far, the current graph, its links and items removed by people. For long transcripts, quoted and recent turns take priority.",
+      "Propose links, status changes, missing items or merges. Inferred links include a reason.",
+      "The proposal goes through validation before the graph changes.");
+    const end = state("Finish recording", "Flush the unfinished turn and drain pending batches before the final review.",
+      "Saved captions and any remaining live work.",
+      "Finish the last extractions. Wrap up takes the place of a final Connect.",
+      "The transcript is still available even if a model call fails.");
+    const wrap = ai("Wrap up", "Check what was actually settled and what is still open. Do not treat silence as agreement.",
+      "The saved transcript for this sitting, including turns skipped in live extraction, and the graph. Very long meetings are trimmed to fit.",
+      "Propose final graph changes and write a short summary. Example: Jo owns mobile testing. Desktop is undecided.",
+      "The app checks the proposed changes and stores the summary separately.");
+    const brief = state("Publish brief", "The app builds the lists from the checked graph, not from another summary prompt.",
+      "Accepted decisions, actions, risks and open questions, plus the summary.",
+      "The meeting brief and map show the same underlying information.",
+      "The graph, evidence and summary remain available when the meeting is reopened.");
+    const question = extract("Reuse Guest checkout. Add an open question: Who will test the mobile flow?");
+    const questionSaved = verify("Save the question. Nobody has accepted responsibility yet.");
+    const commitment = extract("Propose an action: test guest checkout on mobile. Owner: Jo. Due Friday.");
+    const committed = verify("Jo’s quoted promise supports a committed action. It is not marked done.");
+    const examples = [
+      {
+        name:"Two turns · see context carry over", speaker:"Sam → Jo", quote:"“Who will test guest checkout?” → “I’ll test it on mobile by Friday.”",
+        steps:[saved,turn,triage("batch","question","none"),batch,question,questionSaved,
+          state("Jo replies", "A later turn starts a new cycle, not a continuation of the previous model session.",
+            "Jo: “I’ll test it on mobile by Friday.”", "Save Jo’s words and queue her finished turn. Sam’s question is now in the graph.",
+            "Both speakers’ lines and the open question."),
+          triage("extract_now","commitment and answer","Sam’s testing question"),urgent,commitment,committed,nextTurn]
+      },
+      {
+        route:"extract_now",name:"Extract now · commitment", speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
+        steps:[saved,turn,triage("extract_now","commitment","mobile testing"),urgent,commitment,committed,nextTurn]
+      },
+      {
+        route:"batch",name:"Batch · question",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
+        steps:[saved,turn,triage("batch","question","none"),batch,question,questionSaved,nextTurn]
+      },
+      {
+        route:"skip",name:"Skip · meeting logistics",speaker:"Jo",quote:"“I’m just adjusting my microphone.”",
+        steps:[saved,turn,triage("skip","meeting logistics","none"),
+          state("Skip extraction","This verdict arrived before the batch was taken. The turn is not an answer and touches no open thread.",
+            "A skip recommendation checked by the app.","Remove this turn from the pending batch. No Extract call is needed for it alone.",
+            "The words stay in the transcript and can still be read at wrap-up."),nextTurn]
+      },
+      {
+        name:"Override skip · a short reply",speaker:"Sam → Jo",quote:"“Will you own the mobile test?” → “Yes.”",
+        steps:[saved,turn,triage("skip","other","none identified"),
+          state("Override → batch","The model misclassified a short reply. Code checks whether the preceding turn ends in a question mark or the verdict touches an open item.",
+            "Sam’s question, Jo’s reply and the proposed skip.","Change skip to batch. A short answer can change the meaning of the meeting.",
+            "The log records the original recommendation and why the app overrode it."),
+          batch,extract("Read “Yes” alongside Sam’s question. Propose Jo as owner only if the evidence supports that reading."),
+          verify("Accept only supported links and statuses. Without an owner the action cannot be committed."),nextTurn]
+      },
+      {
+        name:"Early Connect · reversal",speaker:"Maya",quote:"“We’ve decided to postpone the mobile pilot after all.”",
+        steps:[saved,turn,triage("extract_now","decision and correction","the earlier pilot decision",true),urgent,
+          extract("Propose the new decision and identify the earlier choice it may change."),
+          verify("Save only supported changes. The early Connect request is pending."),connect,
+          verify("If the evidence supports a reversal, update the earlier decision and link the new one. Keep the history."),nextTurn]
+      },
+      {
+        name:"Triage late · extraction continues",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
+        steps:[saved,turn,ai("Triage starts","The timer runs independently. Triage can have two requests in flight and six waiting.",
+          "Sam’s turn, recent turns and open threads.","No verdict is available when the batch is ready.",
+          "The turn is still queued for extraction. A failed verdict is logged.", "Triage"),
+          state("Timer expires","A missing, late or malformed verdict is not treated as a skip.",
+            "The batch has reached its wait limit.","Proceed to Extract without waiting for Triage.","The original transcript is unchanged."),
+          question,questionSaved,nextTurn]
+      },
+      {
+        name:"Fourth batch · connect an answer",speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
+        steps:[saved,turn,triage("extract_now","commitment","testing question"),urgent,commitment,committed,
+          state("Connect due","Three extractions have already succeeded. Jo’s batch is the fourth.",
+            "The live counter, pending turns and remaining call budget.","The recording is still live and the queue is clear, so run Connect.",
+            "The batch counter resets. The saved map is unchanged until the review is checked."),
+          connect,verify("Link Jo’s commitment to the earlier question. Mark the question answered, but leave the task open."),nextTurn]
+      },
+      {
+        name:"Extract fails · retry once",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
+        steps:[saved,turn,triage("batch","question","none"),batch,
+          ai("Extract fails","The model request fails before a result can be checked.","The pending turns and relevant graph context.",
+            "No changes are applied. Keep the batch for a second attempt.","The failure is logged, and the transcript is unaffected.", "Extract"),
+          ai("Retry Extract","The retry is a new call, not a follow-up chat.","The queued words and current graph, supplied again by the app.",
+            "In this example the retry fails too. After two failed attempts the turn leaves the live queue.",
+            "The words are still saved and can be considered at wrap-up.", "Extract"),
+          end,wrap,brief]
+      },
+      {
+        name:"Parallel branch · topic echo",speaker:"Next week",quote:"“Can we revisit the mobile purchase flow?”",
+        steps:[saved,turn,triage("batch","question","none"),batch,
+          extract("Propose a topic called Mobile purchase flow and the question under it."),verify("Save the topic and notify the series feature."),
+          state("Match titles","Compare the new topic against earlier meetings in this series.",
+            "Mobile purchase flow versus last week’s Guest checkout.","An exact match can be linked locally. These titles differ, so ask for a comparison.",
+            "The original topics keep separate identities."),
+          ai("Compare topics","Check whether differently named topics refer to the same concern.",
+            "New and earlier topics from the same series.","Suggest an echo if these discussions are related. An empty match is valid.",
+            "The app saves accepted matches in series data, outside the meeting graph."),nextTurn]
+      },
+      {
+        name:"End meeting · wrap up and themes",speaker:"Recurring meeting",quote:"“We’ve decided to pilot guest checkout on mobile.”",
+        steps:[saved,turn,triage("extract_now","decision","guest checkout"),urgent,
+          extract("Propose a decision to pilot guest checkout on mobile."),verify("Save the mobile decision. Desktop support is still open."),
+          end,wrap,brief,
+          state("Series check","Series analysis runs separately from the meeting graph.",
+            "Compare topics with earlier sittings. Exact wording can match locally; other matches can need a fresh model call.",
+            "In this example there are four topics from two meetings, enough to check for themes.",
+            "Topic matches are stored separately. Below the threshold, the theme call is skipped."),
+          ai("Find themes","Look for a shared concern across topics, not a label for every meeting.",
+            "Topic titles and meeting dates from this series.","Guest checkout and Shorter payment forms may share the theme Fewer steps to purchase.",
+            "The app saves themes with a reason and at least two topic references. None is a valid result.")]
+      },
+      {
+        name:"Parallel branch · prototype",speaker:"Maya",quote:"“Let’s mock up a button to continue as a guest.”",
+        steps:[saved,turn,triage("batch","intention","guest checkout"),batch,
+          extract("Propose a guest checkout button and a request for a mock-up."),verify("An accepted change notifies the prototype feature. Recording continues independently."),
+          ai("Assess idea","Check whether the proposal is concrete enough for a clickable demo.",
+            "The changed idea and relevant conversation.","Example: strong candidate. A weaker one can be offered as a manual build instead.",
+            "The verdict is saved. Approval is not inferred from enthusiasm."),
+          state("Build gate","Automatic meeting builds require consent, a non-confidential meeting, the setting enabled and remaining budget.",
+            "Eligibility, existing prototypes and time since the idea changed.","In this live example, wait for 45 seconds without a change before building.",
+            "The build is queued separately. A repeated idea can be associated with an existing prototype."),
+          ai("Write brief","Describe the intended interaction before generating code.","Relevant ideas and their evidence.",
+            "Define audience, screen, behaviour and assumptions.","The brief is passed to the next step, not remembered through a shared chat."),
+          ai("Build demo","A separate code-writing session produces the demo.","The brief and relevant constraints.",
+            "A candidate page for the app to check.","A candidate is not a ready prototype."),
+          state("Check & test","The server checks the page and the app tests it in a locked frame.",
+            "Generated code and test results.","A passing version becomes available. A failure may trigger a separate repair call.",
+            "Version history and source references. A failed revision does not replace a working version.")]
+      },
+      {
+        name:"Ask · persistent conversation",speaker:"You",quote:"“Who owns testing?” → “When is it due?”",
+        steps:[state("Open Ask","Ask is separate from the automatic graph pipeline.","One meeting occurrence and the selected GitHub account.",
+          "Look up the conversation using both identifiers.","Chat messages are stored locally per occurrence and account."),
+          chat("First question","Start a conversation if this key has not been used before.","The transcript, meeting instructions and “Who owns testing?”",
+            "Example answer: Jo volunteered to test the mobile flow.","The app saves the question and answer. The SDK conversation has a stable identity."),
+          chat("Follow-up","With the same account, sitting and caption count, the app reuses the open chat.",
+            "“When is it due?” plus the earlier chat turns.","The assistant understands that “it” refers to the test and answers “Friday.”",
+            "Both exchanges are part of the same conversation. They are not sent to Triage."),
+          state("More captions","Another caption arrives before the next question.","The app compares the current caption count with the count supplied to Ask.",
+            "When the count changes, release the open handle and prepare the updated transcript. A same-count edit can be missed.",
+            "The chat key and saved messages remain. Disconnect is not deletion."),
+          chat("Resume Ask","On the next question, the app requests the same SDK session if its metadata still exists.",
+            "The same key, refreshed transcript and previous chat context. Very long transcripts use the last 300,000 characters.",
+            "Continue the conversation. If the SDK has no session to resume, it creates one.",
+            "Idle handles are released after about 30 minutes. A different sitting or account has a separate key."),
+          state("Clear chat","Only when you choose to clear the conversation.","Current meeting and account key.",
+            "Clear local chat messages and request deletion of the matching SDK conversation.",
+            "The meeting transcript and graph remain. Previously sent data cannot be recalled.")]
+      },
+      {
+        name:"Analysis off · record only",speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
+        steps:[saved,state("Live analysis off","The live graph requires permission. This example starts with it off.",
+          "A saved caption and the live analysis setting.","No Triage, Extract or Connect call for this caption.",
+          "Only the recording data is needed. You can request a saved meeting analysis later.")]
+      },
+      {
+        name:"Saved meeting · rebuild",speaker:"You",quote:"“Read it again”",
+        steps:[state("Load transcript","The user requests a new version. No live Triage is needed.",
+          "Saved sessions for the sitting, in order.","Remove repeated restart lines and group the remaining lines into turns.",
+          "Keep the current graph available. Carry forward human changes and removals."),
+          state("Build batches","A saved meeting does not need a live timer.","The reconstructed turns.",
+            "Group up to eight turns or 6,000 characters per batch.","A separate graph version receives the results."),
+          extract("Propose changes for this batch against the version being built."),verify("Apply the checked changes to the new version only."),
+          state("Repeat batches","Each further Extract gets its own fresh session.","The next batch and the updated graph.",
+            "After each sixth batch, run Connect if at least two batches remain. Repeat until all batches are processed.",
+            "The old version remains current during the build."),
+          wrap,state("Switch versions","Only a successful rebuild replaces the displayed version.",
+            "Checked changes and the new summary.","Show the new version. A stop or failure keeps the previous one.",
+            "Versions and human edits remain in local storage.")]
+      }
+    ];
+
+    const picker = byId("scenario");
+    const states = byId("states");
+    const seek = byId("seek");
+    const play = byId("play");
+    const branches = document.querySelectorAll(".fork button");
+    const narrow = matchMedia("(max-width:580px)");
+    const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+    let steps, index = 0, timer;
+    examples.forEach((example, i) => picker.add(new Option(example.name, i)));
+
+    function pause() {
+      clearInterval(timer);
+      timer = undefined;
+      play.textContent = index === steps.length - 1 ? "Replay" : "Play";
+    }
+
+    function show(next) {
+      const previous = index;
+      index = next;
+      if (index === steps.length - 1) pause();
+      else if (!timer) play.textContent = "Play";
+      const step = steps[index];
+      const fresh = step.kind === "fresh";
+      const persistent = step.kind === "chat";
+      const session = persistent ? "Chat A · Persistent for this meeting and account." :
+        fresh ? `${step.code} · Fresh session. The next call does not reuse its chat history.` :
+        "No model call. This step runs in the app.";
+      [...states.children].forEach((node, i) => {
+        const button = node.firstElementChild;
+        if (i === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+        button.classList.toggle("done", i < index);
+        const wire = node.querySelector(".wire");
+        if (wire) {
+          wire.classList.toggle("passed", i < index);
+          wire.classList.toggle("pulse", i === previous && index === previous + 1);
+        }
+      });
+      byId("inspect").dataset.agent = step.agent;
+      for (const entry of byId("agents").children) {
+        entry.setAttribute("aria-current", String(entry.dataset.agent === step.agent));
+      }
+      byId("stepLabel").textContent = `Step ${index + 1} / ${steps.length} · ${step.agent}${step.kind === "local" ? "" : ` · ${step.code}`}`;
+      byId("stage").textContent = step.name;
+      for (const field of ["why","context","result","kept"]) byId(field).textContent = step[field];
+      byId("session").textContent = session;
+      byId("position").textContent = `${index + 1} / ${steps.length}`;
+      seek.value = index + 1;
+      seek.setAttribute("aria-valuetext", `${index + 1} of ${steps.length}: ${step.name}`);
+      byId("back").disabled = index === 0;
+      byId("next").disabled = index === steps.length - 1;
+      if (!reduced.matches && previous !== index && byId("stage").animate) {
+        byId("stage").animate([{opacity:.6,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:240});
+      }
+    }
+
+    function jump(i) { pause(); show(i); }
+    function layout() {
+      const width = narrow.matches ? 2 : 3;
+      [...states.children].forEach((node,i) => {
+        const row = Math.floor(i / width);
+        const col = i % width;
+        node.style.gridRow = row + 1;
+        node.style.gridColumn = row % 2 ? width - col : col + 1;
+        node.className = col === width - 1 ? "down" : row % 2 ? "left" : "right";
+      });
+    }
+    function load() {
+      const example = examples[picker.selectedIndex];
+      branches.forEach(button=>button.setAttribute("aria-pressed", String(example.route===button.dataset.route)));
+      let calls = 0;
+      steps = example.steps.map(step => ({...step, code:step.kind === "fresh"
+        ? `AI ${String(++calls).padStart(2,"0")}` : step.kind === "chat" ? "Chat A" : "App"}));
+      byId("speaker").textContent = example.speaker;
+      byId("quote").textContent = example.quote;
+      seek.max = steps.length;
+      const agents = new Set(steps.map(step => step.agent));
+      byId("agents").replaceChildren(...Array.from(agents, agent => {
+        const entry = document.createElement("span");
+        entry.dataset.agent = agent;
+        entry.textContent = agent;
+        return entry;
+      }));
+      states.replaceChildren();
+      steps.forEach((step,i) => {
+        const node = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "state";
+        button.dataset.agent = step.agent;
+        const tag = document.createElement("b");
+        tag.textContent = `${String(i + 1).padStart(2,"0")} / ${step.code}`;
+        const memory = document.createElement("span");
+        memory.textContent = step.kind === "fresh" ? "Not reused" : step.kind === "chat" ? "Persistent" : "No AI session";
+        button.append(tag, document.createTextNode(step.name), memory);
+        button.onclick = () => jump(i);
+        node.append(button);
+        if (i < steps.length - 1) {
+          const wire = document.createElement("span");
+          wire.className = "wire";
+          wire.dataset.agent = steps[i + 1].agent;
+          wire.setAttribute("aria-hidden","true");
+          wire.textContent = "→";
+          node.append(wire);
+        }
+        states.append(node);
+      });
+      layout();
+      jump(0);
+    }
+    function run() {
+      if (index === steps.length - 1) show(0);
+      play.textContent = "Pause";
+      timer = setInterval(() => show(index + 1), Number(byId("speed").value));
+    }
+    picker.onchange = load;
+    branches.forEach(button=>button.onclick=()=>{
+      picker.selectedIndex=examples.findIndex(example=>example.route===button.dataset.route);
+      load();
+      jump(steps.findIndex(step=>step.name==="Triage"));
+      byId("simulator").scrollIntoView({block:"start"});
+    });
+    play.onclick = () => timer ? pause() : run();
+    byId("speed").onchange = () => { if (timer) {pause(); run();} };
+    byId("back").onclick = () => jump(index - 1);
+    byId("next").onclick = () => jump(index + 1);
+    byId("reset").onclick = () => jump(0);
+    seek.oninput = () => jump(Number(seek.value) - 1);
+    narrow.addEventListener("change",layout);
+    document.addEventListener("visibilitychange", () => { if(document.hidden) pause(); });
+    load();
+    byId("simulator").hidden = false;
+  })();
+</script>
 </body>
 </html>
