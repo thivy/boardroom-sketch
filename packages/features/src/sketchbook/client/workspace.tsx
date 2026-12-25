@@ -1,0 +1,105 @@
+import { Button, buttonVariants } from "@app/ui/components/button";
+import { cn } from "@app/ui/lib/utils";
+import {
+  LibraryIcon,
+  ListChecksIcon,
+  LoaderCircleIcon,
+  MicIcon,
+  PlayIcon,
+  ShapesIcon,
+} from "lucide-react";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
+
+type Link = ReactElement<Record<string, unknown>>;
+
+export function Workspace({
+  record,
+  sample,
+  library,
+  actions,
+  prototypes,
+  children,
+  onThink,
+  opening,
+  error,
+}: {
+  record: Link;
+  sample: Link;
+  library: Link;
+  actions: Link;
+  prototypes: Link;
+  children: ReactNode;
+  onThink: () => void;
+  opening: boolean;
+  error?: string;
+}) {
+  const views = [
+    { label: "Library", icon: LibraryIcon, link: library },
+    { label: "My actions", icon: ListChecksIcon, link: actions },
+    { label: "Prototypes", icon: ShapesIcon, link: prototypes },
+  ];
+  return (
+    <div className="h-full overflow-y-auto">
+      <header className="bg-card">
+        <div className="workspace flex flex-wrap items-center justify-between gap-4 pt-7 pb-5">
+          <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.045em]">Workspace</h1>
+          <nav aria-label="Capture" className="flex flex-wrap items-center gap-2">
+            {cloneElement(
+              record,
+              {
+                className: buttonVariants({ size: "lg" }),
+              },
+              <>
+                <span className="me-1 size-2.5 rounded-full bg-[#ee5361] ring-2 ring-[#ee5361]/20" />
+                Record a meeting
+              </>,
+            )}
+            <Button size="lg" variant="secondary" onClick={onThink} disabled={opening}>
+              {opening ? <LoaderCircleIcon className="animate-spin" /> : <MicIcon />} Think aloud
+            </Button>
+            {cloneElement(
+              sample,
+              {
+                className: cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  "text-xs text-muted-foreground",
+                ),
+              },
+              <>
+                <PlayIcon className="size-3 fill-current" />
+                Watch a sample
+              </>,
+            )}
+          </nav>
+          {error && (
+            <p role="alert" className="w-full text-destructive">
+              {error}
+            </p>
+          )}
+        </div>
+      </header>
+      <div className="sticky top-0 z-10 border-b bg-card">
+        <nav
+          aria-label="Workspace views"
+          className="workspace no-scrollbar flex gap-4 overflow-x-auto pb-0 sm:gap-6"
+        >
+          {views.map(({ label, icon: Icon, link }) =>
+            cloneElement(
+              link,
+              {
+                key: label,
+                className:
+                  "inline-flex shrink-0 items-center gap-2 border-b-2 border-transparent px-0.5 py-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[status=active]:border-highlight data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-highlight",
+              },
+              <>
+                <Icon aria-hidden="true" className="hidden size-4 sm:block" />
+                {label}
+              </>,
+            ),
+          )}
+        </nav>
+      </div>
+      <div className="workspace pt-6">{children}</div>
+    </div>
+  );
+}

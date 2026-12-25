@@ -7,7 +7,6 @@ import { toast } from "@app/ui/components/toast";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cloneElement } from "react";
-import { AppHeader } from "../../app-header";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { friendlyDay, initials, plural } from "../../shared/client/format";
@@ -116,8 +115,9 @@ export function ActionsPage({
   const meetings = [...Map.groupBy(shown, (action) => action.occurrenceId).values()];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <AppHeader title="My actions">
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold tracking-tight">Open actions</h2>
         {!asking && (
           <SegmentedControl
             aria-label="Whose actions"
@@ -128,101 +128,97 @@ export function ActionsPage({
             <SegmentedControlItem value="everyone">Everyone&apos;s</SegmentedControlItem>
           </SegmentedControl>
         )}
-      </AppHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="workspace grid gap-5">
-          {list.isError && (
-            <p role="alert" className="text-sm text-red-pencil">
-              {list.error.message}
-            </p>
-          )}
-          {asking ? (
-            <WhoAreYou speakers={speakers} me={me} onMe={onMe} />
-          ) : (
-            <>
-              {list.data && (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-base font-medium tracking-tight">
-                    {shown.length === 0
-                      ? whose === "mine"
-                        ? "Nothing is waiting for you"
-                        : "Nothing is waiting"
-                      : plural(shown.length, "open action")}
-                  </p>
-                  {whose === "mine" && you && (
-                    <Button
-                      variant="ghost"
-                      className="text-muted-foreground"
-                      onClick={() => actionsView.set({ choosing: true })}
-                    >
-                      <Avatar initials={initials(you.name)} className="size-6" />
-                      {you.name} · Change
-                    </Button>
-                  )}
-                </div>
-              )}
-              {meetings.map((group) => (
-                <section key={group[0].occurrenceId} className="panel-surface overflow-hidden">
-                  <h2 className="flex flex-wrap items-center justify-between gap-2 border-b bg-shelf px-5 py-3 text-[13px] font-semibold">
-                    {group[0].occurrenceTitle}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {friendlyDay(group[0].startedAt)}
-                    </span>
-                  </h2>
-                  <ul className="grid divide-y">
-                    {group.map((action) => (
-                      <li
-                        key={action.nodeId}
-                        className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted"
-                      >
-                        <Checkbox
-                          aria-label={`Done: ${action.title}`}
-                          checked={finish.isPending && finish.variables.nodeId === action.nodeId}
-                          disabled={finish.isPending}
-                          onCheckedChange={() => finish.mutate(action)}
-                          className="size-4.5 rounded-full"
-                        />
-                        {cloneElement(
-                          openMeeting(action.occurrenceId),
-                          {
-                            className: "min-w-0 flex-1",
-                            onClick: (event: React.MouseEvent) => {
-                              if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
-                                requestDestination(action.occurrenceId, action.nodeId);
-                            },
-                          },
-                          <>
-                            <span
-                              className={cn(
-                                "block",
-                                action.owners.length > 0
-                                  ? "text-[15px] leading-snug font-medium text-ink"
-                                  : "text-[15px] leading-snug",
-                              )}
-                            >
-                              {action.title}
-                            </span>
-                            <span className="text-[13px] text-muted-foreground">
-                              {[
-                                action.due && `Due ${action.due}`,
-                                whose === "everyone" &&
-                                  (action.owners.map((owner) => owner.speaker).join(", ") ||
-                                    "Nobody has it yet"),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                          </>,
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </>
-          )}
-        </div>
       </div>
+      {list.isError && (
+        <p role="alert" className="text-sm text-red-pencil">
+          {list.error.message}
+        </p>
+      )}
+      {asking ? (
+        <WhoAreYou speakers={speakers} me={me} onMe={onMe} />
+      ) : (
+        <>
+          {list.data && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-base font-medium tracking-tight">
+                {shown.length === 0
+                  ? whose === "mine"
+                    ? "Nothing is waiting for you"
+                    : "Nothing is waiting"
+                  : plural(shown.length, "open action")}
+              </p>
+              {whose === "mine" && you && (
+                <Button
+                  variant="ghost"
+                  className="text-muted-foreground"
+                  onClick={() => actionsView.set({ choosing: true })}
+                >
+                  <Avatar initials={initials(you.name)} className="size-6" />
+                  {you.name} · Change
+                </Button>
+              )}
+            </div>
+          )}
+          {meetings.map((group) => (
+            <section key={group[0].occurrenceId} className="panel-surface overflow-hidden">
+              <h2 className="flex flex-wrap items-center justify-between gap-2 border-b bg-shelf px-5 py-3 text-[13px] font-semibold">
+                {group[0].occurrenceTitle}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {friendlyDay(group[0].startedAt)}
+                </span>
+              </h2>
+              <ul className="grid divide-y">
+                {group.map((action) => (
+                  <li
+                    key={action.nodeId}
+                    className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted"
+                  >
+                    <Checkbox
+                      aria-label={`Done: ${action.title}`}
+                      checked={finish.isPending && finish.variables.nodeId === action.nodeId}
+                      disabled={finish.isPending}
+                      onCheckedChange={() => finish.mutate(action)}
+                      className="size-4.5 rounded-full"
+                    />
+                    {cloneElement(
+                      openMeeting(action.occurrenceId),
+                      {
+                        className: "min-w-0 flex-1",
+                        onClick: (event: React.MouseEvent) => {
+                          if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
+                            requestDestination(action.occurrenceId, action.nodeId);
+                        },
+                      },
+                      <>
+                        <span
+                          className={cn(
+                            "block",
+                            action.owners.length > 0
+                              ? "text-[15px] leading-snug font-medium text-ink"
+                              : "text-[15px] leading-snug",
+                          )}
+                        >
+                          {action.title}
+                        </span>
+                        <span className="text-[13px] text-muted-foreground">
+                          {[
+                            action.due && `Due ${action.due}`,
+                            whose === "everyone" &&
+                              (action.owners.map((owner) => owner.speaker).join(", ") ||
+                                "Nobody has it yet"),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </>,
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
     </div>
   );
 }

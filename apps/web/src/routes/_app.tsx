@@ -6,17 +6,17 @@ import { LibrarySearch, useLibrary } from "@app/features/sketchbook/client";
 import { CaptureDialog, noteResults, useNotes } from "@app/features/visual-notes/client";
 import { UpdateBanner } from "@app/features/updates/client";
 import { Toaster } from "@app/ui/components/toast";
-import { createFileRoute, Link, Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useMatch,
+  useMatchRoute,
+  useNavigate,
+} from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
-import {
-  AudioLinesIcon,
-  FileTextIcon,
-  LayoutDashboardIcon,
-  MicIcon,
-  ListChecksIcon,
-  ShapesIcon,
-} from "lucide-react";
+import { AudioLinesIcon, FileTextIcon, LayoutDashboardIcon, MicIcon } from "lucide-react";
 
 // The sidebar writes this cookie when it is toggled, so the server can render it the way the user left it.
 const getSidebarOpen = createServerFn({ method: "GET" }).handler(
@@ -27,17 +27,6 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async () => ({ sidebarOpen: await getSidebarOpen() }),
   component: AppLayout,
 });
-
-const NAV_ITEMS = [
-  {
-    label: "Workspace",
-    icon: LayoutDashboardIcon,
-    link: <Link to="/" activeOptions={{ exact: true }} />,
-  },
-  { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
-  { label: "My actions", icon: ListChecksIcon, link: <Link to="/actions" /> },
-  { label: "Prototypes", icon: ShapesIcon, link: <Link to="/ideas" /> },
-];
 
 const openMeeting = (id: number) => (
   <Link to="/meetings/$meetingId" params={{ meetingId: String(id) }} />
@@ -57,6 +46,11 @@ function AppLayout() {
   const navigate = useNavigate();
   const { sidebarOpen } = Route.useRouteContext();
   const matches = useMatchRoute();
+  const inWorkspace = useMatch({
+    from: "/_app/_workspace",
+    shouldThrow: false,
+    select: () => true,
+  });
   const recordings = useRecordings();
   const library = useLibrary();
   const recording = recordings.data?.map((item) => item.session.occurrenceId) ?? [];
@@ -65,7 +59,15 @@ function AppLayout() {
     <AppShell
       home={<Link to="/" />}
       defaultOpen={sidebarOpen}
-      navItems={NAV_ITEMS}
+      navItems={[
+        {
+          label: "Workspace",
+          icon: LayoutDashboardIcon,
+          link: <Link to="/" activeOptions={{ exact: true }} />,
+          active: inWorkspace,
+        },
+        { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
+      ]}
       search={
         <LibrarySearch
           openMeeting={openMeeting}

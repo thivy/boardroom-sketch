@@ -64,15 +64,14 @@ together.
 
 ### Signature ideas
 
-| Idea                               | What happens                                                                                                                      | What it depends on                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **Say one thing**                  | On first open, you type "Let's launch in March, but I'm worried about cost". It splits into a proposal and a risk in front of you | A Copilot sign-in. Without one, a ready-made sentence plays        |
-| **Still in pencil**                | As people wrap up, the app shows what is unfinished: "Three things are still in pencil. Nobody owns the budget"                   | Statuses that move, and spotting phrases such as "let's wrap up"   |
-| **Press to ink**                   | At the end, you hold an action or a decision and it inks under your touch. The model can never overwrite it                       | Saving edits from the app                                          |
-| **I drifted off**                  | Hold a key and the last five minutes redraw in 15 seconds                                                                         | Saved captions, which exist today                                  |
-| **Echoes**                         | When a topic returns, an old line shows through the page: "You decided this on 3 November"                                        | Occurrences and series                                             |
-| **The meeting becomes the prompt** | While a POC is being presented, what people say becomes its next version. Point at any part of it to see who asked for it         | POCs                                                               |
-| **Thinking aloud**                 | Talk an idea through alone, and end up with a sketch and a POC                                                                    | A Teams meeting with only you in it. A microphone could come later |
+| Idea                               | What happens                                                                                                              | What it depends on                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Still in pencil**                | As people wrap up, the app shows what is unfinished: "Three things are still in pencil. Nobody owns the budget"           | Statuses that move, and spotting phrases such as "let's wrap up"   |
+| **Press to ink**                   | At the end, you hold an action or a decision and it inks under your touch. The model can never overwrite it               | Saving edits from the app                                          |
+| **I drifted off**                  | Hold a key and the last five minutes redraw in 15 seconds                                                                 | Saved captions, which exist today                                  |
+| **Echoes**                         | When a topic returns, an old line shows through the page: "You decided this on 3 November"                                | Occurrences and series                                             |
+| **The meeting becomes the prompt** | While a POC is being presented, what people say becomes its next version. Point at any part of it to see who asked for it | POCs                                                               |
+| **Thinking aloud**                 | Talk an idea through alone, and end up with a sketch and a POC                                                            | A Teams meeting with only you in it. A microphone could come later |
 
 **If only three get built,** choose these:
 
@@ -146,31 +145,21 @@ At every step, the user should be able to answer three questions at a glance:
 **Today:** the home page is blank apart from its title. The sidebar lists five pages, with no hint about where
 to start.
 
-**What it could look like:** a blank page and a resting pencil, with one line: "Say one thing you're thinking
-about." The user types a sentence. Loose pencil appears at once, then firms
-up and separates as the app works out what was said. Under the page are three choices:
+**What it could look like:** Workspace offers three ways to get started:
 
 - **Record a meeting**, the main action.
 - **Think aloud**, to talk through an idea alone. See [Thinking aloud](#thinking-aloud).
 - **Watch a sample meeting**, which plays a short, clearly labelled example with no setup.
 
-The sentence is sent to Copilot only after the user has chosen an account, and it is not kept unless they ask.
-Without a sign-in, a ready-made sentence plays instead.
-
-**Nice touch:** the first thing the app ever draws is the user's own thought.
-
-| Situation                       | What the user should see                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The app is still starting       | A pencil line that begins to draw, so the loading screen flows into the first page. Startup can take a while.                           |
-| The app cannot start            | A plain sentence and **Try again**, with the technical details folded away. Today it shows raw server output.                           |
-| Not signed in to Copilot        | Recording still works. Explain that the graph and chat need a sign-in, and how to do it, only when they are used.                       |
-| Signed in with the GitHub CLI   | "Use **thivy** from GitHub CLI?", with one button. See [Choosing a GitHub account](#choosing-a-github-account).                         |
-| Opened during a meeting         | Before connecting, always say that it may restart Teams, which leaves the meeting. The app cannot see a meeting until it has connected. |
-| Using a Mac                     | Restarting Teams from the app only works on Windows, so offer the browser route instead of a button that fails.                         |
-| Not ready to record             | The sample meeting stays available, and nothing nags.                                                                                   |
-| Say one thing: nothing to find  | A plain sentence such as "Hello" stays in loose pencil: "Try an idea, a worry or a decision."                                           |
-| Say one thing: it takes a while | The pencil keeps moving while it thinks. If it fails, the ready-made sentence plays instead.                                            |
-| Say one thing: they like it     | **Keep this** makes it the first page of the sketchbook, ready to continue in [Thinking aloud](#thinking-aloud).                        |
+| Situation                     | What the user should see                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The app is still starting     | A pencil line that begins to draw, so the loading screen flows into the first page. Startup can take a while.                           |
+| The app cannot start          | A plain sentence and **Try again**, with the technical details folded away. Today it shows raw server output.                           |
+| Not signed in to Copilot      | Recording still works. Explain that the graph and chat need a sign-in, and how to do it, only when they are used.                       |
+| Signed in with the GitHub CLI | "Use **thivy** from GitHub CLI?", with one button. See [Choosing a GitHub account](#choosing-a-github-account).                         |
+| Opened during a meeting       | Before connecting, always say that it may restart Teams, which leaves the meeting. The app cannot see a meeting until it has connected. |
+| Using a Mac                   | Restarting Teams from the app only works on Windows, so offer the browser route instead of a button that fails.                         |
+| Not ready to record           | The sample meeting stays available, and nothing nags.                                                                                   |
 
 ### 2. Finding the first meeting
 
@@ -860,8 +849,6 @@ supports, with repeats removed. Following the repo's structure:
   the graph recorded them.
 - **Offer a still version** for people who prefer reduced motion: states change without strokes moving.
 - **For I drifted off,** replay the saved captions by the time they were said, and squeeze long silences.
-- **For Say one thing,** send the sentence through the same Extract step, but show the result without saving it. A very
-  simple model call already takes 4 to 5 seconds, so the pencil has to carry the wait.
 - **For Thinking aloud,** use the same screen with the speaker column hidden. A microphone would be a second
   `CaptionSource`, so the rest of the app would not need to change.
 
@@ -927,7 +914,7 @@ becomes the prompt**.
 5. **Fix topics and statuses,** including Connect, then build new graph versions for the saved meetings and compare them
    with the old.
 6. **Build the meeting screen:** the quotes endpoint, live pencil, ink and I drifted off.
-7. **Make starting easy:** the first page, Say one thing and automatic connection.
+7. **Make starting easy:** the first page and automatic connection.
 8. **Help meetings finish:** editing, Still in pencil, Press to ink, and Wrap up for the summary.
 9. **Add POCs:** from a button, then automatically, then with The meeting becomes the prompt.
 10. **Build the sketchbook:** search, my actions, sharing and Thinking aloud.

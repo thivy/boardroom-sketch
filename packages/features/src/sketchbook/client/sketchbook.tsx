@@ -245,7 +245,7 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
-          Library
+          Sessions
           {!!pages.length && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
               {rest.length}

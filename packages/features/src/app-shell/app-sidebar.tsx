@@ -23,14 +23,16 @@ function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
       {title && <h2 className="section-label px-2">{title}</h2>}
       <nav aria-label={title ?? "Main"}>
         <SidebarMenu className="gap-0.5">
-          {items.map(({ label, icon: Icon, link, detail }) => (
+          {items.map(({ label, icon: Icon, link, detail, active }) => (
             <SidebarMenuItem key={link.key ?? label}>
               <SidebarMenuButton
                 render={link}
+                isActive={active}
                 title={detail ? `${label} · ${detail}` : label}
                 className={cn(
                   "h-9 gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors data-[status=active]:bg-foreground/9 data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-highlight [&_svg]:text-muted-foreground",
                   title && "h-8 font-normal text-muted-foreground",
+                  active && "bg-foreground/9 text-foreground [&_svg]:text-highlight",
                 )}
                 onClick={() => isMobile && setOpenMobile(false)}
               >

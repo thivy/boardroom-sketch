@@ -12,9 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as StripRouteImport } from './routes/strip'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppActionsRouteImport } from './routes/_app/actions'
-import { Route as AppIdeasRouteImport } from './routes/_app/ideas'
+import { Route as AppWorkspaceRouteImport } from './routes/_app/_workspace'
 import { Route as AppRecordRouteImport } from './routes/_app/record'
 import { Route as AppSampleRouteImport } from './routes/_app/sample'
 import { Route as ApiAccountsRouteImport } from './routes/api/accounts'
@@ -25,6 +23,9 @@ import { Route as ApiMeetingsRouteImport } from './routes/api/meetings'
 import { Route as ApiPocsRouteImport } from './routes/api/pocs'
 import { Route as ApiPreferencesRouteImport } from './routes/api/preferences'
 import { Route as ApiVisualNotesRouteImport } from './routes/api/visual-notes'
+import { Route as AppWorkspaceIndexRouteImport } from './routes/_app/_workspace/index'
+import { Route as AppWorkspaceActionsRouteImport } from './routes/_app/_workspace/actions'
+import { Route as AppWorkspaceIdeasRouteImport } from './routes/_app/_workspace/ideas'
 import { Route as AppMeetingsMeetingIdRouteImport } from './routes/_app/meetings.$meetingId'
 import { Route as AppNotesNoteIdRouteImport } from './routes/_app/notes.$noteId'
 import { Route as ApiCaptionsDiscoverRouteImport } from './routes/api/captions.discover'
@@ -39,7 +40,6 @@ import { Route as ApiGraphEventsRouteImport } from './routes/api/graph.events'
 import { Route as ApiGraphHistoryRouteImport } from './routes/api/graph.history'
 import { Route as ApiGraphLiveRouteImport } from './routes/api/graph.live'
 import { Route as ApiGraphNudgeRouteImport } from './routes/api/graph.nudge'
-import { Route as ApiGraphPreviewRouteImport } from './routes/api/graph.preview'
 import { Route as ApiGraphSeriesRouteImport } from './routes/api/graph.series'
 import { Route as ApiLibraryActionsRouteImport } from './routes/api/library.actions'
 import { Route as ApiLibraryExportRouteImport } from './routes/api/library.export'
@@ -70,19 +70,8 @@ const StripRoute = StripRouteImport.update({
   path: '/strip',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppActionsRoute = AppActionsRouteImport.update({
-  id: '/actions',
-  path: '/actions',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppIdeasRoute = AppIdeasRouteImport.update({
-  id: '/ideas',
-  path: '/ideas',
+const AppWorkspaceRoute = AppWorkspaceRouteImport.update({
+  id: '/_workspace',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRecordRoute = AppRecordRouteImport.update({
@@ -134,6 +123,21 @@ const ApiVisualNotesRoute = ApiVisualNotesRouteImport.update({
   id: '/api/visual-notes',
   path: '/api/visual-notes',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppWorkspaceIndexRoute = AppWorkspaceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppWorkspaceRoute,
+} as any)
+const AppWorkspaceActionsRoute = AppWorkspaceActionsRouteImport.update({
+  id: '/actions',
+  path: '/actions',
+  getParentRoute: () => AppWorkspaceRoute,
+} as any)
+const AppWorkspaceIdeasRoute = AppWorkspaceIdeasRouteImport.update({
+  id: '/ideas',
+  path: '/ideas',
+  getParentRoute: () => AppWorkspaceRoute,
 } as any)
 const AppMeetingsMeetingIdRoute = AppMeetingsMeetingIdRouteImport.update({
   id: '/meetings/$meetingId',
@@ -203,11 +207,6 @@ const ApiGraphLiveRoute = ApiGraphLiveRouteImport.update({
 const ApiGraphNudgeRoute = ApiGraphNudgeRouteImport.update({
   id: '/nudge',
   path: '/nudge',
-  getParentRoute: () => ApiGraphRoute,
-} as any)
-const ApiGraphPreviewRoute = ApiGraphPreviewRouteImport.update({
-  id: '/preview',
-  path: '/preview',
   getParentRoute: () => ApiGraphRoute,
 } as any)
 const ApiGraphSeriesRoute = ApiGraphSeriesRouteImport.update({
@@ -287,11 +286,9 @@ const ApiVisualNotesReadRoute = ApiVisualNotesReadRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof AppWorkspaceIndexRoute
   '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
-  '/actions': typeof AppActionsRoute
-  '/ideas': typeof AppIdeasRoute
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
@@ -302,6 +299,8 @@ export interface FileRoutesByFullPath {
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
+  '/actions': typeof AppWorkspaceActionsRoute
+  '/ideas': typeof AppWorkspaceIdeasRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
@@ -316,7 +315,6 @@ export interface FileRoutesByFullPath {
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
-  '/api/graph/preview': typeof ApiGraphPreviewRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/export': typeof ApiLibraryExportRoute
@@ -334,10 +332,9 @@ export interface FileRoutesByFullPath {
   '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof AppWorkspaceIndexRoute
   '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
-  '/actions': typeof AppActionsRoute
-  '/ideas': typeof AppIdeasRoute
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
@@ -348,7 +345,8 @@ export interface FileRoutesByTo {
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
-  '/': typeof AppIndexRoute
+  '/actions': typeof AppWorkspaceActionsRoute
+  '/ideas': typeof AppWorkspaceIdeasRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
@@ -363,7 +361,6 @@ export interface FileRoutesByTo {
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
-  '/api/graph/preview': typeof ApiGraphPreviewRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/export': typeof ApiLibraryExportRoute
@@ -385,8 +382,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/design-system': typeof DesignSystemRoute
   '/strip': typeof StripRoute
-  '/_app/actions': typeof AppActionsRoute
-  '/_app/ideas': typeof AppIdeasRoute
+  '/_app/_workspace': typeof AppWorkspaceRouteWithChildren
   '/_app/record': typeof AppRecordRoute
   '/_app/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
@@ -397,7 +393,8 @@ export interface FileRoutesById {
   '/api/pocs': typeof ApiPocsRouteWithChildren
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
-  '/_app/': typeof AppIndexRoute
+  '/_app/_workspace/actions': typeof AppWorkspaceActionsRoute
+  '/_app/_workspace/ideas': typeof AppWorkspaceIdeasRoute
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/_app/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
@@ -412,7 +409,6 @@ export interface FileRoutesById {
   '/api/graph/history': typeof ApiGraphHistoryRoute
   '/api/graph/live': typeof ApiGraphLiveRoute
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
-  '/api/graph/preview': typeof ApiGraphPreviewRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/export': typeof ApiLibraryExportRoute
@@ -428,6 +424,7 @@ export interface FileRoutesById {
   '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
   '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
+  '/_app/_workspace/': typeof AppWorkspaceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -435,8 +432,6 @@ export interface FileRouteTypes {
     | '/'
     | '/design-system'
     | '/strip'
-    | '/actions'
-    | '/ideas'
     | '/record'
     | '/sample'
     | '/api/accounts'
@@ -447,6 +442,8 @@ export interface FileRouteTypes {
     | '/api/pocs'
     | '/api/preferences'
     | '/api/visual-notes'
+    | '/actions'
+    | '/ideas'
     | '/meetings/$meetingId'
     | '/notes/$noteId'
     | '/api/captions/discover'
@@ -461,7 +458,6 @@ export interface FileRouteTypes {
     | '/api/graph/history'
     | '/api/graph/live'
     | '/api/graph/nudge'
-    | '/api/graph/preview'
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/export'
@@ -479,10 +475,9 @@ export interface FileRouteTypes {
     | '/api/visual-notes/read'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/design-system'
     | '/strip'
-    | '/actions'
-    | '/ideas'
     | '/record'
     | '/sample'
     | '/api/accounts'
@@ -493,7 +488,8 @@ export interface FileRouteTypes {
     | '/api/pocs'
     | '/api/preferences'
     | '/api/visual-notes'
-    | '/'
+    | '/actions'
+    | '/ideas'
     | '/meetings/$meetingId'
     | '/notes/$noteId'
     | '/api/captions/discover'
@@ -508,7 +504,6 @@ export interface FileRouteTypes {
     | '/api/graph/history'
     | '/api/graph/live'
     | '/api/graph/nudge'
-    | '/api/graph/preview'
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/export'
@@ -529,8 +524,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/design-system'
     | '/strip'
-    | '/_app/actions'
-    | '/_app/ideas'
+    | '/_app/_workspace'
     | '/_app/record'
     | '/_app/sample'
     | '/api/accounts'
@@ -541,7 +535,8 @@ export interface FileRouteTypes {
     | '/api/pocs'
     | '/api/preferences'
     | '/api/visual-notes'
-    | '/_app/'
+    | '/_app/_workspace/actions'
+    | '/_app/_workspace/ideas'
     | '/_app/meetings/$meetingId'
     | '/_app/notes/$noteId'
     | '/api/captions/discover'
@@ -556,7 +551,6 @@ export interface FileRouteTypes {
     | '/api/graph/history'
     | '/api/graph/live'
     | '/api/graph/nudge'
-    | '/api/graph/preview'
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/export'
@@ -572,6 +566,7 @@ export interface FileRouteTypes {
     | '/api/pocs/view'
     | '/api/visual-notes/image'
     | '/api/visual-notes/read'
+    | '/_app/_workspace/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -617,25 +612,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StripRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
+    '/_app/_workspace': {
+      id: '/_app/_workspace'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/actions': {
-      id: '/_app/actions'
-      path: '/actions'
-      fullPath: '/actions'
-      preLoaderRoute: typeof AppActionsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/ideas': {
-      id: '/_app/ideas'
-      path: '/ideas'
-      fullPath: '/ideas'
-      preLoaderRoute: typeof AppIdeasRouteImport
+      preLoaderRoute: typeof AppWorkspaceRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/record': {
@@ -707,6 +688,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/visual-notes'
       preLoaderRoute: typeof ApiVisualNotesRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/_workspace/': {
+      id: '/_app/_workspace/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppWorkspaceIndexRouteImport
+      parentRoute: typeof AppWorkspaceRoute
+    }
+    '/_app/_workspace/actions': {
+      id: '/_app/_workspace/actions'
+      path: '/actions'
+      fullPath: '/actions'
+      preLoaderRoute: typeof AppWorkspaceActionsRouteImport
+      parentRoute: typeof AppWorkspaceRoute
+    }
+    '/_app/_workspace/ideas': {
+      id: '/_app/_workspace/ideas'
+      path: '/ideas'
+      fullPath: '/ideas'
+      preLoaderRoute: typeof AppWorkspaceIdeasRouteImport
+      parentRoute: typeof AppWorkspaceRoute
     }
     '/_app/meetings/$meetingId': {
       id: '/_app/meetings/$meetingId'
@@ -804,13 +806,6 @@ declare module '@tanstack/react-router' {
       path: '/nudge'
       fullPath: '/api/graph/nudge'
       preLoaderRoute: typeof ApiGraphNudgeRouteImport
-      parentRoute: typeof ApiGraphRoute
-    }
-    '/api/graph/preview': {
-      id: '/api/graph/preview'
-      path: '/preview'
-      fullPath: '/api/graph/preview'
-      preLoaderRoute: typeof ApiGraphPreviewRouteImport
       parentRoute: typeof ApiGraphRoute
     }
     '/api/graph/series': {
@@ -921,22 +916,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppWorkspaceRouteChildren {
+  AppWorkspaceActionsRoute: typeof AppWorkspaceActionsRoute
+  AppWorkspaceIdeasRoute: typeof AppWorkspaceIdeasRoute
+  AppWorkspaceIndexRoute: typeof AppWorkspaceIndexRoute
+}
+
+const AppWorkspaceRouteChildren: AppWorkspaceRouteChildren = {
+  AppWorkspaceActionsRoute: AppWorkspaceActionsRoute,
+  AppWorkspaceIdeasRoute: AppWorkspaceIdeasRoute,
+  AppWorkspaceIndexRoute: AppWorkspaceIndexRoute,
+}
+
+const AppWorkspaceRouteWithChildren = AppWorkspaceRoute._addFileChildren(
+  AppWorkspaceRouteChildren,
+)
+
 interface AppRouteChildren {
-  AppActionsRoute: typeof AppActionsRoute
-  AppIdeasRoute: typeof AppIdeasRoute
+  AppWorkspaceRoute: typeof AppWorkspaceRouteWithChildren
   AppRecordRoute: typeof AppRecordRoute
   AppSampleRoute: typeof AppSampleRoute
-  AppIndexRoute: typeof AppIndexRoute
   AppMeetingsMeetingIdRoute: typeof AppMeetingsMeetingIdRoute
   AppNotesNoteIdRoute: typeof AppNotesNoteIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppActionsRoute: AppActionsRoute,
-  AppIdeasRoute: AppIdeasRoute,
+  AppWorkspaceRoute: AppWorkspaceRouteWithChildren,
   AppRecordRoute: AppRecordRoute,
   AppSampleRoute: AppSampleRoute,
-  AppIndexRoute: AppIndexRoute,
   AppMeetingsMeetingIdRoute: AppMeetingsMeetingIdRoute,
   AppNotesNoteIdRoute: AppNotesNoteIdRoute,
 }
@@ -950,7 +957,6 @@ interface ApiGraphRouteChildren {
   ApiGraphHistoryRoute: typeof ApiGraphHistoryRoute
   ApiGraphLiveRoute: typeof ApiGraphLiveRoute
   ApiGraphNudgeRoute: typeof ApiGraphNudgeRoute
-  ApiGraphPreviewRoute: typeof ApiGraphPreviewRoute
   ApiGraphSeriesRoute: typeof ApiGraphSeriesRoute
 }
 
@@ -961,7 +967,6 @@ const ApiGraphRouteChildren: ApiGraphRouteChildren = {
   ApiGraphHistoryRoute: ApiGraphHistoryRoute,
   ApiGraphLiveRoute: ApiGraphLiveRoute,
   ApiGraphNudgeRoute: ApiGraphNudgeRoute,
-  ApiGraphPreviewRoute: ApiGraphPreviewRoute,
   ApiGraphSeriesRoute: ApiGraphSeriesRoute,
 }
 

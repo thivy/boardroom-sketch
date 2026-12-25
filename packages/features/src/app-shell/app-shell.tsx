@@ -8,6 +8,7 @@ import { WindowControls } from "../app-header/window-controls";
 
 export type NavItem = {
   label: string;
+  active?: boolean;
   detail?: string;
   icon: LucideIcon;
   /** The link the app builds with its router; the sidebar renders its button as this element. */

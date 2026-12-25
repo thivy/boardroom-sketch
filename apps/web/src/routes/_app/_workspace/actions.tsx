@@ -2,7 +2,7 @@ import { usePreferences, useUpdatePreferences } from "@app/features/settings/cli
 import { ActionsPage } from "@app/features/sketchbook/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_app/actions")({ component: ActionsRoute });
+export const Route = createFileRoute("/_app/_workspace/actions")({ component: ActionsRoute });
 
 function ActionsRoute() {
   const preferences = usePreferences();

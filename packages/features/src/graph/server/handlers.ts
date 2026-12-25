@@ -4,7 +4,7 @@ import { editGraph } from "./edit-handlers";
 import { getGraph, getHistory, listEvents, useVersion, type GraphReads } from "./graph-handlers";
 import { liveStatus, liveUpdate } from "./live-handlers";
 import { getSeries, markUnrelated } from "./series-handlers";
-import { nudgeThought, previewThought } from "./thought-handlers";
+import { nudgeThought } from "./thought-handlers";
 
 export type GraphHandlerDeps = GraphReads & {
   transcripts: TranscriptStore;
@@ -27,7 +27,6 @@ export function createGraphHandlers(deps: GraphHandlerDeps) {
     buildStatus: (request: Request) => buildStatus(request, builder),
     buildStart: (request: Request) => buildStart(request, builder),
     buildCancel: (request: Request) => buildCancel(request, builder),
-    preview: (request: Request) => previewThought(request, openModel),
     nudge: (request: Request) => nudgeThought(request, { graph, transcripts, openModel, enabled }),
     series: (request: Request) => getSeries(request, series, transcripts),
     unrelated: (request: Request) => markUnrelated(request, series),

@@ -6,9 +6,9 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
-**Workspace** brings capture and the full library of meetings and thoughts together. The sidebar links directly to recent sessions.
+**Workspace** has three views: **Library** for meetings and thoughts, **My actions** for follow-ups, and **Prototypes** for interactive demos. Switch views below the Workspace heading. The sidebar links directly to recent sessions.
 
-Switch between document previews and a compact list, or filter by session type in the library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
+Switch between document previews and a compact list, or filter by session type in the library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
 2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. **Replay** follows the conversation and **Done** returns to your previous view.

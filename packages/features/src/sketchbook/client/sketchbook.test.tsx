@@ -30,6 +30,50 @@ function page(id: number, kind: "meeting" | "thought", live = false): SketchPage
   };
 }
 
+test("Workspace keeps view links separate from capture controls, including outside the library", async () => {
+  const leave = enterBrowser();
+  const { createRoot } = await import("react-dom/client");
+  const { createAgent } = await import("@ui-sdk/react/agent");
+  const { Workspace } = await import("./workspace");
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  let started = false;
+  try {
+    await act(() =>
+      root.render(
+        <Workspace
+          library={<a href="/" />}
+          actions={<a href="/actions" aria-current="page" />}
+          prototypes={<a href="/ideas" />}
+          record={<a href="/record" />}
+          sample={<a href="/sample" />}
+          opening={false}
+          onThink={() => {
+            started = true;
+          }}
+        >
+          <h2>Open actions</h2>
+        </Workspace>,
+      ),
+    );
+    const links = box.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Workspace views"] a');
+    expect([...links].map((link) => [link.textContent, link.pathname])).toEqual([
+      ["Library", "/"],
+      ["My actions", "/actions"],
+      ["Prototypes", "/ideas"],
+    ]);
+    expect(box.querySelector('[aria-current="page"]')?.textContent).toBe("My actions");
+    await act(async () => {
+      const result = await createAgent().act({ steps: [{ ref: "Think aloud", action: "press" }] });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    expect(started).toBe(true);
+  } finally {
+    await act(() => root.unmount());
+    leave();
+  }
+});
+
 test("filter and layout changes preserve meeting links and keep live sessions reachable", async () => {
   const leave = enterBrowser();
   const { createRoot } = await import("react-dom/client");

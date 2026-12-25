@@ -1,0 +1,36 @@
+import { useSay } from "@app/features/captions/client";
+import { Workspace } from "@app/features/sketchbook/client";
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/_app/_workspace")({ component: WorkspaceRoute });
+
+function WorkspaceRoute() {
+  const navigate = useNavigate();
+  const say = useSay();
+  const think = () =>
+    say.mutate(
+      {},
+      {
+        onSuccess: ({ session }) =>
+          void navigate({
+            to: "/meetings/$meetingId",
+            params: { meetingId: String(session.occurrenceId) },
+          }),
+      },
+    );
+
+  return (
+    <Workspace
+      record={<Link to="/record" />}
+      sample={<Link to="/sample" />}
+      library={<Link to="/" activeOptions={{ exact: true }} />}
+      actions={<Link to="/actions" />}
+      prototypes={<Link to="/ideas" />}
+      onThink={think}
+      opening={say.isPending}
+      error={say.error?.message}
+    >
+      <Outlet />
+    </Workspace>
+  );
+}
