@@ -5,8 +5,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pages.yml
-      - docs/user-journeys.html
-      - docs/workshop-crew.html
+      - 'docs/*.html'
   workflow_dispatch:
 
 permissions:
@@ -30,8 +29,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir -p _site
-          cp docs/user-journeys.html docs/workshop-crew.html _site/
-          cp _site/user-journeys.html _site/index.html
+          cp docs/*.html _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
