@@ -24,6 +24,7 @@
   header p { color:#d5e3f5; max-width:48ch }
   small { font:bold .74rem/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.13em }
   header small { color:#98e7d7 }
+  .jump { display:none }
   .stages,.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
   .stages { position:relative; margin-top:-3.5rem }
   figure,article,.map { background:white; border:1px solid var(--line); border-radius:18px; padding:1.35rem; box-shadow:0 4px 12px #122c4910 }
@@ -43,8 +44,8 @@
   .shelf a:nth-child(3) { background:#d7f5ea; color:var(--green) }
   .shelf a:nth-child(4) { background:#f2e7fc; color:var(--plum) }
   .shelf span { display:block; font-size:.68rem; font-weight:500 }
-  nav { position:sticky; top:0; z-index:1; background:#f5f7faf5; border-bottom:1px solid var(--line); margin:1.2rem 0; padding:.8rem 0; display:flex; gap:1.25rem; overflow:auto; font-size:.87rem; white-space:nowrap }
-  nav a { color:var(--ink); text-decoration:none; padding:0 .25rem }
+  nav { position:sticky; top:0; z-index:1; background:#f5f7faf5; border-bottom:1px solid var(--line); margin:1.2rem 0; padding:.4rem 0; display:flex; justify-content:space-between; font-size:.87rem }
+  nav a { display:flex; align-items:center; min-height:44px; color:var(--ink); text-decoration:none; padding:0 .25rem }
   nav a:hover,.shelf a:hover { text-decoration:underline }
   nav a:focus-visible { outline-offset:-1px }
   [id] { scroll-margin-top:5rem }
@@ -73,6 +74,17 @@
   .path { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:1rem 0; font-size:.9rem; color:var(--muted) }
   .path a { color:var(--accent) }
   footer { border-top:1px solid var(--line); padding:1.5rem 0; font-size:.88rem; overflow-wrap:anywhere }
+  @media screen and (max-width:74rem) {
+    nav { position:static; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.5rem }
+    nav a { background:white; border:1px solid var(--line); border-radius:8px; padding:.5rem; line-height:1.3; overflow-wrap:anywhere }
+    .jump { display:inline-flex; align-items:center; min-height:44px; margin-top:.75rem }
+    header .jump { color:#98e7d7 }
+    [id] { scroll-margin-top:1rem }
+    .bar,.shelf { overflow-wrap:anywhere }
+    .bar { align-items:center; gap:.5rem; flex-wrap:wrap; padding-block:0 }
+    .bar a,.empty a,.path a,footer a { display:inline-flex; align-items:center; min-height:44px }
+    .shelf a { min-height:44px }
+  }
   @media(max-width:960px) {
     .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .stages { gap:.5rem }
@@ -83,7 +95,13 @@
     header svg { opacity:.45 }
   }
   @media(max-width:740px) {
-    .grid,.stages,.route { grid-template-columns:1fr }
+    .grid,.stages,.route { grid-template-columns:minmax(0,1fr) }
+    body { overflow-wrap:anywhere }
+    nav { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    nav a:last-child { grid-column:1/-1 }
+    article { padding:1rem; font-size:1rem }
+    .screen { font-size:.88rem }
+    .shelf span { font-size:.78rem }
     .stages { gap:1rem }
     figure { padding:1rem }
     .shelf { padding:.65rem; gap:.5rem }
@@ -126,6 +144,7 @@
     <small>Boardroom Sketch &nbsp; / &nbsp; User journeys</small>
     <h1>From a blank page to a shared plan</h1>
     <p>Follow a meeting, a thought or a wall of Post-its through capture, review and follow-up.</p>
+    <a class="jump" href="#journeys">Jump to journey index</a>
   </div>
 </header>
 <main>
@@ -172,7 +191,7 @@
       <figcaption>Reopen linked work, check off actions, compare versions and share the result.</figcaption>
     </figure>
   </div>
-  <nav aria-label="Journey index">
+  <nav id="journeys" aria-label="Journey index">
     <a href="#map">Overview</a><a href="#start">01 Capture</a><a href="#live">02 Live</a>
     <a href="#review">03 Review</a><a href="#library">04 Library</a><a href="#boards">05 Boards</a>
     <a href="#workshop">06 Workshop</a><a href="#demos">07 Prototypes</a><a href="#settings">08 App &amp; desktop</a>
@@ -235,6 +254,7 @@
         <p>Workspace itself lists sessions and folders. Open a folder or session to browse its boards.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="live">
@@ -279,6 +299,7 @@
         <p>For a visual note, <b>Safe view</b> hides the private board and switches to review. <b>Exit safe view</b> restores editing.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="review" class="review">
@@ -323,6 +344,7 @@
         <p>Under “Only the words”, choose <b>Plain text</b> / <b>Markdown</b> / <b>JSON</b>. For a standalone working demo, use the <a href="#viewer">prototype download</a> instead.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="library" class="review">
@@ -367,6 +389,7 @@
         <p>Lost a note’s last home? Open a folder or session’s Visual notes → <b>Attach unfiled note</b> → select the note. This is not recovery for a <a href="#details">permanently deleted board</a>.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="boards" class="boards">
@@ -411,6 +434,7 @@
         <p><b>Delete visual note</b> → <b>Cancel</b> / <b class="danger">Delete permanently</b>. This removes photos, pins, working board, review and links everywhere, but keeps meetings.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="workshop" class="boards">
@@ -456,6 +480,7 @@
         <p>The working copy and the imported photo are separate. Moving a card does not move a source pin.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="demos" class="demos">
@@ -500,6 +525,7 @@
         <p><b>Delete …</b> → <b>Keep it</b> / <b class="danger">Delete</b> removes every prototype version but keeps the original sources.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="settings" class="shell">
@@ -544,6 +570,7 @@
         <p><a href="#actions">My actions</a> → finish the demo task. <a href="#share">Share</a> the brief. At the next meeting, reopen earlier decisions and repeat the cycle.</p>
       </article>
     </div>
+    <a class="jump" href="#journeys">Back to journey index</a>
   </section>
   <footer>
     <a href="#top">↑ Back to the beginning</a>

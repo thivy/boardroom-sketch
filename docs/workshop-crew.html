@@ -26,7 +26,7 @@
   dt { font-weight:700; margin-top:.85rem }
   dd { margin:0; color:#52647a }
   details { margin:.5rem 0 1rem }
-  summary { cursor:pointer; color:#2055ab; font-weight:650 }
+  summary { cursor:pointer; color:#2055ab; font-weight:650; min-height:44px; padding:.6rem 0; line-height:1.4 }
   pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#132b47; color:#f5f7fa; padding:1rem; border-radius:10px; font-size:.88rem }
   code { overflow-wrap:anywhere }
   article { min-width:0 }
@@ -35,6 +35,26 @@
   #agents dt:target { background:#fff0c8 }
   h3:not(:first-child) { margin-top:1.5rem }
   footer { padding:1rem 0 3rem; border-top:1px solid #d9e1e8 }
+  nav a,header div>a,footer a,#download,#agents dt a,details>a { display:inline-flex; align-items:center; min-height:44px }
+  #categories { display:none }
+  @media (max-width:56rem) {
+    body { overflow-wrap:anywhere }
+    header { padding:1.25rem 0 1.75rem }
+    header p,blockquote { font-size:1.05rem }
+    nav,#categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; font-size:.94rem; line-height:1.35 }
+    nav a { padding:.5rem .65rem; background:#ffffff12; border-radius:8px }
+    #categories { padding:0; margin-bottom:1rem }
+    #categories a { background:#e4edff }
+    section { margin:2rem 0 }
+    article { padding:1rem }
+    ol,ul { padding-left:1.3rem }
+    li+li { margin-top:.5rem }
+    pre { padding:.75rem; line-height:1.5; tab-size:2 }
+    summary { padding:.75rem; border-radius:8px; background:#edf3fb }
+    #agents dt { margin-top:.4rem }
+    #agents details { margin-bottom:1.25rem }
+    #agents article { scroll-margin-top:1rem }
+  }
 </style>
 </head>
 <body>
@@ -123,8 +143,16 @@
     <p>Each agent should bring back something the group can use: a sketch, a source, a comparison or a question worth answering.</p>
     <p>Expand an agent for its handoff from the <a href="#coordinator">Workshop Lead</a>, full system prompt, required tools and SDK calls. All examples use the <a href="#sdk">shared TypeScript runner</a>.</p>
     <noscript>Enable JavaScript to expand the agent specifications and assemble the TypeScript example.</noscript>
+    <nav id="categories" aria-label="Agent categories">
+      <a href="#creation">Creation</a>
+      <a href="#research">Research</a>
+      <a href="#critical">Critical thinking</a>
+      <a href="#decisions">Decision-making</a>
+      <a href="#facilitation">Facilitation</a>
+      <a href="#delivery">Delivery</a>
+    </nav>
     <div class="grid">
-      <article>
+      <article id="creation">
         <h3>Creation</h3>
         <dl>
           <dt>Prototype</dt><dd>Builds an interactive draft of a proposed experience.</dd>
@@ -135,7 +163,7 @@
           <dt>Data Mockup</dt><dd>Creates synthetic datasets, dashboards and sample reports.</dd>
         </dl>
       </article>
-      <article>
+      <article id="research">
         <h3>Research and context</h3>
         <dl>
           <dt>Researcher</dt><dd>Answers a question with cited findings and flags gaps in the evidence.</dd>
@@ -146,7 +174,7 @@
           <dt>Knowledge Finder</dt><dd>Locates policies and existing solutions in approved internal documents.</dd>
         </dl>
       </article>
-      <article>
+      <article id="critical">
         <h3>Critical thinking</h3>
         <dl>
           <dt>Devil's Advocate</dt><dd>Makes the strongest case against the leading option.</dd>
@@ -158,7 +186,7 @@
           <dt>Pre-mortem</dt><dd>Imagines the project failed a year from now and works backwards to likely causes.</dd>
         </dl>
       </article>
-      <article>
+      <article id="decisions">
         <h3>Decision-making</h3>
         <dl>
           <dt>Options Analyst</dt><dd>Compares alternatives against the group's criteria.</dd>
@@ -169,7 +197,7 @@
           <dt>Experiment Designer</dt><dd>Suggests a low-cost test and defines what result would change the decision.</dd>
         </dl>
       </article>
-      <article>
+      <article id="facilitation">
         <h3>Private support for the facilitator</h3>
         <dl>
           <dt>Facilitator's Copilot</dt><dd>Suggests a question that could move the discussion forward.</dd>
@@ -180,7 +208,7 @@
           <dt>Closure Agent</dt><dd>Lists decisions still needed before the session ends.</dd>
         </dl>
       </article>
-      <article>
+      <article id="delivery">
         <h3>Delivery</h3>
         <dl>
           <dt>Backlog Builder</dt><dd>Turns agreed requirements into draft epics, stories and acceptance criteria.</dd>
