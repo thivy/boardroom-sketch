@@ -1,19 +1,16 @@
-import { agents } from "@app/agents";
+import type { BuildTask, OpenAgents } from "@app/agents";
 import {
   captionKey,
   outcomeOf,
-  type CodeModel,
   type GraphNode,
   type GraphStore,
   type IdeaObserver,
   type OccurrenceTranscript,
   type Poc,
-  type PocBrief,
   type PocReference,
   type PocStore,
   type PocVersion,
   type SettingsStore,
-  type StructuredModel,
   type TranscriptStore,
   type VisualNoteStore,
 } from "@app/contracts";
@@ -21,13 +18,14 @@ import type { NoteDraft } from "../note-idea";
 import { automaticIdea, includesPrivateText, makeDraft, privateDetails } from "./note-build";
 import { extractHtml, namesToAvoid, problemsWith, refsIn, withoutOwnPolicy } from "./check";
 import { finishPage, originalPage } from "./page";
-import { buildPrompt, changePrompt, parseBrief, repairPrompt } from "./prompts";
-import { linesAround, numberLines, type SourceLine } from "./source-lines";
+
+import { LIBRARIES } from "./policy";
+import { linesAround, numberLines } from "./source-lines";
 
 export const MAX_AUTOMATIC = 3;
 /** Prototypes have an allowance of their own, so they never use up the graph's. */
 const MAX_CALLS = 60;
-const TYPED_TIMEOUT_MS = 90_000;
+
 /** An idea nobody has touched for this long has settled enough to build. */
 const SETTLE_MS = 45_000;
 const SWEEP_MS = 15_000;
@@ -42,8 +40,7 @@ export type WorkshopDeps = {
   graph: GraphStore;
   transcripts: TranscriptStore;
   settings: SettingsStore;
-  openModel: () => Promise<StructuredModel>;
-  openCodeModel: () => Promise<CodeModel>;
+  openAgents: OpenAgents<"writeBrief" | "assessIdea" | "buildDemo">;
 };
 
 type Job = {
@@ -75,7 +72,7 @@ export class WorkshopError extends Error {
  * graph. Each goes from idea to brief to page, is checked here, then waits to be tried in the app.
  */
 export function createWorkshop(deps: WorkshopDeps) {
-  const { pocs, graph, transcripts, settings, openModel, openCodeModel } = deps;
+  const { pocs, graph, transcripts, settings, openAgents } = deps;
   const queue: Job[] = [];
   let running: Job | undefined;
   const progress = new Map<number, Progress>();
@@ -151,20 +148,24 @@ export function createWorkshop(deps: WorkshopDeps) {
     const retained = job.repair?.version.references ?? (job.draft ? latest?.references : undefined);
     const show = (doing: string) => progress.set(poc.id, { doing, written: 0 });
 
+    const agents = await openAgents();
     let brief = basis?.brief;
     if (!brief) {
       if (!transcript) throw new Error("Missing brief");
       await pocs.update(poc.id, { state: "briefing", error: null });
       show("Working out what to build");
-      brief = await writeBrief(poc, idea, lines, signal);
+      if (poc.occurrenceId === null) throw new Error("Missing meeting");
+      spend(poc.occurrenceId);
+      const answer = await agents.writeBrief({ title: idea?.title ?? poc.title, lines }, signal);
+      brief = answer.value;
       await pocs.update(poc.id, { title: brief.title });
     }
 
     const first = pins[0];
     const sensitive = first ? await privateDetails({ pins, brief }, transcripts) : undefined;
     const automatic = first && poc.origin === "automatic" && !latest && poc.occurrenceId === null;
-    const code = await openCodeModel();
-    async function write(doing: string, prompt: string) {
+
+    async function write(doing: string, task: BuildTask) {
       signal.throwIfAborted();
       if (automatic) {
         const note = await deps.notes.get(first.noteId);
@@ -178,10 +179,11 @@ export function createWorkshop(deps: WorkshopDeps) {
       }
       show(doing);
       spend(job.occurrenceId ?? first.noteId);
-      const answer = await code.write(
+      const answer = await agents.buildDemo(
         {
-          instructions: agents.buildDemo(pins.length > 0),
-          prompt,
+          task,
+          libraries: LIBRARIES,
+          visual: pins.length > 0,
           onProgress: (text) => progress.set(poc!.id, { doing, written: text.split("\n").length }),
         },
         signal,
@@ -190,23 +192,30 @@ export function createWorkshop(deps: WorkshopDeps) {
       return { ...answer, page: page && withoutOwnPolicy(page) };
     }
 
-    let prompt: string;
+    let task: BuildTask;
     let doing: string;
     if (job.repair) {
       await pocs.update(poc.id, { state: "repairing" });
       const html = await pocs.html(job.repair.version.id);
       doing = "Fixing what did not work";
-      prompt = repairPrompt(html && originalPage(html), job.repair.problems);
+      task = { kind: "repair", html: html && originalPage(html), problems: job.repair.problems };
     } else if (job.request) {
       await pocs.update(poc.id, { state: "building", error: null });
       const html = latest && (await pocs.html(latest.id));
       if (!html) throw new Error("There is no working version to change");
       doing = "Making the change";
-      prompt = changePrompt(brief, lines, job.draft ? [] : names, originalPage(html), job.request);
+      task = {
+        kind: "revise",
+        brief,
+        lines,
+        names: job.draft ? [] : names,
+        html: originalPage(html),
+        request: job.request,
+      };
     } else {
       await pocs.update(poc.id, { state: "building", error: null, moved: false });
       doing = "Drawing the first version";
-      prompt = buildPrompt(brief, lines, names);
+      task = { kind: "build", brief, lines, names };
     }
 
     const rules = { refs: [...(retained ?? lines), ...pins].map((line) => line.ref), speakers };
@@ -223,12 +232,16 @@ export function createWorkshop(deps: WorkshopDeps) {
       }
       return problems;
     };
-    let written = await write(doing, prompt);
+    let written = await write(doing, task);
     await pocs.update(poc.id, { state: "checking" });
     let problems = check(written.page);
     if (problems.length > 0) {
       await pocs.update(poc.id, { state: "repairing" });
-      written = await write("Fixing what did not work", repairPrompt(written.page, problems));
+      written = await write("Fixing what did not work", {
+        kind: "repair",
+        html: written.page,
+        problems,
+      });
       problems = check(written.page);
       if (problems.length > 0) throw new Error(problems[0]);
     }
@@ -253,30 +266,6 @@ export function createWorkshop(deps: WorkshopDeps) {
     }
     show("Trying it out");
     await pocs.update(poc.id, { state: "testing" });
-  }
-
-  async function writeBrief(
-    poc: Poc,
-    idea: GraphNode | undefined,
-    lines: readonly SourceLine[],
-    signal: AbortSignal,
-  ): Promise<PocBrief> {
-    if (poc.occurrenceId === null) throw new Error("Missing meeting");
-    const model = await openModel();
-    spend(poc.occurrenceId);
-    const answer = await agents.writeBrief.run(
-      model,
-      {
-        prompt: [
-          `The idea: ${idea?.title ?? poc.title}`,
-          "",
-          "What was said around it:",
-          ...lines.map((line) => line.text),
-        ].join("\n"),
-      },
-      AbortSignal.any([signal, AbortSignal.timeout(TYPED_TIMEOUT_MS)]),
-    );
-    return parseBrief(answer.value);
   }
 
   /** A failed change leaves the working version in place; a failed first build says so. */
@@ -424,33 +413,17 @@ export function createWorkshop(deps: WorkshopDeps) {
     const byKey = new Map(
       transcript.captions.map((caption) => [captionKey(caption.sessionId, caption.id), caption]),
     );
-    const about = (idea: GraphNode) =>
-      linesAround(
+    const candidates = ideas.map(({ id, title, status }) => ({
+      title,
+      status,
+      lines: linesAround(
         [...byKey.values()],
-        quotes.filter((quote) => quote.nodeId === idea.id),
-      )
-        .slice(0, 14)
-        .map((caption) => `  ${caption.speaker || "Someone"}: ${caption.text}`);
-    const model = await openModel();
+        quotes.filter((quote) => quote.nodeId === id),
+      ),
+    }));
+    const agents = await openAgents();
     spend(occurrenceId);
-    const answer = await agents.assessIdea.run(
-      model,
-      {
-        prompt: [
-          "Ideas:",
-          ...ideas.flatMap((idea, index) => [
-            `i${index + 1} "${idea.title}" (${idea.status})`,
-            ...about(idea),
-          ]),
-          "",
-          "Prototypes already made:",
-          ...(existing.length > 0
-            ? existing.map((poc) => `p${poc.id} "${poc.title}"`)
-            : ["(none)"]),
-        ].join("\n"),
-      },
-      AbortSignal.timeout(TYPED_TIMEOUT_MS),
-    );
+    const answer = await agents.assessIdea({ ideas: candidates, existing });
 
     const verdicts = answer.value.ideas;
     for (const [index, idea] of ideas.entries()) {

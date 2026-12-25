@@ -1,27 +1,19 @@
 import type { PocBrief } from "@app/contracts";
-import { LIBRARIES } from "./policy";
-import type { SourceLine } from "./source-lines";
+type SourceLine = { ref: string; text: string };
+export type Libraries = readonly { name: string; use: string; urls: readonly string[] }[];
+type Draft = { brief: PocBrief; lines: readonly SourceLine[]; names: readonly string[] };
+export type BuildTask =
+  | ({ kind: "build" } & Draft)
+  | ({ kind: "revise"; html: string; request: string } & Draft)
+  | { kind: "repair"; html: string | undefined; problems: readonly string[] };
 
-export function parseBrief(raw: PocBrief): PocBrief {
-  const strings = (items: string[]) => items.map((item) => item.trim()).filter(Boolean);
-  const brief: PocBrief = {
-    title: raw.title.trim().slice(0, 80),
-    audience: raw.audience.trim(),
-    does: strings(raw.does),
-    mainScreen: raw.mainScreen.trim(),
-    assumptions: strings(raw.assumptions),
-    look: raw.look.trim(),
-  };
-  if (!brief.title || brief.does.length === 0 || !brief.mainScreen) {
-    throw new Error("The brief was incomplete");
-  }
-  return brief;
-}
-
-const libraryList = LIBRARIES.map(
-  (library) =>
-    `- ${library.name}. ${library.use}\n${library.urls.map((url) => `  ${url}`).join("\n")}`,
-).join("\n");
+const libraryList = (libraries: Libraries) =>
+  libraries
+    .map(
+      (library) =>
+        `- ${library.name}. ${library.use}\n${library.urls.map((url) => `  ${url}`).join("\n")}`,
+    )
+    .join("\n");
 
 const describeBrief = (brief: PocBrief) => [
   `Title: ${brief.title}`,
@@ -44,7 +36,8 @@ const describeLines = (lines: readonly SourceLine[]) => [
 const avoid = (names: readonly string[]) =>
   names.length > 0 ? ["", `Names that must not appear: ${names.join(", ")}`] : [];
 
-export const buildPrompt = (
+const buildPrompt = (
+  libraries: Libraries,
   brief: PocBrief,
   lines: readonly SourceLine[],
   names: readonly string[],
@@ -56,11 +49,12 @@ export const buildPrompt = (
     ...avoid(names),
     "",
     "Libraries you may load:",
-    libraryList,
+    libraryList(libraries),
   ].join("\n");
 
 /** Asks for the whole page again with something changed, so there is never a half-applied edit. */
-export const changePrompt = (
+const changePrompt = (
+  libraries: Libraries,
   brief: PocBrief,
   lines: readonly SourceLine[],
   names: readonly string[],
@@ -79,13 +73,17 @@ export const changePrompt = (
     ...avoid(names),
     "",
     "Libraries you may load:",
-    libraryList,
+    libraryList(libraries),
     "",
     "The prototype now:",
     html,
   ].join("\n");
 
-export const repairPrompt = (html: string | undefined, problems: readonly string[]) =>
+const repairPrompt = (
+  libraries: Libraries,
+  html: string | undefined,
+  problems: readonly string[],
+) =>
   [
     "This prototype has problems. Fix every one of them and answer with the whole corrected document. Change nothing else.",
     "",
@@ -93,8 +91,19 @@ export const repairPrompt = (html: string | undefined, problems: readonly string
     ...problems.map((problem) => `- ${problem}`),
     "",
     "Libraries you may load:",
-    libraryList,
+    libraryList(libraries),
     "",
     "The prototype:",
     html ?? "(There was no complete document. Write it again from the start.)",
   ].join("\n");
+
+export function demoPrompt(task: BuildTask, libraries: Libraries) {
+  switch (task.kind) {
+    case "build":
+      return buildPrompt(libraries, task.brief, task.lines, task.names);
+    case "revise":
+      return changePrompt(libraries, task.brief, task.lines, task.names, task.html, task.request);
+    case "repair":
+      return repairPrompt(libraries, task.html, task.problems);
+  }
+}

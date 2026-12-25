@@ -1,17 +1,7 @@
 import { speakerKey, type Caption } from "@app/contracts";
 
-/** One person speaking, from their first caption line to the last, ended by another speaker or by silence. */
-export type Turn = {
-  id: string;
-  sessionId: number;
-  speakerId: string;
-  speaker: string;
-  /** The caption lines in order, with the text each had when the turn ended. */
-  lines: { id: string; text: string }[];
-  startedAt: number;
-  endedAt: number;
-};
-
+export type { Turn } from "@app/contracts";
+import type { Turn } from "@app/contracts";
 /** Silence after which a turn is over when nobody else has spoken. */
 const IDLE_MS = 4_000;
 /** A long monologue is cut into turns of about this length at a line break. */

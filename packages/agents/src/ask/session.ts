@@ -1,43 +1,10 @@
-import type { ChatEvent, ChatSession, ChatSessionOptions } from "@app/contracts";
-import type { CopilotSession, SessionOptionsBase } from "@microsoft/copilot-sdk";
+import type { ChatEvent, ChatSession } from "@app/contracts";
+import type { CopilotSession } from "@microsoft/copilot-sdk";
 import { createHash } from "node:crypto";
-import { NO_TOOLS, asAccount, copilotClient, emptyWorkingDirectory } from "./runtime";
+import { copilotClient } from "../copilot/runtime";
 
-const sessionIdOf = (key: string) =>
+export const sessionIdOf = (key: string) =>
   `boardroom-${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
-
-/**
- * Starts a Copilot conversation, or resumes the one `key` names. The runtime picks the model unless
- * `model` is given.
- */
-export async function createCopilotSession({
-  account,
-  instructions,
-  model,
-  effort,
-  key,
-}: ChatSessionOptions): Promise<ChatSession> {
-  const copilot = await copilotClient();
-  const config: SessionOptionsBase = {
-    model,
-    github: await asAccount(account),
-    ...(effort && { inference: { reasoningEffort: effort } }),
-    workingDirectory: emptyWorkingDirectory(),
-    events: { streaming: true },
-    tools: { excludedTools: NO_TOOLS },
-    // Nothing is meant to ask, but if something does, the answer is no.
-    permissions: { onRequest: () => ({ kind: "reject" }) },
-    ...(instructions && { systemMessage: { mode: "append" as const, content: instructions } }),
-  };
-  if (!key) return wrap(await copilot.createSession(config));
-
-  // The same key always maps to the same Copilot session, so a meeting keeps its conversation.
-  const sessionId = sessionIdOf(key);
-  if (await copilot.getSessionMetadata(sessionId)) {
-    return wrap(await copilot.resumeSession(sessionId, config));
-  }
-  return wrap(await copilot.createSession({ ...config, sessionId }));
-}
 
 /** Deletes the conversation `key` names from the computer. What Copilot was already sent cannot be taken back. */
 export async function forgetCopilotSession(key: string): Promise<void> {
@@ -46,10 +13,11 @@ export async function forgetCopilotSession(key: string): Promise<void> {
   if (await copilot.getSessionMetadata(sessionId)) await copilot.deleteSession(sessionId);
 }
 
-function wrap(session: CopilotSession): ChatSession {
+export function wrap(session: CopilotSession): ChatSession {
   return {
     send(prompt, signal) {
       return (async function* () {
+        signal.throwIfAborted();
         const queue: (ChatEvent | "end")[] = [];
         let wake: (() => void) | undefined;
         const push = (event: ChatEvent | "end") => {
@@ -74,7 +42,10 @@ function wrap(session: CopilotSession): ChatSession {
           ),
           session.on("session.idle", () => push("end")),
         ];
-        const abort = () => void session.abort().catch(() => {});
+        const abort = () => {
+          push("end");
+          void session.abort().catch(() => {});
+        };
         signal.addEventListener("abort", abort, { once: true });
 
         try {

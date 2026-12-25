@@ -1,11 +1,10 @@
-import { agents } from "@app/agents";
+import type { Agents } from "@app/agents";
 import {
   AccountError,
   accountKey,
   type AccountRef,
   type ActiveAccount,
   type NotePhoto,
-  type StructuredModel,
   type VisualNote,
   type VisualNoteStore,
 } from "@app/contracts";
@@ -23,7 +22,7 @@ type Job = {
 export function createPhotoAnalysis(
   store: VisualNoteStore,
   active: ActiveAccount,
-  openModel: (account: AccountRef) => StructuredModel,
+  agentsFor: (account: AccountRef) => Pick<Agents, "readPostIts">,
 ) {
   const jobs = new Map<string, Job>();
   const key = (id: string, photoId: string) => `${id}:${photoId}`;
@@ -67,11 +66,7 @@ export function createPhotoAnalysis(
     if (!(await validPreview(jpegBase64)))
       throw new Error("Could not prepare a metadata-free preview");
     if (!(await current(job))) return;
-    const { value } = await agents.readPostIts.run(
-      openModel(account),
-      { jpegBase64 },
-      controller.signal,
-    );
+    const { value } = await agentsFor(account).readPostIts({ jpegBase64 }, controller.signal);
     // Merge into the latest version, not the one from before the model call.
     for (let attempt = 0; attempt < 3; attempt++) {
       const latest = await current(job);

@@ -1,3 +1,5 @@
+import type { Agents } from "@app/agents";
+import { bindStructured, demoPrompt } from "@app/agents/testing";
 import { expect, test } from "bun:test";
 import type { NotePin, VisualNote } from "@app/contracts";
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
@@ -58,15 +60,15 @@ function setup() {
     transcripts,
     graph: graphSqlite(db),
     settings: settingsSqlite(db),
-    openModel: async () => ({
-      complete: async () => {
-        throw new Error("No transcript briefing expected");
-      },
-    }),
-    openCodeModel: async () => ({
-      write: async ({ prompt }: { prompt: string }) => {
-        prompts.push(prompt);
-        return { text: html, durationMs: 10 };
+    openAgents: async () => ({
+      ...bindStructured({
+        async complete() {
+          throw new Error("No transcript briefing expected");
+        },
+      }),
+      buildDemo: async ({ task, libraries }: Parameters<Agents["buildDemo"]>[0]) => {
+        prompts.push(demoPrompt(task, libraries));
+        return { text: html, durationMs: 10, model: "synthetic" };
       },
     }),
   };

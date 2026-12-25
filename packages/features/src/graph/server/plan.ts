@@ -18,7 +18,7 @@ import {
   type RemovedNode,
   type StatusPrecondition,
 } from "@app/contracts";
-import type { LabelledLine, Labels } from "./extract";
+import type { LabelledLine, Labels } from "@app/agents";
 import { quoteAppearsIn } from "./quotes";
 
 /** Words that mark a decision as made, not floated. English only; extend as meetings show gaps. */

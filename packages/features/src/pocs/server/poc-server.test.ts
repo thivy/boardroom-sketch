@@ -1,3 +1,4 @@
+import { bindStructured } from "@app/agents/testing";
 import { expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { finishPage, originalPage } from "./page";
@@ -25,12 +26,13 @@ async function listen(suggestions: { text: string; line: string }[], consent: nu
     settings: { get: async () => ({ liveGraphConsentAt: consent }) },
     pocs: { get: async () => ({ id: 1, occurrenceId: 1, title: "Calendar", versions: [] }) },
     transcripts: { getOccurrence: async () => ({ captions: CAPTIONS }) },
-    openModel: async () => ({
-      complete: async ({ prompt }: { prompt: string }) => {
-        prompts.push(prompt);
-        return { value: { suggestions } };
-      },
-    }),
+    openAgents: async () =>
+      bindStructured({
+        complete: async ({ prompt }: { prompt: string }) => {
+          prompts.push(prompt);
+          return { value: { suggestions }, durationMs: 1 };
+        },
+      }),
   } as unknown as PocHandlerDeps;
   const response = await listenForChanges(
     new Request("http://app/api/pocs/listen", {

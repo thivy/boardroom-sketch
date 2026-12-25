@@ -19,6 +19,7 @@ export type {
   SessionTranscript,
   StoredSession,
   TranscriptStore,
+  Turn,
 } from "./transcripts";
 export { AccountError, accountKey } from "./accounts";
 export type {
@@ -35,9 +36,7 @@ export { chatKey } from "./chat";
 export type {
   ChatEvent,
   ChatSession,
-  ChatSessionOptions,
   ChatStore,
-  CreateChatSession,
   ForgetChatSession,
   StoredChatMessage,
 } from "./chat";
@@ -134,15 +133,7 @@ export type {
   UpdateNodeInput,
 } from "./graph";
 export { replayGraph, type ReplayOp } from "./graph-replay";
-export type {
-  CodeModel,
-  ModelsForAccount,
-  StructuredModel,
-  StructuredRequest,
-  StructuredResponse,
-  WriteRequest,
-  WriteResponse,
-} from "./model";
+export type { StructuredModel, StructuredRequest, StructuredResponse, WriteRequest } from "./model";
 export { POC_STATES } from "./pocs";
 export type {
   IdeaObserver,
@@ -167,3 +158,10 @@ export { PIPELINE_EVENT_KINDS } from "./pipeline-log";
 export type { PipelineEvent, PipelineEventKind, PipelineLog } from "./pipeline-log";
 export * from "./visual-notes";
 export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";
+
+export {
+  transcriptHeading,
+  transcriptText,
+  transcriptTime,
+  transcriptTimeline,
+} from "./transcript-text";

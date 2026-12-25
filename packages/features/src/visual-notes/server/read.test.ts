@@ -1,3 +1,4 @@
+import { bindStructured } from "@app/agents/testing";
 import { expect, test, mock } from "bun:test";
 import type { StructuredRequest, VisualNote, VisualNoteStore } from "@app/contracts";
 import { createVisualReadHandler } from "./read";
@@ -55,7 +56,7 @@ const note: VisualNote = {
 
 function setup(value: unknown, source = note) {
   const complete = mock(async (_request: StructuredRequest) => ({ value, durationMs: 1 }));
-  const open = mock(() => ({ complete }));
+  const open = mock(() => bindStructured({ complete }));
   const handle = createVisualReadHandler(
     { get: async () => source },
     { require: async () => account },
@@ -90,7 +91,9 @@ function background(read: () => Promise<unknown>) {
     durationMs: 1,
   }));
   const requireAccount = mock(async () => account);
-  const analysis = createPhotoAnalysis(store, { require: requireAccount }, () => ({ complete }));
+  const analysis = createPhotoAnalysis(store, { require: requireAccount }, () =>
+    bindStructured({ complete }),
+  );
   const handlers = createNoteHandlers(store, analysis);
   const post = (body: object) =>
     new Request("http://localhost/api/visual-notes", {

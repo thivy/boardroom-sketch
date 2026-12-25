@@ -6,7 +6,7 @@ import {
   createSeriesKeeper,
 } from "@app/features/graph/server";
 import { pocIdeas } from "./poc-handlers";
-import { openModel } from "./settings-handlers";
+import { openAgents } from "./settings-handlers";
 import {
   graphStore,
   pipelineLog,
@@ -20,7 +20,7 @@ const shared = {
   graph: graphStore,
   log: pipelineLog,
   transcripts: transcriptStore,
-  openModel,
+  openAgents,
 };
 
 // Both follow the graph as it grows: one looks for the same topics in earlier meetings, the other for

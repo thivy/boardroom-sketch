@@ -1,3 +1,4 @@
+import type { OpenAgents } from "@app/agents";
 import {
   captionKey,
   speakerKey,
@@ -5,11 +6,10 @@ import {
   type GraphStore,
   type OccurrenceCaption,
   type PipelineLog,
-  type StructuredModel,
   type TranscriptStore,
 } from "@app/contracts";
-import { EXTRACT_MAX_TURNS, EXTRACT_TIMEOUT_MS, extractTurns } from "./extraction";
-import { REVIEW_TIMEOUT_MS, reviewGraph } from "./review";
+import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
+import { reviewGraph } from "./review";
 import { turnsFromCaptions, type Turn } from "./turns";
 
 /** A request the builder will not carry out, with the HTTP status that suits it. */
@@ -37,8 +37,8 @@ const RESTART_LINES = 25;
 export type GraphBuilderOptions = {
   graph: GraphStore;
   log: PipelineLog;
-  /** Opens the model as the account in use when the build starts. */
-  openModel: () => Promise<StructuredModel>;
+  /** Binds agents to the account in use when the build starts. */
+  openAgents: OpenAgents<"extract" | "connect" | "wrapUp">;
   transcripts: TranscriptStore;
   /** `rootId`s of ideas that something outside the graph depends on, such as prototypes. */
   keepRoots: (occurrenceId: number) => Promise<string[]>;
@@ -104,16 +104,21 @@ export function turnsOfOccurrence(captions: readonly OccurrenceCaption[]): Turn[
  * here, since with nobody waiting it would cost one call per turn to save a fraction of the others.
  */
 export function createGraphBuilder(options: GraphBuilderOptions) {
-  const { graph, log, openModel, transcripts, keepRoots, onBuilt } = options;
+  const { graph, log, openAgents, transcripts, keepRoots, onBuilt } = options;
   const jobs = new Map<number, Job>();
 
   const current = async (occurrenceId: number) =>
     (await graph.listGraphs(occurrenceId)).find((version) => version.state === "current");
 
-  async function run(job: Job, batches: Turn[][], turns: Turn[], model: StructuredModel) {
+  async function run(
+    job: Job,
+    batches: Turn[][],
+    turns: Turn[],
+    agents: Awaited<ReturnType<typeof openAgents>>,
+  ) {
     const { status, graphId, stop } = job;
     const { occurrenceId } = status;
-    const deps = { graph, log, model, occurrenceId, graphId };
+    const deps = { graph, log, agents, occurrenceId, graphId };
     let consecutive = 0;
 
     /** Tries a step twice. Returns whether it worked, unless the build was stopped. */
@@ -145,28 +150,23 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         throw new Error(`Copilot could not be used three times in a row. ${lastError}`);
       }
     }
-    const within = (ms: number) => AbortSignal.any([stop.signal, AbortSignal.timeout(ms)]);
 
     try {
       for (const [index, batch] of batches.entries()) {
         if (stop.signal.aborted) break;
         status.step = "reading";
-        await attempt("build", () => extractTurns(deps, batch, [], within(EXTRACT_TIMEOUT_MS)));
+        await attempt("build", () => extractTurns(deps, batch, [], stop.signal));
         status.processed += batch.length;
         const more = batches.length - index - 1;
         if ((index + 1) % CONNECT_EVERY === 0 && more >= 2 && !stop.signal.aborted) {
           status.step = "linking";
           const recent = batches.slice(index + 1 - CONNECT_EVERY, index + 1).flat();
-          await attempt("connect", () =>
-            reviewGraph(deps, "connect", recent, within(REVIEW_TIMEOUT_MS)),
-          );
+          await attempt("connect", () => reviewGraph(deps, "connect", recent, stop.signal));
         }
       }
       if (!stop.signal.aborted) {
         status.step = "reviewing";
-        await attempt("wrap_up", () =>
-          reviewGraph(deps, "wrap_up", turns, within(REVIEW_TIMEOUT_MS)),
-        );
+        await attempt("wrap_up", () => reviewGraph(deps, "wrap_up", turns, stop.signal));
       }
       status.state = stop.signal.aborted ? "cancelled" : "done";
     } catch (error) {
@@ -203,7 +203,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         throw new BuildError(413, "This meeting is too long to read in one go.");
       }
 
-      const model = await openModel();
+      const agents = await openAgents();
       const { id: graphId } = await graph.startVersion(occurrenceId, {
         keepRoots: await keepRoots(occurrenceId),
       });
@@ -226,7 +226,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         },
       };
       jobs.set(occurrenceId, job);
-      void run(job, batches, turns, model);
+      void run(job, batches, turns, agents);
       return { ...job.status, nodes: 0 };
     },
 

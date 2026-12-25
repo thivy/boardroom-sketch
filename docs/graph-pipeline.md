@@ -14,8 +14,8 @@ caption lines ─▶ turns ─▶ Triage (advises, async) ─┐
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
 | The steps, the pipeline, the builder and the HTTP handlers | `packages/features/src/graph/server/`                                 |
 | Comparing the meetings of a series                         | `graph/server/series.ts`                                              |
-| Agent catalogue, instructions and response schemas         | [Catalogue](../packages/agents/src/index.ts) and one folder per agent, e.g. [Triage](../packages/agents/src/triage) and [Extract](../packages/agents/src/extract) |
-| The model port (`StructuredModel`) and its Copilot adapter | `contracts/src/model.ts`, `agents/src/copilot/model.ts`               |
+| Agent catalogue, instructions and response schemas         | [Catalogue](../packages/agents/src/copilot/index.ts) and one folder per agent, e.g. [Triage](../packages/agents/src/triage) and [Extract](../packages/agents/src/extract) |
+| Account, permissions and tool restrictions                 | [Shared session settings](../packages/agents/src/copilot/session-settings.ts) |
 | Pipeline log (verdicts, runs, rejections)                  | `contracts/src/pipeline-log.ts`, `storage-sqlite/src/pipeline-log.ts` |
 | Wiring                                                     | `apps/web/src/graph-handlers.ts`, `storage.ts`                        |
 | Consent and the live switch                                | `contracts/src/settings.ts`, `graph/server/live-graph-switch.ts`      |
@@ -36,6 +36,10 @@ else starts, after 4 seconds of silence, or (for a long monologue) at the next l
 seconds or 1,200 characters. Only finished turns go on, and a line that has been handed on is never handed on again.
 
 ## Shared meeting context
+
+Features supply approved turns and graph records, not formatted prompts. Each agent builds its request
+and returns local labels for verification. The same request timeout applies to cancellation and the SDK:
+30 seconds for Triage, 120 for Extract and 180 for Connect and Wrap up.
 
 Triage, Extract, Connect and Wrap up use fresh Copilot sessions. Each call looks up the current graph
 version for this sitting, not other meetings or chat history. Words in recent turns are matched against
@@ -138,7 +142,7 @@ is written to the graph.
 
 ## Models
 
-Each call is a new session with no tools, under one account. The adapter uses one model for every graph step: the
+Each graph agent opens a fresh session directly and disconnects it after the call, including on failure. They share the same account and tool restrictions. Each graph step uses the
 first of a short preference list that the account has (`gpt-5.6-luna`, `mai-code-2-flash`...), set in
 `packages/agents/src/copilot/model.ts`.
 **Do not rely on the runtime's own choice (`auto`)**: it answered the typed prompts with placeholders. The

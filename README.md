@@ -90,17 +90,20 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 ## GitHub Copilot
 
-The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. Models are chosen from short tested lists in `packages/agents/src/copilot/model.ts`.
+The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. [Structured requests](packages/agents/src/copilot/model.ts) and [Build demo](packages/agents/src/build-demo/agent.ts) have separate model preferences.
 
-The [catalogue](packages/agents/src/index.ts) lists all agents. Each agent has its own folder under [packages/agents/src](packages/agents/src), with the same layout as [Extract](packages/agents/src/extract):
+The [catalogue](packages/agents/src/copilot/index.ts) lists all agents. Each agent has its own folder under [packages/agents/src](packages/agents/src), with the same layout as [Extract](packages/agents/src/extract):
 
-- [agent.ts](packages/agents/src/extract/agent.ts) wires the agent together and sets reasoning effort where needed.
+- [agent.ts](packages/agents/src/extract/agent.ts) calls `client.createSession()` directly and owns sending, reasoning effort, timeouts and cleanup.
+- [prompt.ts](packages/agents/src/extract/prompt.ts) builds the request from approved inputs when the formatting is substantial. Small builders stay in the agent file.
 - [instructions.ts](packages/agents/src/extract/instructions.ts) holds the agent’s instructions and fixed prompt text.
 - [schema.ts](packages/agents/src/extract/schema.ts) defines the structured response. Ask and Build demo return text, so they omit this file.
 
-Rules used by multiple agents live in [shared](packages/agents/src/shared).
+The [shared session settings](packages/agents/src/copilot/session-settings.ts) supply the selected account, empty working directory, disabled tools and permission policy. They never open a session. Rules and typed response validation live in [shared](packages/agents/src/shared).
 
-Structured agents use one Zod schema to generate Copilot’s response format, validate replies and infer the TypeScript result. For example, `await agents.readPostIts.run(model, { jpegBase64 }, signal)` returns a typed `value` with `kind`, `pins` and `insights`, plus model and timing metadata. Use `AgentResult<"readPostIts">` for the value type. Ask and Build demo return text through the chat and code ports.
+Open the agents once per job with `const agents = await openAgents()`. When a feature has already verified a specific account, use `agentsFor(account)` instead. The [account-bound catalogue](packages/agents/src/copilot/index.ts) keeps the same identity through retries and handoffs, including briefing and building a prototype. [Ask](packages/agents/src/ask/agent.ts) opens or resumes a conversation for that meeting and account. Build demo streams code and handles revisions and repairs.
+
+Structured agents use one Zod schema to generate Copilot’s response format, validate replies and infer the TypeScript result. For example, `await agents.readPostIts({ jpegBase64 }, signal)` returns a typed `value` with `kind`, `pins` and `insights`, plus model and timing metadata. Use `AgentResult<"readPostIts">` for the value type. Only the prepared prompt and approved attachments are sent as input. Label maps stay local for checking evidence.
 
 Features supply the meeting-specific context and check evidence and permissions. Only the app wiring imports [the Copilot adapter](packages/agents/src/copilot) to run the agents under the selected account. A reusable definition is not a shared conversation.
 

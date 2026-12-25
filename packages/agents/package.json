@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./testing": "./src/testing.ts",
     "./copilot": "./src/copilot/index.ts"
   },
   "scripts": {

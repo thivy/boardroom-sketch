@@ -794,8 +794,8 @@ Series (the Teams meeting) ─▶ Occurrence (one sitting) ─▶ Recordings
 ### 3. Give nearly every item a topic
 
 This matters most for the flow: without it, most of the flow goes to Unsorted. The likely causes are all in
-[`extract.ts`](../packages/features/src/graph/server/extract.ts) and
-[`context.ts`](../packages/features/src/graph/server/context.ts):
+[`extract/prompt.ts`](../packages/agents/src/extract/prompt.ts) and
+[`shared/context.ts`](../packages/agents/src/shared/context.ts):
 
 - **The prompt barely mentions topics.** They are optional, no rule says when to create one, and the worked
   example has none.
@@ -856,10 +856,10 @@ supports, with repeats removed. Following the repo's structure:
 
 - **Add a feature folder,** `packages/features/src/pocs/`. Features cannot import each other, so the graph
   announces new and changed ideas through a port in `packages/contracts`, and the app connects the two.
-- **Add a second model port for writing code.** [`StructuredModel`](../packages/contracts/src/model.ts) suits
-  short typed answers. A POC needs one long answer, more time, visible progress and probably a stronger model.
-  The current models were chosen for the graph prompts, so test several on this.
-- **Use `StructuredModel` for the small steps:** deciding whether an idea is worth it, and writing the brief.
+- **Use [Build demo](../packages/agents/src/build-demo/agent.ts) for writing code.** It selects a code model,
+  streams progress and allows more time than the short structured requests.
+- **Use Assess idea and Write brief for the small steps.** Keep the same selected account for briefing,
+  building and any repair within a job.
 - **Give POCs their own model limit.** A live recording is capped at 400 calls, and POCs must not use up the
   graph's share.
 - **Build in the background,** one at a time. A build must never slow down the recording or the graph.
@@ -870,7 +870,7 @@ supports, with repeats removed. Following the repo's structure:
 - **Link parts of a POC to quotes with reference numbers.** The builder labels each part, and the locked frame tells the
   application which one was pointed at.
 - **For The meeting becomes the prompt,** read only the captions that arrive while a POC is being presented. Use
-  `StructuredModel` to pick out suggestions, and send the builder only the ones a person chose.
+  Listen to pick out suggestions, and send the builder only the ones a person chose.
 
 Start with the button on a proposal. Once those POCs are reliably good, add automatic building, then **The meeting
 becomes the prompt**.

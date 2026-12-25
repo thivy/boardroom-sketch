@@ -1,10 +1,13 @@
-import type { StructuredModel, StructuredRequest } from "@app/contracts";
+import type { StructuredRequest, StructuredResponse } from "@app/contracts";
 import { z } from "zod";
 
-export function structuredAgent<Output extends z.ZodType>(
+type Prepared = Pick<StructuredRequest, "prompt" | "jpegBase64">;
+
+export function structuredRequest<Input, Request extends Prepared, Output extends z.ZodType>(
   instructions: string,
   output: Output,
-  effort?: "low" | "medium" | "high",
+  prepare: (input: Input) => Request,
+  { effort, timeoutMs = 90_000 }: { effort?: "low" | "medium" | "high"; timeoutMs?: number } = {},
 ) {
   const schema = z.toJSONSchema(output, {
     target: "draft-7",
@@ -13,17 +16,22 @@ export function structuredAgent<Output extends z.ZodType>(
       delete jsonSchema.default;
     },
   });
-  return {
-    schema,
-    async run(
-      model: StructuredModel,
-      input: Pick<StructuredRequest, "prompt" | "jpegBase64">,
-      signal?: AbortSignal,
-    ) {
-      const answer = await model.complete(
-        { ...input, instructions, schema, ...(effort && { effort }) },
-        signal,
-      );
+  function request(input: Input, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const deadline = AbortSignal.timeout(timeoutMs);
+    const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    // Keep local labels and evidence maps out of the SDK request.
+    const { prompt, jpegBase64, ...context } = prepare(input);
+    const data = {
+      prompt,
+      ...(jpegBase64 !== undefined && { jpegBase64 }),
+      instructions,
+      schema,
+      timeoutMs,
+      ...(effort && { effort }),
+    };
+    function validate(answer: StructuredResponse) {
+      stop.throwIfAborted();
       const parsed = output.safeParse(answer.value);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
@@ -31,7 +39,9 @@ export function structuredAgent<Output extends z.ZodType>(
           `Invalid Copilot response at ${issue.path.join(".") || "root"}: ${issue.code}`,
         );
       }
-      return { ...answer, value: parsed.data };
-    },
-  };
+      return { ...answer, value: parsed.data, context, promptChars: prompt.length };
+    }
+    return { data, stop, validate };
+  }
+  return { schema, prepare, request };
 }

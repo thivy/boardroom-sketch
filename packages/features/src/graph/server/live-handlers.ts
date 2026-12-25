@@ -1,4 +1,4 @@
-import type { StructuredModel } from "@app/contracts";
+import type { OpenAgents } from "@app/agents";
 import { accountProblem } from "../../shared/server/account-problem";
 import { errorMessage, json, readJson, rejectNonJson } from "../../shared/server/http";
 import type { LiveGraphSwitch } from "./live-graph-switch";
@@ -15,7 +15,7 @@ export async function liveStatus(liveGraph: LiveGraphSwitch): Promise<Response> 
 export async function liveUpdate(
   request: Request,
   liveGraph: LiveGraphSwitch,
-  openModel: () => Promise<StructuredModel>,
+  openAgents: OpenAgents<"nudge">,
 ): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
@@ -23,7 +23,7 @@ export async function liveUpdate(
   if (typeof body.enabled !== "boolean") return json({ error: "Missing enabled" }, 400);
   if (body.enabled) {
     try {
-      await openModel();
+      await openAgents();
     } catch (error) {
       return (
         accountProblem(error) ??

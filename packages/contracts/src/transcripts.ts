@@ -177,3 +177,15 @@ export interface Housekeeping {
   /** Deletes for good what was hidden before `before`. */
   purgeDeleted(before: number): Promise<number>;
 }
+
+/** One person speaking, from their first caption line to the last, ended by another speaker or by silence. */
+export type Turn = {
+  id: string;
+  sessionId: number;
+  speakerId: string;
+  speaker: string;
+  /** The caption lines in order, with the text each had when the turn ended. */
+  lines: { id: string; text: string }[];
+  startedAt: number;
+  endedAt: number;
+};

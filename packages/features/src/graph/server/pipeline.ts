@@ -1,4 +1,4 @@
-import { agents } from "@app/agents";
+import type { OpenAgents } from "@app/agents";
 import type {
   ActiveRecording,
   Caption,
@@ -8,22 +8,21 @@ import type {
   PipelineEventKind,
   PipelineLog,
   RecordingObserver,
-  StructuredModel,
   TranscriptStore,
 } from "@app/contracts";
 import { lineKeys, turnsOfOccurrence } from "./build";
-import { createAliases } from "./context";
-import { EXTRACT_MAX_TURNS, EXTRACT_TIMEOUT_MS, extractTurns } from "./extraction";
-import { REVIEW_TIMEOUT_MS, reviewGraph } from "./review";
-import { holdToRules, parseVerdict, triagePrompt, type Verdict } from "./triage";
+
+import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
+import { reviewGraph } from "./review";
+import { holdToRules, parseVerdict, type Verdict } from "./triage";
 import { createTurnBuilder, type Turn } from "./turns";
 
 export type GraphPipelineOptions = {
   graph: GraphStore;
   log: PipelineLog;
   transcripts: TranscriptStore;
-  /** Opens the model as the account in use now. A recording keeps the one it started with. */
-  openModel: () => Promise<StructuredModel>;
+  /** Binds agents to the account in use now. A recording keeps the one it started with. */
+  openAgents: OpenAgents<"triage" | "extract" | "connect" | "wrapUp">;
   /**
    * Asked on every caption. While it is false nothing new is followed, and a recording that was being
    * followed is finished off.
@@ -42,7 +41,7 @@ const FLUSH_MS = 12_000;
 const TRIAGE_CONCURRENCY = 2;
 /** Turns waiting for Triage beyond this go on without a verdict. */
 const TRIAGE_BACKLOG = 6;
-const TRIAGE_TIMEOUT_MS = 30_000;
+
 /** A ceiling on model calls per recording, so a long meeting cannot run up usage unnoticed. */
 const MAX_MODEL_CALLS = 400;
 /** Extractions between two looks across the conversation and graph. */
@@ -60,7 +59,7 @@ export function createGraphPipeline({
   graph,
   log,
   transcripts,
-  openModel,
+  openAgents,
   enabled,
   ideas = [],
 }: GraphPipelineOptions) {
@@ -96,7 +95,7 @@ export function createGraphPipeline({
     const triageQueue: { entry: Entry; before: Turn[] }[] = [];
     const read = new Set<string>();
     const forgotten = new Set<string>();
-    let model: Promise<StructuredModel> | undefined;
+    let bound: ReturnType<typeof openAgents> | undefined;
     let triageActive = 0;
     let extracting: Promise<void> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -115,12 +114,12 @@ export function createGraphPipeline({
       log.record(occurrenceId, kind, detail).catch(() => {});
 
     /** One account for the whole recording; asked for again only when it could not be opened. */
-    const modelOf = () => {
-      model ??= openModel().catch((error) => {
-        model = undefined;
+    const agentsOf = () => {
+      bound ??= openAgents().catch((error) => {
+        bound = undefined;
         throw error;
       });
-      return model;
+      return bound;
     };
 
     function failed(error: unknown) {
@@ -157,14 +156,13 @@ export function createGraphPipeline({
       try {
         const { id } = await graph.ensureGraph(occurrenceId);
         const current = await graph.getGraph(id);
-        const aliases = createAliases();
-        const prompt = triagePrompt(entry.turn, before, current, aliases, await graph.quotes(id));
-        const answer = await agents.triage.run(
-          await modelOf(),
-          { prompt },
-          AbortSignal.any([stop.signal, AbortSignal.timeout(TRIAGE_TIMEOUT_MS)]),
+        const quotes = await graph.quotes(id);
+        const agents = await agentsOf();
+        const answer = await agents.triage(
+          { turn: entry.turn, earlier: before, graph: current, quotes },
+          stop.signal,
         );
-        const verdict = parseVerdict(answer.value, aliases);
+        const verdict = parseVerdict(answer.value, answer.context.aliases);
         const held = holdToRules(verdict, before.at(-1));
         entry.verdict = held.verdict;
         if (held.verdict.wakeConnect) wantsConnect = true;
@@ -236,7 +234,7 @@ export function createGraphPipeline({
 
     async function deps() {
       const { id: graphId } = await graph.ensureGraph(occurrenceId);
-      return { graph, log, model: await modelOf(), occurrenceId, graphId };
+      return { graph, log, agents: await agentsOf(), occurrenceId, graphId };
     }
 
     async function extract() {
@@ -262,7 +260,7 @@ export function createGraphPipeline({
           context,
           batch.map((entry) => entry.turn),
           [...new Set(batch.flatMap((entry) => entry.verdict?.touches ?? []))],
-          AbortSignal.any([stop.signal, AbortSignal.timeout(EXTRACT_TIMEOUT_MS)]),
+          stop.signal,
           batch[0].before,
         );
         pending.splice(0, batch.length);
@@ -295,12 +293,7 @@ export function createGraphPipeline({
       wantsConnect = false;
       try {
         const context = await deps();
-        const result = await reviewGraph(
-          context,
-          "connect",
-          history,
-          AbortSignal.any([stop.signal, AbortSignal.timeout(REVIEW_TIMEOUT_MS)]),
-        );
+        const result = await reviewGraph(context, "connect", history, stop.signal);
         worked();
         if (result.accepted > 0) {
           const { graphId } = context;
@@ -319,7 +312,7 @@ export function createGraphPipeline({
       for (let tries = 1; tries <= MAX_ATTEMPTS; tries++) {
         try {
           const context = await deps();
-          await reviewGraph(context, "wrap_up", turns, AbortSignal.timeout(REVIEW_TIMEOUT_MS));
+          await reviewGraph(context, "wrap_up", turns);
           worked();
           const { graphId } = context;
           announce((observer) => observer.settled({ occurrenceId, graphId }));

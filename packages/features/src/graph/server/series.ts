@@ -1,21 +1,15 @@
-import { agents } from "@app/agents";
+import type { OpenAgents } from "@app/agents";
 import type {
   IdeaObserver,
   PipelineLog,
   SeriesNode,
   SeriesStore,
-  StructuredModel,
   TranscriptStore,
 } from "@app/contracts";
-import { createAliases } from "./context";
 
-const TIMEOUT_MS = 90_000;
 /** Topics of earlier meetings compared at once; older ones have had their chance. */
 const MAX_PAST_TOPICS = 60;
 const MIN_TOPICS_FOR_THEMES = 4;
-
-const day = (at: number) =>
-  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 const plain = (title: string) =>
   title
@@ -27,14 +21,14 @@ export type SeriesKeeperOptions = {
   series: SeriesStore;
   transcripts: TranscriptStore;
   log: PipelineLog;
-  openModel: () => Promise<StructuredModel>;
+  openAgents: OpenAgents<"compareTopics" | "findThemes">;
 };
 
 /**
  * Compares the occurrences of a series. When a topic appears it looks for the same subject in earlier
  * meetings, so an old decision can show through the page; when a meeting is over it looks for themes.
  */
-export function createSeriesKeeper({ series, transcripts, log, openModel }: SeriesKeeperOptions) {
+export function createSeriesKeeper({ series, transcripts, log, openAgents }: SeriesKeeperOptions) {
   /** Topics already compared in this run of the server, whether or not anything matched. */
   const compared = new Set<string>();
   const busy = new Map<string, Promise<void>>();
@@ -62,23 +56,9 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
     }
     if (fresh.length === 0) return;
 
-    const aliases = createAliases();
-    const model = await openModel();
-    const answer = await agents.compareTopics.run(
-      model,
-      {
-        prompt: [
-          "Topics now:",
-          ...fresh.map((topic) => `${aliases.of(topic.rootId)} ${topic.title}`),
-          "",
-          "Topics before:",
-          ...before.map(
-            (topic) => `${aliases.of(topic.rootId)} ${topic.title} (${day(topic.startedAt)})`,
-          ),
-        ].join("\n"),
-      },
-      AbortSignal.timeout(TIMEOUT_MS),
-    );
+    const agents = await openAgents();
+    const answer = await agents.compareTopics({ fresh, before });
+    const { aliases } = answer.context;
     for (const match of answer.value.matches) {
       const now = aliases.resolve(match.now);
       const then = aliases.resolve(match.before);
@@ -94,20 +74,9 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
     const meetings = new Set(topics.map((topic) => topic.occurrenceId));
     if (topics.length < MIN_TOPICS_FOR_THEMES || meetings.size < 2) return;
 
-    const aliases = createAliases();
-    const model = await openModel();
-    const answer = await agents.findThemes.run(
-      model,
-      {
-        prompt: [
-          "Topics, with the day of the meeting each came up in:",
-          ...topics.map(
-            (topic) => `${aliases.of(topic.rootId)} ${topic.title} (${day(topic.startedAt)})`,
-          ),
-        ].join("\n"),
-      },
-      AbortSignal.timeout(TIMEOUT_MS),
-    );
+    const agents = await openAgents();
+    const answer = await agents.findThemes({ topics });
+    const { aliases } = answer.context;
     // It is asked for labels, but now and then answers with the titles; one title can be several topics.
     const rootsOf = (name: string) => {
       const root = aliases.resolve(name);

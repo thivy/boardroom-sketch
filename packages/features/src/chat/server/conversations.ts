@@ -1,4 +1,4 @@
-import { agents } from "@app/agents";
+import type { Agents } from "@app/agents";
 import {
   accountKey,
   chatKey,
@@ -6,14 +6,10 @@ import {
   type ActiveAccount,
   type ChatSession,
   type ChatStore,
-  type CreateChatSession,
   type ForgetChatSession,
   type TranscriptStore,
 } from "@app/contracts";
-import { renderTranscript } from "../../shared/server/transcript-export";
 
-/** A long meeting can run to hundreds of thousands of characters; this is what a chat is given of it. */
-const MAX_CONTEXT = 300_000;
 const MAX_CONVERSATIONS = 20;
 const IDLE_MS = 30 * 60_000;
 const SWEEP_MS = 5 * 60_000;
@@ -33,8 +29,8 @@ export type Opened = { conversation: Conversation } | { status: number; error: s
 
 export type ConversationDeps = {
   account: ActiveAccount;
-  createChatSession: CreateChatSession;
-  forgetChatSession: ForgetChatSession;
+  agentsFor: (account: AccountRef) => Pick<Agents, "ask">;
+  forgetAsk: ForgetChatSession;
   chats: ChatStore;
   transcripts: TranscriptStore;
 };
@@ -45,7 +41,7 @@ export type ConversationDeps = {
  * account, so changing account starts another and never shows the first to the second.
  */
 export function createConversations(deps: ConversationDeps) {
-  const { account, createChatSession, forgetChatSession, chats, transcripts } = deps;
+  const { account, agentsFor, forgetAsk, chats, transcripts } = deps;
   const conversations = new Map<string, Conversation>();
 
   async function release(key: string) {
@@ -74,17 +70,8 @@ export function createConversations(deps: ConversationDeps) {
       if (known && known.lines === transcript.captions.length) return { conversation: known };
       if (known) await release(key);
 
-      const text = renderTranscript(transcript, "txt");
-      const body =
-        text.length > MAX_CONTEXT
-          ? `[The start was cut here because the transcript is too long.]\n${text.slice(-MAX_CONTEXT)}`
-          : text;
       try {
-        const session = await createChatSession({
-          account: who,
-          instructions: agents.ask(body, transcript.occurrence.endedAt === null),
-          key,
-        });
+        const session = await agentsFor(who).ask(transcript);
         if (conversations.size >= MAX_CONVERSATIONS) {
           const oldest = [...conversations]
             .filter(([, item]) => !item.busy)
@@ -118,7 +105,7 @@ export function createConversations(deps: ConversationDeps) {
         await release(key);
       }
       for (const name of accounts) {
-        await forgetChatSession(chatKey(occurrenceId, name)).catch(() => {});
+        await forgetAsk(chatKey(occurrenceId, name)).catch(() => {});
       }
     },
   };

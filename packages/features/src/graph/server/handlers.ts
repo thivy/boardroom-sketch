@@ -1,4 +1,5 @@
-import type { SeriesStore, StructuredModel, TranscriptStore } from "@app/contracts";
+import type { OpenAgents } from "@app/agents";
+import type { SeriesStore, TranscriptStore } from "@app/contracts";
 import { buildCancel, buildStart, buildStatus } from "./build-handlers";
 import { editGraph } from "./edit-handlers";
 import { getGraph, getHistory, listEvents, useVersion, type GraphReads } from "./graph-handlers";
@@ -9,12 +10,12 @@ import { nudgeThought } from "./thought-handlers";
 export type GraphHandlerDeps = GraphReads & {
   transcripts: TranscriptStore;
   series: SeriesStore;
-  openModel: () => Promise<StructuredModel>;
+  openAgents: OpenAgents<"nudge">;
 };
 
 /** Composes the graph endpoint groups into plain `(Request) => Response` handlers. */
 export function createGraphHandlers(deps: GraphHandlerDeps) {
-  const { graph, log, builder, liveGraph, transcripts, series, openModel } = deps;
+  const { graph, log, builder, liveGraph, transcripts, series, openAgents } = deps;
   const { enabled } = liveGraph;
   return {
     graph: (request: Request) => getGraph(request, deps),
@@ -23,11 +24,11 @@ export function createGraphHandlers(deps: GraphHandlerDeps) {
     events: (request: Request) => listEvents(request, log),
     edit: (request: Request) => editGraph(request, graph),
     liveStatus: () => liveStatus(liveGraph),
-    liveUpdate: (request: Request) => liveUpdate(request, liveGraph, openModel),
+    liveUpdate: (request: Request) => liveUpdate(request, liveGraph, openAgents),
     buildStatus: (request: Request) => buildStatus(request, builder),
     buildStart: (request: Request) => buildStart(request, builder),
     buildCancel: (request: Request) => buildCancel(request, builder),
-    nudge: (request: Request) => nudgeThought(request, { graph, transcripts, openModel, enabled }),
+    nudge: (request: Request) => nudgeThought(request, { graph, transcripts, openAgents, enabled }),
     series: (request: Request) => getSeries(request, series, transcripts),
     unrelated: (request: Request) => markUnrelated(request, series),
   };

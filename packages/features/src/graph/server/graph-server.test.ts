@@ -8,12 +8,10 @@ import type {
 } from "@app/contracts";
 import { DEFAULT_SETTINGS } from "@app/contracts";
 import { withoutRepeats } from "./build";
-import { createAliases } from "./context";
-import { extractContext } from "./extract";
+import { definitions } from "@app/agents/testing";
 import { createLiveGraphSwitch } from "./live-graph-switch";
 import { planChanges } from "./plan";
-import { trimTurns } from "./review";
-import { parseVerdict, triagePrompt } from "./triage";
+import { parseVerdict } from "./triage";
 import { createTurnBuilder, type Turn } from "./turns";
 
 const turn = (speaker: string, text: string, id = text): Turn => ({
@@ -51,7 +49,7 @@ function plan(
   removed: Parameters<typeof planChanges>[1]["removed"] = [],
 ) {
   const graph: MeetingGraph = { graphId: 1, occurrenceId: 1, nodes, edges: [] };
-  const { labels } = extractContext(turns, graph, []);
+  const { labels } = definitions.extract.prepare({ turns, graph, touches: [] });
   return planChanges({ changes }, { graph, labels, removed });
 }
 const quote = (line: string, words: string) => [{ line, quote: words }];
@@ -91,9 +89,10 @@ test("a later shorthand picks up the corrected item, not stale wording or new ev
     },
   ];
   const reply = turn("Kim", "Delay the pilot by one week.");
-  const aliases = createAliases();
-  const triage = triagePrompt(reply, [], graph, aliases, quotes);
-  const { prompt, labels } = extractContext([reply], graph, [], [], [], quotes);
+  const triageInput = { turn: reply, earlier: [], graph, quotes };
+  const extractInput = { turns: [reply], graph, touches: [], quotes };
+  const { aliases, prompt: triage } = definitions.triage.prepare(triageInput);
+  const { prompt, labels } = definitions.extract.prepare(extractInput);
   for (const text of [triage, prompt]) {
     expect(text).toContain(
       'decision/confirmed "Mobile guest checkout" (set by a person) (related words: pilot)',
@@ -108,12 +107,8 @@ test("a later shorthand picks up the corrected item, not stale wording or new ev
   expect(labels.aliases.resolve("n181")).toBeUndefined();
   expect(labels.lines.size).toBe(1);
   graph.nodes.pop();
-  expect(triagePrompt(reply, [], graph, createAliases(), quotes)).not.toContain(
-    "Mobile guest checkout",
-  );
-  expect(extractContext([reply], graph, [], [], [], quotes).prompt).not.toContain(
-    "related words: pilot",
-  );
+  expect(definitions.triage.prepare(triageInput).prompt).not.toContain("Mobile guest checkout");
+  expect(definitions.extract.prepare(extractInput).prompt).not.toContain("related words: pilot");
 });
 
 test("a topic can be named in words, and is made once from the item's own quote", () => {
@@ -247,7 +242,9 @@ test("lines Teams showed again after a restart are read once", () => {
 });
 
 test("a meeting too long to read whole keeps the lines its items came from", () => {
-  const turns = Array.from({ length: 50 }, (_, index) => turn("Dana", "x".repeat(80), `l${index}`));
+  const turns = Array.from({ length: 50 }, (_, index) =>
+    turn("Dana", "x".repeat(11_980), `l${index}`),
+  );
   const quotes = [
     {
       nodeId: "n",
@@ -259,7 +256,13 @@ test("a meeting too long to read whole keeps the lines its items came from", () 
       saidAt: 0,
     },
   ];
-  const kept = trimTurns(turns, quotes, 1_000).map((item) => item.lines[0].id);
+  const { labels } = definitions.connect.prepare({
+    turns,
+    quotes,
+    removed: [],
+    graph: { graphId: 1, occurrenceId: 1, nodes: [], edges: [] },
+  });
+  const kept = [...labels.lines.values()].map((item) => item.captionId);
   expect(kept).toHaveLength(10);
   expect(kept[0]).toBe("l3");
   expect(kept.at(-1)).toBe("l49");
@@ -305,7 +308,12 @@ test("a short reply carries earlier words and retrieves their existing item", ()
   };
   const earlier = turn("Dana", "Who will own the astronaut launch?", "before");
   const reply = turn("Raj", "Actually I will take that on", "reply");
-  const { prompt, labels } = extractContext([reply], graph, [], [], [earlier]);
+  const { prompt, labels } = definitions.extract.prepare({
+    turns: [reply],
+    graph,
+    touches: [],
+    before: [earlier],
+  });
   expect(prompt).toContain("Earlier turns (context for replies; do not extract these again)");
   expect(prompt).toContain("[c1] Dana: Who will own the astronaut launch?");
   expect(prompt).toContain("[c2] Raj: Actually I will take that on");

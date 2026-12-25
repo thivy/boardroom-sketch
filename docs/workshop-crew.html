@@ -442,7 +442,7 @@ const coordinator = `const leadPrompt = ${JSON.stringify(leadPrompt)};\n` +
   document.querySelector("#coordinator-source").textContent;
 document.querySelector("#lead-code").textContent = coordinator;
 const source = [
-  'import { activeAccount } from "./settings-handlers";\nimport { copilotModels } from "@app/agents/copilot";',
+  'import { activeAccount } from "./settings-handlers";\nimport { structuredModel, writeCode } from "@app/agents/copilot";',
   `export const tools = ${JSON.stringify(tools, null, 2)};`,
   `export const agents = ${JSON.stringify(agents, null, 2)} as const;`,
   document.querySelector("#runner").textContent,
@@ -548,8 +548,7 @@ function isAssignment(item: unknown, eligible: Agent[]): item is Assignment {
 
 export async function createCrew() {
   const account = await activeAccount.require();
-  const model = copilotModels.structured(account);
-  const code = copilotModels.code(account);
+  const model = structuredModel(account);
   const run = new AbortController();
   const audience = "facilitator" as const;
 
@@ -576,7 +575,7 @@ export async function createCrew() {
       parents: inputs.includes("reviewed") ? snapshot.reviewed?.map(row => row.parent) : []
     } as const;
     if (agent === "Prototype") {
-      const { text } = await code.write(request, signal);
+      const { text } = await writeCode(account, request, signal);
       signal.throwIfAborted();
       if (!text.trim()) throw new InvalidDraft("Empty prototype");
       return { ...provenance, kind: "untrusted-html", text } as const;

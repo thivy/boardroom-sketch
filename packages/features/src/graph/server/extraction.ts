@@ -1,25 +1,21 @@
-import { agents, type AgentResult } from "@app/agents";
+import type { Agents, AgentResult, Labels } from "@app/agents";
 import type {
   GraphStore,
   MeetingGraph,
   PipelineEventKind,
   PipelineLog,
   RemovedNode,
-  StructuredModel,
 } from "@app/contracts";
-import { extractContext, type Labels } from "./extract";
+
 import { planChanges, type PlanOptions, type Rejection } from "./plan";
 import type { Turn } from "./turns";
 
 /** The most turns read in one extraction call. */
 export const EXTRACT_MAX_TURNS = 8;
-/** How long one extraction call may take. */
-export const EXTRACT_TIMEOUT_MS = 120_000;
-
 export type ExtractionDeps = {
   graph: GraphStore;
   log: PipelineLog;
-  model: StructuredModel;
+  agents: Pick<Agents, "extract" | "connect" | "wrapUp">;
   occurrenceId: number;
   graphId: number;
 };
@@ -90,12 +86,8 @@ export async function extractTurns(
   const current = await deps.graph.getGraph(deps.graphId);
   const removed = await deps.graph.removedByPeople(deps.graphId);
   const quotes = await deps.graph.quotes(deps.graphId);
-  const context = extractContext(turns, current, touches, removed, before, quotes);
-  const answer = await agents.extract.run(
-    deps.model,
-    {
-      prompt: context.prompt,
-    },
+  const answer = await deps.agents.extract(
+    { turns, graph: current, touches, removed, before, quotes },
     signal,
   );
 
@@ -103,7 +95,7 @@ export async function extractTurns(
   const result = await applyPlan(
     deps,
     answer.value,
-    context.labels,
+    answer.context.labels,
     current,
     removed,
     {},
@@ -114,7 +106,7 @@ export async function extractTurns(
   await note(deps, "extract", {
     turnIds,
     ...result,
-    promptChars: context.prompt.length,
+    promptChars: answer.promptChars,
     model: answer.model,
     ms: Date.now() - started,
   });

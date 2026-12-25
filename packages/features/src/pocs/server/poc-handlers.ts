@@ -1,4 +1,4 @@
-import { agents } from "@app/agents";
+import type { OpenAgents } from "@app/agents";
 import {
   captionKey,
   type GraphStore,
@@ -8,7 +8,6 @@ import {
   type PocStore,
   type PocSuggestion,
   type SettingsStore,
-  type StructuredModel,
   type TranscriptStore,
   type VisualNoteStore,
 } from "@app/contracts";
@@ -26,7 +25,6 @@ import {
 } from "./workshop";
 
 const MAX_REQUEST = 1_000;
-const LISTEN_TIMEOUT_MS = 60_000;
 
 export type PocHandlerDeps = {
   pocs: PocStore;
@@ -35,7 +33,7 @@ export type PocHandlerDeps = {
   transcripts: TranscriptStore;
   settings: SettingsStore;
   workshop: Workshop;
-  openModel: () => Promise<StructuredModel>;
+  openAgents: OpenAgents<"listen">;
 };
 
 export type PocView = Poc & { progress: Progress | null };
@@ -81,7 +79,7 @@ export async function buildPoc(request: Request, deps: PocHandlerDeps): Promise<
   }
   try {
     // Asked for first, so a missing account is said now and not as a failed build later.
-    await deps.openModel();
+    await deps.openAgents();
     const why = "Built because somebody asked to see it";
     return json(await deps.workshop.build(occurrenceId!, rootId, "asked", why), 202);
   } catch (error) {
@@ -107,16 +105,16 @@ export async function actOnPoc(request: Request, deps: PocHandlerDeps): Promise<
         const wanted = typeof body.request === "string" ? body.request.trim() : "";
         if (!wanted) return json({ error: "Say what to change" }, 400);
         if (wanted.length > MAX_REQUEST) return json({ error: "That is too long" }, 413);
-        await deps.openModel();
+        await deps.openAgents();
         await deps.workshop.change(id, wanted, Array.isArray(body.lines) ? body.lines : []);
         break;
       }
       case "update":
-        await deps.openModel();
+        await deps.openAgents();
         await deps.workshop.change(id, undefined);
         break;
       case "retry":
-        await deps.openModel();
+        await deps.openAgents();
         await deps.workshop.again(id);
         break;
       case "cancel":
@@ -268,21 +266,15 @@ export async function listenForChanges(request: Request, deps: PocHandlerDeps): 
   if (lines.length === 0) return json({ suggestions: [], heard: since });
 
   try {
-    const model = await deps.openModel();
-    const answer = await agents.listen.run(
-      model,
+    const agents = await deps.openAgents();
+    const answer = await agents.listen(
       {
-        prompt: [
-          `The prototype: ${poc.title}. ${poc.versions[0]?.brief?.mainScreen ?? ""}`,
-          "",
-          "What was just said:",
-          ...lines.map((line, index) => `c${index + 1} ${line.speaker || "Someone"}: ${line.text}`),
-          "",
-          "Already in the list:",
-          ...(Array.isArray(already) && already.length > 0 ? already.map(String) : ["(none)"]),
-        ].join("\n"),
+        title: poc.title,
+        mainScreen: poc.versions[0]?.brief?.mainScreen ?? "",
+        lines,
+        already: Array.isArray(already) ? already.map(String) : [],
       },
-      AbortSignal.any([request.signal, AbortSignal.timeout(LISTEN_TIMEOUT_MS)]),
+      request.signal,
     );
     const suggestions = answer.value.suggestions.flatMap(({ text, line }): Suggestion[] => {
       // It is asked for the label, but now and then answers with the words themselves.

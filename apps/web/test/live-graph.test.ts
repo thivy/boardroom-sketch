@@ -1,3 +1,4 @@
+import { bindStructured } from "@app/agents/testing";
 import { expect, test } from "bun:test";
 import type { ActiveRecording, StructuredModel, StructuredRequest } from "@app/contracts";
 import { createGraphPipeline } from "@app/features/graph/server";
@@ -98,7 +99,7 @@ test.each(["meeting", "thought"] as const)(
       graph,
       log,
       transcripts,
-      openModel: async () => model,
+      openAgents: async () => bindStructured(model),
       enabled: () => true,
       ideas: [
         {

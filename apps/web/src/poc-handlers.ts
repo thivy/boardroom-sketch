@@ -1,5 +1,5 @@
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
-import { openCodeModel, openModel } from "./settings-handlers";
+import { openAgents } from "./settings-handlers";
 import { graphStore, pocStore, settingsStore, transcriptStore, visualNoteStore } from "./storage";
 
 const shared = {
@@ -8,10 +8,10 @@ const shared = {
   graph: graphStore,
   transcripts: transcriptStore,
   settings: settingsStore,
-  openModel,
+  openAgents,
 };
 
-const workshop = createWorkshop({ ...shared, openCodeModel });
+const workshop = createWorkshop(shared);
 
 export const pocHandlers = createPocHandlers({ ...shared, workshop });
 

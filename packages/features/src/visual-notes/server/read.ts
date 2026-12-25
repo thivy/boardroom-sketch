@@ -1,9 +1,8 @@
-import { agents, region } from "@app/agents";
+import { type Agents, region } from "@app/agents";
 import {
   accountKey,
   type AccountRef,
   type ActiveAccount,
-  type StructuredModel,
   type VisualNoteStore,
 } from "@app/contracts";
 import { z } from "zod";
@@ -41,7 +40,7 @@ export function rejectedBoardSchema(error: unknown) {
 export function createVisualReadHandler(
   store: Pick<VisualNoteStore, "get">,
   active: ActiveAccount,
-  openModel: (account: AccountRef) => StructuredModel,
+  agentsFor: (account: AccountRef) => Pick<Agents, "readPostIts">,
 ) {
   return async (request: Request) => {
     const rejected = rejectNonJson(request);
@@ -60,11 +59,7 @@ export function createVisualReadHandler(
       if (!note || note.revision !== revision || !note.photos.some((photo) => photo.id === photoId))
         return json({ error: "This note changed. Reopen it to check the photo." }, 409);
       if (note.confidential) return json({ error: "Confidential notes stay local." }, 403);
-      const { value } = await agents.readPostIts.run(
-        openModel(current),
-        { jpegBase64 },
-        request.signal,
-      );
+      const { value } = await agentsFor(current).readPostIts({ jpegBase64 }, request.signal);
       return json(readResult(note, photoId, area, value, jpegBase64));
     } catch (error) {
       if (rejectedBoardSchema(error))

@@ -58,5 +58,5 @@ A prototype is code a model wrote from what people said, so it is treated as unt
 
 ## Models
 
-`PREFERRED_FOR_CODE` in `packages/agents/src/copilot/model.ts`, best first. In testing, a page took 39 to 116 seconds to
+`PREFERRED_FOR_CODE` in `packages/agents/src/build-demo/agent.ts`, best first. In testing, a page took 39 to 116 seconds to
 write; `gpt-6-sol` was very good at about 50.
