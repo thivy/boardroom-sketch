@@ -73,6 +73,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 
 `web` depends on everything. `features` depends on `ui` and `contracts`. The adapters depend only on `contracts`. `bun lint` enforces this. Packages ship TypeScript source; Vite compiles them as part of the app.
 
+- [Documentation home](https://thivy.github.io/boardroom-sketch/): user journeys, the interactive meeting graph and Workshop Crew. [Open locally](docs/index.html).
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
 - [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
