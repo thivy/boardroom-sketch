@@ -226,7 +226,7 @@
   </section>
   <section id="sdk">
     <h2>SDK implementation</h2>
-    <p>This is a server-side reference implementation, not a live connection from GitHub Pages. It uses Boardroom Sketch's <code>@app/agents/copilot</code> adapter for <code>@microsoft/copilot-sdk</code>. The adapter supplies the selected account, model preferences, timeout and session cleanup. Prototype uses the code model; the other 35 agents return validated JSON.</p>
+    <p>This is a server-side reference implementation, not a live connection from GitHub Pages. It uses Boardroom Sketch's shared account and permission settings and opens its own Copilot SDK sessions. Prototype uses the code model; the other 35 agents return validated JSON.</p>
     <h3>What the tools can read</h3>
     <p>These are read-only inputs, not live search tools. The facilitator or an approved host connector collects excerpts before planning. For research, include publisher, URL and date. The model cannot browse, query storage or publish. If a source is unavailable or not authorised, omit it. The plan names blocked candidates and missing inputs separately from eligible agents the Lead skipped.</p>
     <p>Use <code>decisions: []</code> when the host checked and found no decisions. A Historian can still examine history, and a Consensus Mapper can still describe uncertainty. Delivery work that requires an agreement stays blocked. Never substitute an empty list for denied access.</p>
@@ -442,7 +442,7 @@ const coordinator = `const leadPrompt = ${JSON.stringify(leadPrompt)};\n` +
   document.querySelector("#coordinator-source").textContent;
 document.querySelector("#lead-code").textContent = coordinator;
 const source = [
-  'import { activeAccount } from "./settings-handlers";\nimport { structuredModel, writeCode } from "@app/agents/copilot";',
+  'import { activeAccount } from "./settings-handlers";\nimport { copilotClient, modelsOf, firstOf, PREFERRED, PREFERRED_FOR_CODE, sessionSettings, abortOnSignal, parseJson } from "@app/agents/copilot";',
   `export const tools = ${JSON.stringify(tools, null, 2)};`,
   `export const agents = ${JSON.stringify(agents, null, 2)} as const;`,
   document.querySelector("#runner").textContent,
@@ -548,9 +548,36 @@ function isAssignment(item: unknown, eligible: Agent[]): item is Assignment {
 
 export async function createCrew() {
   const account = await activeAccount.require();
-  const model = structuredModel(account);
   const run = new AbortController();
   const audience = "facilitator" as const;
+
+  async function requestDraft(
+    { instructions, prompt, schema }: { instructions: string; prompt: string; schema?: Record<string, unknown> },
+    signal: AbortSignal
+  ) {
+    signal.throwIfAborted();
+    const client = await copilotClient();
+    const model = firstOf(await modelsOf(account), schema ? PREFERRED : PREFERRED_FOR_CODE);
+    const session = await client.createSession({
+      ...await sessionSettings(account, signal),
+      model, events: { streaming: !schema },
+      systemMessage: { mode: "replace", content: instructions }
+    });
+    const detach = abortOnSignal(session, signal);
+    let text = "";
+    try {
+      signal.throwIfAborted();
+      const stop = !schema ? session.on("assistant.message_delta", event => { text += event.data.deltaContent; }) : undefined;
+      try {
+        const reply = await session.sendAndWait(schema ? { prompt, responseSchema: schema } : { prompt }, schema ? 90_000 : 600_000);
+        signal.throwIfAborted();
+        return reply?.data.content || text;
+      } finally { stop?.(); }
+    } finally {
+      detach();
+      await session.disconnect();
+    }
+  }
 
   async function execute(assignment: Assignment, snapshot: Snapshot, signal: AbortSignal) {
     signal.throwIfAborted();
@@ -575,12 +602,12 @@ export async function createCrew() {
       parents: inputs.includes("reviewed") ? snapshot.reviewed?.map(row => row.parent) : []
     } as const;
     if (agent === "Prototype") {
-      const { text } = await writeCode(account, request, signal);
+      const text = await requestDraft(request, signal);
       signal.throwIfAborted();
       if (!text.trim()) throw new InvalidDraft("Empty prototype");
       return { ...provenance, kind: "untrusted-html", text } as const;
     }
-    const { value } = await model.complete({ ...request, schema }, signal);
+    const value = parseJson(await requestDraft({ ...request, schema }, signal));
     signal.throwIfAborted();
     if (!value || typeof value !== "object" ||
         !("draft" in value) || typeof value.draft !== "string" || !value.draft.trim() ||
@@ -633,7 +660,7 @@ export async function createCrew() {
       return { audience, blocked, skipped: [], assignments: [], review: "No eligible candidates." };
     }
     const candidates = eligible.map(agent => ({ agent, job: agents[agent].job }));
-    const { value } = await model.complete({
+    const value = parseJson(await requestDraft({
       instructions: leadPrompt,
       prompt: JSON.stringify({
         requests: snapshot.focus?.map(row => row.text), candidates,
@@ -652,7 +679,7 @@ export async function createCrew() {
           } }
         }
       }
-    }, run.signal);
+    }, run.signal));
     run.signal.throwIfAborted();
     if (!value || typeof value !== "object" ||
         !("review" in value) || typeof value.review !== "string" || !value.review.trim() ||

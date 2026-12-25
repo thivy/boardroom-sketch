@@ -1,6 +1,5 @@
-import type { Agents } from "@app/agents";
-import { bindStructured, demoPrompt } from "@app/agents/testing";
-import { expect, test } from "bun:test";
+import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
+import { afterEach, expect, test } from "bun:test";
 import type { NotePin, VisualNote } from "@app/contracts";
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
 import {
@@ -11,6 +10,8 @@ import {
   transcriptsSqlite,
   visualNotesSqlite,
 } from "@app/storage-sqlite";
+
+afterEach(restoreCopilot);
 
 const pin: NotePin = {
   id: "guest",
@@ -48,29 +49,28 @@ const board: VisualNote = {
 const html = `<!doctype html><html><head><title>Checkout</title></head>
   <body><button data-ref="p1">Continue as guest</button><div data-ref="p2">Payment</div>${" ".repeat(1520)}</body></html>`;
 
-function setup() {
+function setup(beforeWrite?: () => Promise<void>) {
   const db = openDatabase({ path: ":memory:" });
   const pocs = pocsSqlite(db);
   const notes = visualNotesSqlite(db);
   const transcripts = transcriptsSqlite(db);
   const prompts: string[] = [];
+  const selected = { host: "example.invalid", login: "first" };
+  const { agentsFor } = fakeCopilot(async ({ prompt, responseSchema }) => {
+    if (responseSchema) throw new Error("No transcript briefing expected");
+    prompts.push(prompt);
+    await beforeWrite?.();
+    return html;
+  });
   const deps = {
     notes,
     pocs,
     transcripts,
     graph: graphSqlite(db),
     settings: settingsSqlite(db),
-    openAgents: async () => ({
-      ...bindStructured({
-        async complete() {
-          throw new Error("No transcript briefing expected");
-        },
-      }),
-      buildDemo: async ({ task, libraries }: Parameters<Agents["buildDemo"]>[0]) => {
-        prompts.push(demoPrompt(task, libraries));
-        return { text: html, durationMs: 10, model: "synthetic" };
-      },
-    }),
+    activeAccount: { require: async () => ({ ...selected }) },
+    openAgents: async () => agentsFor(selected),
+    agentsFor,
   };
   const workshop = createWorkshop(deps);
   workshop.stopNoteSweep();
@@ -91,7 +91,7 @@ function setup() {
     }
     throw new Error("Build did not reach the locked-frame test");
   };
-  return { db, pocs, notes, transcripts, prompts, workshop, api, post, wait };
+  return { db, pocs, notes, transcripts, prompts, workshop, api, post, wait, selected };
 }
 
 const pass = { dead: [], empty: false, problems: [] };
@@ -102,6 +102,45 @@ const build = {
   unchanged: "Keep desktop checkout",
   pinIds: ["guest", "pay"],
 };
+
+test("an account change blocks queued builds and later browser repairs before sending", async () => {
+  const gate = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  const { db, pocs, notes, prompts, workshop, post, wait, selected } = setup(async () => {
+    started.resolve();
+    await gate.promise;
+  });
+  try {
+    await notes.save(
+      {
+        ...board,
+        pins: [
+          { ...pin, next: ["pay"] },
+          { ...pin, id: "pay", y: 0.6, text: "Pay" },
+        ],
+      },
+      [],
+    );
+    const first = await (await post(build)).json();
+    await started.promise;
+    const second = await (await post(build)).json();
+    selected.login = "second";
+    gate.resolve();
+    const version = await wait(first.id);
+    await workshop.tested(version.id, first.id, { ...pass, empty: true });
+    for (const id of [first.id, second.id]) {
+      for (let i = 0; i < 50 && (await pocs.get(id))?.state !== "failed"; i++) await Bun.sleep(5);
+      expect(await pocs.get(id)).toMatchObject({
+        state: "failed",
+        error: expect.stringContaining("account"),
+      });
+    }
+    expect(prompts).toHaveLength(1);
+  } finally {
+    gate.resolve();
+    db.close();
+  }
+});
 
 test("a standalone draft stays locked; a rejected sketch revision preserves the working version", async () => {
   const { db, pocs, notes, transcripts, workshop, api, post, wait, prompts } = setup();

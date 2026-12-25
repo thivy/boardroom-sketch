@@ -1,62 +1,91 @@
-import type { StructuredModel, StructuredRequest, StructuredResponse } from "@app/contracts";
-import { definition as assessIdea } from "./assess-idea/agent";
-import { definition as compareTopics } from "./compare-topics/agent";
-import { definition as connect } from "./connect/agent";
-import { definition as extract } from "./extract/agent";
-import { definition as findThemes } from "./find-themes/agent";
-import { definition as listen } from "./listen/agent";
-import { definition as nudge } from "./nudge/agent";
-import { definition as readPostIts } from "./read-post-its/agent";
-import { definition as triage } from "./triage/agent";
-import { definition as wrapUp } from "./wrap-up/agent";
-import { definition as writeBrief } from "./write-brief/agent";
+import { mock } from "bun:test";
+import type { AccountRef } from "@app/contracts";
+import { agentsFor } from "./copilot";
+import * as runtime from "./copilot/runtime";
+import type { sessionSettings } from "./copilot/session-settings";
+export { prepare as extractPrompt } from "./extract/prompt";
+export { prepare as triagePrompt } from "./triage/prompt";
+export { reviewContext } from "./shared/review-context";
+export { schema as extractSchema } from "./extract/schema";
+type Options = Omit<Awaited<ReturnType<typeof sessionSettings>>, "github"> & {
+  github: { login: string };
+  sessionId?: string;
+  events: { streaming: boolean };
+  systemMessage: { mode: string; content: string };
+};
 
-export { demoPrompt } from "./build-demo/prompt";
+const original = { ...runtime };
+export function restoreCopilot() {
+  mock.module("./copilot/runtime", () => original);
+}
 
-/** Account-independent request definitions for local previews and tests. */
-export const definitions = {
-  triage,
-  extract,
-  connect,
-  wrapUp,
-  compareTopics,
-  findThemes,
-  nudge,
-  readPostIts,
-  assessIdea,
-  writeBrief,
-  listen,
-} as const;
-
-/** Exercise prompts and response validation against a synthetic model without a Copilot session. */
-export function bindStructured(model: StructuredModel) {
-  function bind<Input, Result>(
-    request: (
-      input: Input,
-      signal?: AbortSignal,
-    ) => {
-      data: StructuredRequest;
-      stop: AbortSignal;
-      validate: (answer: StructuredResponse) => Result;
-    },
-  ) {
-    return async (input: Input, signal?: AbortSignal) => {
-      const { data, stop, validate } = request(input, signal);
-      return validate(await model.complete(data, stop));
+export type FakeRequest = {
+  prompt: string;
+  instructions: string;
+  responseSchema?: Record<string, unknown>;
+  attachments?: { data: string }[];
+  timeoutMs: number;
+};
+export function fakeCopilot(respond: (request: FakeRequest) => unknown) {
+  const saved = new Set<string>();
+  const opened: Options[] = [];
+  const closed = new Set<Options>();
+  const resumed: string[] = [];
+  const abort = mock(async () => {});
+  function open(options: Options) {
+    opened.push(options);
+    if (options.sessionId) saved.add(options.sessionId);
+    return {
+      on(_event: string, handle: (event: { data: { deltaContent: string } }) => void) {
+        for (const deltaContent of ["one", "two"]) handle({ data: { deltaContent } });
+        return () => {};
+      },
+      async sendAndWait(
+        message: Pick<FakeRequest, "prompt" | "responseSchema" | "attachments">,
+        timeoutMs: number,
+      ) {
+        const value = await respond({
+          ...message,
+          timeoutMs,
+          instructions: options.systemMessage.content,
+        });
+        return {
+          data: {
+            content: options.events.streaming
+              ? typeof value === "string"
+                ? value
+                : ""
+              : JSON.stringify(value),
+          },
+        };
+      },
+      abort,
+      async disconnect() {
+        closed.add(options);
+      },
     };
   }
-
+  const client = {
+    createSession: open,
+    getSessionMetadata: (id: string) => saved.has(id),
+    resumeSession(id: string, options: Options) {
+      resumed.push(id);
+      return open(options);
+    },
+  };
+  mock.module("./copilot/runtime", () => ({
+    ...original,
+    copilotClient: async () => client,
+    modelsOf: async () => [{ id: "synthetic", vision: true }],
+    asAccount: async ({ login }: AccountRef) => ({ login }),
+    emptyWorkingDirectory: () => "isolated",
+  }));
   return {
-    triage: bind(triage.request),
-    extract: bind(extract.request),
-    connect: bind(connect.request),
-    wrapUp: bind(wrapUp.request),
-    compareTopics: bind(compareTopics.request),
-    findThemes: bind(findThemes.request),
-    nudge: bind(nudge.request),
-    readPostIts: bind(readPostIts.request),
-    assessIdea: bind(assessIdea.request),
-    writeBrief: bind(writeBrief.request),
-    listen: bind(listen.request),
+    agents: agentsFor({ host: "example.invalid", login: "synthetic" }),
+    agentsFor,
+    opened,
+    closed,
+    resumed,
+    abort,
   };
 }

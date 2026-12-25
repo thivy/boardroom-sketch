@@ -1,6 +1,6 @@
-import { bindStructured } from "@app/agents/testing";
-import { expect, test } from "bun:test";
-import type { ActiveRecording, StructuredModel, StructuredRequest } from "@app/contracts";
+import { fakeCopilot, restoreCopilot, type FakeRequest } from "@app/agents/testing";
+import { expect, test, afterEach } from "bun:test";
+import type { ActiveRecording } from "@app/contracts";
 import { createGraphPipeline } from "@app/features/graph/server";
 import {
   graphSqlite,
@@ -9,6 +9,7 @@ import {
   transcriptsSqlite,
 } from "@app/storage-sqlite";
 
+afterEach(restoreCopilot);
 async function waitFor(done: () => boolean) {
   for (let attempt = 0; attempt < 200; attempt++) {
     if (done()) return;
@@ -37,69 +38,66 @@ test.each(["meeting", "thought"] as const)(
       state: "recording",
       unsaved: 0,
     };
-    const extractions: StructuredRequest[] = [];
-    const triages: StructuredRequest[] = [];
-    const connections: StructuredRequest[] = [];
+    const extractions: FakeRequest[] = [];
+    const triages: FakeRequest[] = [];
+    const connections: FakeRequest[] = [];
     const changes: boolean[] = [];
-    const model: StructuredModel = {
-      async complete(request) {
-        const answer = (value: unknown) => ({ value, durationMs: 1, model: "test-model" });
-        if (request.instructions.startsWith("You triage")) {
-          triages.push(request);
-          return answer({ route: "batch", expects: [], touches: [], wakeConnect: false });
-        }
-        if (request.instructions.startsWith("You look across")) {
-          connections.push(request);
-          return answer({ changes: [] });
-        }
-        if (request.instructions.startsWith("A meeting has ended")) {
-          return answer({ changes: [], summary: "" });
-        }
-        extractions.push(request);
-        if (extractions.length === 1) {
-          return answer({
-            changes: [
-              {
-                op: "add_node",
-                ref: "$topic",
-                nodeType: "topic",
-                title: "Pilot planning",
-                evidence: [{ line: "c1", quote: "Who will run the pilot?" }],
-              },
-              {
-                op: "add_node",
-                ref: "$question",
-                nodeType: "question",
-                title: "Who will run the pilot?",
-                topic: "$topic",
-                evidence: [{ line: "c1", quote: "Who will run the pilot?" }],
-              },
-            ],
-          });
-        }
-        if (extractions.length === 2) {
-          const question = request.prompt.match(/(n\d+) question\/open/);
-          const topic = request.prompt.match(/(n\d+) topic\/active/);
-          const reply = request.prompt.match(/\[(c\d+)\] You: Dana will run the pilot/);
-          expect(question).not.toBeNull();
-          expect(topic).not.toBeNull();
-          expect(reply).not.toBeNull();
-          const evidence = [{ line: reply![1], quote: "Dana will run the pilot" }];
-          return answer({
-            changes: [
-              { op: "set_status", target: question![1], status: "answered", evidence },
-              { op: "update_node", target: topic![1], title: "Pilot ownership", evidence },
-            ],
-          });
-        }
-        return answer({ changes: [] });
-      },
-    };
+    const { agents } = fakeCopilot((request) => {
+      if (request.instructions.startsWith("You triage")) {
+        triages.push(request);
+        return { route: "batch", expects: [], touches: [], wakeConnect: false };
+      }
+      if (request.instructions.startsWith("You look across")) {
+        connections.push(request);
+        return { changes: [] };
+      }
+      if (request.instructions.startsWith("A meeting has ended")) {
+        return { changes: [], summary: "" };
+      }
+      extractions.push(request);
+      if (extractions.length === 1) {
+        return {
+          changes: [
+            {
+              op: "add_node",
+              ref: "$topic",
+              nodeType: "topic",
+              title: "Pilot planning",
+              evidence: [{ line: "c1", quote: "Who will run the pilot?" }],
+            },
+            {
+              op: "add_node",
+              ref: "$question",
+              nodeType: "question",
+              title: "Who will run the pilot?",
+              topic: "$topic",
+              evidence: [{ line: "c1", quote: "Who will run the pilot?" }],
+            },
+          ],
+        };
+      }
+      if (extractions.length === 2) {
+        const question = request.prompt.match(/(n\d+) question\/open/);
+        const topic = request.prompt.match(/(n\d+) topic\/active/);
+        const reply = request.prompt.match(/\[(c\d+)\] You: Dana will run the pilot/);
+        expect(question).not.toBeNull();
+        expect(topic).not.toBeNull();
+        expect(reply).not.toBeNull();
+        const evidence = [{ line: reply![1], quote: "Dana will run the pilot" }];
+        return {
+          changes: [
+            { op: "set_status", target: question![1], status: "answered", evidence },
+            { op: "update_node", target: topic![1], title: "Pilot ownership", evidence },
+          ],
+        };
+      }
+      return { changes: [] };
+    });
     const pipeline = createGraphPipeline({
       graph,
       log,
       transcripts,
-      openAgents: async () => bindStructured(model),
+      openAgents: async () => agents,
       enabled: () => true,
       ideas: [
         {

@@ -1,9 +1,4 @@
-import type { AccountRef, StructuredModel, StructuredRequest } from "@app/contracts";
-import { copilotClient, modelsOf } from "./runtime";
-import { sessionSettings, abortOnSignal } from "./session-settings";
-
-/** How long one typed answer may take. */
-const CALL_TIMEOUT_MS = 90_000;
+import type { modelsOf } from "./runtime";
 
 /**
  * Models that answered the graph prompts well in testing, best first. Names change. `claude-haiku-5.5`
@@ -11,16 +6,20 @@ const CALL_TIMEOUT_MS = 90_000;
  * an `anyOf`). The first one the account can use is chosen; failing that, the runtime's own choice
  * applies, which in practice is a weak model that answers these prompts poorly.
  */
-const PREFERRED = ["gpt-5.6-luna", "mai-code-2-flash"];
+export const PREFERRED = ["gpt-5.6-luna", "mai-code-2-flash"];
 
 type Catalog = Awaited<ReturnType<typeof modelsOf>>;
 
-export const firstOf = (available: Catalog, wanted: string[]) =>
+export const firstOf = (available: Catalog, wanted: readonly string[]) =>
   wanted.find((id) => available.some((item) => item.id === id));
 
 export function structuredTurn(
   available: Catalog,
-  { prompt, schema, jpegBase64 }: StructuredRequest,
+  {
+    prompt,
+    schema,
+    jpegBase64,
+  }: { prompt: string; schema: Record<string, unknown>; jpegBase64?: string },
 ) {
   const message = { prompt, responseSchema: schema };
   if (jpegBase64 === undefined) return { model: firstOf(available, PREFERRED), message };
@@ -52,33 +51,4 @@ export function parseJson(text: string | undefined): unknown {
   } catch {
     throw new Error(`The model did not answer with JSON: ${trimmed.slice(0, 200)}`);
   }
-}
-
-export function structuredModel(account: AccountRef): StructuredModel {
-  return {
-    async complete(request, signal) {
-      signal?.throwIfAborted();
-      const started = Date.now();
-      const { model, message } = structuredTurn(await modelsOf(account), request);
-      const { instructions, effort } = request;
-      const client = await copilotClient();
-      const session = await client.createSession({
-        ...(await sessionSettings(account, signal)),
-        model,
-        ...(effort && { inference: { reasoningEffort: effort } }),
-        events: { streaming: false },
-        systemMessage: { mode: "replace", content: instructions },
-      });
-      const detach = abortOnSignal(session, signal);
-      try {
-        signal?.throwIfAborted();
-        const reply = await session.sendAndWait(message, request.timeoutMs ?? CALL_TIMEOUT_MS);
-        signal?.throwIfAborted();
-        return { value: parseJson(reply?.data.content), durationMs: Date.now() - started, model };
-      } finally {
-        detach();
-        void session.disconnect().catch(() => {});
-      }
-    },
-  };
 }

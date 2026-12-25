@@ -46,7 +46,7 @@ export async function applyPlan(
   context: Record<string, unknown> = {},
 ): Promise<ExtractionResult & { adjustments: string[] }> {
   const quotes = await deps.graph.quotes(deps.graphId);
-  const plan = planChanges(answer, { graph: current, labels, removed, quotes, ...options });
+  const plan = planChanges(answer.changes, { graph: current, labels, removed, quotes, ...options });
   const results =
     plan.commands.length > 0 ? await deps.graph.apply(plan.commands, { source: "stated" }) : [];
   const rejections: Rejection[] = [...plan.rejections];
@@ -62,9 +62,8 @@ export async function applyPlan(
   });
   for (const rejection of rejections) await note(deps, "rejection", { ...context, ...rejection });
 
-  const raw = (answer as { changes?: unknown } | null)?.changes;
   return {
-    proposed: Array.isArray(raw) ? raw.length : 0,
+    proposed: answer.changes.length,
     accepted: results.filter((item) => item.ok).length,
     rejected: rejections.length,
     adjustments: plan.adjustments,

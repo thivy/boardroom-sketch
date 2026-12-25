@@ -4,7 +4,7 @@ A feature depends on a port, which is a type in `packages/contracts`. An adapter
 
 ## Packages
 
-- `packages/contracts` holds the types shared by client, server and adapters. It includes the ports: `CaptionSource`, the stores (`TranscriptStore`, `GraphStore`, `PipelineLog`, `SettingsStore`, `VisualNoteStore`, `ChatStore`, `PocStore`, `SeriesStore`, `LibraryStore`, `Housekeeping`), `StructuredModel`, `ChatSession`, `GitHubAccounts`, and the observers that connect features (`RecordingObserver`, `IdeaObserver`).
+- `packages/contracts` holds the types shared by client, server and adapters. It includes the ports: `CaptionSource`, the stores (`TranscriptStore`, `GraphStore`, `PipelineLog`, `SettingsStore`, `VisualNoteStore`, `ChatStore`, `PocStore`, `SeriesStore`, `LibraryStore`, `Housekeeping`), `ChatSession`, `GitHubAccounts`, and the observers that connect features (`RecordingObserver`, `IdeaObserver`).
 - `packages/teams-cdp` implements `CaptionSource` over the Chrome DevTools Protocol.
 - `packages/storage-sqlite` implements the stores. See [storage-sqlite.md](storage-sqlite.md).
 - `packages/agents/src/copilot/index.ts` binds agents to the selected account. Each `agent.ts` calls `client.createSession()` directly with `sessionSettings` and owns its session lifecycle. Only Ask resumes sessions. Keep prompts in `instructions.ts`, structured responses in `schema.ts` and common rules in `shared/`. Feature servers import types and pure helpers from `@app/agents`; tests can use `@app/agents/testing`. Only app wiring imports the SDK adapter `@app/agents/copilot`.
@@ -12,7 +12,7 @@ A feature depends on a port, which is a type in `packages/contracts`. An adapter
 ## Rules (`bun lint` enforces the import limits)
 
 - An adapter must not import `@app/features`, `@app/ui`, React or a web framework. This applies to `teams-cdp`, `storage-sqlite` and `agents`.
-- A feature's server must not import an adapter. The app wires it in `apps/web/src/<feature>-handlers.ts`. Inject `openAgents` from `settings-handlers.ts` and bind once per job. For a specific verified account (Ask or visual notes), inject `agentsFor` instead.
+- A feature's server must not import an adapter. The app wires it in `apps/web/src/<feature>-handlers.ts`. Inject `openAgents` from `settings-handlers.ts` or, for work tied to a verified identity, inject `activeAccount` and `agentsFor`. Queued prototypes must recheck the approved identity before each call.
 - `apps/web` is not allowed to import `@app/contracts`, `node:*` or the Copilot SDK in its route files. Only the `*-handlers.ts` wiring files and `storage.ts` connect adapters.
 - To swap an adapter, change the one wiring line. Nothing in `packages/features` should change.
 

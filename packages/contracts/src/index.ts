@@ -133,7 +133,6 @@ export type {
   UpdateNodeInput,
 } from "./graph";
 export { replayGraph, type ReplayOp } from "./graph-replay";
-export type { StructuredModel, StructuredRequest, StructuredResponse, WriteRequest } from "./model";
 export { POC_STATES } from "./pocs";
 export type {
   IdeaObserver,

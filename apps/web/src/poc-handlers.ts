@@ -1,5 +1,6 @@
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
-import { openAgents } from "./settings-handlers";
+import { agentsFor } from "@app/agents/copilot";
+import { activeAccount, openAgents } from "./settings-handlers";
 import { graphStore, pocStore, settingsStore, transcriptStore, visualNoteStore } from "./storage";
 
 const shared = {
@@ -11,7 +12,7 @@ const shared = {
   openAgents,
 };
 
-const workshop = createWorkshop(shared);
+const workshop = createWorkshop({ ...shared, activeAccount, agentsFor });
 
 export const pocHandlers = createPocHandlers({ ...shared, workshop });
 

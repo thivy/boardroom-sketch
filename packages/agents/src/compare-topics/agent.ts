@@ -1,11 +1,11 @@
 import type { AccountRef } from "@app/contracts";
-import { parseJson, structuredTurn } from "../copilot/model";
+import { structuredTurn } from "../copilot/model";
 import { copilotClient, modelsOf } from "../copilot/runtime";
 import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
 import type { SeriesNode } from "@app/contracts";
 import { createAliases } from "../shared/context";
 import { datedTopic } from "../shared/topic-labels";
-import { structuredRequest } from "../shared/structured-agent";
+import { deadline, responseSchema, validate } from "../shared/response";
 import { instructions } from "./instructions";
 import { schema } from "./schema";
 
@@ -23,33 +23,38 @@ function prepare({ fresh, before }: { fresh: SeriesNode[]; before: SeriesNode[] 
   };
 }
 
-export const definition = structuredRequest(instructions, schema, prepare, { effort: "low" });
+const response = responseSchema(schema);
+const timeoutMs = 90_000;
 
 export async function compareTopics(
   account: AccountRef,
-  input: Parameters<typeof definition.prepare>[0],
+  input: Parameters<typeof prepare>[0],
   signal?: AbortSignal,
 ) {
   const started = Date.now();
-  const { data, stop, validate } = definition.request(input, signal);
-  const { model, message } = structuredTurn(await modelsOf(account), data);
+  const stop = deadline(signal, timeoutMs);
+  const { prompt, ...context } = prepare(input);
+  const { model, message } = structuredTurn(await modelsOf(account), { prompt, schema: response });
   const client = await copilotClient();
   const session = await client.createSession({
     ...(await sessionSettings(account, stop)),
     model,
-    inference: { reasoningEffort: data.effort },
+    inference: { reasoningEffort: "low" },
     events: { streaming: false },
     systemMessage: { mode: "replace", content: instructions },
   });
   const detach = abortOnSignal(session, stop);
   try {
     stop.throwIfAborted();
-    const reply = await session.sendAndWait(message, data.timeoutMs);
-    return validate({
-      value: parseJson(reply?.data.content),
+    const reply = await session.sendAndWait(message, timeoutMs);
+    stop.throwIfAborted();
+    return {
+      value: validate(schema, reply?.data.content),
+      context,
+      promptChars: prompt.length,
       durationMs: Date.now() - started,
       model,
-    });
+    };
   } finally {
     detach();
     void session.disconnect().catch(() => {});

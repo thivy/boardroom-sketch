@@ -1,10 +1,11 @@
-import { bindStructured } from "@app/agents/testing";
-import { expect, test, mock } from "bun:test";
-import type { StructuredRequest, VisualNote, VisualNoteStore } from "@app/contracts";
+import { fakeCopilot, restoreCopilot, type FakeRequest } from "@app/agents/testing";
+import { expect, test, mock, afterEach } from "bun:test";
+import type { VisualNote, VisualNoteStore } from "@app/contracts";
 import { createVisualReadHandler } from "./read";
 import { measurePaper } from "./paper";
 import { createNoteHandlers, createPhotoAnalysis } from "./index";
 
+afterEach(restoreCopilot);
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64",
@@ -55,8 +56,8 @@ const note: VisualNote = {
 };
 
 function setup(value: unknown, source = note) {
-  const complete = mock(async (_request: StructuredRequest) => ({ value, durationMs: 1 }));
-  const open = mock(() => bindStructured({ complete }));
+  const complete = mock(async (_request: FakeRequest) => value);
+  const open = mock(() => fakeCopilot(complete).agents);
   const handle = createVisualReadHandler(
     { get: async () => source },
     { require: async () => account },
@@ -86,13 +87,12 @@ function background(read: () => Promise<unknown>) {
       return prior;
     },
   };
-  const complete = mock(async (_request: StructuredRequest) => ({
-    value: await read(),
-    durationMs: 1,
-  }));
+  const complete = mock(async (_request: FakeRequest) => read());
   const requireAccount = mock(async () => account);
-  const analysis = createPhotoAnalysis(store, { require: requireAccount }, () =>
-    bindStructured({ complete }),
+  const analysis = createPhotoAnalysis(
+    store,
+    { require: requireAccount },
+    () => fakeCopilot(complete).agents,
   );
   const handlers = createNoteHandlers(store, analysis);
   const post = (body: object) =>
@@ -188,7 +188,7 @@ test("save returns before Copilot completes, only new photos run, and re-analysi
   gate.resolve();
   const first = await jobs.finished();
   expect(jobs.complete).toHaveBeenCalledTimes(2);
-  expect(jobs.complete.mock.calls[0][0].jpegBase64).toStartWith("/9j/");
+  expect(jobs.complete.mock.calls[0][0].attachments?.[0].data).toStartWith("/9j/");
   const generated = first.pins.find((p) => p.origin === "model" && p.photoId === "board");
   expect(generated?.text).toBe("First");
   await jobs.upload(false, []);
@@ -349,7 +349,7 @@ test("a cropped reread returns only additions and only cites surviving evidence"
   const { pins, insights } = (await response.json()) as VisualNote;
   expect(open).toHaveBeenCalledWith(account);
   const input = complete.mock.calls[0][0];
-  expect(input.jpegBase64).toBe(jpegBase64);
+  expect(input.attachments?.[0].data).toBe(jpegBase64);
   expect(JSON.stringify(input)).not.toContain("Private");
   expect(JSON.stringify(input)).not.toContain("Guest checkout?");
   expect(note).toEqual(before);

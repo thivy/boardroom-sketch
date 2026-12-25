@@ -2,9 +2,6 @@ import {
   INITIAL_STATUSES,
   STATUS_PRECONDITIONS,
   captionKey,
-  isEdgeType,
-  isNodeType,
-  isPersonRole,
   isStatusOf,
   roleAllowed,
   type EvidenceInput,
@@ -18,7 +15,7 @@ import {
   type RemovedNode,
   type StatusPrecondition,
 } from "@app/contracts";
-import type { LabelledLine, Labels } from "@app/agents";
+import type { AgentResult, LabelledLine, Labels } from "@app/agents";
 import { quoteAppearsIn } from "./quotes";
 
 /** Words that mark a decision as made, not floated. English only; extend as meetings show gaps. */
@@ -63,10 +60,10 @@ export type PlanOptions = {
   infersLinks?: boolean;
 };
 
-type Raw = Record<string, unknown>;
+type Proposal = AgentResult<"extract" | "connect" | "wrapUp">["changes"][number];
 type Checked = { evidence: EvidenceInput[]; lines: LabelledLine[]; dropped: number };
 
-const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const str = (value: string | null) => value?.trim() ?? "";
 const REF = /^\$[A-Za-z0-9_]+$/;
 
 const wordsOf = (title: string) =>
@@ -84,13 +81,11 @@ const alike = (a: string, b: string) => {
 };
 
 /** Topics exist before what sits under them, and people and links before the statuses that need them. */
-const STEP: Record<string, number> = { add_node: 1, link_person: 2, add_edge: 3 };
-const stepOf = (change: Raw) =>
-  change?.op === "add_node" && change.nodeType === "topic" ? 0 : (STEP[str(change?.op)] ?? 4);
+const STEP: Partial<Record<Proposal["op"], number>> = { add_node: 1, link_person: 2, add_edge: 3 };
+const stepOf = (change: Proposal) =>
+  change.op === "add_node" && change.nodeType === "topic" ? 0 : (STEP[change.op] ?? 4);
 
 const SAME_SUBJECT = "It is about the same subject";
-
-const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null;
 
 /**
  * Checks what the model proposed and turns it into commands for the graph. Nothing here trusts the
@@ -98,33 +93,26 @@ const isRaw = (value: unknown): value is Raw => typeof value === "object" && val
  * held to what the words support. A change that fails a check is dropped and reported, not repaired.
  */
 export function planChanges(
-  value: unknown,
+  changes: readonly Proposal[],
   { graph, labels, removed = [], quotes = [], infersLinks = false }: PlanOptions,
 ): Plan {
   const plan: Plan = { commands: [], origins: [], rejections: [], adjustments: [] };
   const { graphId } = graph;
-  const answer = (value as { changes?: unknown } | null)?.changes;
-  if (!Array.isArray(answer)) {
-    const reason = "The answer has no list of changes";
-    plan.rejections.push({ index: -1, op: "", reason, change: value });
-    return plan;
-  }
-  const changes = answer.map((item) => (isRaw(item) ? item : {}));
 
   const reject = (index: number, reason: string) =>
     void plan.rejections.push({
       index,
-      op: str(changes[index].op),
+      op: changes[index].op,
       reason,
       change: changes[index],
     });
 
   /** The quotes that really appear on the lines they name. */
-  function verify(change: Raw): Checked {
+  function verify(change: Proposal): Checked {
     const checked: Checked = { evidence: [], lines: [], dropped: 0 };
-    for (const item of Array.isArray(change.evidence) ? (change.evidence as Raw[]) : []) {
-      const line = labels.lines.get(str(item?.line));
-      const quote = str(item?.quote);
+    for (const item of change.evidence) {
+      const line = labels.lines.get(item.line.trim());
+      const quote = item.quote.trim();
       if (line && quote && quoteAppearsIn(quote, line.text)) {
         checked.evidence.push({ sessionId: line.sessionId, captionId: line.captionId, quote });
         checked.lines.push(line);
@@ -196,12 +184,12 @@ export function planChanges(
   const created = new Set(
     changes.filter((change) => change.op === "add_node").map((change) => str(change.ref)),
   );
-  const folded = new Map<string, { person: PersonRef; role: PersonRole; change: Raw }[]>();
+  const folded = new Map<string, { person: PersonRef; role: PersonRole; change: Proposal }[]>();
   const foldedAt = new Set<number>();
   changes.forEach((change, index) => {
     if (change.op !== "link_person" || !created.has(str(change.target))) return;
     const person = labels.people.get(str(change.person));
-    if (!person || !isPersonRole(change.role)) return;
+    if (!person) return;
     const target = str(change.target);
     folded.set(target, [...(folded.get(target) ?? []), { person, role: change.role, change }]);
     foldedAt.add(index);
@@ -225,19 +213,15 @@ export function planChanges(
       plan.commands.push(command);
       plan.origins.push(index);
     };
-    const because = str(change.because) || undefined;
+    const because = "because" in change ? change.because?.trim() || undefined : undefined;
 
-    switch (str(change.op)) {
+    switch (change.op) {
       case "add_node": {
         const ref = str(change.ref);
         const type = change.nodeType;
         const title = str(change.title);
         if (!REF.test(ref) || defined.has(ref)) {
           reject(index, "ref must be a new name such as $a");
-          break;
-        }
-        if (!isNodeType(type)) {
-          reject(index, "Unknown node type");
           break;
         }
         if (!title) {
@@ -314,10 +298,10 @@ export function planChanges(
             graphId,
             type,
             title,
-            status: status as never,
+            status: status && isStatusOf(type, status) ? status : undefined,
             topicId,
-            confidence: typeof change.confidence === "number" ? change.confidence : undefined,
-            attrs: (type === "action" && due ? { dueText: due } : undefined) as never,
+            confidence: change.confidence ?? undefined,
+            attrs: type === "action" && due ? { dueText: due } : undefined,
             people: links.map(({ person, role }) => ({ person, role })),
             evidence,
             source: "stated",
@@ -341,8 +325,7 @@ export function planChanges(
           }
           break;
         }
-        if (!isEdgeType(type)) reject(index, "Unknown edge type");
-        else if (type === "contradicts" && !infersLinks) {
+        if (type === "contradicts" && !infersLinks) {
           reject(index, "contradicts is inferred; it is left to the Connect step");
         } else if (!from || !to) reject(index, "from or to is not a node that was shown");
         else if (infersLinks && !because) reject(index, "A link needs a reason");
@@ -354,7 +337,7 @@ export function planChanges(
               type,
               srcId: from.id,
               dstId: to.id,
-              confidence: typeof change.confidence === "number" ? change.confidence : undefined,
+              confidence: change.confidence ?? undefined,
               evidence,
               ...(infersLinks ? { source: "inferred", rationale: because } : { source: "stated" }),
             },
@@ -453,7 +436,7 @@ export function planChanges(
         const person = labels.people.get(str(change.person));
         if (!target) reject(index, "target is not a node that was shown");
         else if (!person) reject(index, "person is not someone in these turns");
-        else if (!isPersonRole(change.role) || !roleAllowed(change.role, target.type)) {
+        else if (!roleAllowed(change.role, target.type)) {
           reject(index, "That role does not fit that item");
         } else if (quoted()) {
           if (change.role === "owner") owned.add(target.id);
@@ -476,7 +459,7 @@ export function planChanges(
       }
 
       default:
-        reject(index, `Unknown op "${str(change.op)}"`);
+        change satisfies never;
     }
   }
 

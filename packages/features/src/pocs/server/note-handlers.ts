@@ -89,7 +89,6 @@ export async function noteAction(request: Request, deps: PocHandlerDeps) {
         { error: "Remove names, photos, email addresses and direct quotes from the brief." },
         400,
       );
-    await deps.openAgents();
     return json(await deps.workshop.fromNote(draft, poc), 202);
   } catch (error) {
     return failure(error);

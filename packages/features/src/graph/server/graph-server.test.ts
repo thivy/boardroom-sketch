@@ -8,7 +8,7 @@ import type {
 } from "@app/contracts";
 import { DEFAULT_SETTINGS } from "@app/contracts";
 import { withoutRepeats } from "./build";
-import { definitions } from "@app/agents/testing";
+import { extractPrompt, triagePrompt, reviewContext, extractSchema } from "@app/agents/testing";
 import { createLiveGraphSwitch } from "./live-graph-switch";
 import { planChanges } from "./plan";
 import { parseVerdict } from "./triage";
@@ -49,8 +49,8 @@ function plan(
   removed: Parameters<typeof planChanges>[1]["removed"] = [],
 ) {
   const graph: MeetingGraph = { graphId: 1, occurrenceId: 1, nodes, edges: [] };
-  const { labels } = definitions.extract.prepare({ turns, graph, touches: [] });
-  return planChanges({ changes }, { graph, labels, removed });
+  const { labels } = extractPrompt({ turns, graph, touches: [] });
+  return planChanges(extractSchema.parse({ changes }).changes, { graph, labels, removed });
 }
 const quote = (line: string, words: string) => [{ line, quote: words }];
 
@@ -91,8 +91,8 @@ test("a later shorthand picks up the corrected item, not stale wording or new ev
   const reply = turn("Kim", "Delay the pilot by one week.");
   const triageInput = { turn: reply, earlier: [], graph, quotes };
   const extractInput = { turns: [reply], graph, touches: [], quotes };
-  const { aliases, prompt: triage } = definitions.triage.prepare(triageInput);
-  const { prompt, labels } = definitions.extract.prepare(extractInput);
+  const { aliases, prompt: triage } = triagePrompt(triageInput);
+  const { prompt, labels } = extractPrompt(extractInput);
   for (const text of [triage, prompt]) {
     expect(text).toContain(
       'decision/confirmed "Mobile guest checkout" (set by a person) (related words: pilot)',
@@ -107,8 +107,8 @@ test("a later shorthand picks up the corrected item, not stale wording or new ev
   expect(labels.aliases.resolve("n181")).toBeUndefined();
   expect(labels.lines.size).toBe(1);
   graph.nodes.pop();
-  expect(definitions.triage.prepare(triageInput).prompt).not.toContain("Mobile guest checkout");
-  expect(definitions.extract.prepare(extractInput).prompt).not.toContain("related words: pilot");
+  expect(triagePrompt(triageInput).prompt).not.toContain("Mobile guest checkout");
+  expect(extractPrompt(extractInput).prompt).not.toContain("related words: pilot");
 });
 
 test("a topic can be named in words, and is made once from the item's own quote", () => {
@@ -256,7 +256,7 @@ test("a meeting too long to read whole keeps the lines its items came from", () 
       saidAt: 0,
     },
   ];
-  const { labels } = definitions.connect.prepare({
+  const { labels } = reviewContext({
     turns,
     quotes,
     removed: [],
@@ -308,7 +308,7 @@ test("a short reply carries earlier words and retrieves their existing item", ()
   };
   const earlier = turn("Dana", "Who will own the astronaut launch?", "before");
   const reply = turn("Raj", "Actually I will take that on", "reply");
-  const { prompt, labels } = definitions.extract.prepare({
+  const { prompt, labels } = extractPrompt({
     turns: [reply],
     graph,
     touches: [],

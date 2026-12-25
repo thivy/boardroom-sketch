@@ -17,6 +17,9 @@ graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build
 - **The same idea again** becomes part of the prototype there is, which then says the idea has moved on.
 - **Built one at a time,** with its own limit of 60 model calls a meeting, so it never slows down a recording or
   uses up the graph's share.
+- **One approved account per job.** The queue keeps the account identity, not its token. Before each brief,
+  build or repair, the workshop verifies the selection again. A different or unavailable account stops the
+  job and leaves any working version in place. A manual retry checks the selected account afresh.
 - **Checked twice.** The server refuses a page that is cut short, uses an address that is not approved or something
   that cannot work in the locked frame. Then the app opens it in a frame nobody sees, has it press its own buttons
   and listens for errors. Only a page that passes is announced. That needs the window to be in sight; until then it

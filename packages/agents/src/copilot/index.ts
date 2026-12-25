@@ -13,10 +13,11 @@ import { writeBrief } from "../write-brief/agent";
 import { ask } from "../ask/agent";
 import { buildDemo } from "../build-demo/agent";
 
-export { gitHubAccounts } from "./runtime";
+export { gitHubAccounts, copilotClient, modelsOf } from "./runtime";
 export { forgetCopilotSession as forgetAsk } from "../ask/session";
-export { structuredModel } from "./model";
-export { writeCode } from "../build-demo/agent";
+export { firstOf, PREFERRED, parseJson } from "./model";
+export { PREFERRED_FOR_CODE } from "../build-demo/agent";
+export { sessionSettings, abortOnSignal } from "./session-settings";
 
 /** A job retains the selected identity, not a shared conversation. */
 export function agentsFor(selected: AccountRef) {

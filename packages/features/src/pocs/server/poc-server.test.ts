@@ -1,9 +1,10 @@
-import { bindStructured } from "@app/agents/testing";
-import { expect, test } from "bun:test";
+import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
+import { expect, test, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { finishPage, originalPage } from "./page";
 import { listenForChanges, type PocHandlerDeps } from "./poc-handlers";
 
+afterEach(restoreCopilot);
 const line = (id: string, speaker: string, text: string, startedAt: number) => ({
   id,
   sessionId: 1,
@@ -27,12 +28,10 @@ async function listen(suggestions: { text: string; line: string }[], consent: nu
     pocs: { get: async () => ({ id: 1, occurrenceId: 1, title: "Calendar", versions: [] }) },
     transcripts: { getOccurrence: async () => ({ captions: CAPTIONS }) },
     openAgents: async () =>
-      bindStructured({
-        complete: async ({ prompt }: { prompt: string }) => {
-          prompts.push(prompt);
-          return { value: { suggestions }, durationMs: 1 };
-        },
-      }),
+      fakeCopilot(({ prompt }) => {
+        prompts.push(prompt);
+        return { suggestions };
+      }).agents,
   } as unknown as PocHandlerDeps;
   const response = await listenForChanges(
     new Request("http://app/api/pocs/listen", {

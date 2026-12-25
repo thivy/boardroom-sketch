@@ -1,4 +1,4 @@
-import type { AccountRef, WriteRequest } from "@app/contracts";
+import type { AccountRef } from "@app/contracts";
 import { firstOf } from "../copilot/model";
 import { copilotClient, modelsOf } from "../copilot/runtime";
 import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
@@ -9,32 +9,23 @@ type Input = {
   task: BuildTask;
   visual: boolean;
   libraries: Libraries;
-  onProgress?: WriteRequest["onProgress"];
+  onProgress?: (text: string) => void;
 };
 
-export function buildDemo(account: AccountRef, input: Input, signal?: AbortSignal) {
-  return writeCode(account, prepareDemo(input), signal);
-}
+export const PREFERRED_FOR_CODE = [
+  "gpt-6-sol",
+  "claude-sonnet-5.6",
+  "claude-sonnet-5.5",
+  "gpt-5.6-sol",
+];
 
-export function prepareDemo({ task, visual, libraries, onProgress }: Input) {
-  return {
-    instructions: visual
-      ? `${instructions}
-${visualBrief}`
-      : instructions,
-    prompt: demoPrompt(task, libraries),
-    onProgress,
-  };
-}
-
-const PREFERRED_FOR_CODE = ["gpt-6-sol", "claude-sonnet-5.6", "claude-sonnet-5.5", "gpt-5.6-sol"];
-
-export async function writeCode(
+export async function buildDemo(
   account: AccountRef,
-  { instructions, prompt, onProgress, timeoutMs = 600_000 }: WriteRequest,
+  { task, visual, libraries, onProgress }: Input,
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
+  const prompt = demoPrompt(task, libraries);
   const started = Date.now();
   const model = firstOf(await modelsOf(account), PREFERRED_FOR_CODE);
   const client = await copilotClient();
@@ -42,7 +33,10 @@ export async function writeCode(
     ...(await sessionSettings(account, signal)),
     model,
     events: { streaming: true },
-    systemMessage: { mode: "replace", content: instructions },
+    systemMessage: {
+      mode: "replace",
+      content: visual ? `${instructions}\n${visualBrief}` : instructions,
+    },
   });
   const detach = abortOnSignal(session, signal);
   try {
@@ -53,7 +47,7 @@ export async function writeCode(
       onProgress?.(text);
     });
     try {
-      const reply = await session.sendAndWait({ prompt }, timeoutMs);
+      const reply = await session.sendAndWait({ prompt }, 600_000);
       signal?.throwIfAborted();
       const content = reply?.data.content || text;
       if (!content) throw new Error("The model gave no answer");

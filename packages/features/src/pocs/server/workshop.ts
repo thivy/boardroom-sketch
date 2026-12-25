@@ -1,5 +1,9 @@
-import type { BuildTask, OpenAgents } from "@app/agents";
+import type { Agents, BuildTask } from "@app/agents";
 import {
+  AccountError,
+  accountKey,
+  type AccountRef,
+  type ActiveAccount,
   captionKey,
   outcomeOf,
   type GraphNode,
@@ -40,10 +44,12 @@ export type WorkshopDeps = {
   graph: GraphStore;
   transcripts: TranscriptStore;
   settings: SettingsStore;
-  openAgents: OpenAgents<"writeBrief" | "assessIdea" | "buildDemo">;
+  activeAccount: ActiveAccount;
+  agentsFor: (account: AccountRef) => Pick<Agents, "writeBrief" | "assessIdea" | "buildDemo">;
 };
 
 type Job = {
+  account: string;
   pocId: number;
   occurrenceId: number | null;
   draft?: NoteDraft;
@@ -72,15 +78,22 @@ export class WorkshopError extends Error {
  * graph. Each goes from idea to brief to page, is checked here, then waits to be tried in the app.
  */
 export function createWorkshop(deps: WorkshopDeps) {
-  const { pocs, graph, transcripts, settings, openAgents } = deps;
+  const { pocs, graph, transcripts, settings, activeAccount, agentsFor } = deps;
+  const approval = async () => accountKey(await activeAccount.require());
+  async function checkedAgents(expected: string) {
+    const selected = await activeAccount.require();
+    if (accountKey(selected) !== expected)
+      throw new AccountError("changed", "Copilot account changed. Check the account and retry.");
+    return agentsFor(selected);
+  }
   const queue: Job[] = [];
   let running: Job | undefined;
   const progress = new Map<number, Progress>();
   const calls = new Map<number | string, number>();
-  /** Versions that already had their one repair. */
-  const repaired = new Set<number>();
+  /** Only an original build can hand its approval to one browser-triggered repair. */
+  const repairAccounts = new Map<number, string>();
   /** Strong ideas waiting for the conversation to move on, by `rootId`. */
-  const settling = new Map<string, { occurrenceId: number; why: string }>();
+  const settling = new Map<string, { occurrenceId: number; why: string; account: string }>();
   /** When each idea was last judged, so an unchanged one is never paid for twice. */
   const judged = new Map<string, number>();
   const considering = new Map<number, ReturnType<typeof setTimeout>>();
@@ -148,13 +161,13 @@ export function createWorkshop(deps: WorkshopDeps) {
     const retained = job.repair?.version.references ?? (job.draft ? latest?.references : undefined);
     const show = (doing: string) => progress.set(poc.id, { doing, written: 0 });
 
-    const agents = await openAgents();
     let brief = basis?.brief;
     if (!brief) {
       if (!transcript) throw new Error("Missing brief");
       await pocs.update(poc.id, { state: "briefing", error: null });
       show("Working out what to build");
       if (poc.occurrenceId === null) throw new Error("Missing meeting");
+      const agents = await checkedAgents(job.account);
       spend(poc.occurrenceId);
       const answer = await agents.writeBrief({ title: idea?.title ?? poc.title, lines }, signal);
       brief = answer.value;
@@ -178,6 +191,7 @@ export function createWorkshop(deps: WorkshopDeps) {
           throw new Error("This source is no longer eligible");
       }
       show(doing);
+      const agents = await checkedAgents(job.account);
       spend(job.occurrenceId ?? first.noteId);
       const answer = await agents.buildDemo(
         {
@@ -262,17 +276,23 @@ export function createWorkshop(deps: WorkshopDeps) {
     });
     if (job.repair) {
       await pocs.setVersionState(job.repair.version.id, "failed");
-      repaired.add(version.id);
-    }
+    } else repairAccounts.set(version.id, job.account);
     show("Trying it out");
     await pocs.update(poc.id, { state: "testing" });
   }
 
   /** A failed change leaves the working version in place; a failed first build says so. */
-  async function giveUp(pocId: number, stopped: boolean) {
+  async function giveUp(pocId: number, stopped: boolean, error?: unknown) {
     const poc = await pocs.get(pocId);
     if (!poc) return;
     const works = poc.versions.some((version) => version.state === "ready");
+    if (!stopped && error instanceof AccountError) {
+      await pocs.update(pocId, {
+        state: works ? "ready" : "failed",
+        error: "Check your Copilot account and try again.",
+      });
+      return;
+    }
     await pocs.update(
       pocId,
       works
@@ -294,7 +314,8 @@ export function createWorkshop(deps: WorkshopDeps) {
     void run(job)
       .catch(async (error) => {
         console.error(`Prototype ${job.pocId}: ${error instanceof Error ? error.message : error}`);
-        await giveUp(job.pocId, job.stop.signal.aborted);
+        if (job.repair) await pocs.setVersionState(job.repair.version.id, "failed");
+        await giveUp(job.pocId, job.stop.signal.aborted, error);
       })
       .catch(() => {})
       .finally(async () => {
@@ -322,11 +343,13 @@ export function createWorkshop(deps: WorkshopDeps) {
     rootId: string,
     origin: Poc["origin"],
     why: string,
+    expected?: string,
   ): Promise<Poc> {
+    const account = expected ?? (await approval());
     const existing = (await pocs.list({ occurrenceId })).find((poc) => poc.ideas.includes(rootId));
     if (existing) {
       const dead = existing.state === "failed" || existing.state === "cancelled";
-      if (dead && !isBusy(existing.id)) await again(existing.id);
+      if (dead && !isBusy(existing.id)) await again(existing.id, account);
       return (await pocs.get(existing.id))!;
     }
     const { nodes } = await graphOf(occurrenceId);
@@ -339,19 +362,26 @@ export function createWorkshop(deps: WorkshopDeps) {
       origin,
       ideas: [rootId],
     });
-    enqueue({ pocId: poc.id, occurrenceId });
+    enqueue({ pocId: poc.id, occurrenceId, account });
     return poc;
   }
 
-  async function again(pocId: number) {
+  async function again(pocId: number, expected?: string) {
+    const account = expected ?? (await approval());
     const poc = await pocs.get(pocId);
     if (!poc) throw new WorkshopError(404, "No such prototype");
     if (isBusy(pocId)) throw new WorkshopError(409, "It is already being built");
     await pocs.update(pocId, { state: "queued", error: null });
-    enqueue({ pocId, occurrenceId: poc.occurrenceId });
+    enqueue({ pocId, occurrenceId: poc.occurrenceId, account });
   }
 
-  async function fromNote(draft: NoteDraft, base?: Poc, origin: Poc["origin"] = "asked") {
+  async function fromNote(
+    draft: NoteDraft,
+    base?: Poc,
+    origin: Poc["origin"] = "asked",
+    expected?: string,
+  ) {
+    const account = expected ?? (await approval());
     if (base && (isBusy(base.id) || base.state !== "ready"))
       throw new WorkshopError(409, "Wait for the current build first.");
     if (base && origin !== "asked") throw new WorkshopError(409, "A revision needs your approval.");
@@ -366,6 +396,7 @@ export function createWorkshop(deps: WorkshopDeps) {
         why: `From ${draft.pins.length === 1 ? "a pin" : `${draft.pins.length} pins`} on a visual note`,
       }));
     enqueue({
+      account,
       pocId: poc.id,
       occurrenceId: poc.occurrenceId,
       draft,
@@ -421,7 +452,8 @@ export function createWorkshop(deps: WorkshopDeps) {
         quotes.filter((quote) => quote.nodeId === id),
       ),
     }));
-    const agents = await openAgents();
+    const selected = await activeAccount.require();
+    const agents = agentsFor(selected);
     spend(occurrenceId);
     const answer = await agents.assessIdea({ ideas: candidates, existing });
 
@@ -439,14 +471,15 @@ export function createWorkshop(deps: WorkshopDeps) {
         continue;
       }
       await pocs.saveSuggestion({ occurrenceId, rootId: idea.rootId, verdict, why });
-      if (verdict === "strong") settling.set(idea.rootId, { occurrenceId, why });
+      if (verdict === "strong")
+        settling.set(idea.rootId, { occurrenceId, why, account: accountKey(selected) });
       else settling.delete(idea.rootId);
     }
   }
 
   /** Builds the strong ideas that have settled: nobody has touched them for a while, or the meeting is over. */
   async function buildSettled(only?: number) {
-    for (const [rootId, { occurrenceId, why }] of settling) {
+    for (const [rootId, { occurrenceId, why, account }] of settling) {
       if (only !== undefined && occurrenceId !== only) continue;
       const { nodes } = await graphOf(occurrenceId);
       const idea = nodes.find((node) => node.rootId === rootId);
@@ -458,7 +491,7 @@ export function createWorkshop(deps: WorkshopDeps) {
       settling.delete(rootId);
       const built = (await pocs.list({ occurrenceId })).filter((poc) => poc.origin === "automatic");
       if (built.length >= MAX_AUTOMATIC || !(await mayBuildAlone(occurrenceId))) continue;
-      await build(occurrenceId, rootId, "automatic", why);
+      await build(occurrenceId, rootId, "automatic", why, account);
     }
   }
 
@@ -480,6 +513,7 @@ export function createWorkshop(deps: WorkshopDeps) {
       const fingerprint = new Bun.CryptoHasher("sha256")
         .update(pin.text.toLowerCase().replace(/\W+/g, " "))
         .digest("hex");
+      const account = await approval();
       if (!(await pocs.claimNoteBuild(note.id, fingerprint))) continue;
       existing.push(
         await fromNote(
@@ -490,6 +524,7 @@ export function createWorkshop(deps: WorkshopDeps) {
           }),
           undefined,
           "automatic",
+          account,
         ),
       );
     }
@@ -528,11 +563,12 @@ export function createWorkshop(deps: WorkshopDeps) {
 
     /** Makes a new version. The one on screen stays until it is ready. */
     async change(pocId: number, request: string | undefined, lines: PocReference[] = []) {
+      const account = await approval();
       const poc = await pocs.get(pocId);
       if (!poc) throw new WorkshopError(404, "No such prototype");
       if (isBusy(pocId) || poc.state === "testing")
         throw new WorkshopError(409, "It is already being changed");
-      enqueue({ pocId, occurrenceId: poc.occurrenceId, request, lines });
+      enqueue({ pocId, occurrenceId: poc.occurrenceId, request, lines, account });
       // Said again from the idea: the page is written from what the meeting made of it since.
       if (!request) await pocs.update(pocId, { moved: false });
     },
@@ -551,6 +587,8 @@ export function createWorkshop(deps: WorkshopDeps) {
       const poc = await pocs.get(pocId);
       const version = poc?.versions.find((item) => item.id === versionId);
       if (!poc || !version || version.state !== "testing") return;
+      const account = repairAccounts.get(versionId);
+      repairAccounts.delete(versionId);
       const problems = [...result.problems];
       if (result.empty) problems.push("The page is blank when it opens.");
       // One button that does nothing can be fair ("Undo" with nothing to undo); several are not.
@@ -562,12 +600,15 @@ export function createWorkshop(deps: WorkshopDeps) {
         await pocs.setVersionState(versionId, "ready");
         await pocs.update(pocId, { state: "ready", error: null });
         progress.delete(pocId);
-      } else if (repaired.has(versionId) || isBusy(pocId)) {
+      } else if (!account || isBusy(pocId)) {
         await pocs.setVersionState(versionId, "failed");
         progress.delete(pocId);
         await giveUp(pocId, false);
       } else {
-        enqueue({ pocId, occurrenceId: poc.occurrenceId, repair: { version, problems } }, true);
+        enqueue(
+          { pocId, occurrenceId: poc.occurrenceId, account, repair: { version, problems } },
+          true,
+        );
       }
     },
   };

@@ -78,8 +78,6 @@ export async function buildPoc(request: Request, deps: PocHandlerDeps): Promise<
     return json({ error: "Missing occurrenceId or rootId" }, 400);
   }
   try {
-    // Asked for first, so a missing account is said now and not as a failed build later.
-    await deps.openAgents();
     const why = "Built because somebody asked to see it";
     return json(await deps.workshop.build(occurrenceId!, rootId, "asked", why), 202);
   } catch (error) {
@@ -105,16 +103,13 @@ export async function actOnPoc(request: Request, deps: PocHandlerDeps): Promise<
         const wanted = typeof body.request === "string" ? body.request.trim() : "";
         if (!wanted) return json({ error: "Say what to change" }, 400);
         if (wanted.length > MAX_REQUEST) return json({ error: "That is too long" }, 413);
-        await deps.openAgents();
         await deps.workshop.change(id, wanted, Array.isArray(body.lines) ? body.lines : []);
         break;
       }
       case "update":
-        await deps.openAgents();
         await deps.workshop.change(id, undefined);
         break;
       case "retry":
-        await deps.openAgents();
         await deps.workshop.again(id);
         break;
       case "cancel":
