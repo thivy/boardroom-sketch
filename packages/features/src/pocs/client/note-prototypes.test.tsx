@@ -33,7 +33,6 @@ test("a selected pin opens an editable brief; a missing interaction asks before 
     date: "2026-01-01",
     category: "Sketch",
     tags: [],
-    folderIds: [],
     confidential: false,
     photos: [],
     pins: [pin, { ...pin, id: "payment", text: "Payment" }],

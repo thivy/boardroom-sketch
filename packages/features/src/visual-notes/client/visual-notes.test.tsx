@@ -19,7 +19,6 @@ function board(): VisualNote {
     category: "Sketch",
     tags: ["checkout"],
     photos: [{ id: "photo", caption: "Wall", width: 640, height: 480, warnings: [] }],
-    folderIds: [],
     pins,
     insights: [{ text: "Test a new path", pinIds: [pins[0].id], stale: false }],
     retired: [],
@@ -156,7 +155,6 @@ test("review skips without resolving and resumes at the next open pin", async ()
         <Review
           note={note}
           pin={note.pins[0]}
-          safe={false}
           select={() => {}}
           save={async (changes) => {
             updated = { ...note, ...changes };
@@ -174,16 +172,10 @@ test("review skips without resolving and resumes at the next open pin", async ()
     expect(agendaFor(resolved)).toEqual([note.pins[0].id, note.pins[2].id]);
     await act(() =>
       root.render(
-        <Review
-          note={resolved}
-          pin={resolved.pins[2]}
-          safe
-          select={() => {}}
-          save={async () => {}}
-        />,
+        <Review note={resolved} pin={resolved.pins[2]} select={() => {}} save={async () => {}} />,
       ),
     );
-    expect(document.body.textContent).not.toContain("Cash");
+    expect(document.querySelector("section > p")?.textContent).toBe("Cash");
   } finally {
     await act(() => root.unmount());
     leave();

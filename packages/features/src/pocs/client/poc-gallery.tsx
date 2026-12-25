@@ -17,12 +17,10 @@ import type { ReactElement } from "react";
 import { friendlyDay } from "../../shared/client/format";
 import { LinkButton } from "../../shared/client/link-button";
 import { notePath } from "../note-idea";
-import { useSafeView } from "../../shared/client/safe-view";
 import { DOING } from "./poc-mark";
 import { ScreenOutline } from "./screen-outline";
 import {
   isWorking,
-  hasNote,
   readyVersions,
   useAllPocs,
   useBuildPoc,
@@ -42,13 +40,11 @@ function PocCard({
   meeting?: ReactElement<Record<string, unknown>>;
 }) {
   const { act, remove } = usePocActions();
-  const safe = useSafeView();
   const [version] = readyVersions(poc);
   const working = isWorking(poc);
   // Locked frames share a process, so a small copy that hangs would also hang the one being looked at.
   const viewing = useViewer((state) => state.pocId !== undefined || state.resting);
   const hung = useViewer((state) => version !== undefined && state.hung.has(version.id));
-  if (safe && hasNote(poc)) return null;
   return (
     <article
       aria-label={poc.title}

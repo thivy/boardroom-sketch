@@ -32,7 +32,6 @@ const capture = z.object({
   date: z.iso.date(),
   tags: z.array(text).max(100),
   confidential: z.boolean(),
-  folderIds: z.array(id),
   photos: z
     .array(
       z.object({
@@ -103,7 +102,6 @@ export function consistent(note: VisualNote, prior: VisualNote | undefined, uplo
     incoming.size === uploads.length &&
     uploads.every((id) => photos.has(id) && !before.has(id)) &&
     note.photos.every((p) => before.has(p.id) || incoming.has(p.id)) &&
-    new Set(note.folderIds).size === note.folderIds.length &&
     new Set(note.agenda).size === note.agenda.length &&
     note.agenda.every((id) => pins.has(id)) &&
     (!note.reviewing || note.agenda.includes(note.reviewing)) &&

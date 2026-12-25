@@ -11,7 +11,6 @@ import {
 import { useIsMobile } from "@app/ui/hooks/use-mobile";
 import { cn } from "@app/ui/lib/utils";
 import {
-  EyeOffIcon,
   ImagesIcon,
   LoaderCircleIcon,
   MessageSquareTextIcon,
@@ -43,7 +42,6 @@ import {
   type MeetingPanel,
 } from "../../shared/client/meeting-panel";
 import { usePlayback } from "../../shared/client/playback-store";
-import { setSafeView, useSafeView } from "../../shared/client/safe-view";
 import { EndNotice } from "./end-notice";
 import { MeetingMenu } from "./meeting-menu";
 import { MeetingTitle } from "./meeting-title";
@@ -89,7 +87,6 @@ export type MeetingScreenProps = {
   /** Where somebody thinking aloud writes. */
   composer?: ReactNode;
   versions?: ReactNode;
-  organise?: ReactNode;
   /** Other meetings that are being recorded at the same time. */
   alsoLive?: ReactNode;
 
@@ -100,11 +97,11 @@ export type MeetingScreenProps = {
   onReconnect: () => void;
 };
 
-const PANELS: { id: MeetingPanel; label: string; icon: ReactNode; hidden?: boolean }[] = [
+const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
   { id: "pencil", label: "Open items", icon: <CircleDashedIcon /> },
-  { id: "visual", label: "Visual notes", icon: <ImagesIcon />, hidden: true },
+  { id: "visual", label: "Visual notes", icon: <ImagesIcon /> },
   { id: "ideas", label: "Prototypes", icon: <ShapesIcon /> },
-  { id: "ask", label: "Ask", icon: <MessageSquareTextIcon />, hidden: true },
+  { id: "ask", label: "Ask", icon: <MessageSquareTextIcon /> },
 ];
 
 function Brief({ occurrence, children }: { occurrence: Occurrence; children: ReactNode }) {
@@ -152,7 +149,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const open = useMeetingPanel((state) => state.open);
   const answeredAt = useMeetingPanel((state) => state.answeredAt);
   const wrappingUpAt = useMeetingFocus((state) => state.wrappingUpAt);
-  const safe = useSafeView();
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
   const live = recording !== undefined;
@@ -192,14 +188,11 @@ export function MeetingScreen(props: MeetingScreenProps) {
     wrappingUpAt > answeredAt &&
     props.inPencil > 0;
   const panel: MeetingPanel | undefined = open ?? (wrappingUp ? "pencil" : undefined);
-  const privatePanel = PANELS.some((item) => item.id === panel && item.hidden);
   const side =
     props.item ??
-    (panel && !(safe && privatePanel)
-      ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) })
-      : null);
+    (panel ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) }) : null);
   const silent = captions.length === 0;
-  const canRead = !silent && !live && props.hasBrief && !props.building && !safe && mode === "off";
+  const canRead = !silent && !live && props.hasBrief && !props.building && mode === "off";
   const reading = canRead && view === "brief";
   const focused = reading && focus && !side;
 
@@ -226,7 +219,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
     >
       {!focused && (
         <AppHeader title={<MeetingTitle occurrence={occurrence} />}>
-          {props.alsoLive && <span data-private="">{props.alsoLive}</span>}
+          {props.alsoLive}
           {live ? (
             props.recordingBar
           ) : (
@@ -235,14 +228,13 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 {friendlyDay(occurrence.startedAt)} · {duration(recordedMs(occurrence.sessions))}
                 {occurrence.confidential && " · Confidential"}
               </span>
-              {props.versions && <span data-private="">{props.versions}</span>}
+              {props.versions}
             </>
           )}
           <MeetingMenu
             occurrence={occurrence}
             series={props.series}
             live={live}
-            organise={props.organise}
             openMeeting={props.openMeeting}
             onMoved={props.onMoved}
           />
@@ -250,10 +242,9 @@ export function MeetingScreen(props: MeetingScreenProps) {
       )}
 
       <div className="relative flex min-h-0 flex-1">
-        {showTranscript && !safe && !mobile && !focused && (
+        {showTranscript && !mobile && !focused && (
           <aside
             aria-label="What was said"
-            data-private=""
             className="flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col border-r bg-shelf"
           >
             <div className="flex h-13 shrink-0 items-center justify-between gap-2 px-5">
@@ -281,7 +272,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
             </Button>
           ) : (
             <div className="no-scrollbar flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5">
-              {!safe && mobile && (
+              {mobile && (
                 <Sheet
                   open={mobileTranscript}
                   onOpenChange={(mobileTranscript) => layout.set({ mobileTranscript })}
@@ -301,7 +292,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   </SheetContent>
                 </Sheet>
               )}
-              {!safe && !mobile && (
+              {!mobile && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -349,7 +340,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 {live && !silent && occurrence.kind === "meeting" && (
                   <DriftButton starts={() => captions.map((caption) => caption.startedAt)} />
                 )}
-                {PANELS.filter((item) => !(safe && item.hidden)).map(({ id, label, icon }) => (
+                {PANELS.map(({ id, label, icon }) => (
                   <Button
                     key={id}
                     title={label}
@@ -372,18 +363,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
                     )}
                   </Button>
                 ))}
-                <Button
-                  size="sm"
-                  variant={safe ? "default" : "ghost"}
-                  aria-pressed={safe}
-                  title="Hide the transcript, the chat, other meetings and what they decided, before you share your screen"
-                  onClick={() => setSafeView(!safe)}
-                >
-                  <EyeOffIcon />
-                  <span className="@max-2xl/meeting:sr-only">
-                    {safe ? "Safe to share" : "Safe view"}
-                  </span>
-                </Button>
               </span>
             </div>
           )}
@@ -400,8 +379,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
           {mode === "drift" && <DriftBanner />}
 
           {silent ? (
-            live &&
-            (!props.composer || safe) && <div className="min-h-0 flex-1">{props.waiting}</div>
+            live && !props.composer && <div className="min-h-0 flex-1">{props.waiting}</div>
           ) : live ? (
             <div className="min-h-0 flex-1">{props.drawing}</div>
           ) : (
@@ -423,7 +401,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {!focused && <ReplayBar captions={captions} />}
             </>
           )}
-          {!safe && props.composer && (
+          {props.composer && (
             <div
               className={cn(
                 "min-h-0 overflow-y-auto",
@@ -438,7 +416,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
         {side && (
           <aside
             aria-label="Details"
-            data-private={privatePanel && !props.item ? "" : undefined}
             className={cn(
               "w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0 overflow-y-auto border-l bg-shelf",
               "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:bg-popover max-lg:shadow-2xl",

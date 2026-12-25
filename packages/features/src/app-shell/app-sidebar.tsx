@@ -10,7 +10,7 @@ import {
   useSidebar,
 } from "@app/ui/components/sidebar";
 import { cn } from "@app/ui/lib/utils";
-import { FolderIcon, LayersIcon } from "lucide-react";
+import { LayersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { NavItem } from "./app-shell";
 import { ThemeMenuItem } from "./theme-menu";
@@ -31,7 +31,6 @@ function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
                 className={cn(
                   "h-9 gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors data-[status=active]:bg-foreground/9 data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-highlight [&_svg]:text-muted-foreground",
                   title && "h-8 font-normal text-muted-foreground",
-                  Icon === FolderIcon && "[&_svg]:fill-highlight/15 [&_svg]:text-highlight",
                 )}
                 onClick={() => isMobile && setOpenMobile(false)}
               >
@@ -51,12 +50,10 @@ function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
 export function AppSidebar({
   navItems,
   live,
-  shortcuts,
   recent,
 }: {
   navItems: NavItem[];
   live?: ReactNode;
-  shortcuts: NavItem[];
   recent: NavItem[];
 }) {
   return (
@@ -70,7 +67,6 @@ export function AppSidebar({
       <SidebarContent className="gap-4">
         {live}
         <Navigation items={navItems} />
-        <Navigation title="Folders" items={shortcuts} />
         <Navigation title="Recent" items={recent} />
       </SidebarContent>
       <SidebarFooter className="px-4 pb-3">

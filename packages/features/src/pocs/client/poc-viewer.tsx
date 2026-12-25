@@ -23,13 +23,11 @@ import {
 import type { ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, friendlyDay } from "../../shared/client/format";
-import { useSafeView } from "../../shared/client/safe-view";
 import { notePath } from "../note-idea";
 import { EvidenceLink } from "./note-evidence";
 import { DOING } from "./poc-mark";
 import {
   isWorking,
-  hasNote,
   readyVersions,
   useAllPocs,
   useBehind,
@@ -260,7 +258,7 @@ function BehindPanel({ poc, versionId }: { poc: PocView; versionId: number }) {
         <h3 className="font-ink text-xl font-medium text-ink">Behind this</h3>
         <p className="text-[13px] text-muted-foreground">{poc.why}</p>
         {!!behind.data?.pins.length && (
-          <div data-private="" className="grid gap-2 text-sm">
+          <div className="grid gap-2 text-sm">
             <h4 className="font-semibold">Why this change?</h4>
             <p>{brief?.does.join(" ")}</p>
             {brief?.unchanged && <p>Leave unchanged: {brief.unchanged}</p>}
@@ -357,7 +355,6 @@ export function PocViewer({
   recording: readonly number[];
 }) {
   const pocId = useViewer((state) => state.pocId);
-  const safe = useSafeView();
   const versionId = useViewer((state) => state.versionId);
   const besideId = useViewer((state) => state.besideId);
   const panel = useViewer((state) => state.panel);
@@ -374,12 +371,11 @@ export function PocViewer({
     all.data?.pocs.filter(
       (item) =>
         item.id !== pocId &&
-        (!safe || !hasNote(item)) &&
         item.occurrenceId === poc?.occurrenceId &&
         readyVersions(item).length > 0,
     ) ?? [];
   const beside = others.find((item) => item.id === besideId);
-  const open = poc !== undefined && version !== undefined && (!safe || !hasNote(poc));
+  const open = poc !== undefined && version !== undefined;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closePoc()}>

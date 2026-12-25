@@ -11,15 +11,9 @@ export function useMeetingActions(occurrence: Occurrence) {
   const { id } = occurrence;
   const refresh = () =>
     Promise.all(
-      [
-        ["meetings"],
-        ["library"],
-        ["series"],
-        ["graph"],
-        ["pocs"],
-        ["workspaces"],
-        ["visual-notes"],
-      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      [["meetings"], ["library"], ["series"], ["graph"], ["pocs"], ["visual-notes"]].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
     );
 
   const update = useMutation({

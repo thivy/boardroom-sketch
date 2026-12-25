@@ -55,7 +55,6 @@ export type VisualNote = {
   tags: string[];
   confidential: boolean;
   restricted?: boolean;
-  folderIds: number[];
   photos: NotePhoto[];
   pins: NotePin[];
   links: NoteLink[];
@@ -69,18 +68,12 @@ export type VisualNote = {
 export type NoteChanges = Partial<Omit<VisualNote, "id" | "createdAt" | "revision">>;
 export type NoteImage = { id: string; data: string; thumbnail: string };
 
-export type NoteParent = { folderId: number } | { occurrenceId: number };
-
-export function noteParents(note: Pick<VisualNote, "folderIds" | "links">): NoteParent[] {
-  const meetings = new Set(
+export function noteSessions(note: Pick<VisualNote, "links">) {
+  return new Set(
     note.links.flatMap(({ target, dismissed }) =>
       !dismissed && "occurrenceId" in target ? [target.occurrenceId] : [],
     ),
   );
-  return [
-    ...note.folderIds.map((folderId) => ({ folderId })),
-    ...[...meetings].map((occurrenceId) => ({ occurrenceId })),
-  ];
 }
 
 export interface VisualNoteStore {

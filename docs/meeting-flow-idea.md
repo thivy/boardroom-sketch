@@ -339,7 +339,6 @@ on 3 November." One click opens it.
 | A meeting without a graph                  | Its strokes in loose pencil, drawn from the captions, with one button to understand it.          |
 | An echo that is wrong                      | **Not related** removes it, and that pair is not suggested again.                                |
 | An echo from a meeting that was deleted    | It disappears with the meeting.                                                                  |
-| An echo while sharing the screen           | Hidden, because the people watching may not have been in the earlier meeting.                    |
 | A workspace with nothing in it             | An invitation to add meetings. Today workspaces have a title and nothing else.                   |
 
 ### Thinking aloud
@@ -388,8 +387,6 @@ A failure should be calm, specific and honest about what is safe. Always say wha
   whatever captions are still showing.
 - **Something that should not have been said.** Let people remove a line and everything built from it: graph items,
   their history, the logs, chats and POCs. Be honest that words already sent to Copilot cannot be taken back.
-- **Sharing the screen.** The app may contain things the others should not see. Offer a view that is safe to
-  show.
 - **Two people with the same name.** Keep them apart wherever Teams provides an identity.
 - **Different ways of seeing and working.** Everything works with a keyboard and a screen reader, meaning never
   depends on colour alone, and reduced motion still feels considered.

@@ -24,7 +24,6 @@ import { MeetingScreen } from "@app/features/meeting/client";
 import { MeetingPocs, PocMark, PocOffer, PocShelf } from "@app/features/pocs/client";
 import { useAccounts, usePreferences } from "@app/features/settings/client";
 import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
-import { AddToWorkspace } from "@app/features/workspaces/client";
 import { SessionNotes, backlinks, startCapture, useNotes } from "@app/features/visual-notes/client";
 import { openNote } from "../_app";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -202,7 +201,6 @@ function Meeting({ id }: { id: number }) {
         ask: ({ onClose }) => <ChatPane occurrenceId={id} onClose={onClose} />,
       }}
       versions={graph.data && <Versions occurrenceId={id} graph={graph.data} />}
-      organise={occurrence && <AddToWorkspace occurrenceId={id} title={occurrence.title} />}
       alsoLive={<LiveRecordings link={openMeeting} except={id} />}
       openMeeting={openMeeting}
       onMoved={(next) =>

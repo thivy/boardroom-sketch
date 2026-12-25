@@ -8,7 +8,6 @@ import { pipelineLogMigration } from "./pipeline-log";
 import { pocsMigration } from "./pocs";
 import { seriesMigration } from "./series";
 import { transcriptsMigration } from "./transcripts-schema";
-import { workspacesMigration } from "./workspaces";
 
 type LineRow = { id: number; occurrence_id: number; text: string; speaker: string };
 
@@ -36,7 +35,6 @@ export function housekeepingSqlite(db: Database): Housekeeping {
   migrate(db, chatsMigration);
   migrate(db, pocsMigration);
   migrate(db, seriesMigration);
-  migrate(db, workspacesMigration);
 
   const findLine = db.prepare(`
     SELECT c.id, s.occurrence_id, c.text, p.name AS speaker
@@ -110,7 +108,6 @@ export function housekeepingSqlite(db: Database): Housekeeping {
     "UPDATE chat_messages SET occurrence_id = ? WHERE occurrence_id = ?",
     "UPDATE pocs SET occurrence_id = ? WHERE occurrence_id = ?",
     "UPDATE OR IGNORE poc_suggestions SET occurrence_id = ? WHERE occurrence_id = ?",
-    "UPDATE OR IGNORE workspace_meetings SET occurrence_id = ? WHERE occurrence_id = ?",
   ].map((sql) => db.prepare(sql));
   const deleteRow = db.prepare("DELETE FROM occurrences WHERE id = ?");
   const hide = db.prepare(

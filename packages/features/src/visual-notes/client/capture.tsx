@@ -2,7 +2,6 @@ import {
   accountKey,
   type AccountRef,
   type NoteLink,
-  type NoteParent,
   type SketchPage,
   type VisualNote,
 } from "@app/contracts";
@@ -16,16 +15,12 @@ import { NoteFields, details } from "./fields";
 import { useWriteNote } from "./notes";
 import { bounds, preparePhoto, type Prepared } from "./photo";
 
-type Destination =
-  | { folderId: number; target?: never; label?: never }
-  | {
-      folderId?: never;
-      target: Extract<NoteLink["target"], { occurrenceId: number }>;
-      label: string;
-    };
+type Destination = {
+  target: Extract<NoteLink["target"], { occurrenceId: number }>;
+  label: string;
+};
 type Origin =
-  | (Destination & { note?: never })
-  | { note: VisualNote; folderId?: never; target?: never; label?: never };
+  (Destination & { note?: never }) | { note: VisualNote; target?: never; label?: never };
 const capture = createStore<{
   origin?: Origin;
   items: Prepared[];
@@ -85,16 +80,18 @@ export function CaptureDialog({
   sessions,
   notes,
 }: {
-  open: (id: string, parent: NoteParent) => void;
+  open: (id: string, parent: { occurrenceId: number }) => void;
   account?: AccountRef | null;
   sessions: SketchPage[];
   notes: VisualNote[];
 }) {
-  const origin = capture.useStore((s) => s.origin);
+  const source = capture.useStore((s) => s.origin);
   // Other photos can finish analysing while the file picker is open.
-  const note = notes.find((n) => n.id === origin?.note?.id) ?? origin?.note;
+  const origin: Origin | undefined = source?.note
+    ? { note: notes.find((n) => n.id === source.note?.id) ?? source.note }
+    : source;
   const locked =
-    note?.confidential ||
+    origin?.note?.confidential ||
     sessions.some(
       (p) => p.occurrence.id === origin?.target?.occurrenceId && p.occurrence.confidential,
     );
@@ -110,10 +107,14 @@ export function CaptureDialog({
   };
   const submit = (form: HTMLFormElement) => {
     if (!origin) return;
-    const { target } = origin;
+    const { note, target } = origin;
     const photos = items.map((i) => i.photo);
     const next: VisualNote = note
-      ? { ...note, confidential: disabled, photos: [...note.photos, ...photos] }
+      ? {
+          ...note,
+          confidential: disabled,
+          photos: [...note.photos, ...photos],
+        }
       : {
           ...details(form),
           category: "Sticky notes",
@@ -128,19 +129,14 @@ export function CaptureDialog({
           cards: [],
           insights: [],
           retired: [],
-          folderIds: origin.folderId !== undefined ? [origin.folderId] : [],
-          links: target ? [{ target, pinId: null, dismissed: false }] : [],
+          links: [{ target, pinId: null, dismissed: false }],
         };
     write.mutate(
       { note: next, images: items.map((i) => i.image), account: disabled ? undefined : selected },
       {
         onSuccess: () => {
           close();
-          if (!origin.note)
-            open(
-              next.id,
-              target ? { occurrenceId: target.occurrenceId } : { folderId: origin.folderId },
-            );
+          if (!origin.note) open(next.id, { occurrenceId: origin.target.occurrenceId });
         },
       },
     );

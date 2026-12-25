@@ -1,1 +1,0 @@
-export { createWorkspaceHandlers } from "./handlers";

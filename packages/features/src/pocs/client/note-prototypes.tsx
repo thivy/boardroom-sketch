@@ -7,7 +7,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/compon
 import { Textarea } from "@app/ui/components/textarea";
 import { useMemo } from "react";
 import { createStore } from "../../shared/client/create-store";
-import { useSafeView } from "../../shared/client/safe-view";
 import { interactionQuestion, matchReason, proposedGoal } from "../note-idea";
 import { CompareNote } from "./note-compare";
 import { EvidenceLink } from "./note-evidence";
@@ -43,8 +42,6 @@ function editor(pinId?: string) {
 }
 
 export function NotePrototypes(props: Inspector) {
-  const safe = useSafeView();
-  if (safe) return null;
   return <NoteInspector key={`${props.note.id}:${props.pin?.id}`} {...props} />;
 }
 
@@ -75,7 +72,6 @@ function NoteInspector({ note, pin, save }: Inspector) {
   return (
     <section
       aria-label="Visual note prototypes"
-      data-private=""
       className="grid min-w-0 gap-2 border-t pt-3 text-sm"
     >
       <h3 className="font-semibold">Prototypes</h3>
@@ -136,7 +132,7 @@ function NoteInspector({ note, pin, save }: Inspector) {
           if (!open) state.set({ page: undefined });
         }}
       >
-        <DialogContent data-private="" className={page === "compare" ? "max-w-[96vw]" : "max-w-xl"}>
+        <DialogContent className={page === "compare" ? "max-w-[96vw]" : "max-w-xl"}>
           <div className="flex items-center justify-between">
             <DialogTitle className="font-semibold">
               {page === "brief" ? "Try in prototype" : "Compare with sketch"}

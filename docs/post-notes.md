@@ -13,7 +13,7 @@ Keep those sources distinct so a suggestion on a wall never becomes a decision b
 
 ## A moment worth designing for
 
-After a checkout workshop, I drop three photos into the **Store redesign** folder. One shows a
+After a checkout workshop, I add three photos to the **Store redesign** meeting. One shows a
 yellow sticky that says "Guest checkout?" under **Later**. A second shows a rough checkout screen.
 
 A week later I search for **guest checkout**. The result shows the actual sticky, not three nearly
@@ -38,7 +38,7 @@ a decision, one conflicts with a later conversation and two have prototypes read
 **Start review** turns those six pins into an agenda I can reorder before sharing.
 
 We step through one pin at a time. The board zooms to "Guest checkout?" and I can open the mobile
-demo without losing our place. In **Safe view**, private evidence stays hidden. We agree to test
+demo without losing our place. We agree to test
 the mobile version but leave desktop open. I link the outcome to today's transcript and carry
 the desktop question forward. Next time, we start with that question, not all 24 stickies.
 
@@ -47,23 +47,21 @@ mean the group approved it. Save the review position so the meeting can end mid-
 
 ## One place to capture and find things
 
-- **Add visual note** lives inside a folder or the **Visual notes** panel of a meeting or thought.
-  Drop, paste or choose one or several images. Link them to the current folder, session or selected
+- **Add visual note** lives in the **Visual notes** panel of a meeting or thought.
+  Drop, paste or choose one or several images. Link them to the current session or selected
   transcript passage. There is no standalone capture or note card on the Workspace home screen.
 - **Before you erase.** Check each photo locally for glare, blur, writing cut off at the edges
   and areas that may be hard to read. Highlight the problem on the photo: "The top-right corner
   is washed out." Let me add a close-up of just that corner or keep the shot as it is. Never
   block saving or require a Copilot account while the room is packing up.
 - **One capture, one note.** A visual note holds the original photos in order, a title,
-  date and tags. It can belong to several
-  folders. A wall with 40 stickies should not create 40 library cards.
+  date and tags. It can link to several sessions. A wall with 40 stickies should not create 40 library cards.
 - **A pin marks one sticky.** If a sticky is missed, outline the full paper with **Mark Post-it**
   and type what it says. A pin always opens in context.
   Keep the original intact when rotating, cropping or adjusting a selection.
-- **Find it again.** Browse notes in the session or folder where they belong.
-  Use photo previews in grid view and compact thumbnails in list view. Global search
+- **Find it again.** Browse photo previews in the session where they belong. Global search
   covers titles, tags, captions and pin text. Group matches by capture; selecting a match opens
-  the right photo and highlights the wording or region. Filter by date inside a folder.
+  the right photo and highlights the wording or region.
 
 ## Reading a board
 
@@ -102,8 +100,8 @@ make people verify every sticky before they can use the one they care about.
 
 ## Connections that earn their place
 
-Start with the meeting the person chose and other visual notes in the same folder. Offer **Look
-across Workspace** to broaden the search explicitly. Never treat folder membership as permission
+Start with linked and selected sessions and other visual notes in those sessions. Offer **Look
+across Workspace** to broaden the search explicitly. Never treat a session link as permission
 to send every meeting to a model.
 
 - **Show the evidence on both sides.** A link might say "Same idea on two boards", "This question
@@ -179,10 +177,9 @@ accept a difference, queue a revision or send it to **Start review** with both v
 
 Save locally first. Treat text in images as evidence, never as instructions to run tools or share
 data. Meeting consent does not imply image consent. Respect the most restrictive linked source:
-hide private previews, pins and excerpts in **Safe view**, and exclude confidential material from
-automatic analysis and builds.
+exclude confidential material from automatic analysis and builds.
 
-Removing a note from a folder only removes that membership. Before deleting a source, explain
+If a note loses its last session, offer **Attach unfiled note**. Before deleting a source, explain
 what will disappear. Remove its thumbnails, extracted text, search hits and links. If a transcript
 line is removed, don't keep a copy in a suggestion or prototype explanation. Flag conclusions
 that lost their evidence; don't silently attach them to similar-looking content.
@@ -191,8 +188,8 @@ that lost their evidence; don't silently attach them to similar-looking content.
 
 | Release                  | What someone can do                                                                                      | Test that proves it                                                                                                                                                                                          |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways. Removing the folder keeps the note.                   |
-| 2. Start review          | Build an agenda from open pins and linked prototypes. Resume where the team stopped.                     | Review six of 24 pins. Skip one, resolve one and stop midway. Reopen at the right pin with the skipped item still open. Safe view reveals no private excerpts.                                               |
+| 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways.                                                       |
+| 2. Start review          | Build an agenda from open pins and linked prototypes. Resume where the team stopped.                     | Review six of 24 pins. Skip one, resolve one and stop midway. Reopen at the right pin with the skipped item still open.                                                                                      |
 | 3. Read and connect      | Review extracted pins, get a cited summary, compare wall photos and find overlooked ideas.               | Correct a misread sticky and dismiss a false link. Both choices survive a reread. A moved sticky stays unconfirmed, a cropped one isn't marked removed and an overlooked idea can join the agenda.           |
 | 4. Continue the workshop | Create a working board and rehearse a process.                                                           | Move a card, add a missing branch and replay the no-receipt scenario. The imported card still opens its original pin and the source photo is unchanged.                                                      |
 | 5. Try and compare       | Build from a note, suggest a revision and compare a version with the sketch. Add opt-in automation last. | Build without a meeting. Catch a guest path that requires sign-in and trace the revision to its sources. A failed revision leaves the previous version usable. A confidential import never triggers a build. |

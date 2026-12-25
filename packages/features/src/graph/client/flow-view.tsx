@@ -113,7 +113,7 @@ function EchoLine({
   const unrelated = useUnrelated(occurrenceId);
   const [first] = echoes;
   return (
-    <span data-private="" onClick={(event) => event.stopPropagation()}>
+    <span onClick={(event) => event.stopPropagation()}>
       <Popover>
         <PopoverTrigger
           render={
@@ -231,7 +231,6 @@ function ThemeSwitch({ themes, shown }: { themes: readonly Theme[]; shown: Reado
         render={
           <button
             type="button"
-            data-private=""
             className="font-ink rounded-full border px-3 py-1 text-[14px] text-ink italic hover:bg-secondary"
           >
             {here.length === 1 ? here[0].title : `${here.length} themes`}

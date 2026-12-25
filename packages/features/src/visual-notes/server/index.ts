@@ -1,4 +1,4 @@
-import { noteParents, type VisualNoteStore } from "@app/contracts";
+import { noteSessions, type VisualNoteStore } from "@app/contracts";
 import { json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
 import { consistent, submission } from "./validation";
 import type { createPhotoAnalysis } from "./analysis";
@@ -71,11 +71,8 @@ export function createNoteHandlers(
       const conflict = () =>
         json({ error: "This note changed or was removed. Reopen it before editing." }, 409);
       if ((prior?.revision ?? 0) !== note.revision) return conflict();
-      if (!noteParents(note).length && (!prior || noteParents(prior).length)) {
-        return json(
-          { error: "Keep this visual note in a folder or link it to a meeting or thought first." },
-          400,
-        );
+      if (!noteSessions(note).size && (!prior || noteSessions(prior).size)) {
+        return json({ error: "Link this visual note to a meeting or thought first." }, 400);
       }
       if (
         !consistent(

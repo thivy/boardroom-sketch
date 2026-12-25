@@ -1,4 +1,4 @@
-import type { NotePhoto, NotePin, VisualNote, Workspace } from "@app/contracts";
+import type { NotePhoto, NotePin, VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
@@ -16,12 +16,10 @@ import { updateWorkshop } from "./workshop-store";
 type Panel = { note: VisualNote; save: SaveNote; pin?: NotePin; select: (id: string) => void };
 export function EditDetails({
   note,
-  folders,
   save,
   close,
 }: {
   note: VisualNote;
-  folders: Workspace[];
   save: SaveNote;
   close: () => void;
 }) {
@@ -34,7 +32,6 @@ export function EditDetails({
         const data = new FormData(form);
         void save({
           ...details(form),
-          folderIds: data.getAll("folder").map(Number),
           confidential: data.has("private"),
           photos: note.photos.map((p) => ({ ...p, caption: String(data.get(p.id)) })),
         }).then(close, (error: Error) =>
@@ -49,21 +46,6 @@ export function EditDetails({
           <Input name={p.id} defaultValue={p.caption} />
         </label>
       ))}
-      {!!folders.length && (
-        <fieldset className="grid gap-2 text-sm">
-          <legend className="mb-2 font-medium">Folders</legend>
-          {folders.map((folder) => (
-            <label key={folder.id} className="flex items-center gap-2">
-              <Checkbox
-                name="folder"
-                value={String(folder.id)}
-                defaultChecked={note.folderIds.includes(folder.id)}
-              />
-              {folder.title || "Untitled folder"}
-            </label>
-          ))}
-        </fieldset>
-      )}
       <label className="flex items-center gap-2 text-sm">
         <Checkbox name="private" defaultChecked={note.confidential} disabled={note.restricted} />
         Disable Copilot for this note {note.restricted && "(linked source)"}
@@ -305,7 +287,7 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
   );
 }
 
-export function Review({ note, save, pin, select, safe }: Panel & { safe: boolean }) {
+export function Review({ note, save, pin, select }: Panel) {
   const agenda = note.agenda.length ? note.agenda : agendaFor(note);
   const at = note.reviewing ? agenda.indexOf(note.reviewing) : -1;
   const move = (from: number, to: number) => {
@@ -326,21 +308,19 @@ export function Review({ note, save, pin, select, safe }: Panel & { safe: boolea
       </h3>
       {at >= 0 ? (
         <>
-          {!safe && (
-            <p className="rounded-xl bg-muted p-3 text-base font-medium wrap-anywhere">
-              {note.pins.find((p) => p.id === note.reviewing)?.text}
-            </p>
-          )}
+          <p className="rounded-xl bg-muted p-3 text-base font-medium wrap-anywhere">
+            {note.pins.find((p) => p.id === note.reviewing)?.text}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => step(false)}>
               Skip
             </Button>
-            {!safe && <Button onClick={() => step(true)}>Resolve</Button>}
+            <Button onClick={() => step(true)}>Resolve</Button>
             <Button variant="ghost" onClick={() => save({ reviewing: null })}>
               End review
             </Button>
           </div>
-          {!safe && pin?.id !== note.reviewing && (
+          {pin?.id !== note.reviewing && (
             <Button variant="secondary" onClick={() => select(note.reviewing!)}>
               Return to current pin
             </Button>
@@ -351,82 +331,78 @@ export function Review({ note, save, pin, select, safe }: Panel & { safe: boolea
           Start review
         </Button>
       )}
-      {!safe && (
-        <>
-          <p className="text-xs text-muted-foreground">
-            Skipped pins stay open. Leave the page to resume at the same pin.
-          </p>
-          {agenda.map((id, i) => (
-            <div key={id} className="flex min-w-0 items-center gap-1">
-              <Button
-                size="auto"
-                variant={at === i ? "secondary" : "ghost"}
-                className="min-w-0 flex-1 justify-start p-2"
-                onClick={() => go(id)}
-              >
-                <span className="truncate">
-                  {i + 1}. {note.pins.find((p) => p.id === id)?.text}
-                </span>
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={!i}
-                aria-label={`Move item ${i + 1} up`}
-                onClick={() => move(i, i - 1)}
-              >
-                <ChevronUpIcon />
-              </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                disabled={i === agenda.length - 1}
-                aria-label={`Move item ${i + 1} down`}
-                onClick={() => move(i, i + 1)}
-              >
-                <ChevronDownIcon />
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() =>
-                  save({
-                    agenda: agenda.filter((v) => v !== id),
-                    reviewing: id === note.reviewing ? null : note.reviewing,
-                    pins: note.pins.map((p) =>
-                      p.id === id ? { ...p, state: "parked", origin: "human" } : p,
-                    ),
-                  })
-                }
-              >
-                Park
-              </Button>
-            </div>
-          ))}
-          {note.pins
-            .filter((p) => !agenda.includes(p.id))
-            .map((p) => (
-              <Button
-                key={p.id}
-                size="sm"
-                variant="secondary"
-                className="min-w-0 justify-start"
-                onClick={() =>
-                  save({
-                    agenda: [...agenda, p.id],
-                    pins: note.pins.map((item) =>
-                      item.id === p.id ? { ...item, state: "open", origin: "human" } : item,
-                    ),
-                  })
-                }
-              >
-                <span className="truncate">
-                  Add · {p.text} ({p.state})
-                </span>
-              </Button>
-            ))}
-        </>
-      )}
+      <p className="text-xs text-muted-foreground">
+        Skipped pins stay open. Leave the page to resume at the same pin.
+      </p>
+      {agenda.map((id, i) => (
+        <div key={id} className="flex min-w-0 items-center gap-1">
+          <Button
+            size="auto"
+            variant={at === i ? "secondary" : "ghost"}
+            className="min-w-0 flex-1 justify-start p-2"
+            onClick={() => go(id)}
+          >
+            <span className="truncate">
+              {i + 1}. {note.pins.find((p) => p.id === id)?.text}
+            </span>
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={!i}
+            aria-label={`Move item ${i + 1} up`}
+            onClick={() => move(i, i - 1)}
+          >
+            <ChevronUpIcon />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={i === agenda.length - 1}
+            aria-label={`Move item ${i + 1} down`}
+            onClick={() => move(i, i + 1)}
+          >
+            <ChevronDownIcon />
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() =>
+              save({
+                agenda: agenda.filter((v) => v !== id),
+                reviewing: id === note.reviewing ? null : note.reviewing,
+                pins: note.pins.map((p) =>
+                  p.id === id ? { ...p, state: "parked", origin: "human" } : p,
+                ),
+              })
+            }
+          >
+            Park
+          </Button>
+        </div>
+      ))}
+      {note.pins
+        .filter((p) => !agenda.includes(p.id))
+        .map((p) => (
+          <Button
+            key={p.id}
+            size="sm"
+            variant="secondary"
+            className="min-w-0 justify-start"
+            onClick={() =>
+              save({
+                agenda: [...agenda, p.id],
+                pins: note.pins.map((item) =>
+                  item.id === p.id ? { ...item, state: "open", origin: "human" } : item,
+                ),
+              })
+            }
+          >
+            <span className="truncate">
+              Add · {p.text} ({p.state})
+            </span>
+          </Button>
+        ))}
     </section>
   );
 }

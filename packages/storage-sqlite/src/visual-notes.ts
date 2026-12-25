@@ -2,11 +2,31 @@ import type { NoteImage, NoteLink, VisualNote, VisualNoteStore } from "@app/cont
 import type { Database } from "bun:sqlite";
 import { migrate } from "./database";
 import { transcriptsMigration } from "./transcripts-schema";
-import { workspacesMigration } from "./workspaces";
 
 export function visualNotesSqlite(db: Database): VisualNoteStore {
   migrate(db, transcriptsMigration);
-  migrate(db, workspacesMigration);
+  // The first visual-notes migration references the legacy tables. Keep existing data intact.
+  migrate(db, {
+    module: "workspaces",
+    steps: [
+      `
+      CREATE TABLE workspaces (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      `,
+      `
+      CREATE TABLE workspace_meetings (
+        workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+        occurrence_id INTEGER NOT NULL REFERENCES occurrences(id) ON DELETE CASCADE,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, occurrence_id)
+      );
+      `,
+    ],
+  });
   migrate(db, {
     module: "visual-notes",
     steps: [
@@ -39,10 +59,7 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
   });
 
   const rows = db.query<{ body: string }, []>(
-    "SELECT body FROM visual_notes ORDER BY created_at DESC",
-  );
-  const folders = db.query<{ note_id: string; folder_id: number }, []>(
-    "SELECT * FROM visual_folders",
+    "SELECT json_remove(body, '$.folderIds') AS body FROM visual_notes ORDER BY created_at DESC",
   );
   // Resolve the sitting through the saved line: splitting or joining sessions can change it.
   const links = db.query<
@@ -66,7 +83,6 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
   function list() {
     const notes = rows.all().map(({ body }): VisualNote => JSON.parse(body));
     const byId = new Map(notes.map((n) => [n.id, n]));
-    for (const row of folders.all()) byId.get(row.note_id)!.folderIds.push(row.folder_id);
     const neighbours = new Map<string, Set<string>>();
     const restrict = (note: VisualNote) => {
       note.restricted = true;
@@ -113,7 +129,7 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
   const line = db.query<{ id: number }, [number, string, number]>(`SELECT c.id FROM captions c
     JOIN sessions s ON s.id=c.session_id WHERE c.session_id=? AND c.source_id=? AND s.occurrence_id=?`);
   const save = db.transaction((input: VisualNote, images: NoteImage[]) => {
-    const { id, revision, folderIds, links, ...rest } = input;
+    const { id, revision, links, ...rest } = input;
     const existing = get(id);
     if ((existing?.revision ?? 0) !== revision) return;
     const createdAt = existing?.createdAt ?? Date.now();
@@ -122,7 +138,6 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
       id,
       revision: revision + 1,
       createdAt,
-      folderIds: [],
       links: [],
       restricted: false,
     });
@@ -140,9 +155,6 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
         Buffer.from(image.data, "base64"),
         Buffer.from(image.thumbnail, "base64"),
       );
-    db.query("DELETE FROM visual_folders WHERE note_id=?").run(id);
-    for (const folder of folderIds)
-      db.query("INSERT INTO visual_folders VALUES (?,?)").run(id, folder);
     db.query("DELETE FROM visual_links WHERE note_id=?").run(id);
     db.query(
       `DELETE FROM visual_links WHERE other=? AND other_pin NOT IN

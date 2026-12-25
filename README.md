@@ -6,9 +6,9 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
-**Workspace** brings capture, folders and the full library of meetings and thoughts together. Use **New folder** to group related sessions, then **Add sessions** to choose from the library. A session can appear in several folders. Removing it from a folder or deleting the folder leaves the original in the library. The sidebar links directly to folders and recent sessions.
+**Workspace** brings capture and the full library of meetings and thoughts together. The sidebar links directly to recent sessions.
 
-Switch between document previews and a compact list, or filter by session type in the library or a folder. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
+Switch between document previews and a compact list, or filter by session type in the library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match. Use **Quick capture** to preview one idea before saving it.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
 2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. **Replay** follows the conversation and **Done** returns to your previous view.
@@ -20,20 +20,20 @@ No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start micropho
 
 The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
-Choose **Focus on the brief** to hide the meeting controls and transcript. Press **Escape** to bring them back. For screen sharing use **Safe view** instead: it hides the transcript, chat, library search, account and navigation.
+Choose **Focus on the brief** to hide the meeting controls and transcript. Press **Escape** to bring them back.
 
 Teams recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 
 ## Visual notes
 
-Open a folder and choose **Add visual note**, or open a meeting or thought and choose **Visual notes → Add visual note**. Use a transcript line’s menu to attach a photo to that exact moment. Notes stay inside their folder or session, not in the top-level library. **Attach unfiled note** recovers an older note or one whose last folder or session was removed.
+Open a meeting or thought and choose **Visual notes → Add visual note**. Use a transcript line’s menu to attach a photo to that exact moment. Notes stay inside sessions, not in the top-level library. Choose **Attach unfiled note** to bring an older board without a linked session into the current one.
 
 Visual notes now recognise **physical Post-it notes only**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and clipped writing. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
 
 - **Board** shows the detected Post-its with their text, colours, relative sizes, tilt and spacing. **Photo** shows the original for comparison. Choose **Organise a copy** to move and edit cards without changing the captured layout. Earlier captures keep their annotations; choose **Analyse again** to run Post-it detection on an old photo.
 - A successful scan without stickies shows **No Post-it notes found**. Bare writing and diagram boxes are not notes. If the detector missed a sticky, use **Photo → Mark Post-it** to outline it and enter its text. You can also work manually with Copilot disabled. **Ctrl+K** finds notes by their text.
 - **Connections** links a pin or the whole note to another board, a meeting or a transcript line. Suggestions compare wording locally, not intent. Widen the scope with **Look across Workspace**. A missing match is a prompt to check, not proof that nothing happened.
-- **Review** lets you reorder open pins, park them or step through them with linked demos. Skip leaves the item open. Reopen the note and choose **Resume review** to continue. **Safe view** hides the board and its evidence.
+- **Review** lets you reorder open pins, park them or step through them with linked demos. Skip leaves the item open. Reopen the note and choose **Resume review** to continue.
 - **Workshop** compares pinned regions across two photos, copies a photo’s pins and arrows into an editable board and lets you rehearse a scenario. Mark a missing branch for review or try a new path on the copy. Board edits are local, not shared live with other devices.
 - **Disable Copilot for this note** keeps the note local. Leave it unchecked and saving starts background analysis of each new photo with the chosen GitHub account. Copilot gets a re-encoded preview of the whole image, not the original file or its location metadata. Choosing files alone sends nothing. Confidential sources block analysis.
 - To refresh a board, select a photo and choose **Analyse again** in **Notes**. This sends the full image preview without previous masks. A successful read replaces that photo’s generated pins and interpretations, preserving your edits, linked evidence and other photos. A failed read leaves the previous content intact. **Choose regions and mask** is a separate, additive read for selected areas. If no account is available, the note remains saved and you can choose an account and retry.
@@ -62,7 +62,7 @@ packages/features        One folder per feature, with a client and a server:
   visual-notes           Photo capture, pins, evidence, reviews and editable workshop boards
   meeting                The page that brings those together
   settings               The GitHub account and preferences
-  workspaces, updates    Folders of meetings; the desktop app's updates
+  updates                The desktop app's updates
   shared                 What several features need, including the drawing itself
 packages/ui              Styled ui-sdk components and shared Tailwind theme.
 packages/contracts       Types and ports shared by client, server and adapters.

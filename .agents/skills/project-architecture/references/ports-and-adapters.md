@@ -4,7 +4,7 @@ A feature depends on a port, which is a type in `packages/contracts`. An adapter
 
 ## Packages
 
-- `packages/contracts` holds the types shared by client, server and adapters. It includes the ports: `CaptionSource`, the stores (`TranscriptStore`, `GraphStore`, `PipelineLog`, `SettingsStore`, `WorkspaceStore`, `ChatStore`, `PocStore`, `SeriesStore`, `LibraryStore`, `Housekeeping`), the models (`StructuredModel`, `CodeModel`, `CreateChatSession`), `GitHubAccounts`, and the observers that connect features (`RecordingObserver`, `IdeaObserver`).
+- `packages/contracts` holds the types shared by client, server and adapters. It includes the ports: `CaptionSource`, the stores (`TranscriptStore`, `GraphStore`, `PipelineLog`, `SettingsStore`, `VisualNoteStore`, `ChatStore`, `PocStore`, `SeriesStore`, `LibraryStore`, `Housekeeping`), the models (`StructuredModel`, `CodeModel`, `CreateChatSession`), `GitHubAccounts`, and the observers that connect features (`RecordingObserver`, `IdeaObserver`).
 - `packages/teams-cdp` implements `CaptionSource` over the Chrome DevTools Protocol.
 - `packages/storage-sqlite` implements the stores. See [storage-sqlite.md](storage-sqlite.md).
 - `packages/copilot-sdk` implements the chat and model ports with the Copilot SDK, and `GitHubAccounts` with the GitHub CLI (`gh.ts`).

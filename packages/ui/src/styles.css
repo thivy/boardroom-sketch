@@ -301,11 +301,6 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
-  /* While the screen is shared, only what everybody in the meeting has seen stays. */
-  [data-safe] :is([data-private], [data-slot="sidebar"], [data-slot="sidebar-gap"]) {
-    display: none !important;
-  }
-
   ::selection {
     @apply bg-highlight/30;
   }

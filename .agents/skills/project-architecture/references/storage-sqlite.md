@@ -20,7 +20,7 @@
 
 ## Large stores
 
-A small store stays in one file (`settings.ts`, `workspaces.ts`, `transcripts.ts`). Split a store once it grows past a few hundred lines, the way `graph` is split: `graph.ts` only composes.
+A small store stays in one file (`settings.ts`, `visual-notes.ts`, `transcripts.ts`). Split a store once it grows past a few hundred lines, the way `graph` is split: `graph.ts` only composes.
 
 - `graph-queries.ts`: how the graph is read.
 - `graph-commands.ts`: how it is changed, and the log.

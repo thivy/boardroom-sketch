@@ -134,7 +134,7 @@ export function StillInPencil({
       </ul>
 
       {before && before.items.length > 0 && (
-        <div data-private="" className="grid gap-2 border-t pt-4">
+        <div className="grid gap-2 border-t pt-4">
           <h3 className="text-[13px] font-semibold">Left open on {shortDay(before.startedAt)}</h3>
           <ul className="grid gap-1.5">
             {before.items.slice(0, 8).map((item) => (

@@ -1,5 +1,6 @@
 import {
   captionKey,
+  noteSessions,
   type NoteLink,
   type NotePin,
   type OccurrenceTranscript,
@@ -132,11 +133,7 @@ export function Connections({
   const all = scope.useStore((s) => s.all);
   const meeting = scope.useStore((s) => s.meeting);
   const query = scope.useStore((s) => s.query);
-  const meetingIds = new Set(
-    note.links.flatMap((l) =>
-      !l.dismissed && "occurrenceId" in l.target ? [l.target.occurrenceId] : [],
-    ),
-  );
+  const meetingIds = noteSessions(note);
   const selected = pages.filter(
     ({ occurrence: o }) => meetingIds.has(o.id) || o.id === meeting || all,
   );
@@ -197,7 +194,7 @@ export function Connections({
       : [],
   );
   const related = notes.filter(
-    (n) => n.id !== note.id && (all || n.folderIds.some((id) => note.folderIds.includes(id))),
+    (n) => n.id !== note.id && (all || !noteSessions(n).isDisjointFrom(selectedIds)),
   );
   const others: Evidence[] = notes.flatMap((n) =>
     n.id === note.id
@@ -360,7 +357,7 @@ export function Connections({
         <>
           <h3 className="border-t pt-3 font-semibold">Possible connections</h3>
           <Button variant="secondary" size="sm" onClick={() => scope.set({ all: !all })}>
-            {all ? "Limit to folder and chosen meetings" : "Look across Workspace"}
+            {all ? "Limit to linked and selected sessions" : "Look across Workspace"}
           </Button>
           <p className="text-xs text-muted-foreground">
             Local wording matches only · {plural(related.length, "board")} and{" "}

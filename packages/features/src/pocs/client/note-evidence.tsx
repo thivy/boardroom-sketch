@@ -16,7 +16,7 @@ function Passage({ target }: { target: Extract<NoteLink["target"], { occurrenceI
     (caption) => caption.id === target.captionId && caption.sessionId === target.sessionId,
   );
   return (
-    <div className="grid gap-2" data-private="">
+    <div className="grid gap-2">
       <PopoverTitle className="font-semibold">
         {transcript.data?.occurrence.title ?? "Discussion"}
       </PopoverTitle>

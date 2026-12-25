@@ -27,7 +27,6 @@ import {
 import { LoaderCircleIcon, SparklesIcon } from "lucide-react";
 import { askForAccount } from "../../shared/client/account-need";
 import { jsonRequest, request } from "../../shared/client/api-request";
-import { useSafeView } from "../../shared/client/safe-view";
 import type { SaveNote } from "./notes";
 import { MaskPhoto } from "./read-mask";
 import { preparePreview, whole, type Preview } from "./read-preview";
@@ -239,9 +238,7 @@ function Approval({ note, photo, pin, save }: Props) {
 }
 
 export function ReadBoard(props: Props) {
-  const safe = useSafeView();
   const busy = useIsMutating({ mutationKey: ["read-board", props.note.id] }) > 0;
-  if (safe) return null;
   if (props.note.confidential)
     return <p className="text-xs text-muted-foreground">Copilot is disabled for this note.</p>;
   const running = props.note.photos.some((photo) => photo.analysis === "running");
@@ -260,7 +257,7 @@ export function ReadBoard(props: Props) {
         >
           Choose regions and mask
         </DialogTrigger>
-        <DialogContent data-private className="max-w-2xl text-sm">
+        <DialogContent className="max-w-2xl text-sm">
           <DialogTitle className="text-xl font-semibold">Review before sending</DialogTitle>
           <Approval {...props} />
         </DialogContent>

@@ -1,21 +1,13 @@
 import { expect, test } from "bun:test";
-import type { VisualNote } from "@app/contracts";
-import {
-  openDatabase,
-  visualNotesSqlite,
-  workspacesSqlite,
-  transcriptsSqlite,
-  housekeepingSqlite,
-} from "./index";
+import { noteSessions, type VisualNote } from "@app/contracts";
+import { openDatabase, visualNotesSqlite, transcriptsSqlite, housekeepingSqlite } from "./index";
 
-test("visual notes retain sources across splits and lose only references when evidence or folders go", async () => {
+test("visual notes retain sources across splits and lose only references when evidence goes", async () => {
   const db = openDatabase({ path: ":memory:" });
   try {
     const meetings = transcriptsSqlite(db);
-    const folders = workspacesSqlite(db);
     const notes = visualNotesSqlite(db);
     const housekeeping = housekeepingSqlite(db);
-    const folder = await folders.create("Workshop");
     const meeting = { id: "test", title: "Launch review" };
     const first = await meetings.startSession(meeting, 1000);
     await meetings.endSession(first.id, 2000, "ended");
@@ -37,7 +29,6 @@ test("visual notes retain sources across splits and lose only references when ev
       category: "Sketch",
       tags: [],
       photos: [{ id: "photo", caption: "Wall", width: 640, height: 480, warnings: [] }],
-      folderIds: [folder.id],
       pins: [],
       insights: [],
       retired: [],
@@ -58,18 +49,32 @@ test("visual notes retain sources across splits and lose only references when ev
     expect(await notes.save(capture, [])).toBeUndefined();
     const split = await housekeeping.split(second.id);
     await meetings.updateOccurrence(split, { confidential: true });
-    await folders.remove(folder.id);
     const reopened = await visualNotesSqlite(db).get("board");
     expect(reopened?.links[0].target).toEqual({
       occurrenceId: split,
       sessionId: second.id,
       captionId: "a",
     });
-    expect(reopened?.folderIds).toEqual([]);
     expect(reopened?.confidential).toBe(true);
     expect(Array.from((await notes.image("photo", false)) ?? [])).toEqual([1, 2, 3]);
     await housekeeping.removeLine(second.id, "a", { pocs: true });
     expect((await notes.get("board"))?.links).toEqual([]);
+    // A board whose only home was a legacy folder must be available for session recovery.
+    db.exec(`INSERT INTO workspaces VALUES (1, 'Workshop', 1, 1);
+      INSERT INTO visual_folders VALUES ('board', 1);
+      UPDATE visual_notes SET body=json_set(body,'$.folderIds',json('[]')) WHERE id='board'`);
+    const [unfiled] = await visualNotesSqlite(db).list();
+    expect(noteSessions(unfiled).size).toBe(0);
+    expect(unfiled).not.toHaveProperty("folderIds");
+    const attached = await notes.save(
+      {
+        ...unfiled,
+        links: [{ pinId: null, dismissed: false, target: { occurrenceId: first.occurrenceId } }],
+      },
+      [],
+    );
+    expect(attached?.links[0].target).toEqual({ occurrenceId: first.occurrenceId });
+    expect(Array.from((await notes.image("photo", false)) ?? [])).toEqual([1, 2, 3]);
     await notes.remove("board");
     expect(await notes.image("photo", true)).toBeUndefined();
     expect(await notes.image("photo", false)).toBeUndefined();

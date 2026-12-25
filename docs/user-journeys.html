@@ -155,7 +155,7 @@
         <div class="bar">Workspace <a href="#sample">Watch a sample</a></div>
         <div class="empty"><strong>＋</strong>Your library starts here<br><a href="#start">Choose a first capture</a></div>
       </div>
-      <figcaption>Explore without saving, start a session or make a folder for photos.</figcaption>
+      <figcaption>Explore without saving or start a meeting or thought.</figcaption>
     </figure>
     <figure>
       <small>02 &nbsp; First session</small>
@@ -180,7 +180,7 @@
     <figure>
       <small>03 &nbsp; Populated workspace</small>
       <div class="screen">
-        <div class="bar">Launch · Example folder <a href="#library">Library</a></div>
+        <div class="bar">Launch · Linked work <a href="#library">Library</a></div>
         <div class="shelf">
           <a href="#review">Launch review<span>Meeting · Brief</span></a>
           <a href="#boards">Checkout wall<span>Visual note · 8 pins</span></a>
@@ -203,9 +203,9 @@
     <div class="route"><a href="#sample">Watch a sample</a><a href="#sample">Trace a decision</a><a href="#sample">Replay</a><a href="#record">Try a real meeting</a></div>
     <div class="route"><a href="#record">Record a meeting</a><a href="#live">Live captions</a><a href="#understand">Build a map</a><a href="#share">Share a brief</a></div>
     <div class="route"><a href="#thought">Think aloud</a><a href="#thought">Speak or type</a><a href="#finish">Finish the page</a><a href="#confirm">Confirm a priority</a></div>
-    <div class="route"><a href="#quick">Quick capture</a><a href="#quick">Preview</a><a href="#quick">Keep this</a><a href="#folders">File the thought</a></div>
+    <div class="route"><a href="#quick">Quick capture</a><a href="#quick">Preview</a><a href="#quick">Keep this</a><a href="#thought">Continue the thought</a></div>
     <div class="route review"><a href="#find">Search workspace</a><a href="#item">Check the evidence</a><a href="#confirm">Assign an owner</a><a href="#actions">Complete an action</a></div>
-    <div class="route boards"><a href="#folders">New folder</a><a href="#boards">Capture a board</a><a href="#pins">Mark Post-its</a><a href="#agenda">Review pins</a></div>
+    <div class="route boards"><a href="#library">Open a session</a><a href="#boards">Capture a board</a><a href="#pins">Mark Post-its</a><a href="#agenda">Review pins</a></div>
     <div class="route boards"><a href="#words">Transcript line</a><a href="#evidence">Link a visual note</a><a href="#rehearse">Rehearse a path</a><a href="#agenda">Queue a question</a></div>
     <div class="route demos"><a href="#demos">Meeting idea</a><a href="#build">Build a POC</a><a href="#present">Present it live</a><a href="#viewer">Make a new version</a></div>
     <div class="route demos"><a href="#brief">Selected pins</a><a href="#brief">Try in prototype</a><a href="#compare">Compare with sketch</a><a href="#brief">Queue a revision</a></div>
@@ -249,9 +249,8 @@
       </article>
       <article>
         <h3>Start from a physical wall</h3>
-        <p>No session needed. <b>New folder</b> → name it → <b>Capture a Post-it board</b> → <a href="#boards">choose photos</a>.</p>
-        <p>Already in a meeting or thought? <b>Visual notes</b> → <b>Capture a Post-it board</b> links the session. A <a href="#words">saved line</a> can instead anchor the photo to the exact words.</p>
-        <p>Workspace itself lists sessions and folders. Open a folder or session to browse its boards.</p>
+        <p>Open a meeting or thought → <b>Visual notes</b> → <b>Add visual note</b> → <a href="#boards">choose photos</a>.</p>
+        <p>A <a href="#words">saved line</a> can instead anchor the photo to the exact words.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>
@@ -278,7 +277,7 @@
         <h3>Remove sensitive words</h3>
         <p>Line menu → <b>Remove this line…</b> → inspect the listed effects, including chat if present. Toggle <b>Also delete …</b> for affected prototypes when offered.</p>
         <p><b>Keep it</b> cancels. <b class="danger">Remove</b> permanently removes the line and listed dependent data. Words already sent to Copilot cannot be recalled.</p>
-        <p>For privacy before capture, use <b>Pause</b>. <a href="#privacy">Safe view</a> hides information on screen; it does not pause recording.</p>
+        <p>Use <b>Pause</b> before a sensitive discussion to stop capturing new lines.</p>
       </article>
       <article id="understand">
         <h3>Choose when Copilot reads</h3>
@@ -293,10 +292,8 @@
         <p><em>Nothing captured:</em> <b>Record again</b> or <b class="danger">Delete this empty page</b> → Workspace. Otherwise <a href="#review">review the session</a>.</p>
       </article>
       <article id="privacy">
-        <h3>Control visibility</h3>
-        <p><b>More about this meeting</b> (⋯) → toggle <b>Confidential</b> to prevent automatic builds. This is different from hiding content while presenting.</p>
-        <p><b>Safe view</b> hides private surfaces such as the transcript, Ask, visual notes, search and account controls. The drawing remains visible. <b>Safe to share</b> restores normal view.</p>
-        <p>For a visual note, <b>Safe view</b> hides the private board and switches to review. <b>Exit safe view</b> restores editing.</p>
+        <h3>Control automatic builds</h3>
+        <p><b>More about this meeting</b> (⋯) → toggle <b>Confidential</b> to prevent automatic builds. It does not hide on-screen content.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>
@@ -348,27 +345,20 @@
   </section>
 
   <section id="library" class="review">
-    <small>04 &nbsp; / &nbsp; Workspace · /workspaces/:id · /actions</small>
+    <small>04 &nbsp; / &nbsp; Workspace · /actions</small>
     <h2>Find, organise and finish work</h2>
-    <p>Sessions stay in the library even when filed. Folders can share the same sessions and visual notes.</p>
+    <p>Find meetings and thoughts in the library. Open a session to see its visual notes.</p>
     <div class="grid">
       <article>
         <h3>Browse the library</h3>
         <p>App mark <b>Back to Workspace</b> or sidebar <b>Workspace</b> → live sessions and saved library. Pick <b>All</b> / <b>Meetings</b> / <b>Thoughts</b> → <b>Grid</b> / <b>List</b> → click a card or row.</p>
         <p>Use <b>Recent</b> for the last six ended pages. A session may have no transcript, a transcript only, or a drawing. Switch back to <b>All</b> if the filter is empty.</p>
-        <p>In a folder, <b>Visual notes</b> → set or clear <b>Filter capture date</b> → click a board.</p>
       </article>
       <article id="find">
         <h3>Jump to a source</h3>
         <p><b>Search workspace</b> or Ctrl/⌘ K → choose a recent page or type a person, topic, decision, date, phrase or note text.</p>
         <p>Click a result under Meetings, People, Decisions, Actions, Topics, Said and noted, Prototypes or Word for word → open its session, focused on the item or line when available.</p>
         <p>A Visual notes result opens the matching photo or pin. No results? Shorten or clear the query. <b>Close search</b> returns without navigating.</p>
-      </article>
-      <article id="folders">
-        <h3>Build a project folder</h3>
-        <p><b>Folders</b> expands or collapses the shelf. <b>New folder</b> opens an empty folder → edit <b>Folder name</b>; it autosaves. Reopen via shelf or sidebar.</p>
-        <p><b>Add sessions</b> → click an unfiled-in-this-folder meeting or thought. If none are available, <a href="#start">capture another</a>. <b>Remove from folder</b> unfiles a session only.</p>
-        <p>From a session: <b>More about this meeting</b> → toggle folder names or <b>New folder with this session</b>. From a board, edit <a href="#details">folder checkboxes</a>.</p>
       </article>
       <article id="actions">
         <h3>Close the action loop</h3>
@@ -385,8 +375,7 @@
       <article>
         <h3>Delete or recover</h3>
         <p>Ended session → <b>More about this meeting</b> → <b>Delete this meeting…</b> → <b>Keep it</b> / <b class="danger">Delete</b>. The toast offers <b>Undo</b> briefly; restoration is allowed for an hour.</p>
-        <p>Folder → <b>Delete this folder</b> → <b>Keep it</b> / <b class="danger">Delete folder</b> → Workspace. Sessions stay in the library.</p>
-        <p>Lost a note’s last home? Open a folder or session’s Visual notes → <b>Attach unfiled note</b> → select the note. This is not recovery for a <a href="#details">permanently deleted board</a>.</p>
+        <p>Lost a note’s last home? Open a session’s Visual notes → <b>Attach unfiled note</b> → select the note. This is not recovery for a <a href="#details">permanently deleted board</a>.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>
@@ -395,7 +384,7 @@
   <section id="boards" class="boards">
     <small>05 &nbsp; / &nbsp; Visual notes · /notes/:id</small>
     <h2>Turn a photo into a working board</h2>
-    <div class="path"><a href="#folders">Folder</a> or <a href="#words">session</a> → capture → digital pins → <a href="#evidence">evidence</a> → <a href="#agenda">review</a> or <a href="#brief">prototype</a></div>
+    <div class="path"><a href="#words">Session</a> → capture → digital pins → <a href="#evidence">evidence</a> → <a href="#agenda">review</a> or <a href="#brief">prototype</a></div>
     <div class="grid">
       <article>
         <h3>Bring in photos</h3>
@@ -429,8 +418,8 @@
       </article>
       <article id="details">
         <h3>File, return or delete</h3>
-        <p>Click the board title or pencil → edit <b>Title</b>, <b>Date</b>, <b>Tags</b>, each photo caption, <b>Folders</b> and Copilot preference → <b>Save details</b> / <b>Cancel</b>.</p>
-        <p><b>Back to …</b> returns to the originating folder, session notes or Workspace. <b>Close visual notes</b> leaves the session panel.</p>
+        <p>Click the board title or pencil → edit <b>Title</b>, <b>Date</b>, <b>Tags</b>, each photo caption and Copilot preference → <b>Save details</b> / <b>Cancel</b>.</p>
+        <p><b>Back to …</b> returns to session notes or Workspace. <b>Close visual notes</b> leaves the session panel.</p>
         <p><b>Delete visual note</b> → <b>Cancel</b> / <b class="danger">Delete permanently</b>. This removes photos, pins, working board, review and links everywhere, but keeps meetings.</p>
       </article>
     </div>
@@ -447,13 +436,13 @@
         <h3>Link the discussion</h3>
         <p><b>Connections</b> → <b>Evidence source</b> → choose a session or <b>Other visual notes</b> → <b>Find evidence</b> → click <b>Link · …</b> to connect a passage or pin.</p>
         <p>In Idea history, select a source to revisit it, a prototype version to open it, or <b>Unlink pin</b> / <b>Unlink capture</b> to remove the relationship.</p>
-        <p><b>Look across Workspace</b> / <b>Limit to folder and chosen meetings</b> changes local suggestions. <b>Confirm</b> links, <b>Change</b> refines the search, <b>Dismiss</b> rejects the match.</p>
+        <p><b>Look across Workspace</b> / <b>Limit to linked and selected sessions</b> changes local suggestions. <b>Confirm</b> links, <b>Change</b> refines the search, <b>Dismiss</b> rejects the match.</p>
       </article>
       <article id="agenda">
         <h3>Run a review</h3>
         <p><b>Add to review</b> from Connections, or <b>Review</b> → <b>Add · …</b>. Click an agenda item, <b>Move item N up</b> / <b>down</b>, or <b>Park</b> it.</p>
         <p><b>Start review</b> → <b>Resolve</b> or <b>Skip</b> to advance. Skipped pins stay open. <b>Return to current pin</b> after exploring elsewhere.</p>
-        <p>Leave and choose <b>Resume review</b> to continue, or <b>End review</b> to stop. <a href="#privacy">Safe view</a> hides the wall and limits changes.</p>
+        <p>Leave and choose <b>Resume review</b> to continue, or <b>End review</b> to stop.</p>
       </article>
       <article>
         <h3>Compare two photos</h3>
@@ -542,8 +531,8 @@
       <article>
         <h3>Set up the workspace</h3>
         <p>Account → toggle <b>Automatic prototypes</b> → edit or clear <b>Signature on confirmed items</b> → click away to save → <b>Close settings</b>.</p>
-        <p><b>Toggle Sidebar</b> or Ctrl/⌘ B → select Workspace, Record a meeting, My actions, Prototypes, a folder or a recent session. Mobile navigation closes after a selection.</p>
-        <p><b>Light</b> / <b>Dark</b> switches the app theme. The old <em>/workspaces/</em> address redirects to Workspace.</p>
+        <p><b>Toggle Sidebar</b> or Ctrl/⌘ B → select Workspace, Record a meeting, My actions, Prototypes or a recent session. Mobile navigation closes after a selection.</p>
+        <p><b>Light</b> / <b>Dark</b> switches the app theme.</p>
       </article>
       <article id="desktop">
         <h3>Record in the background</h3>
@@ -554,7 +543,7 @@
       <article>
         <h3>Recover from trouble</h3>
         <p>Desktop launch failed → <b>Copy the details</b> / <b>Try again</b>. Update offered → <b>Update and restart</b> → download → restart. On failure, <b>Try again</b>.</p>
-        <p>Route error → expand <b>Technical details</b> → <b>Try again</b> when offered, or <b>Back to Workspace</b>. Missing note → <b>Workspace</b>. Missing session or folder → use the home link.</p>
+        <p>Route error → expand <b>Technical details</b> → <b>Try again</b> when offered, or <b>Back to Workspace</b>. Missing note → <b>Workspace</b>. Missing session → use the home link.</p>
         <p>For a notification, use its action before it disappears or <b>Dismiss</b> to close it.</p>
       </article>
       <article>
@@ -565,7 +554,7 @@
       </article>
       <article>
         <h3>What a filled workspace contains</h3>
-        <p><a href="#folders">Launch folder</a> → a recorded review, a personal thought and a photographed checkout wall. The sessions also remain in the library.</p>
+        <p><a href="#library">Workspace</a> → a recorded review and a personal thought. Open the review’s visual notes to see the photographed checkout wall.</p>
         <p><a href="#item">Decision</a> → original quote → linked board → <a href="#compare">tested prototype</a>. An unresolved branch stays on the next review agenda.</p>
         <p><a href="#actions">My actions</a> → finish the demo task. <a href="#share">Share</a> the brief. At the next meeting, reopen earlier decisions and repeat the cycle.</p>
       </article>

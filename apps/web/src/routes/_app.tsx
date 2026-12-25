@@ -3,7 +3,6 @@ import { LiveRecordings, RemoveLineDialog, useRecordings } from "@app/features/c
 import { PocTester, PocViewer } from "@app/features/pocs/client";
 import { AccountChip, AccountDialog, useAccounts } from "@app/features/settings/client";
 import { LibrarySearch, useLibrary } from "@app/features/sketchbook/client";
-import { useWorkspaces } from "@app/features/workspaces/client";
 import { CaptureDialog, noteResults, useNotes } from "@app/features/visual-notes/client";
 import { UpdateBanner } from "@app/features/updates/client";
 import { Toaster } from "@app/ui/components/toast";
@@ -13,7 +12,6 @@ import { getCookie } from "@tanstack/react-start/server";
 import {
   AudioLinesIcon,
   FileTextIcon,
-  FolderIcon,
   LayoutDashboardIcon,
   MicIcon,
   ListChecksIcon,
@@ -49,7 +47,7 @@ export const openNote = (
   noteId: string,
   pin?: string,
   photo?: string,
-  parent?: { folderId: number } | { occurrenceId: number },
+  parent?: { occurrenceId: number },
 ) => <Link to="/notes/$noteId" params={{ noteId }} search={{ pin, photo, ...parent }} />;
 
 /** Everything around the pages, and what has to work on all of them. */
@@ -61,7 +59,6 @@ function AppLayout() {
   const matches = useMatchRoute();
   const recordings = useRecordings();
   const library = useLibrary();
-  const workspaces = useWorkspaces();
   const recording = recordings.data?.map((item) => item.session.occurrenceId) ?? [];
 
   return (
@@ -75,11 +72,6 @@ function AppLayout() {
           visual={(query) => noteResults(notes.data ?? [], query, openNote)}
         />
       }
-      shortcuts={(workspaces.data ?? []).map(({ id, title }) => ({
-        label: title || "Untitled folder",
-        icon: FolderIcon,
-        link: <Link key={id} to="/workspaces/$workspaceId" params={{ workspaceId: String(id) }} />,
-      }))}
       recent={(library.data ?? [])
         .filter(({ occurrence }) => occurrence.endedAt !== null)
         .slice(0, 6)

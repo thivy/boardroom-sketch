@@ -31,7 +31,6 @@ const board: VisualNote = {
   date: "2026-06-01",
   category: "Sketch",
   tags: [],
-  folderIds: [],
   confidential: false,
   photos: [
     { id: "photo", caption: "Private image caption", width: 600, height: 400, warnings: [] },

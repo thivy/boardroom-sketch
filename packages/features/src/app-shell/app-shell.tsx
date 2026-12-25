@@ -5,7 +5,6 @@ import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { createStore } from "../shared/client/create-store";
 import { AppSidebar } from "./app-sidebar";
 import { WindowControls } from "../app-header/window-controls";
-import { useSafeView } from "../shared/client/safe-view";
 
 export type NavItem = {
   label: string;
@@ -25,7 +24,6 @@ export type AppShellProps = {
   /** Whose Copilot is in use. */
   account?: ReactNode;
   search: ReactNode;
-  shortcuts: NavItem[];
   recent: NavItem[];
   /** The page needs all the width there is, so the sidebar waits until somebody opens it. */
   wide?: boolean;
@@ -44,14 +42,12 @@ export function AppShell({
   live,
   account,
   search,
-  shortcuts,
   recent,
   wide = false,
   children,
 }: AppShellProps) {
   const chosen = sidebar.useStore((state) => state.open);
   const openOnWide = sidebar.useStore((state) => state.openOnWide);
-  const safe = useSafeView();
   return (
     <SidebarProvider
       open={wide ? openOnWide : (chosen ?? defaultOpen)}
@@ -59,34 +55,27 @@ export function AppShell({
       className="h-dvh min-h-0 flex-col bg-sidebar"
     >
       <header className="relative flex h-12 shrink-0 items-center gap-2 px-3 [-webkit-app-region:drag]">
-        {safe ? (
-          <Mark />
-        ) : (
-          cloneElement(
-            home,
-            {
-              "aria-label": "Back to Workspace",
-              className:
-                "rounded-lg transition-transform [-webkit-app-region:no-drag] motion-safe:hover:scale-105 motion-safe:active:scale-95",
-            },
-            <Mark />,
-          )
+        {cloneElement(
+          home,
+          {
+            "aria-label": "Back to Workspace",
+            className:
+              "rounded-lg transition-transform [-webkit-app-region:no-drag] motion-safe:hover:scale-105 motion-safe:active:scale-95",
+          },
+          <Mark />,
         )}
-        <SidebarTrigger
-          className="text-muted-foreground [-webkit-app-region:no-drag]"
-          data-private=""
-        />
+        <SidebarTrigger className="text-muted-foreground [-webkit-app-region:no-drag]" />
         <div className="mx-auto w-[min(48%,27rem)] [-webkit-app-region:no-drag] sm:absolute sm:left-1/2 sm:-translate-x-1/2">
-          {!safe && search}
+          {search}
         </div>
         <div className="ms-auto flex items-center gap-2 [-webkit-app-region:no-drag]">
-          {!safe && account}
+          {account}
           <WindowControls />
         </div>
       </header>
       <div className="flex min-h-0 flex-1 pe-2 pb-2 max-md:ps-2">
-        <AppSidebar navItems={navItems} live={live} recent={recent} shortcuts={shortcuts} />
-        <SidebarInset className="canvas md:peer-data-[state=collapsed]:ms-2 in-data-safe:ms-2">
+        <AppSidebar navItems={navItems} live={live} recent={recent} />
+        <SidebarInset className="canvas md:peer-data-[state=collapsed]:ms-2">
           {children}
         </SidebarInset>
       </div>

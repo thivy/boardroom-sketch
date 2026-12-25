@@ -85,7 +85,6 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
     pins: [start, branch, end],
     cards: [],
     confidential: false,
-    folderIds: [],
     links: [],
     insights: [],
     agenda: [start.id],

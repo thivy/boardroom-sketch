@@ -23,9 +23,7 @@
     "./sketchbook/server": "./src/sketchbook/server/index.ts",
     "./updates/client": "./src/updates/client/index.ts",
     "./visual-notes/client": "./src/visual-notes/client/index.ts",
-    "./visual-notes/server": "./src/visual-notes/server/index.ts",
-    "./workspaces/client": "./src/workspaces/client/index.ts",
-    "./workspaces/server": "./src/workspaces/server/index.ts"
+    "./visual-notes/server": "./src/visual-notes/server/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

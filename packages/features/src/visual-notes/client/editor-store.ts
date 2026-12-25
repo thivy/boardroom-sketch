@@ -1,6 +1,5 @@
 import type { NoteRect } from "@app/contracts";
 import { createStore } from "../../shared/client/create-store";
-import { setSafeView } from "../../shared/client/safe-view";
 
 type View = { zoom: number; cx: number; cy: number; turn: number };
 type Editor = {
@@ -16,24 +15,19 @@ type Editor = {
   crop?: NoteRect;
   moving?: NoteRect;
 };
-export const editor = createStore<Editor>(
-  {
-    tab: "Notes",
-    mode: "move",
-    hidden: false,
-    original: false,
-    workshop: false,
-    pin: undefined,
-    photo: undefined,
-    view: undefined,
-    draft: undefined,
-    crop: undefined,
-    moving: undefined,
-  },
-  {
-    whileUsed: () => () => setSafeView(false),
-  },
-);
+export const editor = createStore<Editor>({
+  tab: "Notes",
+  mode: "move",
+  hidden: false,
+  original: false,
+  workshop: false,
+  pin: undefined,
+  photo: undefined,
+  view: undefined,
+  draft: undefined,
+  crop: undefined,
+  moving: undefined,
+});
 
 export const fit = { zoom: 1, cx: 0.5, cy: 0.5, turn: 0 };
 export const focusRect = (p: NoteRect) => ({

@@ -133,14 +133,12 @@ export function MeetingMenu({
   occurrence,
   series,
   live,
-  organise,
   openMeeting,
   onMoved,
 }: {
   occurrence: Occurrence;
   series: readonly { id: number; title: string; startedAt: number }[];
   live: boolean;
-  organise?: ReactNode;
   openMeeting: (occurrenceId: number) => ReactElement<Record<string, unknown>>;
   onMoved: (occurrenceId: number | undefined) => void;
 }) {
@@ -177,14 +175,8 @@ export function MeetingMenu({
             />
           </label>
 
-          {organise && (
-            <div data-private="" className="grid gap-2 border-t pt-3">
-              {organise}
-            </div>
-          )}
-
           {others.length > 0 && (
-            <div data-private="" className="grid gap-1.5 border-t pt-3">
+            <div className="grid gap-1.5 border-t pt-3">
               <h3 className="text-[13px] font-semibold">Other times you met</h3>
               <div className="grid max-h-44 gap-0.5 overflow-y-auto">
                 {others.map((item) => (

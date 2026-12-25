@@ -30,7 +30,6 @@ const note: VisualNote = {
   createdAt: 1,
   confidential: false,
   tags: ["secret"],
-  folderIds: [],
   agenda: [],
   reviewing: null,
   cards: [],
@@ -106,7 +105,7 @@ function background(read: () => Promise<unknown>) {
         note: {
           ...note,
           revision: 0,
-          folderIds: [2],
+          links: [{ pinId: null, dismissed: false, target: { occurrenceId: 2 } }],
           ...prior,
           confidential,
           photos: [...(prior?.photos ?? []), ...ids.map((id) => ({ ...note.photos[0], id }))],
@@ -135,21 +134,24 @@ function background(read: () => Promise<unknown>) {
   return { handlers, upload, again, finished, complete, requireAccount, latest: () => prior };
 }
 
-test("a capture needs a folder or confirmed session, and cannot detach its last parent", async () => {
+test("a capture needs a confirmed session and cannot detach its last session", async () => {
   const { handlers, latest } = background(async () => ({ kind: "none", pins: [], insights: [] }));
-  const save = (folderIds: number[]) =>
+  const save = (links: VisualNote["links"]) =>
     handlers.save(
       new Request("http://localhost/api/visual-notes", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          note: { ...note, confidential: true, revision: latest()?.revision ?? 0, folderIds },
+          note: { ...note, confidential: true, revision: latest()?.revision ?? 0, links },
           images: latest() ? [] : [{ id: "board", data: jpegBase64, thumbnail: jpegBase64 }],
         }),
       }),
     );
   expect((await save([])).status).toBe(400);
-  expect((await save([2])).status).toBe(201);
+  expect((await save(note.links)).status).toBe(400);
+  expect(
+    (await save([{ pinId: null, target: { occurrenceId: 2 }, dismissed: false }])).status,
+  ).toBe(201);
   expect((await save([])).status).toBe(400);
 });
 
