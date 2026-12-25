@@ -1,3 +1,4 @@
+import { agents } from "@app/agents";
 import type {
   IdeaObserver,
   PipelineLog,
@@ -12,48 +13,6 @@ const TIMEOUT_MS = 90_000;
 /** Topics of earlier meetings compared at once; older ones have had their chance. */
 const MAX_PAST_TOPICS = 60;
 const MIN_TOPICS_FOR_THEMES = 4;
-
-const MATCH_INSTRUCTIONS = `You compare topics from meetings in one series. Two topics match when they are the same subject, so that somebody discussing one now would want to be reminded of what was said about the other. "Budget" and "Marketing spend cap" match. "Launch date" and "Launch party" do not. When unsure, leave the pair out. Answer with JSON only.`;
-
-const MATCH_SCHEMA = {
-  type: "object",
-  properties: {
-    matches: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: { now: { type: "string" }, before: { type: "string" } },
-        required: ["now", "before"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["matches"],
-  additionalProperties: false,
-};
-
-const THEME_INSTRUCTIONS = `You look at the topics of a series of meetings and name the concerns that keep coming back under different names, such as "Delivery risk" or "Who decides". A theme joins at least two topics, from at least two meetings where possible, and is something the people themselves would recognise. It is not a category ("Planning", "Discussion") and never a judgement of a person. For each, give the labels of the topics that belong, such as "n3", and one plain sentence saying why. Up to four themes; none is a good answer. Answer with JSON only.`;
-
-const THEME_SCHEMA = {
-  type: "object",
-  properties: {
-    themes: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          reason: { type: "string" },
-          topics: { type: "array", items: { type: "string" } },
-        },
-        required: ["title", "reason", "topics"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["themes"],
-  additionalProperties: false,
-};
 
 const day = (at: number) =>
   new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -105,9 +64,9 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
 
     const aliases = createAliases();
     const model = await openModel();
-    const answer = await model.complete(
+    const answer = await agents.compareTopics.run(
+      model,
       {
-        instructions: MATCH_INSTRUCTIONS,
         prompt: [
           "Topics now:",
           ...fresh.map((topic) => `${aliases.of(topic.rootId)} ${topic.title}`),
@@ -117,15 +76,12 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
             (topic) => `${aliases.of(topic.rootId)} ${topic.title} (${day(topic.startedAt)})`,
           ),
         ].join("\n"),
-        schema: MATCH_SCHEMA,
-        effort: "low",
       },
       AbortSignal.timeout(TIMEOUT_MS),
     );
-    const matches = (answer.value as { matches?: { now?: string; before?: string }[] }).matches;
-    for (const match of matches ?? []) {
-      const now = aliases.resolve(match.now ?? "");
-      const then = aliases.resolve(match.before ?? "");
+    for (const match of answer.value.matches) {
+      const now = aliases.resolve(match.now);
+      const then = aliases.resolve(match.before);
       const valid =
         fresh.some((topic) => topic.rootId === now) &&
         before.some((topic) => topic.rootId === then);
@@ -140,22 +96,18 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
 
     const aliases = createAliases();
     const model = await openModel();
-    const answer = await model.complete(
+    const answer = await agents.findThemes.run(
+      model,
       {
-        instructions: THEME_INSTRUCTIONS,
         prompt: [
           "Topics, with the day of the meeting each came up in:",
           ...topics.map(
             (topic) => `${aliases.of(topic.rootId)} ${topic.title} (${day(topic.startedAt)})`,
           ),
         ].join("\n"),
-        schema: THEME_SCHEMA,
       },
       AbortSignal.timeout(TIMEOUT_MS),
     );
-    const themes = (
-      answer.value as { themes?: { title?: string; reason?: string; topics?: string[] }[] }
-    ).themes;
     // It is asked for labels, but now and then answers with the titles; one title can be several topics.
     const rootsOf = (name: string) => {
       const root = aliases.resolve(name);
@@ -165,9 +117,9 @@ export function createSeriesKeeper({ series, transcripts, log, openModel }: Seri
     };
     await series.replaceThemes(
       meetingId,
-      (themes ?? []).flatMap(({ title, reason, topics: names }) => {
-        const roots = [...new Set((names ?? []).flatMap(rootsOf))];
-        return title?.trim() && reason?.trim() && roots.length >= 2
+      answer.value.themes.flatMap(({ title, reason, topics: names }) => {
+        const roots = [...new Set(names.flatMap(rootsOf))];
+        return title.trim() && reason.trim() && roots.length >= 2
           ? [{ title: title.trim(), reason: reason.trim(), topicRoots: roots }]
           : [];
       }),

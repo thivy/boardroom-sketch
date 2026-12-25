@@ -35,7 +35,7 @@ Read `AGENTS.md` first. It is the source of truth for where code may live. Every
 - **Layers (enforced by the lint overrides in `bunfig.toml`; don't loosen the rules to make a fix fit):**
   - `apps/web` is routing, layout and `*-handlers.ts` wiring only. No feature code, no `node:*`, no `@microsoft/copilot-sdk`, no `@app/contracts`.
   - `packages/features/src/<feature>/server` knows only the ports in `@app/contracts`: no React, no `@app/ui`, no adapters, no `../client`. `client` never imports `server`.
-  - Adapters (`teams-cdp`, `storage-sqlite`, `copilot-sdk`) implement a port and import no features, UI or web framework.
+  - Adapters (`teams-cdp`, `storage-sqlite`, `agents`) implement a port and import no features, UI or web framework.
   - `packages/ui` and `packages/features` import no web framework (`@tanstack/react-start`, `@tanstack/react-router`).
   - The captions and graph features never import each other. `apps/web` joins them (for example the transcripts page `actions` slot).
 - **Rules live in one place.** Graph vocabulary and rules live in `packages/contracts/src/graph-vocabulary.ts` and `docs/graph-model.md`, never in an adapter or the model prompts. A model only proposes; plain code validates.
@@ -49,7 +49,7 @@ Places to look first:
 - The feature servers in `packages/features/src/{captions,chat,graph}/server` each define their own `json`, `isJson` and query-parameter helpers, and build server-sent event streams by hand.
 - Long functions that mix validation, state and streaming, such as `chat/server/handlers.ts` `message()`, `captions/server/recorder.ts` and `graph/server/pipeline.ts`.
 - `chat/server` imports `captions/server/export`. Check whether that is a hidden link between features.
-- Prompts, model choice and effort in `packages/copilot-sdk` and the graph server.
+- Agent definitions, model choice and effort in `packages/agents`; prompt context in feature servers.
 
 **2. List every problem**
 

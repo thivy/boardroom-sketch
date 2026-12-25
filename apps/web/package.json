@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
-    "@app/copilot-sdk": "workspace:*",
+    "@app/agents": "workspace:*",
     "@app/features": "workspace:*",
     "@app/storage-sqlite": "workspace:*",
     "@app/teams-cdp": "workspace:*",

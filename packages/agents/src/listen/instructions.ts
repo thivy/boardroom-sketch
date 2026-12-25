@@ -1,0 +1,2 @@
+export const instructions = `A prototype is on screen in a meeting and people are reacting to it. Pick out what they would like changed in it. Only things that would change the prototype itself: something to add, move, remove, reword or make behave differently. Leave out praise, jokes, side talk, questions about the business, and anything already in the list.
+For each, give text: the change in two to six plain words ("Bigger dates", "Let me undo"), and line: the label of the line it came from, such as "c2". None is the usual answer. Answer with JSON only.`;

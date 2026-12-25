@@ -29,6 +29,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@app/agents": "workspace:*",
     "@app/contracts": "workspace:*",
     "@app/ui": "workspace:*",
     "@tanstack/react-query": "^5.107.1",

@@ -100,9 +100,10 @@ test("a later shorthand picks up the corrected item, not stale wording or new ev
     );
     expect(text).not.toContain("desktop only");
   }
-  expect(parseVerdict({ route: "batch", touches: ["n1"] }, aliases)?.touches).toEqual([
-    "question-0",
-  ]);
+  expect(
+    parseVerdict({ route: "batch", expects: [], touches: ["n1"], wakeConnect: false }, aliases)
+      .touches,
+  ).toEqual(["question-0"]);
   expect(labels.aliases.resolve("n1")).toBe("d");
   expect(labels.aliases.resolve("n181")).toBeUndefined();
   expect(labels.lines.size).toBe(1);

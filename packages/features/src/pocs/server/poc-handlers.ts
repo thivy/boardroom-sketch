@@ -1,3 +1,4 @@
+import { agents } from "@app/agents";
 import {
   captionKey,
   type GraphStore,
@@ -16,7 +17,6 @@ import { accountProblem } from "../../shared/server/account-problem";
 import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
 import { exportFileName } from "../../shared/server/transcript-export";
 import { VIEW_HEADERS } from "./policy";
-import { LISTEN_INSTRUCTIONS, LISTEN_SCHEMA } from "./prompts";
 import {
   MAX_AUTOMATIC,
   WorkshopError,
@@ -269,9 +269,9 @@ export async function listenForChanges(request: Request, deps: PocHandlerDeps): 
 
   try {
     const model = await deps.openModel();
-    const answer = await model.complete(
+    const answer = await agents.listen.run(
+      model,
       {
-        instructions: LISTEN_INSTRUCTIONS,
         prompt: [
           `The prototype: ${poc.title}. ${poc.versions[0]?.brief?.mainScreen ?? ""}`,
           "",
@@ -281,20 +281,16 @@ export async function listenForChanges(request: Request, deps: PocHandlerDeps): 
           "Already in the list:",
           ...(Array.isArray(already) && already.length > 0 ? already.map(String) : ["(none)"]),
         ].join("\n"),
-        schema: LISTEN_SCHEMA,
-        effort: "low",
       },
       AbortSignal.any([request.signal, AbortSignal.timeout(LISTEN_TIMEOUT_MS)]),
     );
-    const found = (answer.value as { suggestions?: { text?: string; line?: string }[] })
-      .suggestions;
-    const suggestions = (found ?? []).flatMap(({ text, line = "" }): Suggestion[] => {
+    const suggestions = answer.value.suggestions.flatMap(({ text, line }): Suggestion[] => {
       // It is asked for the label, but now and then answers with the words themselves.
       const label = /^c(\d+)\b/.exec(line.trim());
       const caption = label
         ? lines[Number(label[1]) - 1]
         : lines.find((item) => line && (item.text.includes(line) || line.includes(item.text)));
-      return text?.trim() && caption
+      return text.trim() && caption
         ? [
             {
               ref: "",

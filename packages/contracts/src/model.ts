@@ -23,7 +23,7 @@ export type StructuredResponse = {
 /**
  * A model that answers one question with typed data. Each call stands alone, with no memory of earlier
  * calls and no tools, so what it costs does not grow with the meeting. The graph pipeline depends only
- * on this port; an adapter (today `@app/copilot-sdk`) implements it.
+ * on this port; an adapter (today `@app/agents/copilot`) implements it.
  */
 export interface StructuredModel {
   /** Rejects when the call fails, returns something that is not JSON, or `signal` aborts. */

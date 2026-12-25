@@ -1,3 +1,4 @@
+import { agents } from "@app/agents";
 import {
   AccountError,
   accountKey,
@@ -8,7 +9,7 @@ import {
   type VisualNote,
   type VisualNoteStore,
 } from "@app/contracts";
-import { boardRequest, replaceReading } from "./read-result";
+import { replaceReading } from "./read-result";
 import { rejectedBoardSchema, validPreview } from "./read";
 import { consistent } from "./validation";
 
@@ -66,8 +67,9 @@ export function createPhotoAnalysis(
     if (!(await validPreview(jpegBase64)))
       throw new Error("Could not prepare a metadata-free preview");
     if (!(await current(job))) return;
-    const { value } = await openModel(account).complete(
-      { ...boardRequest, jpegBase64 },
+    const { value } = await agents.readPostIts.run(
+      openModel(account),
+      { jpegBase64 },
       controller.signal,
     );
     // Merge into the latest version, not the one from before the model call.

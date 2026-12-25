@@ -894,7 +894,7 @@ becomes the prompt**.
 - **Save the choice** in `AppSettings`: the same as the CLI, or a specific host and name. Remember which CLI account was
   last agreed to, so the app knows when to ask again.
 - **Look for `gh` beyond the `PATH`.** Desktop apps, especially on macOS, may not see the terminal's `PATH`.
-- **Put the CLI code in** `packages/copilot-sdk`, behind a port in `packages/contracts`, so features never run
+- **Put the CLI code in** `packages/agents`, behind a port in `packages/contracts`, so features never run
   commands themselves.
 
 ### 9. Add echoes and themes, later

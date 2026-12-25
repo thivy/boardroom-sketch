@@ -1,4 +1,4 @@
-import { copilotModels } from "@app/copilot-sdk";
+import { copilotModels } from "@app/agents/copilot";
 import { createVisualReadHandler } from "@app/features/visual-notes/server";
 import { activeAccount } from "./settings-handlers";
 import { visualNoteStore } from "./storage";

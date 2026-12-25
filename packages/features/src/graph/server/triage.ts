@@ -1,58 +1,10 @@
+import type { AgentResult } from "@app/agents";
 import type { GraphQuote, MeetingGraph } from "@app/contracts";
 import type { Aliases } from "./context";
 import { CONTEXT_RULES, isOpenThread, meetingContext, withinBudget } from "./context";
 import type { Turn } from "./turns";
 
-export const ROUTES = ["extract_now", "batch", "skip"] as const;
-export type Route = (typeof ROUTES)[number];
-
-export const EXPECTS = [
-  "decision",
-  "commitment",
-  "correction",
-  "agreement",
-  "objection",
-  "question",
-  "answer",
-  "risk",
-  "fact",
-  "intention",
-  "other",
-] as const;
-export type Expect = (typeof EXPECTS)[number];
-
-export type Verdict = {
-  route: Route;
-  expects: Expect[];
-  /** Ids of open threads the turn relates to. */
-  touches: string[];
-  /** Whether the turn may contradict or reverse something earlier. */
-  wakeConnect: boolean;
-};
-
-export const TRIAGE_INSTRUCTIONS = `You triage turns of a live meeting for a system that builds a knowledge graph of it. You never write to the graph. You only decide how soon a turn deserves a closer look. Answer with JSON only.
-
-route:
-- extract_now: a new decision, a commitment (someone takes something on), a correction, or a reversal of something said earlier.
-- batch: agreement or objection, facts, questions, answers, risks, intentions.
-- skip: greetings, filler, audio or screen-sharing logistics, small talk with nothing in it.
-When unsure, choose batch. Never skip a reply to a question or to an open thread. A short "yes, agreed" or "no, that won't work" about an open thread is never filler.
-
-expects: the kinds of content the turn probably holds.
-touches: the ids of the open threads the turn relates to. Use only ids from the list you are given.
-wakeConnect: true when the turn may contradict, or reverse, an earlier decision, claim or commitment.`;
-
-export const TRIAGE_SCHEMA = {
-  type: "object",
-  properties: {
-    route: { type: "string", enum: [...ROUTES] },
-    expects: { type: "array", items: { type: "string", enum: [...EXPECTS] } },
-    touches: { type: "array", items: { type: "string" } },
-    wakeConnect: { type: "boolean" },
-  },
-  required: ["route", "expects", "touches", "wakeConnect"],
-  additionalProperties: false,
-} as const;
+export type Verdict = AgentResult<"triage">;
 
 export const renderTurn = (turn: Turn) =>
   `${turn.speaker || "Someone"}: ${turn.lines.map((line) => line.text.trim()).join(" ")}`;
@@ -90,21 +42,13 @@ export function triagePrompt(
   ].join("\n");
 }
 
-/** A verdict the model gave, checked; undefined when it is not one. Unknown ids and kinds are dropped. */
-export function parseVerdict(value: unknown, aliases: Aliases): Verdict | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const raw = value as Record<string, unknown>;
-  if (!(ROUTES as readonly unknown[]).includes(raw.route)) return undefined;
-  const list = (item: unknown) => (Array.isArray(item) ? item : []);
+/** Only open threads shown to Triage can be touched. */
+export function parseVerdict(value: Verdict, aliases: Aliases): Verdict {
   return {
-    route: raw.route as Route,
-    expects: list(raw.expects).filter((kind): kind is Expect =>
-      (EXPECTS as readonly unknown[]).includes(kind),
-    ),
-    touches: list(raw.touches)
-      .map((alias) => (typeof alias === "string" ? aliases.resolve(alias) : undefined))
+    ...value,
+    touches: value.touches
+      .map((alias) => aliases.resolve(alias))
       .filter((id): id is string => id !== undefined),
-    wakeConnect: raw.wakeConnect === true,
   };
 }
 

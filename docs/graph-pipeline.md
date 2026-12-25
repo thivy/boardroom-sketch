@@ -14,7 +14,8 @@ caption lines ─▶ turns ─▶ Triage (advises, async) ─┐
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
 | The steps, the pipeline, the builder and the HTTP handlers | `packages/features/src/graph/server/`                                 |
 | Comparing the meetings of a series                         | `graph/server/series.ts`                                              |
-| The model port (`StructuredModel`) and its Copilot adapter | `contracts/src/model.ts`, `copilot-sdk/src/model.ts`                  |
+| Agent catalogue, instructions and response schemas         | [Catalogue](../packages/agents/src/index.ts) and one folder per agent, e.g. [Triage](../packages/agents/src/triage) and [Extract](../packages/agents/src/extract) |
+| The model port (`StructuredModel`) and its Copilot adapter | `contracts/src/model.ts`, `agents/src/copilot/model.ts`               |
 | Pipeline log (verdicts, runs, rejections)                  | `contracts/src/pipeline-log.ts`, `storage-sqlite/src/pipeline-log.ts` |
 | Wiring                                                     | `apps/web/src/graph-handlers.ts`, `storage.ts`                        |
 | Consent and the live switch                                | `contracts/src/settings.ts`, `graph/server/live-graph-switch.ts`      |
@@ -139,7 +140,7 @@ is written to the graph.
 
 Each call is a new session with no tools, under one account. The adapter uses one model for every graph step: the
 first of a short preference list that the account has (`gpt-5.6-luna`, `mai-code-2-flash`...), set in
-`packages/copilot-sdk/src/model.ts`.
+`packages/agents/src/copilot/model.ts`.
 **Do not rely on the runtime's own choice (`auto`)**: it answered the typed prompts with placeholders. The
 schema is the strict form (every property required, optional ones nullable) because OpenAI-style models
 reject anything looser.

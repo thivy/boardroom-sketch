@@ -1,3 +1,4 @@
+import { agents } from "@app/agents";
 import type {
   ActiveRecording,
   Caption,
@@ -14,14 +15,7 @@ import { lineKeys, turnsOfOccurrence } from "./build";
 import { createAliases } from "./context";
 import { EXTRACT_MAX_TURNS, EXTRACT_TIMEOUT_MS, extractTurns } from "./extraction";
 import { REVIEW_TIMEOUT_MS, reviewGraph } from "./review";
-import {
-  TRIAGE_INSTRUCTIONS,
-  TRIAGE_SCHEMA,
-  holdToRules,
-  parseVerdict,
-  triagePrompt,
-  type Verdict,
-} from "./triage";
+import { holdToRules, parseVerdict, triagePrompt, type Verdict } from "./triage";
 import { createTurnBuilder, type Turn } from "./turns";
 
 export type GraphPipelineOptions = {
@@ -165,14 +159,12 @@ export function createGraphPipeline({
         const current = await graph.getGraph(id);
         const aliases = createAliases();
         const prompt = triagePrompt(entry.turn, before, current, aliases, await graph.quotes(id));
-        const answer = await (
-          await modelOf()
-        ).complete(
-          { instructions: TRIAGE_INSTRUCTIONS, prompt, schema: TRIAGE_SCHEMA, effort: "low" },
+        const answer = await agents.triage.run(
+          await modelOf(),
+          { prompt },
           AbortSignal.any([stop.signal, AbortSignal.timeout(TRIAGE_TIMEOUT_MS)]),
         );
         const verdict = parseVerdict(answer.value, aliases);
-        if (!verdict) throw new Error("The verdict was not one of the allowed shapes");
         const held = holdToRules(verdict, before.at(-1));
         entry.verdict = held.verdict;
         if (held.verdict.wakeConnect) wantsConnect = true;

@@ -1,0 +1,1 @@
+export const instructions = `You compare topics from meetings in one series. Two topics match when they are the same subject, so that somebody discussing one now would want to be reminded of what was said about the other. "Budget" and "Marketing spend cap" match. "Launch date" and "Launch party" do not. When unsure, leave the pair out. Answer with JSON only.`;

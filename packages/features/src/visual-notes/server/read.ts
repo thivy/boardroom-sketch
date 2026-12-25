@@ -1,3 +1,4 @@
+import { agents, region } from "@app/agents";
 import {
   accountKey,
   type AccountRef,
@@ -8,7 +9,7 @@ import {
 import { z } from "zod";
 import { accountProblem } from "../../shared/server/account-problem";
 import { json, readJson, rejectNonJson } from "../../shared/server/http";
-import { boardRequest, readResult, region } from "./read-result";
+import { readResult } from "./read-result";
 
 const approval = z.object({
   approved: z.literal(true),
@@ -59,8 +60,9 @@ export function createVisualReadHandler(
       if (!note || note.revision !== revision || !note.photos.some((photo) => photo.id === photoId))
         return json({ error: "This note changed. Reopen it to check the photo." }, 409);
       if (note.confidential) return json({ error: "Confidential notes stay local." }, 403);
-      const { value } = await openModel(current).complete(
-        { ...boardRequest, jpegBase64 },
+      const { value } = await agents.readPostIts.run(
+        openModel(current),
+        { jpegBase64 },
         request.signal,
       );
       return json(readResult(note, photoId, area, value, jpegBase64));

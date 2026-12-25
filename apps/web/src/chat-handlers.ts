@@ -1,5 +1,5 @@
 import { createChatHandlers } from "@app/features/chat/server";
-import { createCopilotSession, forgetCopilotSession } from "@app/copilot-sdk";
+import { createCopilotSession, forgetCopilotSession } from "@app/agents/copilot";
 import { activeAccount } from "./settings-handlers";
 import { chatStore, transcriptStore } from "./storage";
 

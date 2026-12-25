@@ -1,3 +1,4 @@
+import { agents, type AgentResult } from "@app/agents";
 import type {
   GraphStore,
   MeetingGraph,
@@ -6,7 +7,7 @@ import type {
   RemovedNode,
   StructuredModel,
 } from "@app/contracts";
-import { EXTRACT_INSTRUCTIONS, EXTRACT_SCHEMA, extractContext, type Labels } from "./extract";
+import { extractContext, type Labels } from "./extract";
 import { planChanges, type PlanOptions, type Rejection } from "./plan";
 import type { Turn } from "./turns";
 
@@ -41,7 +42,7 @@ const note = (
 /** Checks an answer, applies what survives in one transaction, and logs everything that did not. */
 export async function applyPlan(
   deps: ExtractionDeps,
-  answer: unknown,
+  answer: AgentResult<"extract" | "connect" | "wrapUp">,
   labels: Labels,
   current: MeetingGraph,
   removed: readonly RemovedNode[],
@@ -90,12 +91,10 @@ export async function extractTurns(
   const removed = await deps.graph.removedByPeople(deps.graphId);
   const quotes = await deps.graph.quotes(deps.graphId);
   const context = extractContext(turns, current, touches, removed, before, quotes);
-  const answer = await deps.model.complete(
+  const answer = await agents.extract.run(
+    deps.model,
     {
-      instructions: EXTRACT_INSTRUCTIONS,
       prompt: context.prompt,
-      schema: EXTRACT_SCHEMA,
-      effort: "low",
     },
     signal,
   );

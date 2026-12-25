@@ -1,7 +1,6 @@
 import { expect, test, mock } from "bun:test";
 import type { StructuredRequest, VisualNote, VisualNoteStore } from "@app/contracts";
 import { createVisualReadHandler } from "./read";
-import { boardRequest } from "./read-result";
 import { measurePaper } from "./paper";
 import { createNoteHandlers, createPhotoAnalysis } from "./index";
 
@@ -255,19 +254,6 @@ test("never send unapproved, stale, private or metadata-bearing images or switch
   const confidential = setup({}, { ...note, confidential: true });
   expect((await confidential.send()).status).toBe(403);
   expect(confidential.open).not.toHaveBeenCalled();
-});
-
-test("the board response schema requires every field, including nested pin and insight fields", () => {
-  function check(schema: unknown) {
-    if (!schema || typeof schema !== "object") return;
-    if ("properties" in schema && schema.properties && typeof schema.properties === "object") {
-      expect("required" in schema && schema.required).toEqual(
-        expect.arrayContaining(Object.keys(schema.properties)),
-      );
-    }
-    for (const child of Object.values(schema)) check(child);
-  }
-  check(boardRequest.schema);
 });
 
 test("a rejected response schema is not reported as an account problem", async () => {

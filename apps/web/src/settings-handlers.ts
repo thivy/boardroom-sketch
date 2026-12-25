@@ -1,4 +1,4 @@
-import { copilotModels, gitHubAccounts } from "@app/copilot-sdk";
+import { copilotModels, gitHubAccounts } from "@app/agents/copilot";
 import { createActiveAccount, createSettingsHandlers } from "@app/features/settings/server";
 import { settingsStore } from "./storage";
 
