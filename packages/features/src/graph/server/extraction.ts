@@ -88,7 +88,8 @@ export async function extractTurns(
   const started = Date.now();
   const current = await deps.graph.getGraph(deps.graphId);
   const removed = await deps.graph.removedByPeople(deps.graphId);
-  const context = extractContext(turns, current, touches, removed, before);
+  const quotes = await deps.graph.quotes(deps.graphId);
+  const context = extractContext(turns, current, touches, removed, before, quotes);
   const answer = await deps.model.complete(
     {
       instructions: EXTRACT_INSTRUCTIONS,

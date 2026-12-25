@@ -4,7 +4,7 @@ import {
   type MeetingGraph,
   type RemovedNode,
 } from "@app/contracts";
-import { createAliases, describeEdge, describeNode, topicsOf, withinBudget } from "./context";
+import { CONTEXT_RULES, createAliases, graphContext, meetingContext } from "./context";
 import {
   STATUS_RULES,
   TOPIC_RULES,
@@ -83,13 +83,24 @@ export function trimTurns(turns: Turn[], quotes: readonly GraphQuote[], budget: 
   return turns.filter((turn) => kept.has(turn));
 }
 
-function reviewContext(turns: Turn[], graph: MeetingGraph, removed: readonly RemovedNode[]) {
+function reviewContext(
+  turns: Turn[],
+  graph: MeetingGraph,
+  removed: readonly RemovedNode[],
+  quotes: GraphQuote[],
+) {
   const aliases = createAliases();
   const { labels, text, people } = labelTurns(turns, aliases);
-  const topics = topicsOf(graph).map((node) => describeNode(node, aliases));
-  const items = withinBudget(
-    graph.nodes.filter((node) => node.type !== "topic").map((node) => describeNode(node, aliases)),
+  const recent = turns
+    .slice(-2)
+    .flatMap((turn) => turn.lines.map((line) => line.text))
+    .join(" ");
+  const { topicLines, items, edges } = graphContext(
+    graph,
+    meetingContext(graph, recent, quotes),
+    aliases,
     GRAPH_BUDGET_CHARS,
+    true,
   );
   const prompt = [
     "People:",
@@ -98,14 +109,15 @@ function reviewContext(turns: Turn[], graph: MeetingGraph, removed: readonly Rem
     "What was said (quote only from these lines):",
     ...text,
     "",
+    CONTEXT_RULES,
     "Topics:",
-    ...orNone(topics),
+    ...orNone(topicLines),
     "",
     "Items:",
     ...orNone(items),
     "",
     "Links among them:",
-    ...orNone(graph.edges.map((edge) => describeEdge(edge, aliases))),
+    ...orNone(edges),
     ...(removed.length > 0
       ? ["", "Removed by a person, never add again:", ...describeRemoved(removed)]
       : []),
@@ -129,8 +141,9 @@ export async function reviewGraph(
   const started = Date.now();
   const current = await graph.getGraph(graphId);
   const removed = await graph.removedByPeople(graphId);
-  const read = trimTurns(turns, await graph.quotes(graphId), TRANSCRIPT_BUDGET_CHARS);
-  const context: { prompt: string; labels: Labels } = reviewContext(read, current, removed);
+  const quotes = await graph.quotes(graphId);
+  const read = trimTurns(turns, quotes, TRANSCRIPT_BUDGET_CHARS);
+  const context: { prompt: string; labels: Labels } = reviewContext(read, current, removed, quotes);
   const wrapUp = step === "wrap_up";
   const answer = await model.complete(
     {

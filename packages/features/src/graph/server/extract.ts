@@ -6,19 +6,16 @@ import {
   NODE_TYPES,
   PERSON_ROLES,
   PERSON_ROLE_NAMES,
-  type GraphNode,
+  type GraphQuote,
   type MeetingGraph,
   type PersonRef,
   type RemovedNode,
 } from "@app/contracts";
 import {
-  candidatesFor,
+  CONTEXT_RULES,
   createAliases,
-  describeEdge,
-  describeNode,
-  neighbourhood,
-  openThreads,
-  topicsOf,
+  graphContext,
+  meetingContext,
   withinBudget,
   type Aliases,
 } from "./context";
@@ -26,8 +23,6 @@ import type { Turn } from "./turns";
 
 /** About 2,500 tokens of graph context: what the model may link to. */
 const CONTEXT_BUDGET_CHARS = 10_000;
-/** The newest items are always shown, because people mostly go on with what was just said. */
-const RECENT_NODES = 10;
 const PREVIOUS_TURN_CHARS = 6_000;
 
 const text = { type: "string" } as const;
@@ -263,6 +258,7 @@ export function extractContext(
   touches: string[],
   removed: readonly RemovedNode[] = [],
   before: Turn[] = [],
+  quotes: readonly GraphQuote[] = [],
 ): ExtractContext {
   const aliases = createAliases();
   const previous = before.filter((turn) => turn.lines.length > 0).slice(-2);
@@ -271,31 +267,16 @@ export function extractContext(
   const earlierLines = withinBudget(text.slice(0, previousLines), PREVIOUS_TURN_CHARS);
   const turnLines = text.slice(previousLines);
 
-  // Threads first, then what the turns touch, then whatever the words suggest, then the newest.
-  const spoken = [...earlierLines, ...turnLines].join(" ");
-  const ordered = new Map<string, GraphNode>();
-  const add = (nodes: GraphNode[]) => {
-    for (const node of nodes) if (node.type !== "topic") ordered.set(node.id, node);
-  };
-  const topics = topicsOf(graph);
-  add(openThreads(graph));
-  add(neighbourhood(graph, touches, 1).nodes);
-  add(candidatesFor(graph, spoken));
-  add(graph.nodes.slice(-RECENT_NODES));
-
-  const topicLines = topics.map((node) => describeNode(node, aliases));
-  const nodes = [...ordered.values()];
-  const nodeLines = withinBudget(
-    nodes.map((node) => describeNode(node, aliases)),
+  const spoken = [...previous, ...turns]
+    .flatMap((turn) => turn.lines.map((line) => line.text))
+    .join(" ");
+  const { topicLines, items, edges } = graphContext(
+    graph,
+    meetingContext(graph, spoken, quotes, touches),
+    aliases,
     CONTEXT_BUDGET_CHARS * 0.75,
   );
-  const shown = new Set(nodes.slice(0, nodeLines.length).map((node) => node.id));
-  const edgeLines = withinBudget(
-    graph.edges
-      .filter((edge) => shown.has(edge.srcId) && shown.has(edge.dstId))
-      .map((edge) => describeEdge(edge, aliases)),
-    CONTEXT_BUDGET_CHARS * 0.25,
-  );
+  const edgeLines = withinBudget(edges, CONTEXT_BUDGET_CHARS * 0.25);
 
   const prompt = [
     "People:",
@@ -307,11 +288,12 @@ export function extractContext(
     "New turns (extract these, using earlier turns to understand replies):",
     ...turnLines,
     "",
+    CONTEXT_RULES,
     "Topics already in the graph (reuse one whenever it fits):",
     ...orNone(topicLines),
     "",
     "Items already in the graph:",
-    ...orNone(nodeLines),
+    ...orNone(items),
     "",
     "Edges among them:",
     ...orNone(edgeLines),

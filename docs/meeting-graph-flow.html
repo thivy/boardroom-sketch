@@ -302,7 +302,7 @@
   <section id="memory">
     <small>Session memory</small>
     <h2>What remembers the meeting?</h2>
-    <p>One Copilot runtime serves the app. That does <strong>not</strong> mean one shared conversation. The app supplies context to each analysis call.</p>
+    <p>Triage, Extract, Connect and Wrap up share the <strong>saved meeting record</strong>, not a Copilot conversation. If someone calls mobile checkout “the pilot”, a later mention of “pilot” can find the item through its saved quotes. Each agent sees the current title and status. A word match is a clue, not proof.</p>
     <div class="memory">
       <article><small>Not reused · AI 01, 02…</small><h3>Analysis calls</h3><p>Triage, Extract, Connect, Wrap up, topic matching, themes and prototype generation each start a fresh session when they call Copilot. The app disconnects after the response. It does not resume that conversation for the next call.</p></article>
       <article><small>Persistent · Chat A</small><h3>Ask</h3><p>One conversation per meeting occurrence and GitHub account. A follow-up can use earlier chat turns. A different meeting or account gets a different conversation. Clearing chat requests deletion of its saved history.</p></article>
@@ -444,7 +444,7 @@
       "The caption lines stay in SQLite. The live queues are in memory.");
     const triage = (route, expects, touches, wake = false) => ai("Triage",
       "Advise how soon to read this turn. Triage cannot write to the meeting graph.",
-      "The new turn, up to two previous turns and a list of open questions, decisions, claims and actions.",
+      "The new turn, up to two previous turns, open threads and a short list of relevant items from this meeting. Only open threads have IDs for Triage.",
       `Route: ${route}. Likely content: ${expects}. Open items touched: ${touches}. Request early Connect: ${wake ? "yes" : "no"}.`,
       "The app logs the verdict. The next turn gets its own Triage call.");
     const batch = state("Wait for batch", "Questions, answers, risks, facts, intentions, agreements and objections usually wait for nearby turns.",
@@ -456,7 +456,7 @@
       "Schedule a flush now. An extraction already running finishes first.",
       "This only changes scheduling. No decision or action has been saved yet.");
     const extract = result => ai("Extract", "Identify topics and items in the same call. Reuse known topics where possible.",
-      "Up to eight new turns, the preceding two for context, existing topics, relevant items, open threads and speaker labels.",
+      "Up to eight new turns, the preceding two, speaker labels, topics and current items prioritised by Triage, matching words in titles or quotes, and human edits.",
       result, "Proposals are not graph facts yet. They must pass the app’s checks.");
     const verify = result => state("Verify & apply", "Check evidence against the quoted transcript lines, validate IDs and statuses, and protect human edits.",
       "Proposed changes, the current graph and transcript references.",

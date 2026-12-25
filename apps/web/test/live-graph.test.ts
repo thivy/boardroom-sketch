@@ -37,12 +37,14 @@ test.each(["meeting", "thought"] as const)(
       unsaved: 0,
     };
     const extractions: StructuredRequest[] = [];
+    const triages: StructuredRequest[] = [];
     const connections: StructuredRequest[] = [];
     const changes: boolean[] = [];
     const model: StructuredModel = {
       async complete(request) {
         const answer = (value: unknown) => ({ value, durationMs: 1, model: "test-model" });
         if (request.instructions.startsWith("You triage")) {
+          triages.push(request);
           return answer({ route: "batch", expects: [], touches: [], wakeConnect: false });
         }
         if (request.instructions.startsWith("You look across")) {
@@ -111,7 +113,9 @@ test.each(["meeting", "thought"] as const)(
           ? "Who will run the pilot?"
           : index === 8
             ? "Dana will run the pilot."
-            : `Synthetic discussion part ${index}.`;
+            : index === 30
+              ? "Who will run it?"
+              : `Synthetic discussion part ${index}.`;
       const caption = {
         id: `line-${index}`,
         speaker: "You",
@@ -140,6 +144,13 @@ test.each(["meeting", "thought"] as const)(
         { title: "Pilot ownership" },
       ]);
       expect(extractions[1].prompt).toContain("Earlier turns");
+      const hint = 'topic/active "Pilot ownership" (related words: run)';
+      const followUp = triages.find((request) =>
+        request.prompt.includes("New turn:\nYou: Who will run it?"),
+      );
+      expect(followUp?.prompt).toContain(hint);
+      expect(extractions[3].prompt).toContain(hint);
+      expect(connections[0].prompt).toContain(hint);
       expect(connections[0].prompt).toContain("[c1] You: Who will run the pilot?");
       expect(connections[0].prompt).toContain("[c32] You: Synthetic discussion part 31.");
       expect(changes).toEqual([true, true]);

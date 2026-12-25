@@ -34,10 +34,22 @@ Teams gives no end-of-turn marker and rewrites a line while it is spoken, so a t
 else starts, after 4 seconds of silence, or (for a long monologue) at the next line break after 45
 seconds or 1,200 characters. Only finished turns go on, and a line that has been handed on is never handed on again.
 
+## Shared meeting context
+
+Triage, Extract, Connect and Wrap up use fresh Copilot sessions. Each call looks up the current graph
+version for this sitting, not other meetings or chat history. Words in recent turns are matched against
+item titles and their saved quotes. For example, if someone called mobile checkout "the pilot", the word
+"pilot" can bring back the current item even after a rename. A match is a hint, not proof of a definition
+or a new quote. The app adds no model call or separate memory store.
+
+Items touched by Triage and word matches come first, followed by human edits, direct links, open threads,
+agreed items, entities and recent updates. The prompt shows current statuses, owners and due wording
+where available. Connect and Wrap up also consider the remaining items within their larger budget.
+
 ## Triage
 
 Runs on every finished turn, beside everything else, and **only advises**. Input: the turn, the two before
-it, and one line for each open thread (open questions, tentative or challenged decisions, pending actions,
+it, up to 1,500 characters of background without item IDs, and one line for each open thread (open questions, tentative or challenged decisions, pending actions,
 contested claims). Output: `route` (`extract_now` | `batch` | `skip`), `expects`, `touches` (only threads it
 was shown) and `wakeConnect`.
 

@@ -11,7 +11,7 @@ import type {
   TranscriptStore,
 } from "@app/contracts";
 import { lineKeys, turnsOfOccurrence } from "./build";
-import { createAliases, openThreads } from "./context";
+import { createAliases } from "./context";
 import { EXTRACT_MAX_TURNS, EXTRACT_TIMEOUT_MS, extractTurns } from "./extraction";
 import { REVIEW_TIMEOUT_MS, reviewGraph } from "./review";
 import {
@@ -164,7 +164,7 @@ export function createGraphPipeline({
         const { id } = await graph.ensureGraph(occurrenceId);
         const current = await graph.getGraph(id);
         const aliases = createAliases();
-        const prompt = triagePrompt(entry.turn, before, openThreads(current), aliases);
+        const prompt = triagePrompt(entry.turn, before, current, aliases, await graph.quotes(id));
         const answer = await (
           await modelOf()
         ).complete(

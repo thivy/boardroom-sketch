@@ -1,6 +1,6 @@
-import type { GraphNode } from "@app/contracts";
+import type { GraphQuote, MeetingGraph } from "@app/contracts";
 import type { Aliases } from "./context";
-import { describeNode } from "./context";
+import { CONTEXT_RULES, isOpenThread, meetingContext, withinBudget } from "./context";
 import type { Turn } from "./turns";
 
 export const ROUTES = ["extract_now", "batch", "skip"] as const;
@@ -61,12 +61,26 @@ export const renderTurn = (turn: Turn) =>
 export function triagePrompt(
   turn: Turn,
   earlier: Turn[],
-  threads: GraphNode[],
+  graph: MeetingGraph,
   aliases: Aliases,
+  quotes: readonly GraphQuote[],
 ): string {
+  const spoken = [...earlier, turn]
+    .flatMap((item) => item.lines.map((line) => line.text))
+    .join(" ");
+  const { priority, describe } = meetingContext(graph, spoken, quotes);
+  const threads = priority
+    .filter(isOpenThread)
+    .map((node) => `${aliases.of(node.id)} ${describe(node)}`);
+  const background = withinBudget(
+    priority.filter((node) => !isOpenThread(node)).map((node) => describe(node)),
+    1_500,
+  );
   return [
+    CONTEXT_RULES,
+    ...(background.length ? ["Meeting context (not open threads):", ...background, ""] : []),
     "Open threads:",
-    threads.length > 0 ? threads.map((node) => describeNode(node, aliases)).join("\n") : "(none)",
+    threads.length > 0 ? threads.join("\n") : "(none)",
     "",
     "Earlier turns:",
     earlier.length > 0 ? earlier.map(renderTurn).join("\n") : "(none)",

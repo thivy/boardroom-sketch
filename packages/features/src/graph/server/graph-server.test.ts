@@ -8,10 +8,12 @@ import type {
 } from "@app/contracts";
 import { DEFAULT_SETTINGS } from "@app/contracts";
 import { withoutRepeats } from "./build";
+import { createAliases } from "./context";
 import { extractContext } from "./extract";
 import { createLiveGraphSwitch } from "./live-graph-switch";
 import { planChanges } from "./plan";
 import { trimTurns } from "./review";
+import { parseVerdict, triagePrompt } from "./triage";
 import { createTurnBuilder, type Turn } from "./turns";
 
 const turn = (speaker: string, text: string, id = text): Turn => ({
@@ -53,6 +55,65 @@ function plan(
   return planChanges({ changes }, { graph, labels, removed });
 }
 const quote = (line: string, words: string) => [{ line, quote: words }];
+
+test("a later shorthand picks up the corrected item, not stale wording or new evidence", () => {
+  const decision = node("d", {
+    type: "decision",
+    status: "confirmed",
+    title: "Mobile guest checkout",
+    origin: "human",
+  });
+  const graph: MeetingGraph = {
+    graphId: 1,
+    occurrenceId: 1,
+    edges: [],
+    nodes: [
+      ...Array.from({ length: 180 }, (_, i) =>
+        node(`question-${i}`, {
+          type: "question",
+          status: "open",
+          title: `Unrelated scheduling question number ${i}`,
+          updatedAt: 1,
+        }),
+      ),
+      decision,
+    ],
+  };
+  const quotes = [
+    {
+      nodeId: "d",
+      sessionId: 1,
+      captionId: "early",
+      speaker: "Lee",
+      speakerId: "lee",
+      quote: "The pilot is desktop only",
+      saidAt: 1,
+    },
+  ];
+  const reply = turn("Kim", "Delay the pilot by one week.");
+  const aliases = createAliases();
+  const triage = triagePrompt(reply, [], graph, aliases, quotes);
+  const { prompt, labels } = extractContext([reply], graph, [], [], [], quotes);
+  for (const text of [triage, prompt]) {
+    expect(text).toContain(
+      'decision/confirmed "Mobile guest checkout" (set by a person) (related words: pilot)',
+    );
+    expect(text).not.toContain("desktop only");
+  }
+  expect(parseVerdict({ route: "batch", touches: ["n1"] }, aliases)?.touches).toEqual([
+    "question-0",
+  ]);
+  expect(labels.aliases.resolve("n1")).toBe("d");
+  expect(labels.aliases.resolve("n181")).toBeUndefined();
+  expect(labels.lines.size).toBe(1);
+  graph.nodes.pop();
+  expect(triagePrompt(reply, [], graph, createAliases(), quotes)).not.toContain(
+    "Mobile guest checkout",
+  );
+  expect(extractContext([reply], graph, [], [], [], quotes).prompt).not.toContain(
+    "related words: pilot",
+  );
+});
 
 test("a topic can be named in words, and is made once from the item's own quote", () => {
   const { commands } = plan(
