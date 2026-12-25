@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting graph · one flow · Boardroom Sketch</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--cp-bg); color: var(--cp-text); font: 16px/1.55 "Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif }
+    main { width: min(1120px, 92%); margin: auto; padding: 28px 0 64px }
+    header, footer, nav { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+    header, footer { justify-content: space-between; font-size: 14px }
+    header { padding-bottom: 20px; border-bottom: 1px solid var(--cp-border-strong) }
+    header strong { display: flex; gap: 10px; align-items: center }
+    svg.logo { color: var(--cp-accent) }
+    h1, h2, h3, p { margin: 0 }
+    h1, h2, h3 { letter-spacing: -.035em; line-height: 1.12; text-wrap: balance }
+    h1 { font-size: clamp(2.3rem, 5.4vw, 4.5rem); margin: 36px 0 16px; letter-spacing: -.055em }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 8px 0 16px }
+    h3 { font-size: 1.15rem; margin-bottom: 8px }
+    p { color: color-mix(in srgb, var(--cp-text) 78%, var(--cp-bg)) }
+    a { color: var(--cp-accent); text-underline-offset: 4px; font-weight: 600 }
+    a:hover { color: var(--cp-accent-hover) }
+    :focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 4px }
+    small, .eyebrow { font: 600 .78rem/1.5 Consolas,"Courier New",Courier,monospace; color: var(--cp-accent); text-transform: uppercase; letter-spacing: .055em }
+    .intro { font-size: 1.2rem; max-width: 70ch }
+    section { margin-top: 40px }
+    .diagram-wrap { margin-top: 22px; overflow-x: auto; border: 1px solid var(--cp-border); border-radius: 16px; background: var(--cp-bg-elevated); padding: 16px }
+    .diagram { display: block; width: 100%; min-width: 900px; height: auto }
+    .diagram .edge { fill: none; stroke: var(--cp-border-strong); stroke-width: 2.5; marker-end: url(#arrow) }
+    .diagram .edge.optional { stroke-dasharray: 8 7 }
+    .diagram .edge-label { fill: var(--cp-text-soft); font: 600 15px "Segoe UI",sans-serif }
+    .diagram .state rect, .diagram .state polygon { fill: var(--cp-surface); stroke: var(--cp-border-strong); stroke-width: 2 }
+    .diagram .state text { fill: var(--cp-text); font: 600 17px "Segoe UI",sans-serif; text-anchor: middle }
+    .diagram .state .sub { fill: var(--cp-text-muted); font: 14px "Segoe UI",sans-serif }
+    .diagram .state.ai rect { stroke: var(--cp-link); fill: color-mix(in srgb, var(--cp-link) 7%, var(--cp-surface)) }
+    .diagram .state.human rect { stroke: var(--cp-accent); fill: var(--cp-accent-soft) }
+    .diagram .state.success rect { stroke: var(--cp-success) }
+    .diagram .state.warning rect { stroke: var(--cp-warning) }
+    .diagram .state.failure rect { stroke: var(--cp-danger) }
+    .diagram .state.start ellipse, .diagram .state.finish ellipse { fill: var(--cp-accent-soft); stroke: var(--cp-accent); stroke-width: 2 }
+    .diagram .state.start text, .diagram .state.finish text { fill: var(--cp-text); font: 600 17px "Segoe UI",sans-serif; text-anchor: middle }
+    .diagram .lane { fill: var(--cp-text-soft); font: 600 13px Consolas,monospace; letter-spacing: .08em }
+    .key { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: .88rem }
+    .key span { display: inline-flex; align-items: center; gap: 7px }
+    .swatch { width: 13px; height: 13px; border: 2px solid var(--cp-border-strong); border-radius: 4px; background: var(--cp-surface) }
+    .swatch.ai { border-color: var(--cp-link) }
+    .swatch.human { border-color: var(--cp-accent); background: var(--cp-accent-soft) }
+    .swatch.optional { border-style: dashed }
+    .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px }
+    article { border: 1px solid var(--cp-border); border-radius: 14px; background: var(--cp-surface); padding: 20px }
+    article p { font-size: .94rem }
+    article h3 { margin-top: 7px }
+    .footnote { margin-top: 16px; font-size: .9rem }
+    footer { margin-top: 36px; border-top: 1px solid var(--cp-border-strong); padding-top: 20px }
+    @media(max-width: 760px) {
+      main { width: 94%; padding-top: 18px }
+      .diagram-wrap { margin-inline: -3%; border-radius: 0; padding: 12px }
+      .notes { grid-template-columns: 1fr }
+      article { padding: 16px }
+      header { align-items: flex-start }
+    }
+    @media print {
+      main { width: 100%; padding: 0 }
+      nav, footer a { display: none }
+      .diagram-wrap { overflow: visible; padding: 8px }
+      .diagram { min-width: 0 }
+      article { break-inside: avoid }
+    }
+  </style>
+</head>
+<body>
+<main id="top">
+  <header>
+    <strong>
+      <svg class="logo" aria-hidden="true" width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M2 10v6m5-11v16m5-18v20m5-16v12m0-6h4l5-7m-5 7 5 7"/>
+        <circle cx="28" cy="5" r="2"/><circle cx="28" cy="21" r="2"/>
+      </svg>
+      Boardroom Sketch
+    </strong>
+    <nav aria-label="Documentation">
+      <a href="index.html">← Documentation</a>
+      <a href="meeting-graph-flow.html">Meeting graph flow</a>
+      <a href="graph-model.md">Graph model</a>
+    </nav>
+  </header>
+  <p class="eyebrow" style="margin-top:24px">How it works · One state diagram</p>
+  <h1>One flow, every route</h1>
+  <p class="intro">A single map of how meeting words become a graph, from live recording or a saved-meeting rebuild through checks, human changes and wrap-up. Solid paths are the normal flow; dashed paths are optional or conditional.</p>
+
+  <section id="diagram" aria-labelledby="diagram-title">
+    <h2 id="diagram-title">The meeting graph lifecycle</h2>
+    <div class="diagram-wrap" tabindex="0" aria-label="Scrollable state diagram">
+      <svg class="diagram" viewBox="0 0 1500 1640" role="img" aria-labelledby="flow-title flow-description">
+        <title id="flow-title">Unified meeting graph state diagram</title>
+        <desc id="flow-description">Captions are saved first. With consent and a Copilot account, finished turns move through Triage, batching, Extract, application checks and periodic Connect. Without live analysis, a saved meeting can be rebuilt separately. Failed live extraction can be retried once. At recording end, Wrap up produces a brief; successful saved rebuilds replace the current version, while failed or stopped builds preserve it. Human edits are protected, and series themes or prototypes are optional follow-on paths.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+            <path d="M0 0 10 5 0 10z" fill="var(--cp-border-strong)"/>
+          </marker>
+        </defs>
+        <text class="lane" x="750" y="24" text-anchor="middle">LIVE RECORDING AND SAVED-MEETING BUILDS SHARE THE CHECKED GRAPH PIPELINE</text>
+
+        <path class="edge" d="M750 94v35"/>
+        <path class="edge" d="M750 199v44"/>
+        <path class="edge" d="M650 282 450 350"/>
+        <path class="edge" d="M750 337v36"/>
+        <path class="edge" d="M280 415v35"/>
+        <path class="edge" d="M280 515v35"/>
+        <path class="edge optional" d="M450 584h110q70 0 70 70v169"/>
+        <path class="edge" d="M750 437v35"/>
+        <path class="edge" d="M750 542v35"/>
+        <path class="edge" d="M590 525 230 600"/>
+        <path class="edge" d="M910 525 1110 600"/>
+        <path class="edge" d="M750 677v39"/>
+        <path class="edge" d="M650 648 230 720"/>
+        <path class="edge" d="M850 648 685 823"/>
+        <path class="edge" d="M1110 679v74q0 70-70 70h-130"/>
+        <path class="edge" d="M230 679v41"/>
+        <path class="edge" d="M750 790v33"/>
+        <path class="edge" d="M910 868h65"/>
+        <path class="edge" d="M1225 868h80"/>
+        <path class="edge optional" d="M1100 908 910 998"/>
+        <path class="edge" d="M750 913v45"/>
+        <path class="edge" d="M750 1058v40"/>
+        <path class="edge" d="M370 1123h220"/>
+        <path class="edge" d="M750 1178v45"/>
+        <path class="edge" d="M850 1268h110"/>
+        <path class="edge" d="M750 1313v54"/>
+        <path class="edge" d="M1070 1308v30q0 61-61 61h-99"/>
+        <path class="edge" d="M750 1431v48"/>
+        <path class="edge" d="M910 1510h60"/>
+        <path class="edge" d="M750 1541v26"/>
+        <path class="edge" d="M1095 1541v61h-240"/>
+        <path class="edge optional" d="M245 1292v310h400"/>
+        <path class="edge" d="M590 1399h-50v-994q0-12 12-12h38"/>
+        <path class="edge optional" d="M855 1602h155"/>
+        <path class="edge optional" d="M855 1602h405"/>
+        <path class="edge optional" d="M230 790H50v609h540"/>
+        <path class="edge optional" d="M1485 908v491h-575"/>
+        <path class="edge optional" d="M910 753h60"/>
+        <path class="edge optional" d="M1250 755h240v-645h-1020v372h-20"/>
+        <path class="edge optional" d="M450 584h50v666h-130"/>
+
+        <text class="edge-label" x="500" y="316">No</text>
+        <text class="edge-label" x="766" y="362">Yes</text>
+        <text class="edge-label" x="342" y="550">skip; keep words</text>
+        <text class="edge-label" x="553" y="570">batch / no verdict</text>
+        <text class="edge-label" x="930" y="570">extract now</text>
+        <text class="edge-label" x="920" y="738">400-call cap</text>
+        <text class="edge-label" x="910" y="850">model fails</text>
+        <text class="edge-label" x="1240" y="850">2 failures</text>
+        <text class="edge-label" x="932" y="965">retry succeeds</text>
+        <text class="edge-label" x="889" y="1250">Yes</text>
+        <text class="edge-label" x="766" y="1350">No / later</text>
+        <text class="edge-label" x="900" y="1490">Saved build</text>
+        <text class="edge-label" x="1058" y="1588">successful graph updates</text>
+        <text class="edge-label" x="490" y="1236">stop / build failure</text>
+        <text class="edge-label" x="750" y="1562">Live run</text>
+        <text class="edge-label" x="388" y="1590">existing version</text>
+        <text class="edge-label" x="1320" y="100">finish later</text>
+
+        <g class="state start">
+          <ellipse cx="750" cy="65" rx="150" ry="29"/>
+          <text x="750" y="71">Captions / typed thoughts</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="129" width="320" height="70" rx="14"/>
+          <text x="750" y="158">Save transcript</text>
+          <text class="sub" x="750" y="181">Recording works independently</text>
+        </g>
+        <g class="state">
+          <polygon points="750,231 850,282 750,337 650,282"/>
+          <text x="750" y="276">Consent + account?</text>
+          <text class="sub" x="750" y="298">Both needed for live analysis</text>
+        </g>
+        <g class="state">
+          <rect x="110" y="350" width="340" height="65" rx="14"/>
+          <text x="280" y="379">Record only</text>
+          <text class="sub" x="280" y="400">No live model calls</text>
+        </g>
+        <g class="state">
+          <rect x="110" y="450" width="340" height="65" rx="14"/>
+          <text x="280" y="479">Understand / Read it again</text>
+          <text class="sub" x="280" y="500">Requested later by a person</text>
+        </g>
+        <g class="state">
+          <rect x="110" y="550" width="340" height="68" rx="14"/>
+          <text x="280" y="579">Build a separate graph version</text>
+          <text class="sub" x="280" y="602">Rebuild turns beside the current version</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="373" width="320" height="64" rx="14"/>
+          <text x="750" y="402">Finish a speaking turn</text>
+          <text class="sub" x="750" y="423">Speaker change, silence or long-turn split</text>
+        </g>
+        <g class="state ai">
+          <rect x="590" y="472" width="320" height="70" rx="14"/>
+          <text x="750" y="501">Triage advises in parallel</text>
+          <text class="sub" x="750" y="524">Cannot write to the graph</text>
+        </g>
+        <g class="state">
+          <rect x="90" y="600" width="280" height="79" rx="14"/>
+          <text x="230" y="630">Skip extraction</text>
+          <text class="sub" x="230" y="653">Transcript stays; open replies cannot be skipped</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="577" width="320" height="100" rx="14"/>
+          <text x="750" y="608">Queue a batch</text>
+          <text class="sub" x="750" y="632">Up to 8 turns or 12 seconds</text>
+          <text class="sub" x="750" y="654">Saved builds batch without live Triage</text>
+        </g>
+        <g class="state">
+          <rect x="970" y="600" width="280" height="79" rx="14"/>
+          <text x="1110" y="630">Extract now</text>
+          <text class="sub" x="1110" y="653">Urgent decision, commitment or correction</text>
+        </g>
+        <g class="state warning">
+          <rect x="90" y="720" width="280" height="70" rx="14"/>
+          <text x="230" y="749">Leave turn in transcript</text>
+          <text class="sub" x="230" y="772">Wrap-up can still read it</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="716" width="320" height="74" rx="14"/>
+          <text x="750" y="746">Flush queued work</text>
+          <text class="sub" x="750" y="770">Full batch, wait limit or recording end</text>
+        </g>
+        <g class="state warning">
+          <rect x="970" y="720" width="280" height="70" rx="14"/>
+          <text x="1110" y="749">Live cap: pause analysis</text>
+          <text class="sub" x="1110" y="772">400 calls per recording; capture continues</text>
+        </g>
+        <g class="state ai">
+          <rect x="590" y="823" width="320" height="90" rx="14"/>
+          <text x="750" y="853">Extract topics and items</text>
+          <text class="sub" x="750" y="877">Fresh call; proposes, never decides alone</text>
+          <text class="sub" x="750" y="898">Same step for live and saved batches</text>
+        </g>
+        <g class="state ai">
+          <rect x="975" y="828" width="250" height="80" rx="14"/>
+          <text x="1100" y="857">Retry once</text>
+          <text class="sub" x="1100" y="880">A new call with supplied context</text>
+        </g>
+        <g class="state failure">
+          <rect x="1305" y="828" width="180" height="80" rx="14"/>
+          <text x="1395" y="855">Drop from live queue</text>
+          <text class="sub" x="1395" y="879">Transcript remains saved</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="958" width="320" height="100" rx="14"/>
+          <text x="750" y="988">Check quotes, IDs and rules</text>
+          <text class="sub" x="750" y="1012">Reject and log invalid changes</text>
+          <text class="sub" x="750" y="1034">Apply the valid remainder</text>
+        </g>
+        <g class="state human">
+          <rect x="90" y="1080" width="280" height="86" rx="14"/>
+          <text x="230" y="1110">Person edits the graph</text>
+          <text class="sub" x="230" y="1134">Human changes outrank model proposals</text>
+          <text class="sub" x="230" y="1155">And carry forward to a rebuild</text>
+        </g>
+        <g class="state success">
+          <rect x="590" y="1098" width="320" height="80" rx="14"/>
+          <text x="750" y="1128">Update graph + history</text>
+          <text class="sub" x="750" y="1152">Evidence and accepted changes are saved</text>
+        </g>
+        <g class="state">
+          <polygon points="750,1223 850,1268 750,1313 650,1268"/>
+          <text x="750" y="1263">Connect due?</text>
+          <text class="sub" x="750" y="1285">Live: every 4; saved: every 6 if 2+ remain</text>
+          <text class="sub" x="750" y="1303">Early request; busy means defer</text>
+        </g>
+        <g class="state ai">
+          <rect x="960" y="1228" width="220" height="80" rx="14"/>
+          <text x="1070" y="1258">Connect</text>
+          <text class="sub" x="1070" y="1282">Link answers, owners, changes</text>
+        </g>
+        <g class="state">
+          <rect x="590" y="1367" width="320" height="64" rx="14"/>
+          <text x="750" y="1396">Next turn or recording ends</text>
+          <text class="sub" x="750" y="1417">Loop for speech; recording end goes to Wrap up</text>
+        </g>
+        <g class="state ai">
+          <rect x="590" y="1479" width="320" height="62" rx="14"/>
+          <text x="750" y="1508">Wrap up + short summary</text>
+          <text class="sub" x="750" y="1529">Review transcript and final graph</text>
+        </g>
+        <g class="state warning">
+          <rect x="120" y="1208" width="250" height="84" rx="14"/>
+          <text x="245" y="1238">Paused / stopped / failed build</text>
+          <text class="sub" x="245" y="1262">Existing version stays current, if any</text>
+          <text class="sub" x="245" y="1282">Until a rebuild succeeds</text>
+        </g>
+        <g class="state success">
+          <rect x="970" y="1479" width="250" height="62" rx="14"/>
+          <text x="1095" y="1508">Build succeeds?</text>
+          <text class="sub" x="1095" y="1529">Switch current version only now</text>
+        </g>
+        <g class="state finish">
+          <ellipse cx="750" cy="1602" rx="105" ry="35"/>
+          <text x="750" y="1608">Current map + brief</text>
+        </g>
+        <g class="state">
+          <rect x="1010" y="1570" width="205" height="70" rx="14"/>
+          <text x="1112" y="1599">Series themes</text>
+          <text class="sub" x="1112" y="1622">Optional; 4 topics / 2 meetings</text>
+        </g>
+        <g class="state">
+          <rect x="1260" y="1570" width="210" height="70" rx="14"/>
+          <text x="1365" y="1599">Prototype path</text>
+          <text class="sub" x="1365" y="1622">Separate eligibility and checks</text>
+        </g>
+      </svg>
+    </div>
+    <div class="key" aria-label="Diagram legend">
+      <span><i class="swatch"></i> App state or check</span>
+      <span><i class="swatch ai"></i> Fresh model call</span>
+      <span><i class="swatch human"></i> Person-owned change</span>
+      <span><i class="swatch optional"></i> Conditional or optional route</span>
+    </div>
+    <p class="footnote">Live analysis needs prior consent and an available GitHub Copilot account. Turning it on part-way follows new words from that point; reading earlier words is a separate saved-meeting build.</p>
+  </section>
+
+  <section aria-label="Flow notes">
+    <div class="notes">
+      <article>
+        <small>Routing and retries</small>
+        <h3>Triage can’t lose the transcript</h3>
+        <p>It advises <strong>extract now</strong>, <strong>batch</strong> or <strong>skip</strong>, but a late, failed or malformed verdict falls back to normal batching. Replies to questions and turns touching open items are not skipped. A failed Extract is retried once; after two failures it leaves the live queue, but wrap-up can still read the saved words. Wrap-up takes the place of the final Connect when recording ends.</p>
+      </article>
+      <article>
+        <small>Checks and versions</small>
+        <h3>Proposals are checked before they stick</h3>
+        <p>The app verifies quoted words, references and graph rules. Invalid changes are rejected and logged while valid changes can still apply. A saved analysis builds beside the current graph; stopping or failing leaves the old version in use. Human edits are carried forward and models cannot overwrite them.</p>
+      </article>
+      <article>
+        <small>Optional work</small>
+        <h3>Series work stays outside the graph</h3>
+        <p>Topic matching and themes belong to the meeting series, not an occurrence graph. Theme detection is considered only with at least four topics across two or more meetings. Prototypes follow their own consent, eligibility and safety checks.</p>
+      </article>
+    </div>
+    <p class="footnote">For exact node statuses, transitions and edge rules, see the <a href="graph-model.md">graph model</a>. For detailed live and saved processing behavior, see <a href="meeting-graph-flow.html">Meeting graph flow</a> and the <a href="graph-pipeline.md">pipeline notes</a>.</p>
+  </section>
+  <footer><span>Boardroom Sketch · Meeting graph</span><a href="#top">Back to top ↑</a></footer>
+</main>
+</body>
+</html>
