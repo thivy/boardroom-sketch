@@ -1,11 +1,5 @@
 import { bounds, regionClasses } from "../../shared/client/region";
-import {
-  accountKey,
-  type AccountRef,
-  type NoteLink,
-  type SketchPage,
-  type VisualNote,
-} from "@app/contracts";
+import { accountKey, type AccountRef, type NoteLink, type VisualNote } from "@app/contracts";
 import { Button, buttonVariants } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
@@ -13,12 +7,13 @@ import { FileInput, FileInputDropzone, FileInputTrigger } from "@app/ui/componen
 import { ImagesIcon, XIcon, ArrowLeftIcon } from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
 import { NoteFields, details } from "./fields";
-import { useWriteNote } from "./notes";
+import { useNotes, useWriteNote } from "./notes";
 import { preparePhoto, type Prepared } from "./photo";
 
 type Destination = {
   target: Extract<NoteLink["target"], { occurrenceId: number }>;
   label: string;
+  confidential: boolean;
 };
 type Origin =
   (Destination & { note?: never }) | { note: VisualNote; target?: never; label?: never };
@@ -78,24 +73,17 @@ export function AddNote(origin: Destination) {
 export function CaptureDialog({
   open,
   account,
-  sessions,
-  notes,
 }: {
   open: (id: string, parent: { occurrenceId: number }) => void;
   account?: AccountRef | null;
-  sessions: SketchPage[];
-  notes: VisualNote[];
 }) {
   const source = capture.useStore((s) => s.origin);
+  const notes = useNotes(!!source?.note);
   // Other photos can finish analysing while the file picker is open.
   const origin: Origin | undefined = source?.note
-    ? { note: notes.find((n) => n.id === source.note?.id) ?? source.note }
+    ? { note: notes.data?.find((n) => n.id === source.note?.id) ?? source.note }
     : source;
-  const locked =
-    origin?.note?.confidential ||
-    sessions.some(
-      (p) => p.occurrence.id === origin?.target?.occurrenceId && p.occurrence.confidential,
-    );
+  const locked = origin?.note ? origin.note.confidential : !!origin?.confidential;
   const disabled = capture.useStore((s) => s.disabled) || locked;
   const selected = account ? accountKey(account) : undefined;
   const items = capture.useStore((s) => s.items);

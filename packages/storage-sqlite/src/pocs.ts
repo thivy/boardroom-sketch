@@ -121,6 +121,11 @@ export function pocsSqlite(db: Database): PocStore {
   const selectAll = db.prepare(
     `SELECT p.* FROM pocs p WHERE (? IS NULL OR p.occurrence_id = ?) AND ${VISIBLE} ORDER BY p.id DESC`,
   );
+  const nextTest = db.prepare(`
+    SELECT p.id, p.title, v.id AS versionId, v.version
+    FROM pocs p LEFT JOIN poc_versions v ON v.poc_id = p.id AND p.state = 'testing' AND v.state = 'testing'
+    WHERE p.state NOT IN ('ready', 'failed', 'cancelled') AND ${VISIBLE}
+    ORDER BY v.id IS NULL, p.id DESC, v.version DESC LIMIT 1`);
   const selectOne = db.prepare(`SELECT p.* FROM pocs p WHERE p.id = ? AND ${VISIBLE}`);
   const selectUnfinished = db.prepare(`
     SELECT * FROM pocs
@@ -216,6 +221,22 @@ export function pocsSqlite(db: Database): PocStore {
     async list({ occurrenceId } = {}) {
       const only = occurrenceId ?? null;
       return (selectAll.all(only, only) as PocRow[]).map(toPoc);
+    },
+
+    async testQueue() {
+      const job = nextTest.get() as {
+        id: number;
+        title: string;
+        versionId: number | null;
+        version: number | null;
+      } | null;
+      return {
+        active: !!job,
+        waiting:
+          job && job.versionId !== null && job.version !== null
+            ? { id: job.id, title: job.title, versionId: job.versionId, version: job.version }
+            : null,
+      };
     },
 
     async get(id) {

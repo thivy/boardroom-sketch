@@ -6,6 +6,7 @@ import { migrate, openDatabase } from "./database";
 import { graphSqlite } from "./graph";
 import { graphMigration } from "./graph-schema";
 import { housekeepingSqlite } from "./housekeeping";
+import { librarySqlite } from "./library";
 import { pipelineLogSqlite } from "./pipeline-log";
 import { pocsSqlite } from "./pocs";
 import { seriesSqlite } from "./series";
@@ -57,6 +58,79 @@ async function record(
   await transcripts.endSession(session.id, at + minutes * 60_000, "stopped");
   return session;
 }
+
+describe("workspace library", () => {
+  test("pages tied timestamps without duplicates and keeps live sessions above filtered results", async () => {
+    const app = setUp();
+    const library = librarySqlite(app.db, app.transcripts);
+    const ids = [];
+    for (let i = 0; i < 17; i++) {
+      const session = await app.transcripts.startSession(
+        { id: `m${i}`, title: `Meeting ${i}` },
+        T0,
+      );
+      await app.transcripts.endSession(session.id, T0 + HOUR, "ended");
+      ids.unshift(session.occurrenceId);
+    }
+    const live = await app.transcripts.startSession(
+      { id: "thought:live", title: "Thinking" },
+      T0,
+      "thought",
+    );
+    const first = await library.pages({ list: false, kind: "meeting" });
+    expect(first.total).toBe(ids.length);
+    expect(first.pages[0].occurrence.id).toBe(live.occurrenceId);
+    expect(first.next).not.toBeNull();
+    await app.house.deleteOccurrence(first.next!.id);
+    const next = await library.pages({ list: false, kind: "meeting", before: first.next! });
+    expect([...first.pages.slice(1), ...next.pages].map((p) => p.occurrence.id)).toEqual(ids);
+    expect(next.next).toBeNull();
+    expect((await library.pages({ list: true, kind: "thought" })).total).toBe(0);
+    expect(
+      (await library.index("recent")).filter((p) => p.occurrence.endedAt !== null),
+    ).toHaveLength(6);
+  });
+
+  test("only grid cards that show drawings include evidence; connections keep every decision", async () => {
+    const app = setUp();
+    const library = librarySqlite(app.db, app.transcripts);
+    const session = await record(app, T0, [line("a", "Choose checkout")]);
+    await record(app, T0 + HOUR, [line("b", "Follow up")]);
+    const { id: graphId } = await app.graph.ensureGraph(session.occurrenceId);
+    await app.graph.setSummary(graphId, { text: "Checkout review", at: T0 });
+    for (let i = 0; i < 3; i++) {
+      await app.graph.createNode({
+        graphId,
+        type: "decision",
+        status: "decided",
+        title: `Choice ${i}`,
+        evidence: [{ sessionId: session.id, captionId: "a", quote: "Choose checkout" }],
+      });
+      if (!i)
+        expect((await library.pages({ list: false })).pages[0]).toMatchObject({
+          summary: "Checkout review",
+          strokes: [],
+        });
+    }
+    const card = (await library.pages({ list: false })).pages[0];
+    expect(card.strokes).toHaveLength(3);
+    expect(card.durationMs).toBe(HOUR);
+    expect(card.occurrence).not.toHaveProperty("sessions");
+    expect(card.occurrence).not.toHaveProperty("speakers");
+    expect((await library.pages({ list: true })).pages[0]).toMatchObject({
+      summary: null,
+      strokes: [],
+      decisions: [],
+      captionCount: 2,
+    });
+    expect((await library.index("connections"))[0].decisions).toEqual([
+      "Choice 0",
+      "Choice 1",
+      "Choice 2",
+    ]);
+    expect((await library.index("recent"))[0].decisions).toEqual([]);
+  });
+});
 
 describe("occurrences", () => {
   test("a restart in one sitting stays in one occurrence; next week starts another", async () => {

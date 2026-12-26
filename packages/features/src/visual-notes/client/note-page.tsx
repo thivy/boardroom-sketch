@@ -1,4 +1,4 @@
-import { noteSessions, type NotePin, type SketchPage, type VisualNote } from "@app/contracts";
+import { noteSessions, type NotePin, type LibraryEntry, type VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import {
   Dialog,
@@ -42,7 +42,7 @@ type Props = {
   id: string;
   initialPin?: string;
   initialPhoto?: string;
-  pages: SketchPage[];
+  pages: LibraryEntry[];
   openMeeting: OpenMeeting;
   openPoc: (id: number, version: number) => void;
   openNote: OpenNote;

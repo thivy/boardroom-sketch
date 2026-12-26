@@ -20,7 +20,7 @@ function VisualNoteRoute() {
   const { noteId } = Route.useParams();
   const { pin, photo, occurrenceId } = Route.useSearch();
   const navigate = useNavigate();
-  const library = useLibrary();
+  const library = useLibrary("connections");
   return (
     <NotePage
       key={`${noteId}:${pin}:${photo}`}

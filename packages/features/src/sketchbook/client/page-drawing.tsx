@@ -1,55 +1,24 @@
-import type { SketchPage } from "@app/contracts";
-import { memo } from "react";
+import type { SketchPage, SketchStroke } from "@app/contracts";
+import { memo, useMemo } from "react";
+import { createStore } from "../../shared/client/create-store";
 import { pencilVar } from "../../shared/client/theme";
 import { FLOW_TYPES } from "../../shared/flow/flow-model";
-import { hash, seeded } from "../../shared/flow/hand";
-import { SAMPLES, streamThrough, type Line } from "../../shared/flow/line";
 
 const WIDTH = 320;
 const HEIGHT = 190;
-const COLUMNS = { speakers: 14, topics: 118, types: 204, outcomes: 306 };
 const OUTCOME_Y = { agreed: 0.16, open: 0.44, contested: 0.7, dropped: 0.9 } as const;
-
-function pathOf(line: Line, every = 2) {
-  let path = "";
-  for (let index = 0; index < SAMPLES; index += every) {
-    path += `${index === 0 ? "M" : "L"}${line[index * 2].toFixed(1)} ${line[index * 2 + 1].toFixed(1)}`;
-  }
-  return `${path}L${line.at(-2)!.toFixed(1)} ${line.at(-1)!.toFixed(1)}`;
-}
 
 const spread = (index: number, count: number) => HEIGHT * ((index + 1) / (count + 1));
 
-/** Strokes that never settled, for a meeting nobody has asked the app to understand. */
-function loosePaths(page: SketchPage) {
-  const { id, captionCount, speakers } = page.occurrence;
-  const random = seeded(hash(`page:${id}`));
-  const voices = Math.max(1, speakers.length);
-  return Array.from({ length: Math.min(26, 3 + Math.ceil(captionCount / 7)) }, (_, index) => {
-    const speaker = Math.floor(random() * voices);
-    const from = { x: COLUMNS.speakers, y: spread(speaker, voices) };
-    return {
-      key: String(index),
-      colour: speaker,
-      d: pathOf(
-        streamThrough([
-          from,
-          { x: from.x + 70 + random() * 170, y: from.y + (random() - 0.5) * 60 },
-        ]),
-      ),
-    };
-  });
-}
-
 function settledPaths(page: SketchPage) {
-  const topics = [...new Set(page.strokes.map((stroke) => stroke.topic))];
-  const types = FLOW_TYPES.filter((type) => page.strokes.some((stroke) => stroke.type === type));
-  const voices = Math.max(1, page.occurrence.speakers.length);
-  const gatesOf = (stroke: SketchPage["strokes"][number]) => [
-    `s${stroke.speaker}`,
-    `t${stroke.topic}`,
-    stroke.type,
-    stroke.outcome,
+  const topics = new Set(page.strokes.map(([, topic]) => topic)).size;
+  const types = FLOW_TYPES.filter((type) => page.strokes.some(([, , t]) => t === type));
+  const voices = Math.max(1, page.speakerCount);
+  const gatesOf = ([speaker, topic, type, outcome]: SketchStroke) => [
+    `s${speaker}`,
+    `t${topic}`,
+    type,
+    outcome,
   ];
   const through = new Map<string, number>();
   for (const gate of page.strokes.flatMap(gatesOf)) through.set(gate, (through.get(gate) ?? 0) + 1);
@@ -61,33 +30,27 @@ function settledPaths(page: SketchPage) {
     const step = Math.min(2.6, room / (through.get(gate) ?? 1));
     return (count % 2 === 0 ? 1 : -1) * Math.ceil(count / 2) * step;
   };
-  return page.strokes.map((stroke, index) => {
-    const line = streamThrough([
-      { x: COLUMNS.speakers, y: spread(stroke.speaker, voices) + lane(`s${stroke.speaker}`, 20) },
-      {
-        x: COLUMNS.topics,
-        y:
-          spread(topics.indexOf(stroke.topic), topics.length) +
-          lane(`t${stroke.topic}`, (HEIGHT * 0.8) / topics.length),
-      },
-      {
-        x: COLUMNS.types,
-        y:
-          spread(types.indexOf(stroke.type as (typeof types)[number]), types.length) +
-          lane(stroke.type, (HEIGHT * 0.8) / types.length),
-      },
-      { x: COLUMNS.outcomes, y: HEIGHT * OUTCOME_Y[stroke.outcome] + lane(stroke.outcome, 46) },
-    ]);
+  return page.strokes.map(([speaker, topic, type, outcome], index) => {
+    const a = (spread(speaker, voices) + lane(`s${speaker}`, 20)).toFixed(1);
+    const b = (spread(topic, topics) + lane(`t${topic}`, (HEIGHT * 0.8) / topics)).toFixed(1);
+    const c = (
+      spread(
+        types.findIndex((t) => t === type),
+        types.length,
+      ) + lane(type, (HEIGHT * 0.8) / types.length)
+    ).toFixed(1);
+    const d = (HEIGHT * OUTCOME_Y[outcome] + lane(outcome, 46)).toFixed(1);
     return {
       key: String(index),
-      colour: stroke.speaker,
-      outcome: stroke.outcome,
-      d: pathOf(line),
+      colour: speaker,
+      outcome,
+      // The same midpoint bends as streamThrough, without sampling dozens of points per stroke.
+      d: `M14 ${a}C66 ${a} 66 ${b} 118 ${b}C161 ${b} 161 ${c} 204 ${c}C255 ${c} 255 ${d} 306 ${d}`,
     };
   });
 }
 
-/** A meeting as a small drawing of its own, so it can be recognised. Unfinished ones look unfinished. */
+/** A meeting as a small drawing of its own, so it can be recognised. */
 export const PageDrawing = memo(function PageDrawing({
   page,
   className,
@@ -95,9 +58,25 @@ export const PageDrawing = memo(function PageDrawing({
   page: SketchPage;
   className?: string;
 }) {
-  const settled = page.strokes.length > 0;
+  const drawing = useMemo(() => createStore({ ready: false }), []);
+  const ready = drawing.useStore((state) => state.ready);
   return (
     <svg
+      ref={(element) => {
+        if (!element || ready) return;
+        if (typeof IntersectionObserver === "undefined") {
+          drawing.set({ ready: true });
+          return;
+        }
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting) drawing.set({ ready: true });
+          },
+          { rootMargin: "160px" },
+        );
+        observer.observe(element);
+        return () => observer.disconnect();
+      }}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       aria-hidden="true"
       fill="none"
@@ -105,17 +84,7 @@ export const PageDrawing = memo(function PageDrawing({
       strokeLinejoin="round"
       className={className}
     >
-      {!settled &&
-        loosePaths(page).map((stroke) => (
-          <path
-            key={stroke.key}
-            d={stroke.d}
-            strokeWidth="1.1"
-            opacity="0.55"
-            stroke={pencilVar(stroke.colour)}
-          />
-        ))}
-      {settled &&
+      {ready &&
         settledPaths(page).map((stroke) => (
           <path
             key={stroke.key}

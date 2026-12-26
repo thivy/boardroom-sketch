@@ -19,6 +19,7 @@ import { requestDestination } from "../../shared/client/meeting-focus";
 import { useLibrary, type OpenMeeting } from "./sketchbook";
 
 const finder = createStore({ query: "", open: false });
+export const useLibrarySearchOpen = () => finder.useStore((state) => state.open);
 
 function navigateResults(event: ReactKeyboardEvent<HTMLElement>) {
   if (event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
@@ -94,7 +95,7 @@ export function LibrarySearch({
   openMeeting: OpenMeeting;
   visual: (query: string) => ReactNode[];
 }) {
-  const open = finder.useStore((state) => state.open);
+  const open = useLibrarySearchOpen();
   const query = finder.useStore((state) => state.query);
   return (
     <Dialog open={open} onOpenChange={(open) => finder.set({ open, query: "" })}>

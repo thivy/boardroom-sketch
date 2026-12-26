@@ -2,7 +2,7 @@ import { AppShell } from "@app/features/app-shell";
 import { LiveRecordings, useRecordings } from "@app/features/captions/client";
 import { PocTester, PocViewer } from "@app/features/pocs/client";
 import { AccountChip, AccountDialog, useAccounts } from "@app/features/settings/client";
-import { LibrarySearch, useLibrary } from "@app/features/sketchbook/client";
+import { LibrarySearch, useLibrary, useLibrarySearchOpen } from "@app/features/sketchbook/client";
 import { CaptureDialog, noteResults, useNotes } from "@app/features/visual-notes/client";
 import { UpdateBanner } from "@app/features/updates/client";
 import { Toaster } from "@app/ui/components/toast";
@@ -46,7 +46,7 @@ export const openNote = (
 
 /** Everything around the pages, and what has to work on all of them. */
 function AppLayout() {
-  const notes = useNotes();
+  const notes = useNotes(useLibrarySearchOpen());
   const accounts = useAccounts();
   const navigate = useNavigate();
   const { sidebarOpen } = Route.useRouteContext();
@@ -108,8 +108,6 @@ function AppLayout() {
       <Outlet />
       <CaptureDialog
         account={accounts.data?.current}
-        notes={notes.data ?? []}
-        sessions={library.data ?? []}
         open={(noteId, parent) =>
           void navigate({ to: "/notes/$noteId", params: { noteId }, search: parent })
         }

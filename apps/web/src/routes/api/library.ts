@@ -4,7 +4,7 @@ import { libraryHandlers } from "../../library-handlers";
 export const Route = createFileRoute("/api/library")({
   server: {
     handlers: {
-      GET: () => libraryHandlers.pages(),
+      GET: ({ request }) => libraryHandlers.pages(request),
     },
   },
 });

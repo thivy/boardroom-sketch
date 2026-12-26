@@ -1,14 +1,13 @@
 import {
-  OUTCOMES,
   headlineOf,
   outcomeOf,
   type KnownSpeaker,
+  type LibraryEntry,
   type LibraryStore,
   type NodeType,
   type Occurrence,
   type OpenAction,
   type Origin,
-  type Outcome,
   type PersonRole,
   type SearchHit,
   type SketchPage,
@@ -22,7 +21,8 @@ import { pocsMigration } from "./pocs";
 import { transcriptsMigration } from "./transcripts-schema";
 
 /** Strokes in a thumbnail. Past this they only darken the page. */
-const MAX_STROKES = 90;
+const MAX_STROKES = 30;
+const PAGE_SIZE = 12;
 const MAX_HITS = 60;
 
 type NodeRow = {
@@ -49,8 +49,8 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-const group = <T extends { occurrence_id: number }>(rows: T[]) =>
-  Map.groupBy(rows, (row) => row.occurrence_id);
+type EntryRow = Omit<LibraryEntry["occurrence"], "confidential"> & { confidential: number };
+const occurrenceOf = (row: EntryRow) => ({ ...row, confidential: !!row.confidential });
 
 /** Reads across every meeting, for the sketchbook, search and "my actions". */
 export function librarySqlite(db: Database, transcripts: TranscriptStore): LibraryStore {
@@ -67,19 +67,53 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
   const NODE_COLUMNS =
     "g.occurrence_id, n.id, n.type, n.status, n.title, n.origin, n.attrs, t.title AS topic";
   const liveNodes = db.prepare(`SELECT ${NODE_COLUMNS} ${LIVE} ORDER BY n.created_at, n.rowid`);
-  const strokesOf = db.prepare(`
-    SELECT DISTINCT g.occurrence_id, COALESCE(w.merged_into, w.id) AS node_id, c.speaker_id, c.id AS caption
-    FROM graph_evidence v
-    JOIN graph_ops op ON op.id = v.op_id
-    JOIN graphs g ON g.id = op.graph_id AND g.state = 'current'
-    JOIN graph_nodes w ON w.id = op.node_id
-    JOIN captions c ON c.id = v.caption_id
-    ORDER BY c.id`);
-  const summaries = db.prepare(
-    "SELECT occurrence_id, summary FROM graphs WHERE state = 'current' AND summary IS NOT NULL",
+  const running = `EXISTS (SELECT 1 FROM sessions s WHERE s.occurrence_id = o.id AND s.ended_at IS NULL)`;
+  const entries = `
+    SELECT o.id, o.kind, COALESCE(o.title, m.title) AS title, o.started_at AS startedAt,
+      o.confidential, CASE WHEN ${running} THEN NULL ELSE COALESCE(
+        (SELECT MAX(ended_at) FROM sessions WHERE occurrence_id = o.id), o.started_at) END AS endedAt
+    FROM occurrences o JOIN meetings m ON m.id = o.meeting_id WHERE o.deleted_at IS NULL`;
+  const newest = "ORDER BY o.started_at DESC, o.id DESC";
+  const recent = db.prepare(`${entries} AND NOT ${running} ${newest} LIMIT 6`);
+  const live = db.prepare(`${entries} AND ${running} ${newest}`);
+  const all = db.prepare(`${entries} ${newest}`);
+  const saved = `NOT ${running} AND (?1 IS NULL OR o.kind = ?1)`;
+  const total = db.prepare(
+    `SELECT COUNT(*) AS n FROM occurrences o WHERE o.deleted_at IS NULL AND ${saved}`,
   );
-  const pocCounts = db.prepare(
-    "SELECT occurrence_id, COUNT(*) AS n FROM pocs WHERE state = 'ready' GROUP BY occurrence_id",
+  const batch = db.prepare(`${entries} AND ${saved}
+    AND (?2 IS NULL OR (o.started_at, o.id) < (?2, ?3)) ${newest} LIMIT ${PAGE_SIZE + 1}`);
+  const metadata = db.prepare(`
+    SELECT (SELECT COUNT(*) FROM occurrences WHERE meeting_id = o.meeting_id AND deleted_at IS NULL) AS inSeries,
+      (SELECT COUNT(*) FROM pocs WHERE occurrence_id = o.id AND state = 'ready') AS pocs,
+      COALESCE(SUM(COALESCE(s.ended_at, ?2) - s.started_at), 0) AS durationMs,
+      COALESCE(SUM((SELECT COUNT(*) FROM captions WHERE session_id = s.id)), 0) AS captionCount
+    FROM occurrences o LEFT JOIN sessions s ON s.occurrence_id = o.id WHERE o.id = ?1`);
+  const cardNodes = db.prepare(`
+    SELECT n.type, n.status, n.origin,
+      CASE WHEN n.type IN ('topic','decision') THEN n.title END AS title
+    FROM graphs g JOIN graph_nodes n ON n.graph_id = g.id
+    WHERE g.occurrence_id = ? AND g.state = 'current' AND n.deleted_at IS NULL
+      AND n.merged_into IS NULL ORDER BY n.created_at, n.rowid`);
+  const decisionsOf = db.prepare(`SELECT g.occurrence_id, n.title, n.status ${LIVE}
+    AND n.type = 'decision' ORDER BY n.created_at, n.rowid`);
+  const speakersOf = db.prepare(`SELECT c.speaker_id FROM sessions s
+    JOIN captions c ON c.session_id = s.id WHERE s.occurrence_id = ?
+    GROUP BY c.speaker_id ORDER BY MIN(c.id)`);
+  const strokesOf = db.prepare(`
+    SELECT DISTINCT n.id, n.type, n.status, n.topic_id AS topic, c.speaker_id, c.id AS caption
+    FROM graphs g
+    JOIN graph_ops op ON op.graph_id = g.id
+    JOIN graph_evidence v ON v.op_id = op.id
+    JOIN graph_nodes w ON w.id = op.node_id
+    JOIN graph_nodes n ON n.id = COALESCE(w.merged_into, w.id) AND n.graph_id = g.id
+    JOIN captions c ON c.id = v.caption_id
+    WHERE g.occurrence_id = ? AND g.state = 'current' AND n.deleted_at IS NULL
+      AND n.merged_into IS NULL AND n.type NOT IN ('topic','entity')
+    ORDER BY c.id LIMIT ${MAX_STROKES}`);
+  const summaries = db.prepare(
+    `SELECT substr(json_extract(summary, '$.text'), 1, 240) AS text
+     FROM graphs WHERE occurrence_id = ? AND state = 'current' AND summary IS NOT NULL`,
   );
   const ownersOf = db.prepare(`
     SELECT np.speaker_id, p.name AS speaker, np.role
@@ -109,65 +143,95 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
     GROUP BY c.speaker_id ORDER BY occurrences DESC, p.name`);
 
   return {
-    async pages() {
-      const occurrences = await transcripts.listOccurrences();
-      const nodesBy = group(liveNodes.all() as NodeRow[]);
-      const strokesBy = group(
-        strokesOf.all() as { occurrence_id: number; node_id: string; speaker_id: string }[],
+    async index(scope) {
+      const rows = scope === "connections" ? all.all() : [...live.all(), ...recent.all()];
+      const decisions = Map.groupBy(
+        scope === "connections"
+          ? (decisionsOf.all() as Pick<NodeRow, "occurrence_id" | "title" | "status">[])
+          : [],
+        (row) => row.occurrence_id,
       );
-      const summaryBy = new Map(
-        (summaries.all() as { occurrence_id: number; summary: string }[]).map((row) => [
-          row.occurrence_id,
-          (JSON.parse(row.summary) as { text: string }).text,
-        ]),
-      );
-      const pocsBy = new Map(
-        (pocCounts.all() as { occurrence_id: number; n: number }[]).map((row) => [
-          row.occurrence_id,
-          row.n,
-        ]),
-      );
-      const series = Map.groupBy(occurrences, (item) => item.meetingId);
+      return (rows as EntryRow[]).map((row) => ({
+        occurrence: occurrenceOf(row),
+        decisions: (decisions.get(row.id) ?? [])
+          .filter((d) => outcomeOf(d.status) === "agreed")
+          .map((d) => d.title),
+      }));
+    },
 
-      return occurrences.map((occurrence): SketchPage => {
-        const nodes = nodesBy.get(occurrence.id) ?? [];
-        const items = nodes.filter((node) => node.type !== "topic" && node.type !== "entity");
-        const byId = new Map(items.map((node) => [node.id, node]));
-        const seat = new Map(occurrence.speakers.map((speaker, index) => [speaker.key, index]));
-        const outcomes = Object.fromEntries(OUTCOMES.map((name) => [name, 0])) as Record<
-          Outcome,
-          number
+    async pages({ kind, list, before }) {
+      const rows = batch.all(
+        kind ?? null,
+        before?.startedAt ?? null,
+        before?.id ?? null,
+      ) as EntryRow[];
+      const last = rows[PAGE_SIZE - 1];
+      const next = rows.length > PAGE_SIZE ? { startedAt: last.startedAt, id: last.id } : null;
+      const now = Date.now();
+      const pages = [
+        ...(before ? [] : (live.all() as EntryRow[])),
+        ...rows.slice(0, PAGE_SIZE),
+      ].map((row): SketchPage => {
+        const occurrence = occurrenceOf(row);
+        const stats = metadata.get(row.id, now) as Pick<
+          SketchPage,
+          "durationMs" | "captionCount" | "inSeries" | "pocs"
         >;
-        for (const item of items) outcomes[outcomeOf(item.status)]++;
-
+        const nodes = cardNodes.all(row.id) as Pick<
+          NodeRow,
+          "type" | "status" | "origin" | "title"
+        >[];
+        const items = nodes.filter((node) => node.type !== "topic" && node.type !== "entity");
+        const preview = !list && occurrence.endedAt !== null;
+        const decisions = preview
+          ? items
+              .filter((n) => n.type === "decision" && outcomeOf(n.status) === "agreed")
+              .slice(0, 2)
+              .map((n) => n.title.slice(0, 120))
+          : [];
+        const summary = preview
+          ? ((summaries.get(row.id) as { text: string } | null)?.text ?? null)
+          : null;
         const strokes: SketchStroke[] = [];
-        for (const stroke of strokesBy.get(occurrence.id) ?? []) {
-          const node = byId.get(stroke.node_id);
-          if (!node) continue;
-          strokes.push({
-            speaker: seat.get(stroke.speaker_id) ?? 0,
-            topic: node.topic,
-            type: node.type,
-            outcome: outcomeOf(node.status),
-          });
-          if (strokes.length === MAX_STROKES) break;
+        let speakerCount = 0;
+        if (preview && items.length && (decisions.length > 1 || !summary)) {
+          const evidence = strokesOf.all(row.id) as (Pick<NodeRow, "topic" | "type" | "status"> & {
+            speaker_id: string;
+          })[];
+          const speakers = speakersOf.all(row.id) as { speaker_id: string }[];
+          speakerCount = speakers.length;
+          const seats = new Map(speakers.map((speaker, index) => [speaker.speaker_id, index]));
+          const topics = new Map<string | null, number>();
+          for (const stroke of evidence) {
+            if (!topics.has(stroke.topic)) topics.set(stroke.topic, topics.size);
+            strokes.push([
+              seats.get(stroke.speaker_id) ?? 0,
+              topics.get(stroke.topic)!,
+              stroke.type,
+              outcomeOf(stroke.status),
+            ]);
+          }
         }
-
         return {
           occurrence,
+          ...stats,
+          speakerCount,
           hasGraph: nodes.length > 0,
           headline: headlineOf(items),
-          outcomes,
+          itemCount: items.length,
           strokes,
-          topics: nodes.filter((node) => node.type === "topic").map((node) => node.title),
-          decisions: items
-            .filter((node) => node.type === "decision" && outcomeOf(node.status) === "agreed")
-            .map((node) => node.title),
-          pocs: pocsBy.get(occurrence.id) ?? 0,
-          inSeries: series.get(occurrence.meetingId)?.length ?? 1,
-          summary: summaryBy.get(occurrence.id) ?? null,
+          topics:
+            preview && !strokes.length
+              ? nodes
+                  .filter((n) => n.type === "topic")
+                  .slice(0, 3)
+                  .map((n) => n.title.slice(0, 80))
+              : [],
+          decisions: strokes.length ? [] : decisions,
+          summary: strokes.length ? null : summary,
         };
       });
+      return { pages, next, total: (total.get(kind ?? null) as { n: number }).n };
     },
 
     async search(query) {

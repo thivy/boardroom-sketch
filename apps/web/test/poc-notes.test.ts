@@ -163,6 +163,10 @@ test("a standalone draft stays locked; a rejected sketch revision preserves the 
     expect(occurrenceId).toBeNull();
     expect(await transcripts.listOccurrences()).toEqual([]);
     const first = await wait(id);
+    expect(await pocs.testQueue()).toMatchObject({
+      active: true,
+      waiting: { id, versionId: first.id, version: first.version },
+    });
     expect(first.pins.map((p) => p.pinId)).toEqual(["guest", "pay"]);
     expect(prompts[0]).toContain("leads to control 2");
     expect(prompts[0]).toContain("Keep desktop checkout");
@@ -171,6 +175,7 @@ test("a standalone draft stays locked; a rejected sketch revision preserves the 
     expect(page.headers.get("Content-Security-Policy")).toContain("sandbox allow-scripts");
     expect(await page.text()).not.toContain(board.id);
     await workshop.tested(first.id, id, pass);
+    expect(await pocs.testQueue()).toEqual({ active: false, waiting: null });
     const comparison = {
       action: "compare",
       pocId: id,

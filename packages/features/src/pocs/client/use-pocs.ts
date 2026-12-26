@@ -72,8 +72,9 @@ export function usePocs(occurrenceId: number, recording: boolean) {
 }
 
 /** Every prototype there is. The app looks regularly, because one can be built from any meeting. */
-export function useAllPocs() {
+export function useAllPocs(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["pocs", "all"],
     queryFn: () => request<PocList>("/api/pocs"),
     refetchInterval: (query) => every(query.state.data, 10_000),

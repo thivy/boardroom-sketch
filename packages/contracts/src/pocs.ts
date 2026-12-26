@@ -103,8 +103,14 @@ export type PocSuggestion = {
   why: string;
 };
 
+export type PocTestQueue = {
+  active: boolean;
+  waiting: { id: number; title: string; versionId: number; version: number } | null;
+};
+
 export interface PocStore {
   list(filter?: { occurrenceId?: number }): Promise<Poc[]>;
+  testQueue(): Promise<PocTestQueue>;
   get(id: number): Promise<Poc | undefined>;
   create(input: {
     occurrenceId: number | null;

@@ -6,7 +6,7 @@ import {
   type OccurrenceTranscript,
   type OpenAction,
   type Poc,
-  type SketchPage,
+  type LibraryEntry,
   type VisualNote,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
@@ -114,7 +114,7 @@ type Props = {
   note: VisualNote;
   notes: VisualNote[];
   pin?: NotePin;
-  pages: SketchPage[];
+  pages: LibraryEntry[];
   openNote: OpenNote;
   openMeeting: OpenMeeting;
   openPoc: (id: number, version: number) => void;

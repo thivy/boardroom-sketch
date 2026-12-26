@@ -14,8 +14,9 @@ export const imageUrl = (id: string, thumb = false) =>
 const key = ["visual-notes"];
 const url = "/api/visual-notes";
 
-export function useNotes() {
+export function useNotes(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: key,
     queryFn: ({ signal }) => request<VisualNote[]>(url, { signal }),
     staleTime: 0,

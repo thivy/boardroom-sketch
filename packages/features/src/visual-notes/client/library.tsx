@@ -169,6 +169,7 @@ function RecoverNotes({ notes, occurrenceId }: { notes: VisualNote[]; occurrence
 export function SessionNotes({
   notes,
   occurrenceId,
+  confidential,
   title,
   open,
   onClose,
@@ -176,6 +177,7 @@ export function SessionNotes({
 }: {
   notes: VisualNote[];
   occurrenceId: number;
+  confidential: boolean;
   title: string;
   open: OpenNote;
   onClose: () => void;
@@ -191,7 +193,7 @@ export function SessionNotes({
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <AddNote target={{ occurrenceId }} label={title} />
+        <AddNote target={{ occurrenceId }} label={title} confidential={confidential} />
         <RecoverNotes notes={notes} occurrenceId={occurrenceId} />
       </div>
       {error ? (
@@ -202,7 +204,7 @@ export function SessionNotes({
         <NoteLibrary notes={items} open={open} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Capture a Post-it board here, or add one from a transcript line to link the exact moment.
+          Capture a Post-it board here, then use Connections to link the exact words.
         </p>
       )}
     </section>

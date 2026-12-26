@@ -1,8 +1,9 @@
+import type { PocTestQueue } from "@app/contracts";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { toast } from "@app/ui/components/toast";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useVisible } from "../../shared/client/use-visible";
-import { hasNote, useAllPocs, type PocList } from "./use-pocs";
+import { hasNote, type PocList } from "./use-pocs";
 import { hearFrame, openPoc, tellFrame, viewerState } from "./viewer-store";
 
 const LOAD_MS = 20_000;
@@ -13,7 +14,7 @@ type Report = { problems: string[]; dead: string[]; empty: boolean };
 /** Tests one version: waits for it to load, has it press its own buttons, and says what happened. */
 function runTest(
   frame: HTMLIFrameElement,
-  poc: { id: number; title: string; versionId: number; version: number },
+  poc: NonNullable<PocTestQueue["waiting"]>,
   queryClient: QueryClient,
 ) {
   let done = false;
@@ -85,17 +86,14 @@ function runTest(
  */
 export function PocTester() {
   const queryClient = useQueryClient();
-  const all = useAllPocs();
   const visible = useVisible();
-  const waiting = all.data?.pocs
-    .filter((poc) => poc.state === "testing")
-    .flatMap((poc) => {
-      const version = poc.versions.find((item) => item.state === "testing");
-      return version
-        ? [{ id: poc.id, title: poc.title, versionId: version.id, version: version.version }]
-        : [];
-    })
-    .at(0);
+  const queue = useQuery({
+    queryKey: ["pocs", "testing"],
+    queryFn: () => request<PocTestQueue>("/api/pocs?testing=1"),
+    enabled: visible,
+    refetchInterval: (query) => (query.state.data?.active ? 1_500 : 10_000),
+  });
+  const waiting = queue.data?.waiting;
   if (!waiting || !visible) return null;
   return (
     <iframe

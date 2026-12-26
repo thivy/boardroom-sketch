@@ -13,7 +13,14 @@ import {
 } from "@app/contracts";
 import { sameTarget, sources } from "../note-idea";
 import { accountProblem } from "../../shared/server/account-problem";
-import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
+import {
+  errorMessage,
+  idParam,
+  json,
+  queryParam,
+  readJson,
+  rejectNonJson,
+} from "../../shared/server/http";
 import { exportFileName } from "./export-file-name";
 import { VIEW_HEADERS } from "./policy";
 import {
@@ -54,6 +61,7 @@ export const failure = (error: unknown): Response => {
 
 /** `GET [?occurrence=<id>]`: the prototypes of one meeting, or of all of them, newest first. */
 export async function listPocs(request: Request, deps: PocHandlerDeps): Promise<Response> {
+  if (queryParam(request, "testing") === "1") return json(await deps.pocs.testQueue());
   const occurrenceId = idParam(request, "occurrence");
   const found = await deps.pocs.list({ occurrenceId });
   return json({

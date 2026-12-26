@@ -1,8 +1,9 @@
-import type { SketchPage } from "@app/contracts";
+import type { LibraryBatch, LibraryEntry, SketchPage } from "@app/contracts";
+import { Button } from "@app/ui/components/button";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Skeleton } from "@app/ui/components/skeleton";
 import { cn } from "@app/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRightIcon,
   AudioLinesIcon,
@@ -18,23 +19,17 @@ import {
 import { cloneElement, type ReactElement } from "react";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
-import {
-  clockTime,
-  duration,
-  friendlyDay,
-  plural,
-  recordedMs,
-  shortDay,
-} from "../../shared/client/format";
+import { clockTime, duration, friendlyDay, plural, shortDay } from "../../shared/client/format";
 import { PageDrawing } from "./page-drawing";
 
 export type OpenMeeting = (occurrenceId: number) => ReactElement<Record<string, unknown>>;
 const book = createStore({ layout: "grid", filter: "all" });
 
-export function useLibrary() {
+export function useLibrary(scope: "recent" | "connections" = "recent") {
   return useQuery({
-    queryKey: ["library"],
-    queryFn: () => request<SketchPage[]>("/api/library"),
+    queryKey: ["library", scope],
+    queryFn: ({ signal }) => request<LibraryEntry[]>(`/api/library?view=${scope}`, { signal }),
+    staleTime: 5000,
     refetchInterval: (query) =>
       query.state.data?.some((page) => page.occurrence.endedAt === null) ? 5_000 : 30_000,
   });
@@ -42,12 +37,8 @@ export function useLibrary() {
 
 function Status({ page }: { page: SketchPage }) {
   const { ink, pencil } = page.headline;
-  if (!page.hasGraph) return page.occurrence.captionCount ? "Transcript only" : "No transcript";
-  if (!ink && !pencil)
-    return plural(
-      Object.values(page.outcomes).reduce((n, v) => n + v, 0),
-      "item",
-    );
+  if (!page.hasGraph) return page.captionCount ? "Transcript only" : "No transcript";
+  if (!ink && !pencil) return plural(page.itemCount, "item");
   return (
     <>
       <span className="inline-flex items-center gap-1.5">
@@ -77,7 +68,7 @@ function Preview({ page }: { page: SketchPage }) {
             {occurrence.title}
           </span>
         </div>
-        {page.strokes.length > 0 && (decisions.length > 1 || !summary) ? (
+        {page.strokes.length > 0 ? (
           <PageDrawing
             page={page}
             className="mt-1 h-24 w-full [--ink:#4d6390] [--graphite:#727886]"
@@ -95,7 +86,7 @@ function Preview({ page }: { page: SketchPage }) {
         ) : (
           <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-muted-foreground">
             <Icon className="size-7" />
-            {plural(occurrence.captionCount, "line")}
+            {plural(page.captionCount, "line")}
           </div>
         )}
         {!!topics.length && (
@@ -172,7 +163,7 @@ function PageCard({
             {list ? friendlyDay(occurrence.startedAt) : shortDay(occurrence.startedAt)},{" "}
             {clockTime(occurrence.startedAt)}
           </span>
-          <span>· {duration(recordedMs(occurrence.sessions))}</span>
+          <span>· {duration(page.durationMs)}</span>
           {inSeries > 1 && <span className={cn(!list && "sr-only")}>· Series of {inSeries}</span>}
         </p>
         {!list && page.pocs > 0 && (
@@ -216,15 +207,30 @@ const choices = [
 export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
   const layout = book.useStore((state) => state.layout);
   const filter = book.useStore((state) => state.filter);
-  const library = useLibrary();
-  const pages = library.data ?? [];
+  const library = useInfiniteQuery({
+    queryKey: ["library", "pages", layout, filter],
+    initialPageParam: null as LibraryBatch["next"],
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ view: layout });
+      if (filter !== "all") params.set("kind", filter);
+      if (pageParam) params.set("before", `${pageParam.startedAt}:${pageParam.id}`);
+      return request<LibraryBatch>(`/api/library?${params}`, { signal });
+    },
+    getNextPageParam: (last) => last.next,
+    staleTime: 5000,
+    refetchInterval: (query) => {
+      const batches = query.state.data?.pages;
+      if (batches?.[0]?.pages.some((page) => page.occurrence.endedAt === null)) return 5000;
+      // TanStack refetches every loaded batch, not just the first one.
+      return batches && batches.length > 1 ? false : 30000;
+    },
+  });
+  const pages = library.data?.pages.flatMap((batch) => batch.pages) ?? [];
+  const total = library.data?.pages[0].total ?? 0;
   const live = pages.filter((page) => page.occurrence.endedAt === null);
-  const rest = pages.filter(
-    ({ occurrence }) =>
-      occurrence.endedAt !== null && (filter === "all" || filter === occurrence.kind),
-  );
+  const rest = pages.filter(({ occurrence }) => occurrence.endedAt !== null);
   const groups = Map.groupBy(rest, ({ occurrence }) =>
-    rest.length < 14 ? "" : month.format(occurrence.startedAt),
+    total < 14 ? "" : month.format(occurrence.startedAt),
   );
   const card = (page: SketchPage, list: boolean) => (
     <li key={page.occurrence.id} className="min-w-0">
@@ -246,13 +252,13 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
           Sessions
-          {!!pages.length && (
+          {(!!pages.length || filter !== "all") && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-              {rest.length}
+              {total}
             </span>
           )}
         </h2>
-        {!!pages.length && (
+        {(!!pages.length || filter !== "all" || layout !== "grid" || library.isPending) && (
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <SegmentedControl
               aria-label="Session type"
@@ -317,6 +323,35 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
           </ul>
         </section>
       ))}
+      {library.hasNextPage && (
+        <Button
+          variant="outline"
+          className="justify-self-center"
+          disabled={library.isFetching}
+          onClick={() => void library.fetchNextPage()}
+          ref={(element) => {
+            if (
+              !element ||
+              library.isFetching ||
+              library.isFetchNextPageError ||
+              typeof IntersectionObserver === "undefined"
+            )
+              return;
+            const observer = new IntersectionObserver(
+              ([entry]) => {
+                if (!entry.isIntersecting) return;
+                observer.disconnect();
+                void library.fetchNextPage();
+              },
+              { rootMargin: "240px" },
+            );
+            observer.observe(element);
+            return () => observer.disconnect();
+          }}
+        >
+          {library.isFetchingNextPage ? "Loading…" : "Load more sessions"}
+        </Button>
+      )}
     </div>
   );
 }

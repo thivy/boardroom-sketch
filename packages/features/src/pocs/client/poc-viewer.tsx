@@ -361,7 +361,7 @@ export function PocViewer({
   const presenting = useViewer((state) => state.presenting);
   const pointing = useViewer((state) => state.pointing);
   const run = useViewer((state) => state.run);
-  const all = useAllPocs();
+  const all = useAllPocs(pocId !== undefined);
   const { act } = usePocActions();
 
   const poc = all.data?.pocs.find((item) => item.id === pocId);

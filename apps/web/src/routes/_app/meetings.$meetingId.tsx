@@ -165,6 +165,7 @@ function Meeting({ id }: { id: number }) {
           occurrence && (
             <SessionNotes
               notes={notes.data ?? []}
+              confidential={occurrence.confidential}
               error={notes.error?.message}
               occurrenceId={id}
               title={occurrence.title}

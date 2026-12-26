@@ -141,10 +141,14 @@ export type {
   PocState,
   PocStore,
   PocSuggestion,
+  PocTestQueue,
   PocVersion,
 } from "./pocs";
 export type {
   KnownSpeaker,
+  LibraryBatch,
+  LibraryEntry,
+  LibraryOptions,
   LibraryStore,
   OpenAction,
   SearchHit,

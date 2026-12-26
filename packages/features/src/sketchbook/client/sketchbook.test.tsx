@@ -8,19 +8,18 @@ function page(id: number, kind: "meeting" | "thought", live = false): SketchPage
   return {
     occurrence: {
       id,
-      meetingId: `${kind}:${id}`,
       kind,
       title: `Example ${id}`,
       startedAt: 1000,
       endedAt: live ? null : 60000,
-      captionCount: 1,
       confidential: false,
-      sessions: [],
-      speakers: [],
     },
+    durationMs: 59000,
+    captionCount: 1,
+    speakerCount: 0,
     hasGraph: false,
     headline: { ink: 0, pencil: 0 },
-    outcomes: { agreed: 0, open: 0, contested: 0, dropped: 0 },
+    itemCount: 0,
     strokes: [],
     topics: [],
     decisions: [],
@@ -80,10 +79,17 @@ test("filter and layout changes preserve meeting links and keep live sessions re
   const { createAgent } = await import("@ui-sdk/react/agent");
   const { SessionLibrary } = await import("./sketchbook");
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  client.setQueryData(
-    ["library"],
-    [page(1, "meeting", true), page(2, "meeting"), page(3, "thought")],
-  );
+  const live = page(1, "meeting", true);
+  const thought = page(3, "thought");
+  for (const layout of ["grid", "list"]) {
+    for (const filter of ["all", "thought"]) {
+      const pages = filter === "all" ? [live, page(2, "meeting"), thought] : [live, thought];
+      client.setQueryData(["library", "pages", layout, filter], {
+        pageParams: [null],
+        pages: [{ pages, total: pages.length - 1, next: null }],
+      });
+    }
+  }
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   const agent = createAgent();

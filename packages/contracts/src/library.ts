@@ -3,28 +3,40 @@ import type { NodePerson } from "./graph";
 import type { Occurrence } from "./transcripts";
 
 /** One line of a page's thumbnail: who said it (by position), what it was about, where it landed. */
-export type SketchStroke = {
-  speaker: number;
-  topic: string | null;
-  type: NodeType;
-  outcome: Outcome;
+export type SketchStroke = [speaker: number, topic: number, type: NodeType, outcome: Outcome];
+
+export type LibraryEntry = {
+  occurrence: Pick<Occurrence, "id" | "kind" | "title" | "startedAt" | "endedAt" | "confidential">;
+  decisions: string[];
 };
 
 /** An occurrence as the sketchbook shows it. */
-export type SketchPage = {
-  occurrence: Occurrence;
+export type SketchPage = LibraryEntry & {
+  durationMs: number;
+  captionCount: number;
+  speakerCount: number;
   hasGraph: boolean;
   headline: Headline;
-  outcomes: Record<Outcome, number>;
+  itemCount: number;
   /** Enough strokes to draw the page so it can be recognised, not all of them. */
   strokes: SketchStroke[];
   topics: string[];
-  /** Titles of decisions that were made. */
-  decisions: string[];
   pocs: number;
   /** How many occurrences its series has. */
   inSeries: number;
   summary: string | null;
+};
+
+export type LibraryOptions = {
+  kind?: Occurrence["kind"];
+  list: boolean;
+  before?: Pick<Occurrence, "startedAt" | "id">;
+};
+
+export type LibraryBatch = {
+  pages: SketchPage[];
+  total: number;
+  next: LibraryOptions["before"] | null;
 };
 
 export type SearchHit = {
@@ -54,7 +66,8 @@ export type KnownSpeaker = { key: string; name: string; occurrences: number };
 
 /** Reads across every meeting. It changes nothing. */
 export interface LibraryStore {
-  pages(): Promise<SketchPage[]>;
+  index(scope: "recent" | "connections"): Promise<LibraryEntry[]>;
+  pages(options: LibraryOptions): Promise<LibraryBatch>;
   search(query: string): Promise<SearchHit[]>;
   /** Actions nobody has finished, newest meeting first. */
   openActions(): Promise<OpenAction[]>;
