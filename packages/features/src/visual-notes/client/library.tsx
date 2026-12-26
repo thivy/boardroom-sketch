@@ -1,7 +1,7 @@
 import { type VisualNote, noteSessions, type OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
-import { ImagesIcon, LockKeyholeIcon, XIcon } from "lucide-react";
+import { ImagesIcon, LockKeyholeIcon, XIcon } from "@app/ui/components/icons";
 import { cloneElement } from "react";
 import { plural } from "../../shared/client/format";
 import { editor, selectPhoto, selectPin } from "./editor-store";

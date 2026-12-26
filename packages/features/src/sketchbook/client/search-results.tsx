@@ -10,7 +10,7 @@ import { Input } from "@app/ui/components/input";
 import { Kbd } from "@app/ui/components/kbd";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { FileTextIcon, SearchIcon, XIcon } from "lucide-react";
+import { FileTextIcon, SearchIcon, XIcon } from "@app/ui/components/icons";
 import { cloneElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { request } from "../../shared/client/api-request";
@@ -102,7 +102,7 @@ export function LibrarySearch({
         ref={shortcut}
         aria-label="Search workspace"
         aria-keyshortcuts="Control+k Meta+k"
-        className="flex h-8 w-full items-center gap-2.5 rounded-[10px] border bg-foreground/4 px-3 text-[13px] text-muted-foreground transition-colors hover:border-input hover:bg-muted"
+        className="h-7 w-full min-w-0 rounded-full border-transparent bg-muted text-muted-foreground hover:border-input"
       >
         <SearchIcon className="size-3.5 shrink-0" />
         <span className="flex-1 truncate text-start">

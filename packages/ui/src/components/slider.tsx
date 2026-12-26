@@ -18,13 +18,10 @@ function Slider({
 }: Omit<ComponentProps<typeof Root>, "children" | "aria-label"> & { "aria-label": string }) {
   return (
     <Root className={cn("min-w-0", className)} {...props}>
-      <SliderControl className="flex h-6 cursor-pointer touch-none items-center px-1.75 select-none">
-        <SliderTrack className="relative h-1 w-full rounded-full bg-input shadow-well">
-          <SliderIndicator className="h-full rounded-full bg-primary" />
-          <SliderThumb
-            aria-label={label}
-            className="top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-control ring-2 ring-primary transition-[scale] ease-spring hover:scale-120 has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring data-dragging:scale-120"
-          />
+      <SliderControl>
+        <SliderTrack>
+          <SliderIndicator />
+          <SliderThumb aria-label={label} />
         </SliderTrack>
       </SliderControl>
     </Root>

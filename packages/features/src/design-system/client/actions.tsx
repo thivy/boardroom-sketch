@@ -5,7 +5,7 @@ import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/
 import { Progress } from "@app/ui/components/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { Textarea } from "@app/ui/components/textarea";
-import { CheckCheckIcon, ListPlusIcon, PlusIcon, StarIcon } from "lucide-react";
+import { CheckCheckIcon, ListPlusIcon, PlusIcon, StarIcon } from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
 import { initials } from "../../shared/client/format";
 

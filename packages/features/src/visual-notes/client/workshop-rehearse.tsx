@@ -5,7 +5,12 @@ import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Textarea } from "@app/ui/components/textarea";
-import { ArrowRightIcon, CornerDownLeftIcon, GitBranchIcon, RotateCcwIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CornerDownLeftIcon,
+  GitBranchIcon,
+  RotateCcwIcon,
+} from "@app/ui/components/icons";
 import type { WorkshopProps } from "./workshop";
 import { Inspector, Picker } from "./workshop-layout";
 import { originalPin, reviewQuestion, type Step } from "./workshop-model";
@@ -91,7 +96,7 @@ export function Rehearse({ note, photo, pin, save, close }: WorkshopProps) {
           value={start.id}
           choose={chooseStep}
         />
-        <div className="space-y-2 rounded-panel bg-well p-3 shadow-well" aria-live="polite">
+        <div className="space-y-2 rounded-panel bg-well p-3" aria-live="polite">
           <div className="section-label">
             Step {route.length} · {board ? "Working board" : "Original photo"}
           </div>

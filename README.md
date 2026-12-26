@@ -17,7 +17,7 @@ Switch between document previews and a compact list, or filter by session type i
 4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
 5. **Try the ideas.** Strong ideas are built as small prototypes by themselves, up to three a meeting; any other has a **Build a POC** button. While one is presented, what people ask for collects in a list, and becomes the next version only when somebody chooses it.
 
-No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start microphone**, wait for **Listening**, then speak. Each completed phrase becomes a transcript line. **Stop microphone** finishes the last phrase. Pausing, hiding or leaving the page turns off the mic; start it again when ready. You can also type a line and press Enter.
+No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start microphone**, wait for **Listening**, then speak. Each completed phrase becomes a transcript line. **Stop microphone** finishes the last phrase. Pausing, hiding or leaving the page turns off the mic; start it again when ready. You can also type a line and press Enter. Switch between **Brief** and **Map** while recording. Brief shows your saved words until a summary is available, so it also works without Copilot.
 
 The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
@@ -44,7 +44,7 @@ Visual notes now recognise **physical Post-it notes only**. Drop, paste or choos
 
 Open `/design-system` on the web dev server for a working preview. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
 
-The app defaults to dark and remembers the light or dark choice in the sidebar. The shared [Tailwind theme](packages/ui/src/styles.css) uses native system fonts. Use [ui-sdk wrappers](packages/ui/src/components) for behavior, `Panel` with its header, body and footer for grouped content, `field-surface` for recessed inputs and `shadow-control` for raised controls. Reserve `shadow-float` for overlays and lifted cards. Use `motion-safe` for movement; reduced motion keeps state changes immediate.
+The app defaults to dark and remembers the light or dark choice in the sidebar. The [shared stylesheet](packages/ui/src/styles.css) imports ui-sdk’s default `@ui-sdk/core/web.css` in Tailwind’s components layer. Use [ui-sdk wrappers](packages/ui/src/components) for controls and Tailwind utilities for all app styling. Only runtime values such as board geometry and sampled colours use typed custom properties. Electron startup and the prototype frame compile separate Tailwind entries so they work offline.
 
 ## The repository
 
@@ -59,13 +59,13 @@ packages/features        One folder per feature, with a client and a server:
   pocs                   Prototypes: building, checking, showing, changing
   chat                   Questions about a meeting
   design-system          Interactive component previews with local sample data
-  sketchbook             Home, the sample, search, my actions, sharing
+  sketchbook             Home, the sample, search, my actions
   visual-notes           Photo capture, pins, evidence, reviews and editable workshop boards
   meeting                The page that brings those together
   settings               The GitHub account and preferences
   updates                The desktop app's updates
   shared                 What several features need, including the drawing itself
-packages/ui              Styled ui-sdk components and shared Tailwind theme.
+packages/ui              ui-sdk components, Hugeicons and shared Tailwind theme with thin native scrollbars.
 packages/contracts       Types and ports shared by client, server and adapters.
 packages/teams-cdp       Reads Teams captions over the Chrome DevTools Protocol.
 packages/agents          Agent definitions, GitHub accounts and the Copilot SDK runtime.

@@ -1,13 +1,6 @@
-import type { NoteImage, NotePhoto, NoteRect } from "@app/contracts";
+import type { NoteImage, NotePhoto } from "@app/contracts";
 
 export type Prepared = { photo: NotePhoto; image: NoteImage };
-export const bounds = ({ x, y, w, h }: NoteRect) => ({
-  left: `${x * 100}%`,
-  top: `${y * 100}%`,
-  width: `${w * 100}%`,
-  height: `${h * 100}%`,
-});
-
 /** Compare nine local patches so a reflection on one corner doesn't condemn the whole board. */
 export function checkPhoto({ data, width, height }: Pick<ImageData, "data" | "width" | "height">) {
   const warnings: NotePhoto["warnings"] = [];

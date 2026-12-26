@@ -1,5 +1,6 @@
 "use client";
 
+import { vars } from "@app/ui/lib/utils";
 import type { NotePhoto } from "@app/contracts";
 import type { ReactNode } from "react";
 import { Choice } from "./fields";
@@ -8,12 +9,11 @@ import { imageUrl } from "./notes";
 export function PhotoLayer({ photo, children }: { photo: NotePhoto; children?: ReactNode }) {
   return (
     <div
-      className="absolute inset-0 m-auto overflow-hidden rounded-control shadow-panel"
-      style={{
-        width: `min(100cqw, ${(100 * photo.width) / photo.height}cqh)`,
-        aspectRatio: `${photo.width}/${photo.height}`,
-        height: "fit-content",
-      }}
+      className="absolute inset-0 m-auto h-fit w-[min(100cqw,var(--fit))] aspect-(--ratio) overflow-hidden rounded-control"
+      style={vars({
+        "--fit": `${(100 * photo.width) / photo.height}cqh`,
+        "--ratio": `${photo.width}/${photo.height}`,
+      })}
     >
       <img
         draggable={false}

@@ -1,6 +1,6 @@
 import type { Gap, OccurrenceTranscript } from "./transcripts";
 
-export const transcriptTime = (at: number) => new Date(at).toLocaleTimeString("en-GB");
+const transcriptTime = (at: number) => new Date(at).toLocaleTimeString("en-GB");
 const stamp = (at: number) => new Date(at).toLocaleString("en-GB");
 
 const GAP_TEXT: Record<Gap["kind"], string> = {
@@ -11,7 +11,7 @@ const GAP_TEXT: Record<Gap["kind"], string> = {
 };
 
 /** The lines and the gaps between them, in the order they happened. */
-export function transcriptTimeline({ captions, gaps }: OccurrenceTranscript) {
+function transcriptTimeline({ captions, gaps }: OccurrenceTranscript) {
   const marks = gaps.map((gap) => ({
     at: gap.startedAt,
     text: `${GAP_TEXT[gap.kind]} from ${transcriptTime(gap.startedAt)}${gap.endedAt ? ` to ${transcriptTime(gap.endedAt)}` : ""}`,
@@ -25,7 +25,7 @@ export function transcriptTimeline({ captions, gaps }: OccurrenceTranscript) {
   return [...lines, ...marks].sort((a, b) => a.at - b.at);
 }
 
-export function transcriptHeading(transcript: OccurrenceTranscript) {
+function transcriptHeading(transcript: OccurrenceTranscript) {
   const { title, startedAt, endedAt } = transcript.occurrence;
   const recorded = `Recorded ${stamp(startedAt)}${endedAt ? ` to ${transcriptTime(endedAt)}` : ""}`;
   return { title, recorded };

@@ -13,7 +13,7 @@ import {
   ComboboxTrigger,
   type ListItem,
 } from "@ui-sdk/react/combobox";
-import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon, XIcon } from "@app/ui/components/icons";
 import { cn } from "@app/ui/lib/utils";
 import { buttonVariants } from "./button";
 import { InputGroup, InputGroupAddon } from "./input-group";
@@ -28,7 +28,7 @@ function ComboboxInput({
   return (
     <InputGroup className={className}>
       <Input
-        className="min-w-0 flex-1 bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-50"
+        className="min-w-0 flex-1 border-0 bg-transparent focus-visible:outline-none"
         {...props}
       />
       <InputGroupAddon align="inline-end">
@@ -50,7 +50,7 @@ function ComboboxContent({ className, sideOffset = 6, ...props }: ComponentProps
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "relative z-50 w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 transition-[opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 [--list-height:var(--available-height)]",
+        "z-50 w-(--anchor-width) min-w-36 [--list-height:var(--available-height)]",
         className,
       )}
       {...props}
@@ -106,15 +106,9 @@ function ComboboxItem<T extends string | number>({
   ...props
 }: Omit<ComponentProps<typeof Item<T>>, "children"> & { children?: ReactNode }) {
   return (
-    <Item
-      className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-lg py-1.5 pr-8 pl-2.5 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground",
-        className,
-      )}
-      {...props}
-    >
+    <Item className={className} {...props}>
       <span className="truncate">{children}</span>
-      <ComboboxItemIndicator className="absolute right-2.5">
+      <ComboboxItemIndicator className="ms-auto">
         <CheckIcon className="size-4" />
       </ComboboxItemIndicator>
     </Item>

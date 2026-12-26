@@ -3,7 +3,7 @@ import { Button } from "@app/ui/components/button";
 import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { Slider } from "@app/ui/components/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@app/ui/components/tooltip";
-import { PauseIcon, PlayIcon, RotateCcwIcon, RotateCwIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, RotateCcwIcon, RotateCwIcon } from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
 import { elapsed } from "../../shared/client/format";
 
@@ -56,7 +56,7 @@ export function Replay() {
         </span>
       </PanelHeader>
       <PanelBody className="gap-3">
-        <div className="grid gap-2 rounded-xl bg-well px-4 pt-4 pb-2 shadow-well">
+        <div className="grid gap-2 rounded-xl bg-well px-4 pt-4 pb-2">
           <svg aria-hidden="true" viewBox="0 0 270 50" className="w-full">
             {bars.map((height, offset) => {
               const at = (duration * offset) / bars.length;
@@ -112,7 +112,6 @@ export function Replay() {
         <Button
           size="icon-lg"
           aria-label={playing ? "Pause replay" : "Play replay"}
-          className="rounded-full"
           onClick={() =>
             replay.set({ playing: !playing, position: position === duration ? 0 : position })
           }

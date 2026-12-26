@@ -11,8 +11,8 @@ import {
   MenuRadioItem,
   MenuItemIndicator,
 } from "@ui-sdk/react/menu";
-import { CheckIcon } from "lucide-react";
 import { cn } from "@app/ui/lib/utils";
+import { CheckIcon } from "./icons";
 
 function DropdownMenuContent({
   className,
@@ -25,7 +25,7 @@ function DropdownMenuContent({
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 origin-(--transform-origin) overflow-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-float outline-none transition-[opacity,scale] ease-snap data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 overflow-auto",
         className,
       )}
       {...props}
@@ -39,15 +39,9 @@ function DropdownMenuRadioItem({
   ...props
 }: Omit<ComponentProps<typeof MenuRadioItem>, "children"> & { children?: ReactNode }) {
   return (
-    <MenuRadioItem
-      className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-xl py-1.5 pr-8 pl-2.5 text-[13px] outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8",
-        className,
-      )}
-      {...props}
-    >
+    <MenuRadioItem className={className} {...props}>
       {children}
-      <MenuItemIndicator className="absolute right-2.5">
+      <MenuItemIndicator className="ms-auto">
         <CheckIcon className="size-4" />
       </MenuItemIndicator>
     </MenuRadioItem>
@@ -55,19 +49,11 @@ function DropdownMenuRadioItem({
 }
 
 function DropdownMenuItem({ className, ...props }: ComponentProps<typeof MenuItem>) {
-  return (
-    <MenuItem
-      className={cn(
-        "flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13px] outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-foreground/8 [&_svg]:size-4 [&_svg]:text-muted-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <MenuItem className={className} {...props} />;
 }
 
 function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof MenuSeparator>) {
-  return <MenuSeparator className={cn("my-1 h-px bg-border", className)} {...props} />;
+  return <MenuSeparator className={cn("my-1", className)} {...props} />;
 }
 
 export {

@@ -2,7 +2,7 @@ import { Button } from "@app/ui/components/button";
 import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpIcon, PlusIcon, SquareIcon, XIcon } from "lucide-react";
+import { ArrowUpIcon, PlusIcon, SquareIcon, XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { askForAccount } from "../../shared/client/account-need";
 import { ApiError, request } from "../../shared/client/api-request";

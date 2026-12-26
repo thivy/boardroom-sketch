@@ -29,6 +29,9 @@ Run from the repo root (Bun is pinned in `packageManager`).
 
 ## Rules that apply everywhere
 
+- Use Hugeicons from `@app/ui/components/icons` for interface icons. Keep native scrollbars thin and reserve stable gutters on vertical scrolling regions; do not hide scrollbars.
+
+- Tailwind only for app-owned styling. No new handwritten CSS selectors, JSX `<style>` tags, inline style declarations or DOM style mutations. Use the existing Tailwind theme, utilities and ui-sdk defaults. Pass runtime values only as custom properties with `vars()` or `bounds()` and consume them in static Tailwind classes. Standalone HTML must bundle its own compiled Tailwind.
 - Server state on the client goes through TanStack Query. Other client state goes in Zustand stores (`react-state` skill). `useState`, `useReducer` and effect hooks are banned in features.
 - Form controls and disclosures (text fields, selects, checkboxes, radios, sliders, progress, collapsibles) come from `@app/ui/components`, which wraps ui-sdk. Never write a bare `<input>`, `<select>`, `<textarea>` or `<details>`, or a `role=` for one of them, in a feature.
 - A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.

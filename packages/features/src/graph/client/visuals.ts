@@ -5,10 +5,10 @@ import {
   type NodeType,
   type Outcome,
 } from "@app/contracts";
-import { BoxIcon, HashIcon, type LucideIcon } from "lucide-react";
+import { BoxIcon, HashIcon, type AppIcon } from "@app/ui/components/icons";
 import { TYPE_ICONS } from "../../shared/client/flow/icons";
 
-export const NODE_VISUALS: Record<NodeType, { label: string; icon: LucideIcon }> = {
+export const NODE_VISUALS: Record<NodeType, { label: string; icon: AppIcon }> = {
   topic: { label: "Topic", icon: HashIcon },
   proposal: { label: "Proposal", icon: TYPE_ICONS.proposal },
   decision: { label: "Decision", icon: TYPE_ICONS.decision },

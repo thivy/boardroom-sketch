@@ -20,12 +20,13 @@ function DialogContent({
 }: ComponentProps<typeof Content> & { bare?: boolean }) {
   return (
     <>
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/60 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <DialogBackdrop />
       <Content
+        data-slot={bare ? "fullscreen-dialog" : "dialog-content"}
         className={cn(
-          "fixed z-50 text-popover-foreground outline-none transition-[opacity,scale,translate] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
+          "fixed z-50",
           !bare &&
-            "top-1/2 left-1/2 grid max-h-[calc(100dvh-3rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-panel bg-card p-6 shadow-float ease-snap data-ending-style:scale-[0.98] data-starting-style:scale-[0.98]",
+            "inset-auto top-1/2 left-1/2 m-0 grid w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
           className,
         )}
         {...props}

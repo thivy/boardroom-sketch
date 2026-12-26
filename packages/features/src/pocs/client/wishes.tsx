@@ -2,7 +2,7 @@ import type { PocReference } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { useQuery } from "@tanstack/react-query";
-import { EarIcon, LoaderCircleIcon, Minimize2Icon } from "lucide-react";
+import { EarIcon, LoaderCircleIcon, Minimize2Icon } from "@app/ui/components/icons";
 import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
 import { plural } from "../../shared/client/format";
 import { isWorking, usePocActions, type PocView } from "./use-pocs";
@@ -70,7 +70,7 @@ export function Wishes({ poc, listening }: { poc: PocView; listening: boolean })
       {listOpen && wishes.length > 0 && (
         <section
           aria-label="What people asked for"
-          className="grid w-full animate-rise gap-3 rounded-3xl border bg-popover p-4 shadow-2xl"
+          className="grid w-full animate-rise gap-3 rounded-3xl border bg-popover p-4"
         >
           <ul className="grid gap-1.5">
             {wishes.map((wish) => (
@@ -102,7 +102,7 @@ export function Wishes({ poc, listening }: { poc: PocView; listening: boolean })
           )}
         </section>
       )}
-      <div className="flex items-center gap-1 rounded-full border bg-popover p-1 pl-3.5 text-[13px] opacity-75 shadow-xl transition-opacity hover:opacity-100 focus-within:opacity-100">
+      <div className="flex items-center gap-1 rounded-full border bg-popover p-1 pl-3.5 text-[13px] opacity-75 transition-opacity hover:opacity-100 focus-within:opacity-100">
         {listening ? (
           <button
             type="button"

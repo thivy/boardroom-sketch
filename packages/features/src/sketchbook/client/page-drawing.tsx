@@ -112,7 +112,7 @@ export const PageDrawing = memo(function PageDrawing({
             d={stroke.d}
             strokeWidth="1.1"
             opacity="0.55"
-            style={{ stroke: pencilVar(stroke.colour) }}
+            stroke={pencilVar(stroke.colour)}
           />
         ))}
       {settled &&
@@ -123,16 +123,15 @@ export const PageDrawing = memo(function PageDrawing({
             strokeWidth={stroke.outcome === "agreed" ? 1.7 : 1.2}
             opacity={stroke.outcome === "dropped" ? 0.35 : stroke.outcome === "agreed" ? 0.95 : 0.8}
             strokeDasharray={stroke.outcome === "dropped" ? "7 5" : undefined}
-            style={{
-              stroke:
-                stroke.outcome === "agreed"
-                  ? "var(--ink)"
-                  : stroke.outcome === "contested"
-                    ? "var(--red)"
-                    : stroke.outcome === "dropped"
-                      ? "var(--graphite)"
-                      : pencilVar(stroke.colour),
-            }}
+            stroke={
+              stroke.outcome === "agreed"
+                ? "var(--ink)"
+                : stroke.outcome === "contested"
+                  ? "var(--red)"
+                  : stroke.outcome === "dropped"
+                    ? "var(--graphite)"
+                    : pencilVar(stroke.colour)
+            }
           />
         ))}
     </svg>

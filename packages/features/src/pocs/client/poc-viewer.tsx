@@ -19,7 +19,7 @@ import {
   QuoteIcon,
   RotateCcwIcon,
   XIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, friendlyDay } from "../../shared/client/format";
@@ -73,7 +73,7 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
         />
       )}
       {!loaded && !offline && (
-        <div className="paper absolute inset-0 grid place-items-center">
+        <div className="bg-background absolute inset-0 grid place-items-center">
           <svg viewBox="0 0 400 250" aria-hidden="true" className="w-1/2 max-w-md text-ink">
             <path
               d="M14 18c90-7 280-6 372-1 5 70 4 150-1 216-120 7-260 6-371 1C9 160 10 90 14 18z"
@@ -97,8 +97,8 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
           className={cn(
             "absolute inset-x-0 z-10 flex items-center justify-center gap-3 p-4",
             offline && !loaded
-              ? "paper inset-y-0 flex-col text-center"
-              : "bottom-0 m-4 rounded-2xl border bg-popover text-popover-foreground shadow-xl",
+              ? "bg-background inset-y-0 flex-col text-center"
+              : "bottom-0 m-4 rounded-2xl border bg-popover text-popover-foreground",
           )}
         >
           <p className={offline && !loaded ? "font-pencil text-3xl" : "text-sm"}>
@@ -149,7 +149,7 @@ function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute inset-x-0 bottom-6 z-20 mx-auto w-fit max-w-xl animate-rise rounded-3xl border bg-popover px-6 py-4 text-center text-popover-foreground shadow-2xl"
+      className="pointer-events-none absolute inset-x-0 bottom-6 z-20 mx-auto w-fit max-w-xl animate-rise rounded-3xl border bg-popover px-6 py-4 text-center text-popover-foreground"
     >
       {!pointed ? (
         <p className="font-pencil text-2xl leading-tight">Point at any part of it</p>
@@ -383,7 +383,7 @@ export function PocViewer({
         bare
         className={cn(
           "flex flex-col overflow-hidden bg-background",
-          presenting ? "inset-0" : "inset-2 rounded-panel border shadow-float sm:inset-4",
+          presenting ? "inset-0" : "inset-2 rounded-panel border sm:inset-4",
         )}
         ref={(element: HTMLElement | null) => {
           stage = element;

@@ -10,8 +10,8 @@ import {
 } from "@app/contracts";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
-import { cn } from "@app/ui/lib/utils";
-import { SpeechIcon, WaypointsIcon } from "lucide-react";
+import { cn, vars } from "@app/ui/lib/utils";
+import { SpeechIcon, WaypointsIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement, type ReactNode } from "react";
 import { useRecently } from "../../shared/client/clock-store";
 import { createStore } from "../../shared/client/create-store";
@@ -445,8 +445,12 @@ export function FlowView({
       <div
         // A new function on every render, so it hears of every change in height.
         ref={(element) => (grows && !replaying ? noticeHeight(element) : undefined)}
-        style={grows && replaying ? { minHeight: tall } : undefined}
-        className={cn("ruled relative", grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1")}
+        style={vars({ "--replay-height": `${tall}px` })}
+        className={cn(
+          "ruled relative",
+          grows && replaying && "min-h-(--replay-height)",
+          grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1",
+        )}
       >
         {look === "graph" && graph && graph.nodes.length > 0 ? (
           <GraphCanvas

@@ -1,141 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="[scrollbar-width:thin] [scrollbar-gutter:stable]">
   <head>
     <meta charset="utf-8" />
     <title>Boardroom Sketch</title>
-    <style>
-      :root {
-        --paper: #18191c;
-        --ink: #aed1ff;
-        --text: #f4f4f6;
-        --muted: #b2b4c0;
-        --line: rgba(236, 231, 219, 0.24);
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: var(--paper);
-        color: var(--text);
-        font:
-          14px/1.5 system-ui,
-          sans-serif;
-        -webkit-app-region: drag;
-      }
-      main {
-        width: min(620px, 100% - 64px);
-      }
-      svg {
-        display: block;
-        width: 100%;
-        overflow: visible;
-        color: var(--ink);
-      }
-      #line {
-        stroke-dasharray: 1;
-        animation: draw 1.6s cubic-bezier(0.25, 0.5, 0.3, 1) infinite alternate;
-      }
-      .failed #line {
-        animation: none;
-        stroke-dasharray: 0.012 0.018;
-        color: #eab25a;
-      }
-      #note {
-        margin: 18px 0 0;
-        text-align: center;
-        color: var(--muted);
-        opacity: 0;
-        animation: appear 300ms 250ms forwards;
-      }
-      .failed #note {
-        display: none;
-      }
-      #problem {
-        margin-top: 36px;
-        -webkit-app-region: no-drag;
-      }
-      h1 {
-        margin: 0 0 6px;
-        font:
-          600 24px/1.2 system-ui,
-          sans-serif;
-        color: var(--ink);
-      }
-      p {
-        margin: 0;
-        color: var(--muted);
-      }
-      button {
-        margin: 20px 8px 0 0;
-        padding: 8px 18px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: none;
-        color: var(--text);
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      button:first-of-type {
-        border-color: var(--ink);
-        background: var(--ink);
-        color: #171c33;
-      }
-      :focus-visible {
-        outline: 2px solid var(--ink);
-        outline-offset: 3px;
-      }
-      details {
-        margin-top: 26px;
-        color: var(--muted);
-      }
-      summary {
-        width: fit-content;
-        cursor: pointer;
-      }
-      pre {
-        max-height: 36vh;
-        overflow: auto;
-        margin: 10px 0 0;
-        padding: 14px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        font:
-          12px/1.5 Consolas,
-          ui-monospace,
-          monospace;
-        white-space: pre-wrap;
-        word-break: break-word;
-      }
-      [hidden] {
-        display: none;
-      }
-      @keyframes draw {
-        from {
-          stroke-dashoffset: 1;
-        }
-        to {
-          stroke-dashoffset: 0;
-        }
-      }
-      @keyframes appear {
-        to {
-          opacity: 1;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #line {
-          animation: none;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
-    <main id="status">
-      <svg viewBox="0 0 800 12" fill="none" aria-hidden="true">
+  <body
+    class="grid min-h-screen place-items-center bg-[#18191c] font-sans text-sm leading-normal text-[#f4f4f6] [-webkit-app-region:drag]"
+  >
+    <main id="status" class="group w-[calc(100%-64px)] max-w-[620px]">
+      <svg
+        class="w-full overflow-visible text-[#aed1ff]"
+        viewBox="0 0 800 12"
+        fill="none"
+        aria-hidden="true"
+      >
         <path
           id="line"
+          class="[stroke-dasharray:1] motion-safe:animate-draw group-data-failed:animate-none group-data-failed:[stroke-dasharray:0.012_0.018] group-data-failed:text-[#eab25a]"
           d="M240 6H560"
           pathLength="1"
           stroke="currentColor"
@@ -143,15 +25,29 @@
           stroke-linecap="round"
         />
       </svg>
-      <p id="note" role="status">Opening your workspace</p>
-      <section id="problem" role="alert" hidden>
-        <h1 id="title"></h1>
-        <p>Your meetings are safe. They are kept on this computer.</p>
-        <button id="retry">Try again</button>
+      <p
+        id="note"
+        class="mt-[18px] text-center text-[#b2b4c0] motion-safe:animate-appear motion-safe:opacity-0 group-data-failed:hidden"
+        role="status"
+      >
+        Opening your workspace
+      </p>
+      <section
+        id="problem"
+        class="mt-9 [-webkit-app-region:no-drag] [&_button]:mt-5 [&_button]:mr-2 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:border [&_button]:border-[#ece7db3d] [&_button]:px-[18px] [&_button]:py-2 [&_button]:font-semibold [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-[#aed1ff]"
+        role="alert"
+        hidden
+      >
+        <h1 id="title" class="mb-1.5 text-2xl leading-[1.2] font-semibold text-[#aed1ff]"></h1>
+        <p class="text-[#b2b4c0]">Your meetings are safe. They are kept on this computer.</p>
+        <button id="retry" class="bg-[#aed1ff] text-[#171c33]">Try again</button>
         <button id="copy">Copy the details</button>
-        <details>
-          <summary>Technical details</summary>
-          <pre id="detail"></pre>
+        <details class="mt-[26px] text-[#b2b4c0]">
+          <summary class="w-fit cursor-pointer">Technical details</summary>
+          <pre
+            id="detail"
+            class="mt-2.5 max-h-[36vh] overflow-auto rounded-xl border border-[#ece7db3d] p-3.5 font-mono text-xs leading-normal whitespace-pre-wrap wrap-break-word [scrollbar-width:thin] [scrollbar-gutter:stable]"
+          ></pre>
         </details>
       </section>
     </main>
@@ -159,7 +55,7 @@
       const by = (id) => document.getElementById(id);
       // The desktop shell calls this when the server cannot start or stops.
       window.__showStartupError = ({ title, detail }) => {
-        by("status").className = "failed";
+        by("status").dataset.failed = "";
         by("title").textContent = title;
         by("detail").textContent = detail;
         by("problem").hidden = false;

@@ -1,0 +1,14 @@
+@theme prefix(br) {
+  --spacing: 0.25rem;
+}
+@tailwind utilities source(none);
+@source "./page.ts";
+
+@layer base {
+  * {
+    @apply br:[scrollbar-width:thin];
+  }
+  :where(html, textarea, .overflow-auto, .overflow-y-auto) {
+    @apply br:[scrollbar-gutter:stable];
+  }
+}

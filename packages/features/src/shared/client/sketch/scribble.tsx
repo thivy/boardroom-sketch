@@ -1,5 +1,5 @@
 import { cn } from "@app/ui/lib/utils";
-import { AudioLinesIcon, MicOffIcon } from "lucide-react";
+import { AudioLinesIcon, MicOffIcon } from "@app/ui/components/icons";
 import { SAMPLES, byHand, streamThrough } from "../../flow/line";
 
 /** A line as an SVG path, for the small drawings that sit in the page. */

@@ -1,6 +1,6 @@
 import { outcomeOf, type GraphNode } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon } from "@app/ui/components/icons";
 import { DOING, pocOfIdea } from "./poc-mark";
 import { ScreenOutline } from "./screen-outline";
 import { isWorking, useBuildPoc, usePocActions, usePocs } from "./use-pocs";

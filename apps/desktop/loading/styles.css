@@ -1,0 +1,23 @@
+@import "tailwindcss" source(none);
+@source "./index.html";
+
+@theme {
+  --animate-draw: draw 1.6s cubic-bezier(0.25, 0.5, 0.3, 1) infinite alternate;
+  --animate-appear: appear 300ms 250ms forwards;
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@app/ui/components/sidebar";
 import { Mark } from "@app/ui/components/mark";
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@app/ui/components/icons";
+import { cn } from "@app/ui/lib/utils";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { createStore } from "../shared/client/create-store";
 import { AppSidebar } from "./app-sidebar";
@@ -10,7 +11,7 @@ export type NavItem = {
   label: string;
   active?: boolean;
   detail?: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   /** The link the app builds with its router; the sidebar renders its button as this element. */
   link: ReactElement<Record<string, unknown>>;
 };
@@ -49,37 +50,36 @@ export function AppShell({
 }: AppShellProps) {
   const chosen = sidebar.useStore((state) => state.open);
   const openOnWide = sidebar.useStore((state) => state.openOnWide);
+  const open = wide ? openOnWide : (chosen ?? defaultOpen);
   return (
     <SidebarProvider
-      open={wide ? openOnWide : (chosen ?? defaultOpen)}
+      open={open}
       onOpenChange={(open) => sidebar.set(wide ? { openOnWide: open } : { open })}
-      className="h-dvh min-h-0 flex-col bg-sidebar"
+      className="h-dvh min-h-0 bg-sidebar py-1.5 pe-1.5 [--ui-radius:0.5rem] max-md:ps-1.5"
     >
-      <header className="relative flex h-12 shrink-0 items-center gap-2 px-3 [-webkit-app-region:drag]">
-        {cloneElement(
-          home,
-          {
-            "aria-label": "Back to Workspace",
-            className:
-              "rounded-lg transition-transform [-webkit-app-region:no-drag] motion-safe:hover:scale-105 motion-safe:active:scale-95",
-          },
-          <Mark />,
-        )}
-        <SidebarTrigger className="text-muted-foreground [-webkit-app-region:no-drag]" />
-        <div className="mx-auto w-[min(48%,27rem)] [-webkit-app-region:no-drag] sm:absolute sm:left-1/2 sm:-translate-x-1/2">
-          {search}
-        </div>
-        <div className="ms-auto flex items-center gap-2 [-webkit-app-region:no-drag]">
-          {account}
-          <WindowControls />
-        </div>
-      </header>
-      <div className="flex min-h-0 flex-1 pe-2 pb-2 max-md:ps-2">
-        <AppSidebar navItems={navItems} live={live} recent={recent} />
-        <SidebarInset className="canvas md:peer-data-[state=collapsed]:ms-2">
-          {children}
-        </SidebarInset>
-      </div>
+      <AppSidebar home={home} navItems={navItems} live={live} recent={recent} />
+      <SidebarInset className="min-w-0 overflow-hidden rounded-[10px] border bg-background [--bg:light-dark(#fafafa,#1c1c1f)] [--surface:var(--bg)] md:peer-data-[state=collapsed]:ms-1.5">
+        <header className="flex h-11 shrink-0 items-center gap-1.5 border-b px-2 [-webkit-app-region:drag]">
+          {cloneElement(
+            home,
+            {
+              "aria-label": "Back to Workspace",
+              className: cn(
+                "shrink-0 rounded-md [-webkit-app-region:no-drag]",
+                open && "md:hidden",
+              ),
+            },
+            <Mark />,
+          )}
+          <SidebarTrigger className="text-muted-foreground [-webkit-app-region:no-drag]" />
+          <div className="min-w-0 max-w-md flex-1 [-webkit-app-region:no-drag]">{search}</div>
+          <div className="ms-auto flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
+            {account}
+            <WindowControls />
+          </div>
+        </header>
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+      </SidebarInset>
     </SidebarProvider>
   );
 }

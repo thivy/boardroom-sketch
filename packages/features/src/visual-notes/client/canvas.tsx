@@ -12,7 +12,7 @@ import {
   ScanIcon,
   StickyNoteIcon,
   ImageIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import { useRef, type PointerEvent } from "react";
 import { editor, fit, focusRect, selectPin } from "./editor-store";
 import { imageUrl } from "./notes";

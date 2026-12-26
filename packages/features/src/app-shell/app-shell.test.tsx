@@ -1,0 +1,36 @@
+import { expect, test } from "bun:test";
+import { act } from "react";
+import { enterBrowser } from "../shared/client/test-browser";
+
+test("collapsing the sidebar keeps the toolbar and page together and removes hidden navigation from focus", async () => {
+  const leave = enterBrowser();
+  Object.defineProperty(window, "matchMedia", {
+    value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  });
+  const { createRoot } = await import("react-dom/client");
+  const { AppShell } = await import("./app-shell");
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  try {
+    await act(() =>
+      root.render(
+        <AppShell home={<a href="/" />} navItems={[]} recent={[]} search="Search">
+          <h1>Workspace</h1>
+        </AppShell>,
+      ),
+    );
+    const frame = box.querySelector("main")!;
+    const toggle = frame.querySelector<HTMLButtonElement>('[data-sidebar="trigger"]')!;
+    const sidebar = box.querySelector('[data-slot="sidebar-container"]')!;
+    const page = frame.querySelector("h1");
+    expect(page?.textContent).toBe("Workspace");
+    await act(() => toggle.click());
+    expect(sidebar.hasAttribute("inert")).toBe(true);
+    expect(frame.querySelector("h1")).toBe(page);
+    await act(() => toggle.click());
+    expect(sidebar.hasAttribute("inert")).toBe(false);
+  } finally {
+    await act(() => root.unmount());
+    leave();
+  }
+});

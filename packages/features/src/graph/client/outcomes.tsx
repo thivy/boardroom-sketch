@@ -8,7 +8,7 @@ import {
   type NodeType,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { ArrowRightIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, XIcon } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { shortDay } from "../../shared/client/format";

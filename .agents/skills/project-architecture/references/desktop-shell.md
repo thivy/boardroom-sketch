@@ -14,7 +14,7 @@
 - `src/preload.cjs` exposes only the narrow `window.boardroomSketch` API with context isolation and the sandbox
   enabled.
 - Every way of closing goes through `recordings.ask`: the window, the tray, quitting and installing an update.
-- `loading/index.html` is the pencil line while the server starts, and the plain message with **Try again** when it
+- `scripts/loading.ts` builds `loading/index.html` with Tailwind into `loading/dist` before development and packaging. This is the pencil line while the server starts, and the plain message with **Try again** when it
   does not. Set `BOARDROOM_SKETCH_DATA` to try the shell on another data folder.
 - The window has no native title bar. `AppHeader` marks CSS drag regions, and `window-controls.tsx`
   adds minimize, maximize and close through the preload bridge.

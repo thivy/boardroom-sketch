@@ -42,11 +42,9 @@ import { Route as ApiGraphLiveRouteImport } from './routes/api/graph.live'
 import { Route as ApiGraphNudgeRouteImport } from './routes/api/graph.nudge'
 import { Route as ApiGraphSeriesRouteImport } from './routes/api/graph.series'
 import { Route as ApiLibraryActionsRouteImport } from './routes/api/library.actions'
-import { Route as ApiLibraryExportRouteImport } from './routes/api/library.export'
 import { Route as ApiLibrarySearchRouteImport } from './routes/api/library.search'
 import { Route as ApiMeetingsItemRouteImport } from './routes/api/meetings.item'
 import { Route as ApiMeetingsLineRouteImport } from './routes/api/meetings.line'
-import { Route as ApiMeetingsTranscriptRouteImport } from './routes/api/meetings.transcript'
 import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
 import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
 import { Route as ApiPocsListenRouteImport } from './routes/api/pocs.listen'
@@ -219,11 +217,6 @@ const ApiLibraryActionsRoute = ApiLibraryActionsRouteImport.update({
   path: '/actions',
   getParentRoute: () => ApiLibraryRoute,
 } as any)
-const ApiLibraryExportRoute = ApiLibraryExportRouteImport.update({
-  id: '/export',
-  path: '/export',
-  getParentRoute: () => ApiLibraryRoute,
-} as any)
 const ApiLibrarySearchRoute = ApiLibrarySearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -237,11 +230,6 @@ const ApiMeetingsItemRoute = ApiMeetingsItemRouteImport.update({
 const ApiMeetingsLineRoute = ApiMeetingsLineRouteImport.update({
   id: '/line',
   path: '/line',
-  getParentRoute: () => ApiMeetingsRoute,
-} as any)
-const ApiMeetingsTranscriptRoute = ApiMeetingsTranscriptRouteImport.update({
-  id: '/transcript',
-  path: '/transcript',
   getParentRoute: () => ApiMeetingsRoute,
 } as any)
 const ApiPocsBehindRoute = ApiPocsBehindRouteImport.update({
@@ -317,11 +305,9 @@ export interface FileRoutesByFullPath {
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
-  '/api/library/export': typeof ApiLibraryExportRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/meetings/line': typeof ApiMeetingsLineRoute
-  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -363,11 +349,9 @@ export interface FileRoutesByTo {
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
-  '/api/library/export': typeof ApiLibraryExportRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/meetings/line': typeof ApiMeetingsLineRoute
-  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -411,11 +395,9 @@ export interface FileRoutesById {
   '/api/graph/nudge': typeof ApiGraphNudgeRoute
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
-  '/api/library/export': typeof ApiLibraryExportRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/meetings/line': typeof ApiMeetingsLineRoute
-  '/api/meetings/transcript': typeof ApiMeetingsTranscriptRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -460,11 +442,9 @@ export interface FileRouteTypes {
     | '/api/graph/nudge'
     | '/api/graph/series'
     | '/api/library/actions'
-    | '/api/library/export'
     | '/api/library/search'
     | '/api/meetings/item'
     | '/api/meetings/line'
-    | '/api/meetings/transcript'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -506,11 +486,9 @@ export interface FileRouteTypes {
     | '/api/graph/nudge'
     | '/api/graph/series'
     | '/api/library/actions'
-    | '/api/library/export'
     | '/api/library/search'
     | '/api/meetings/item'
     | '/api/meetings/line'
-    | '/api/meetings/transcript'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -553,11 +531,9 @@ export interface FileRouteTypes {
     | '/api/graph/nudge'
     | '/api/graph/series'
     | '/api/library/actions'
-    | '/api/library/export'
     | '/api/library/search'
     | '/api/meetings/item'
     | '/api/meetings/line'
-    | '/api/meetings/transcript'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -822,13 +798,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLibraryActionsRouteImport
       parentRoute: typeof ApiLibraryRoute
     }
-    '/api/library/export': {
-      id: '/api/library/export'
-      path: '/export'
-      fullPath: '/api/library/export'
-      preLoaderRoute: typeof ApiLibraryExportRouteImport
-      parentRoute: typeof ApiLibraryRoute
-    }
     '/api/library/search': {
       id: '/api/library/search'
       path: '/search'
@@ -848,13 +817,6 @@ declare module '@tanstack/react-router' {
       path: '/line'
       fullPath: '/api/meetings/line'
       preLoaderRoute: typeof ApiMeetingsLineRouteImport
-      parentRoute: typeof ApiMeetingsRoute
-    }
-    '/api/meetings/transcript': {
-      id: '/api/meetings/transcript'
-      path: '/transcript'
-      fullPath: '/api/meetings/transcript'
-      preLoaderRoute: typeof ApiMeetingsTranscriptRouteImport
       parentRoute: typeof ApiMeetingsRoute
     }
     '/api/pocs/behind': {
@@ -976,13 +938,11 @@ const ApiGraphRouteWithChildren = ApiGraphRoute._addFileChildren(
 
 interface ApiLibraryRouteChildren {
   ApiLibraryActionsRoute: typeof ApiLibraryActionsRoute
-  ApiLibraryExportRoute: typeof ApiLibraryExportRoute
   ApiLibrarySearchRoute: typeof ApiLibrarySearchRoute
 }
 
 const ApiLibraryRouteChildren: ApiLibraryRouteChildren = {
   ApiLibraryActionsRoute: ApiLibraryActionsRoute,
-  ApiLibraryExportRoute: ApiLibraryExportRoute,
   ApiLibrarySearchRoute: ApiLibrarySearchRoute,
 }
 
@@ -993,13 +953,11 @@ const ApiLibraryRouteWithChildren = ApiLibraryRoute._addFileChildren(
 interface ApiMeetingsRouteChildren {
   ApiMeetingsItemRoute: typeof ApiMeetingsItemRoute
   ApiMeetingsLineRoute: typeof ApiMeetingsLineRoute
-  ApiMeetingsTranscriptRoute: typeof ApiMeetingsTranscriptRoute
 }
 
 const ApiMeetingsRouteChildren: ApiMeetingsRouteChildren = {
   ApiMeetingsItemRoute: ApiMeetingsItemRoute,
   ApiMeetingsLineRoute: ApiMeetingsLineRoute,
-  ApiMeetingsTranscriptRoute: ApiMeetingsTranscriptRoute,
 }
 
 const ApiMeetingsRouteWithChildren = ApiMeetingsRoute._addFileChildren(

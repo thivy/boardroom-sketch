@@ -10,7 +10,7 @@ import {
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
-import { Settings2Icon, CircleUserRoundIcon, XIcon } from "lucide-react";
+import { Settings2Icon, CircleUserRoundIcon, XIcon } from "@app/ui/components/icons";
 import { AccountPicker, Avatar } from "./account-picker";
 import { useAccountActions, useAccounts } from "./use-accounts";
 import { usePreferences, useUpdatePreferences } from "./use-preferences";
@@ -81,7 +81,7 @@ export function AccountChip() {
       <DialogTrigger
         title="Account and preferences"
         aria-label={current ? `GitHub account: ${current.login}` : "Choose a GitHub account"}
-        className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] transition-colors outline-none hover:bg-muted focus-visible:outline-2 aria-expanded:bg-muted"
+        className="gap-2 px-1.5 aria-expanded:bg-muted"
       >
         <span className="relative">
           {current ? (

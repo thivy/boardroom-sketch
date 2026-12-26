@@ -10,9 +10,9 @@ import {
   useSidebar,
 } from "@app/ui/components/sidebar";
 import { cn } from "@app/ui/lib/utils";
-import { LayersIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import type { NavItem } from "./app-shell";
+import { Mark } from "@app/ui/components/mark";
+import { cloneElement, type ReactNode } from "react";
+import type { AppShellProps, NavItem } from "./app-shell";
 import { ThemeMenuItem } from "./theme-menu";
 
 function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
@@ -50,21 +50,33 @@ function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
 }
 
 export function AppSidebar({
+  home,
   navItems,
   live,
   recent,
 }: {
+  home: AppShellProps["home"];
   navItems: NavItem[];
   live?: ReactNode;
   recent: NavItem[];
 }) {
+  const { isMobile, setOpenMobile } = useSidebar();
   return (
-    <Sidebar className="top-12 h-[calc(100dvh-3rem)] border-none">
-      <SidebarHeader className="flex-row items-center gap-2.5 px-5 pt-3 pb-4">
-        <span className="grid size-7 place-items-center rounded-lg bg-secondary text-muted-foreground">
-          <LayersIcon className="size-4" />
-        </span>
-        <span className="truncate text-sm font-semibold tracking-tight">Boardroom Sketch</span>
+    <Sidebar className="h-dvh border-none">
+      <SidebarHeader className="h-14 flex-row items-center px-4 [-webkit-app-region:drag]">
+        {cloneElement(
+          home,
+          {
+            "aria-label": "Back to Workspace",
+            onClick: () => isMobile && setOpenMobile(false),
+            className:
+              "flex min-w-0 items-center gap-2 rounded-md text-sm font-semibold tracking-tight [-webkit-app-region:no-drag]",
+          },
+          <>
+            <Mark />
+            <span className="truncate">Boardroom Sketch</span>
+          </>,
+        )}
       </SidebarHeader>
       <SidebarContent className="gap-4">
         {live}

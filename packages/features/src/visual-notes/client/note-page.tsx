@@ -18,7 +18,7 @@ import {
   PencilIcon,
   PresentationIcon,
   Trash2Icon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { PhotoCanvas } from "./canvas";

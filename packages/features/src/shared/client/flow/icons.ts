@@ -6,11 +6,11 @@ import {
   QuoteIcon,
   SquareCheckIcon,
   TriangleAlertIcon,
-  type LucideIcon,
-} from "lucide-react";
+  type AppIcon,
+} from "@app/ui/components/icons";
 import type { FlowType } from "../../flow/flow-model";
 
-export const TYPE_ICONS: Record<FlowType, LucideIcon> = {
+export const TYPE_ICONS: Record<FlowType, AppIcon> = {
   proposal: LightbulbIcon,
   decision: GavelIcon,
   action: SquareCheckIcon,

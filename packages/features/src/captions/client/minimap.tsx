@@ -54,7 +54,7 @@ export const Minimap = memo(function Minimap({
             y={index + 0.15}
             width={tick.width * 14}
             height="0.7"
-            style={{ fill: pencilVar(tick.colour) }}
+            fill={pencilVar(tick.colour)}
           />
         ))}
       </svg>

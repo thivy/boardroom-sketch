@@ -12,80 +12,14 @@ import {
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { Switch } from "@app/ui/components/switch";
-import { EllipsisIcon, ShareIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import { EllipsisIcon } from "@app/ui/components/icons";
+import type { ReactElement } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, friendlyDay, plural } from "../../shared/client/format";
 import { LinkButton } from "../../shared/client/link-button";
 import { useMeetingActions } from "./use-meeting-actions";
 
 const menu = createStore({ deleting: false, more: false });
-
-const FORMATS = [
-  { id: "txt", label: "Plain text" },
-  { id: "md", label: "Markdown" },
-  { id: "json", label: "JSON" },
-] as const;
-
-const Download = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Button size="sm" variant="outline" render={<a href={href} download="" />}>
-    {children}
-  </Button>
-);
-
-/** For somebody who was not there: the picture and what it came to, or the bare words. */
-function Share({ id }: { id: number }) {
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button size="sm" variant="ghost">
-            <ShareIcon /> <span className="max-xl:sr-only">Share</span>
-          </Button>
-        }
-      />
-      <PopoverContent align="end" className="grid w-84 gap-4">
-        <div className="grid gap-2">
-          <PopoverTitle className="font-ink text-lg font-medium text-ink">
-            For somebody who was not there
-          </PopoverTitle>
-          <p className="text-[13px] text-muted-foreground">
-            One page with the drawing, what was decided, who is doing what and what is still open.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" render={<a href={`/api/library/export?id=${id}`} download="" />}>
-              Save the page
-            </Button>
-            <Download href={`/api/library/export?id=${id}&transcript=1`}>With every word</Download>
-            <Button
-              size="sm"
-              variant="ghost"
-              render={
-                <a
-                  href={`/api/library/export?id=${id}&inline=1`}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-              }
-            >
-              Preview
-            </Button>
-          </div>
-        </div>
-        <div className="grid gap-2 border-t pt-3">
-          <h3 className="text-[13px] font-semibold">Only the words</h3>
-          <div className="flex gap-2">
-            {FORMATS.map(({ id: format, label }) => (
-              <Download key={format} href={`/api/meetings/transcript?id=${id}&format=${format}`}>
-                {label}
-              </Download>
-            ))}
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 function DeleteDialog({
   occurrence,
@@ -150,7 +84,6 @@ export function MeetingMenu({
 
   return (
     <>
-      {!live && occurrence.captionCount > 0 && <Share id={occurrence.id} />}
       <Popover open={open} onOpenChange={(next) => menu.set({ more: next })}>
         <PopoverTrigger
           render={

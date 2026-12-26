@@ -19,7 +19,7 @@ import {
   RotateCcwIcon,
   SunIcon,
   VideoIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
 import { Actions, NewAction } from "./actions";
 import { Replay } from "./replay";
@@ -43,9 +43,15 @@ const accents = [
       "[--accent:light-dark(#107050,#73d8ac)] [--accent-fg:light-dark(white,#102b21)] [--highlight:light-dark(#107050,#73d8ac)]",
   },
   {
+    name: "Default",
+    dot: "bg-foreground text-background",
+    theme: "",
+  },
+  {
     name: "Blue",
     dot: "bg-[#479aff] text-zinc-950",
-    theme: "",
+    theme:
+      "[--accent:light-dark(#245fc5,#aed1ff)] [--accent-fg:light-dark(white,#102542)] [--highlight:var(--accent)]",
   },
   {
     name: "Violet",
@@ -54,7 +60,7 @@ const accents = [
   },
 ];
 
-const preview = createStore({ mode: "Dark", accent: "Blue", generation: 0 });
+const preview = createStore({ mode: "Dark", accent: "Default", generation: 0 });
 const meeting = createStore({ tab: "Details", reply: "", reminders: true });
 
 function Appearance() {
@@ -93,7 +99,7 @@ function Appearance() {
               aria-label="Accent color"
               value={accent}
               onValueChange={(value) => value && preview.set({ accent: value })}
-              className="flex gap-2.5"
+              className="flex flex-row flex-wrap gap-2"
             >
               {accents.map(({ name, dot }) => (
                 <Swatch key={name} value={name} aria-label={name} className={dot} />
@@ -209,7 +215,7 @@ function Upcoming() {
             ))
           )}
         </div>
-        <div className="flex items-center gap-2 rounded-control bg-well px-3 py-2.5 text-xs shadow-well">
+        <div className="flex items-center gap-2 rounded-control bg-well px-3 py-2.5 text-xs">
           <SunIcon className="size-4 text-amber" /> Today
           <span className="ms-auto tabular-nums">2:00 – 2:30 PM</span>
         </div>
@@ -279,6 +285,8 @@ export function DesignSystem() {
       data-theme={mode === "Light" ? "light" : "dark"}
       className={cn(
         "min-h-dvh bg-background px-4 pb-12 text-foreground transition-colors duration-200 sm:px-8",
+        accent !== "Default" &&
+          "[--ui-primary:var(--accent)] [--ui-primary-foreground:var(--accent-fg)]",
         mode === "Black" && "[--bg:#09090b] [--shelf:#1b1b1e] [--surface:#262629] [--well:#141416]",
         accents.find((item) => item.name === accent)?.theme,
       )}
@@ -291,7 +299,9 @@ export function DesignSystem() {
         <Button
           className="ms-auto max-sm:px-1"
           variant="ghost"
-          onClick={() => preview.set({ generation: generation + 1, mode: "Dark", accent: "Blue" })}
+          onClick={() =>
+            preview.set({ generation: generation + 1, mode: "Dark", accent: "Default" })
+          }
         >
           <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
           <span>

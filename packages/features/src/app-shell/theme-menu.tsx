@@ -2,7 +2,7 @@
 
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { SidebarMenuItem } from "@app/ui/components/sidebar";
-import { MoonIcon, SunIcon } from "lucide-react";
+import { MoonIcon, SunIcon } from "@app/ui/components/icons";
 import { useTheme } from "../shared/client/theme";
 
 export function ThemeMenuItem() {

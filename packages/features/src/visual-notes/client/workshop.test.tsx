@@ -132,9 +132,8 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
     expect(labels).toContain("Workshop view");
     expect(labels).toContain("Photo split");
     await step("Photo split", 75);
-    expect(
-      box.querySelector("img")?.closest<HTMLElement>("[style*='clip-path']")?.style.clipPath,
-    ).toContain("25%");
+    const wipe = box.querySelector("img")?.closest<HTMLElement>("[style*='--split']");
+    expect(wipe?.style.getPropertyValue("--split")).toBe("75%");
     await step("Workshop view", "Rehearse");
     await step("Scenario", "No receipt");
     await step("Check receipt");

@@ -12,7 +12,7 @@ import {
 import { Switch } from "@app/ui/components/switch";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon } from "@app/ui/components/icons";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { plural } from "../../shared/client/format";

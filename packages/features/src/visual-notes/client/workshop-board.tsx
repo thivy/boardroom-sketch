@@ -5,7 +5,7 @@ import { Button } from "@app/ui/components/button";
 import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
-import { GitBranchIcon, ImageIcon, PlusIcon, RouteIcon } from "lucide-react";
+import { GitBranchIcon, ImageIcon, PlusIcon, RouteIcon } from "@app/ui/components/icons";
 import type { WorkshopProps } from "./workshop";
 import { Inspector, Picker } from "./workshop-layout";
 import { addCard, copyBoard, originalPin } from "./workshop-model";

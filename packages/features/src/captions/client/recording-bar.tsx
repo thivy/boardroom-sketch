@@ -13,7 +13,7 @@ import {
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PauseIcon, PlayIcon, SquareIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, SquareIcon } from "@app/ui/components/icons";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { useNow } from "../../shared/client/clock-store";
 import { elapsed, plural } from "../../shared/client/format";

@@ -10,7 +10,6 @@ import {
   UNDO_MS,
   arrangeOccurrence,
   deleteOccurrence,
-  exportTranscript,
   getOccurrence,
   listOccurrences,
   previewRemoval,
@@ -78,7 +77,6 @@ export function createCaptionHandlers({
     updateOccurrence: (request: Request) => updateOccurrence(request, store),
     deleteOccurrence: (request: Request) => deleteOccurrence(request, house, recorder),
     arrangeOccurrence: (request: Request) => arrangeOccurrence(request, house, recorder),
-    exportTranscript: (request: Request) => exportTranscript(request, store),
     previewRemoval: (request: Request) => previewRemoval(request, house),
     removeLine: (request: Request) => removeLine(request, house, recorder, forgetChats),
   };

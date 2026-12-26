@@ -1,3 +1,4 @@
+import { bounds, regionClasses } from "../../shared/client/region";
 import {
   accountKey,
   type AccountRef,
@@ -9,11 +10,11 @@ import { Button, buttonVariants } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@app/ui/components/file-input";
-import { ImagesIcon, XIcon, ArrowLeftIcon } from "lucide-react";
+import { ImagesIcon, XIcon, ArrowLeftIcon } from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
 import { NoteFields, details } from "./fields";
 import { useWriteNote } from "./notes";
-import { bounds, preparePhoto, type Prepared } from "./photo";
+import { preparePhoto, type Prepared } from "./photo";
 
 type Destination = {
   target: Extract<NoteLink["target"], { occurrenceId: number }>;
@@ -189,7 +190,7 @@ export function CaptureDialog({
                       <span
                         key={w.message}
                         style={bounds(w)}
-                        className="absolute border-2 border-amber-500 bg-amber-400/15"
+                        className={`${regionClasses} border-2 border-amber-500 bg-amber-400/15`}
                       />
                     ))}
                   </div>

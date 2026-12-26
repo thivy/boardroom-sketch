@@ -7,7 +7,7 @@
 - A feature can have a `client/` (React UI, entry `@app/features/<feature>/client`) and a `server/` (plain `(Request) => Response` endpoints, entry `@app/features/<feature>/server`). Add both entries to the `exports` of `packages/features/package.json`.
 - Client and server never import each other. The server imports no React or components.
 - Features never import each other. Code that more than one feature needs lives in `packages/features/src/shared`. The same import limits apply to it.
-  - `shared/server`: JSON and SSE helpers, account problems as responses, transcript exports.
+  - `shared/server`: JSON and SSE helpers, account problems as responses.
   - `shared/flow`: the drawing as plain functions (what is in it, where it goes, replay timing). No React, no canvas, tested.
   - `shared/client/sketch` and `shared/client/flow`: the pencil and ink canvas, and `FlowDrawing`, which puts words over it.
   - `shared/client/meeting-focus.ts`, `playback-store.ts`, `meeting-panel.ts`: what the parts of a meeting's page have in common.

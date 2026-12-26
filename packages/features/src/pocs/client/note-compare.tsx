@@ -1,5 +1,7 @@
+import { bounds, regionClasses } from "../../shared/client/region";
 import type { NotePin, Poc, PocVersion } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { cn } from "@app/ui/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
@@ -142,13 +144,11 @@ function SideBySide({
                     key={p.id}
                     aria-label={`Highlight ${p.text}`}
                     aria-pressed={active.id === p.id}
-                    className="absolute rounded-sm border-2 border-white bg-highlight/10 ring-1 ring-ink aria-pressed:bg-highlight/30 aria-pressed:ring-4 aria-pressed:ring-highlight"
-                    style={{
-                      left: `${100 * p.x}%`,
-                      top: `${100 * p.y}%`,
-                      width: `${100 * p.w}%`,
-                      height: `${100 * p.h}%`,
-                    }}
+                    className={cn(
+                      regionClasses,
+                      "rounded-sm border-2 border-white bg-highlight/10 ring-1 ring-ink aria-pressed:bg-highlight/30 aria-pressed:ring-4 aria-pressed:ring-highlight",
+                    )}
+                    style={bounds(p)}
                     onClick={() => locate(p)}
                   />
                 ))}

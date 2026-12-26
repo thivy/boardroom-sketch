@@ -323,7 +323,6 @@ on 3 November." One click opens it.
 | Hundreds of meetings                       | Search by person, topic, decision or date.                                                       |
 | Looking for "my actions"                   | Every open action across meetings, with its due date. The app asks once which speaker is you.    |
 | Preparing for the next meeting in a series | What was left open last time.                                                                    |
-| Sharing with someone who was not there     | An export that includes the picture and the outcomes. Today only the transcript can be exported. |
 | Deleting a meeting                         | Exactly what goes, and a chance to undo.                                                         |
 | A meeting without a graph                  | Its strokes in loose pencil, drawn from the captions, with one button to understand it.          |
 | An echo that is wrong                      | **Not related** removes it, and that pair is not suggested again.                                |

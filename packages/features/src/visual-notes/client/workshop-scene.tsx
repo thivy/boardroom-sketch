@@ -1,11 +1,11 @@
 "use client";
 
+import { bounds, regionClasses } from "../../shared/client/region";
 import type { BoardCard, NotePhoto } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { cn } from "@app/ui/lib/utils";
+import { cn, vars } from "@app/ui/lib/utils";
 import { bindDrag, dragThreshold } from "@ui-sdk/core";
 import { useCallback, useId, useRef, type PointerEvent } from "react";
-import { bounds } from "./photo";
 import { StickyFace } from "./sticky";
 import { PhotoLayer } from "./workshop-layout";
 import { arrow, moveCard, type Step } from "./workshop-model";
@@ -88,13 +88,14 @@ function Card({
       },
     });
   }
-  const style = { ...bounds(card), rotate: `${card.angle ?? 0}deg` };
+
   const className = cn(
-    "absolute flex flex-col items-start justify-start overflow-hidden rounded-control border bg-card p-1.5 text-left text-xs font-medium whitespace-normal shadow-panel",
+    regionClasses,
+    "rotate-(--angle) flex flex-col items-start justify-start overflow-hidden rounded-control border bg-card p-1.5 text-left text-xs font-medium whitespace-normal",
     !card.pinId && "border-dashed border-amber bg-secondary",
     card.paper && "rounded-none border-0 bg-transparent p-0",
     visited && "ring-2 ring-primary/60",
-    active && "z-10 border-primary ring-2 ring-primary shadow-float",
+    active && "z-10 border-primary ring-2 ring-primary",
   );
   const content = card.paper ? (
     <StickyFace note={card} />
@@ -108,7 +109,7 @@ function Card({
   );
   if (!move)
     return (
-      <div className={className} style={style}>
+      <div className={className} style={bounds(card, card.angle)}>
         {content}
       </div>
     );
@@ -121,7 +122,7 @@ function Card({
         className,
         "cursor-grab touch-none hover:border-primary active:cursor-grabbing",
       )}
-      style={style}
+      style={bounds(card, card.angle)}
       title={card.text}
       aria-label={`Edit card ${index + 1}: ${card.text}`}
       aria-pressed={active}
@@ -164,7 +165,8 @@ export function Scene({
             <div
               key={step.id}
               className={cn(
-                "absolute rounded-sm ring-1 ring-card",
+                regionClasses,
+                "rounded-sm ring-1 ring-card",
                 visited.has(step.id) && "bg-primary/25 ring-2 ring-primary",
                 step.id === active && "ring-4 ring-primary ring-offset-2",
               )}
@@ -187,11 +189,11 @@ export function Scene({
   return (
     <div className="m-3 flex min-h-0 min-w-0 overflow-auto [container-type:size]">
       <div
-        className="ruled relative m-auto shrink-0 rounded-panel border bg-background shadow-panel"
-        style={{
-          aspectRatio: `${photo.width}/${photo.height}`,
-          width: `min(100cqw, ${(100 * photo.width) / photo.height}cqh)`,
-        }}
+        className="ruled relative m-auto w-[min(100cqw,var(--fit))] aspect-(--ratio) shrink-0 rounded-panel border bg-background"
+        style={vars({
+          "--fit": `${(100 * photo.width) / photo.height}cqh`,
+          "--ratio": `${photo.width}/${photo.height}`,
+        })}
       >
         {arrows}
         {nodes.map((step, i) =>

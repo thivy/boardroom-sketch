@@ -1,7 +1,7 @@
 import { speakerKey } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { XIcon } from "lucide-react";
+import { XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { useRecently } from "../../shared/client/clock-store";
 import { handPath } from "../../shared/client/sketch/scribble";
@@ -54,7 +54,7 @@ export function LiveStrip({
     (a, b) => (b.lastCaptionAt ?? 0) - (a.lastCaptionAt ?? 0),
   );
   return (
-    <div className="paper flex h-dvh items-center gap-3 px-4 [-webkit-app-region:drag]">
+    <div className="bg-background flex h-dvh items-center gap-3 px-4 [-webkit-app-region:drag]">
       {recording ? (
         <Strip
           key={recording.session.occurrenceId}

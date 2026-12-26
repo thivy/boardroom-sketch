@@ -3,7 +3,12 @@
 import type { NoteChanges, NotePhoto, NotePin, VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
-import { ChevronLeftIcon, Columns2Icon, PanelsTopLeftIcon, RouteIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  Columns2Icon,
+  PanelsTopLeftIcon,
+  RouteIcon,
+} from "@app/ui/components/icons";
 import { Compare } from "./workshop-compare";
 import { WorkingBoard } from "./workshop-board";
 import { Rehearse } from "./workshop-rehearse";

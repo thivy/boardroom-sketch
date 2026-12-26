@@ -93,7 +93,7 @@ test("comparison highlights the chosen control and reports sign-in after a guest
         data: { to: "boardroom-poc", kind: "locate", ref: "p1" },
       }),
     );
-    expect(button.style.outline).toContain("solid");
+    expect(button.classList.contains("br:[outline:3px_solid_#2f55d4]!")).toBe(true);
     button.click();
     await Bun.sleep(550);
     expect(messages).toContainEqual({

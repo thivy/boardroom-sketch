@@ -6,7 +6,7 @@ import {
   CollapsiblePanel as Panel,
   CollapsibleTrigger as Trigger,
 } from "@ui-sdk/react/collapsible";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "@app/ui/components/icons";
 import { cn } from "@app/ui/lib/utils";
 
 function CollapsibleTrigger({

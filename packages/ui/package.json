@@ -16,11 +16,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
     "@ui-sdk/core": "^0.1.0-beta.1",
     "@ui-sdk/react": "^0.1.0-beta.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.71.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.5",
     "zustand": "^5.1.0"

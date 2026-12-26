@@ -24,7 +24,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { LoaderCircleIcon, SparklesIcon } from "lucide-react";
+import { LoaderCircleIcon, SparklesIcon } from "@app/ui/components/icons";
 import { askForAccount } from "../../shared/client/account-need";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import type { SaveNote } from "./notes";

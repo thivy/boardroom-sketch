@@ -20,8 +20,8 @@ function AlertDialogOverlay({
 }: React.ComponentProps<typeof AlertDialogBackdrop>) {
   return (
     <AlertDialogBackdrop
-      data-slot="alert-dialog-overlay"
-      className={cn("fixed inset-0 isolate z-50 bg-black/60", className)}
+      data-slot="alert-dialog-backdrop"
+      className={cn("isolate", className)}
       {...props}
     />
   );
@@ -40,10 +40,7 @@ function AlertDialogContent({
       <Content
         data-slot="alert-dialog-content"
         data-size={size}
-        className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-panel bg-card p-6 text-popover-foreground shadow-xl outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md",
-          className,
-        )}
+        className={cn("group/alert-dialog-content grid data-[size=sm]:max-w-xs", className)}
         {...props}
       />
     </>
@@ -123,7 +120,8 @@ function AlertDialogAction({
   Pick<NonNullable<Parameters<typeof buttonVariants>[0]>, "variant">) {
   return (
     <AlertDialogClose
-      data-slot="alert-dialog-action"
+      data-slot="alert-dialog-close"
+      data-variant={variant === "default" ? "solid" : variant}
       value="confirm"
       className={cn(buttonVariants({ variant }), className)}
       {...props}
@@ -134,7 +132,7 @@ function AlertDialogAction({
 function AlertDialogCancel({ className, ...props }: React.ComponentProps<typeof AlertDialogClose>) {
   return (
     <AlertDialogClose
-      data-slot="alert-dialog-cancel"
+      data-slot="alert-dialog-close"
       value="cancel"
       className={cn(buttonVariants({ variant: "outline" }), className)}
       {...props}

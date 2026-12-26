@@ -12,8 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@app/ui/components/dropdown-menu";
-import { cn } from "@app/ui/lib/utils";
-import { ArrowDownIcon, EllipsisIcon } from "lucide-react";
+import { cn, vars } from "@app/ui/lib/utils";
+import { ArrowDownIcon, EllipsisIcon } from "@app/ui/components/icons";
 import { createContext, memo, useContext, useMemo, useRef } from "react";
 import { useNow, useRecently } from "../../shared/client/clock-store";
 import { clockTime, duration, plural } from "../../shared/client/format";
@@ -218,8 +218,8 @@ const TurnBlock = memo(function TurnBlock({
     <li className="grid grid-cols-[7px_1fr] gap-x-2.5 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto]">
       <span
         aria-hidden="true"
-        className="mt-1.5 size-[7px] rounded-full"
-        style={{ background: pencilVar(colour) }}
+        className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
+        style={vars({ "--speaker": pencilVar(colour) })}
       />
       <div className="min-w-0 pb-0.5">
         <p className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
@@ -338,7 +338,7 @@ export function TranscriptPane({
         role="log"
         aria-label="Transcript"
         aria-live={live && mode === "off" ? "polite" : "off"}
-        className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 outline-none"
+        className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 outline-none"
         onScroll={(event) => {
           if (!live || mode !== "off") return;
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
@@ -402,7 +402,7 @@ export function TranscriptPane({
       {live && !following && mode === "off" && (
         <Button
           size="sm"
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 animate-rise shadow-lg"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 animate-rise"
           onClick={() => {
             followNewest();
             scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });

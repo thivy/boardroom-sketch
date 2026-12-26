@@ -1,3 +1,4 @@
 @import "@app/ui/styles.css";
 @source "./";
 @source "../../../packages/features/src";
+@source not "../../../packages/features/src/*/server";

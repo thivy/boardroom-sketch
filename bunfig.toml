@@ -78,6 +78,10 @@ ignorePatterns = [".agents/", "**/routeTree.gen.ts"]
 files = ["**/*.{ts,tsx}"]
 
 [lint.overrides.rules]
+"no-restricted-syntax" = [
+  "error",
+  { selector = 'JSXAttribute[name.name="style"]:not([value.expression.callee.name=/^(vars|bounds)$/]), JSXOpeningElement[name.name="style"]', message = "Use Tailwind utilities. Only pass runtime custom properties through vars() or bounds()." },
+]
 "no-restricted-imports" = [
   "error",
   { paths = [
@@ -111,12 +115,12 @@ files = ["packages/features/src/*/server/**/*.ts"]
 "no-restricted-imports" = [
   "error",
   { patterns = [
-    { group = ["react", "react-dom", "lucide-react", "@tanstack/*", "@app/ui", "@app/teams-cdp", "@app/storage-sqlite", "@app/agents/copilot", "@microsoft/copilot-sdk", "../client", "../../captions/**", "../../chat/**", "../../graph/**", "../../meeting/**", "../../pocs/**", "../../settings/**", "../../sketchbook/**", "../../updates/**", "../../visual-notes/**"], message = "Feature servers run without a UI and know @app/contracts, pure agent definitions in @app/agents and features/src/shared; the app wires adapters in (apps/web/src/*-handlers.ts). Features do not import each other." },
+    { group = ["react", "react-dom", "@hugeicons/*", "@tanstack/*", "@app/ui", "@app/teams-cdp", "@app/storage-sqlite", "@app/agents/copilot", "@microsoft/copilot-sdk", "../client", "../../captions/**", "../../chat/**", "../../graph/**", "../../meeting/**", "../../pocs/**", "../../settings/**", "../../sketchbook/**", "../../updates/**", "../../visual-notes/**"], message = "Feature servers run without a UI and know @app/contracts, pure agent definitions in @app/agents and features/src/shared; the app wires adapters in (apps/web/src/*-handlers.ts). Features do not import each other." },
   ] },
 ]
 "no-restricted-syntax" = [
   "error",
-  { selector = 'ImportExpression[source.value=/^(react|react-dom|lucide-react|@tanstack|@app\/(ui|teams-cdp|storage-sqlite|agents\/copilot)|@microsoft\/copilot-sdk|\.\.\/client|\.\.\/\.\.\/(captions|chat|graph|meeting|pocs|settings|sketchbook|updates|visual-notes))(\/.*)?$/]', message = "Feature servers know @app/contracts, @app/agents and features/src/shared. This holds for import() too." },
+  { selector = 'ImportExpression[source.value=/^(react|react-dom|@hugeicons|@tanstack|@app\/(ui|teams-cdp|storage-sqlite|agents\/copilot)|@microsoft\/copilot-sdk|\.\.\/client|\.\.\/\.\.\/(captions|chat|graph|meeting|pocs|settings|sketchbook|updates|visual-notes))(\/.*)?$/]', message = "Feature servers know @app/contracts, @app/agents and features/src/shared. This holds for import() too." },
 ]
 
 [[lint.overrides]]
@@ -129,6 +133,7 @@ files = ["apps/web/src/**/*.{ts,tsx}"]
 ]
 "no-restricted-syntax" = [
   "error",
+  { selector = 'JSXAttribute[name.name="style"]:not([value.expression.callee.name=/^(vars|bounds)$/]), JSXOpeningElement[name.name="style"]', message = "Use Tailwind utilities. Only pass runtime custom properties through vars() or bounds()." },
   { selector = 'ImportExpression[source.value=/^(node:.*|fs|path|os|@microsoft\/copilot-sdk|@app\/contracts)$/]', message = "apps/web holds framework code only. This holds for import() too." },
 ]
 
@@ -142,5 +147,6 @@ files = ["packages/features/src/*/client/**/*.{ts,tsx}"]
 ]
 "no-restricted-syntax" = [
   "error",
+  { selector = 'JSXAttribute[name.name="style"]:not([value.expression.callee.name=/^(vars|bounds)$/]), JSXOpeningElement[name.name="style"]', message = "Use Tailwind utilities. Only pass runtime custom properties through vars() or bounds()." },
   { selector = 'ImportExpression[source.value=/^(\.\.\/server|@app\/agents|@microsoft\/copilot-sdk|\.\.\/\.\.\/(captions|chat|graph|meeting|pocs|settings|sketchbook|updates|visual-notes))(\/.*)?$/]', message = "Feature clients must not import server code, or another feature. This holds for import() too." },
 ]

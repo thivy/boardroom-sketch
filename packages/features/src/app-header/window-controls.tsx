@@ -1,5 +1,5 @@
 import { Button } from "@app/ui/components/button";
-import { MinusIcon, SquareIcon, XIcon } from "lucide-react";
+import { MinusIcon, SquareIcon, XIcon } from "@app/ui/components/icons";
 import { useSyncExternalStore } from "react";
 import { desktop } from "../shared/client/desktop";
 

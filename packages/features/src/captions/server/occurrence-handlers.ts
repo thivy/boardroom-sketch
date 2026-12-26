@@ -7,12 +7,6 @@ import {
   readJson,
   rejectNonJson,
 } from "../../shared/server/http";
-import {
-  EXPORT_TYPES,
-  exportFileName,
-  isExportFormat,
-  renderTranscript,
-} from "../../shared/server/transcript-export";
 import type { Recorder } from "./recorder";
 
 /** How long a deleted meeting can be brought back. */
@@ -101,26 +95,6 @@ export async function arrangeOccurrence(
     return json({ error: errorMessage(error, "Could not regroup the recordings") }, 409);
   }
   return json({ error: "Unknown action" }, 400);
-}
-
-/** `GET ?id=<id>&format=txt|md|json`: the transcript as a downloadable file. */
-export async function exportTranscript(
-  request: Request,
-  store: TranscriptStore,
-): Promise<Response> {
-  const id = idParam(request, "id");
-  const format = queryParam(request, "format") ?? "txt";
-  if (id === undefined || !isExportFormat(format)) {
-    return json({ error: "Missing or invalid id or format" }, 400);
-  }
-  const transcript = await store.getOccurrence(id);
-  if (!transcript) return json({ error: "No such meeting" }, 404);
-  return new Response(renderTranscript(transcript, format), {
-    headers: {
-      "Content-Type": EXPORT_TYPES[format],
-      "Content-Disposition": `attachment; filename="${exportFileName(transcript.occurrence, format)}"`,
-    },
-  });
 }
 
 const lineParams = (request: Request) => {

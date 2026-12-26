@@ -39,7 +39,6 @@
     "@visx/zoom": "4.0.0",
     "d3-force": "3.0.1",
     "jpeg-js": "^0.4.4",
-    "lucide-react": "^1.71.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

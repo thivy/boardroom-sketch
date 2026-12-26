@@ -158,9 +158,4 @@ export type { PipelineEvent, PipelineEventKind, PipelineLog } from "./pipeline-l
 export * from "./visual-notes";
 export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";
 
-export {
-  transcriptHeading,
-  transcriptText,
-  transcriptTime,
-  transcriptTimeline,
-} from "./transcript-text";
+export { transcriptText } from "./transcript-text";

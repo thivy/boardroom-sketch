@@ -1,3 +1,4 @@
+import { vars } from "@app/ui/lib/utils";
 import type { NotePhoto, NotePin, VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
@@ -5,7 +6,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/compo
 import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
 import { toast } from "@app/ui/components/toast";
-import { ChevronDownIcon, ChevronUpIcon, MapPinIcon, MoveIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, MapPinIcon, MoveIcon } from "@app/ui/components/icons";
 import { editor, selectPin } from "./editor-store";
 import { details, NoteFields } from "./fields";
 import type { SaveNote } from "./notes";
@@ -250,8 +251,8 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
           >
             {p.paper ? (
               <span
-                className="size-4 shrink-0 rounded-sm shadow-control"
-                style={{ backgroundColor: p.paper }}
+                className="size-4 shrink-0 rounded-sm bg-(--paper)"
+                style={vars({ "--paper": p.paper })}
               />
             ) : (
               <MapPinIcon className="text-highlight" />

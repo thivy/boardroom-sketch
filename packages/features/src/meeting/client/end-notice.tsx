@@ -1,7 +1,7 @@
 import type { Occurrence, SessionEnd } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { LoaderCircleIcon, XIcon } from "lucide-react";
+import { LoaderCircleIcon, XIcon } from "@app/ui/components/icons";
 import { useNow } from "../../shared/client/clock-store";
 import { createStore } from "../../shared/client/create-store";
 import { clockTime, duration } from "../../shared/client/format";

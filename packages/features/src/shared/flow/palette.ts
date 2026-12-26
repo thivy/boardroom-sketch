@@ -1,4 +1,4 @@
-/** The colours things are drawn with. The page's own colours are in packages/ui/src/styles.css and match these. */
+/** Drawing and export colours. The web controls use the ui-sdk theme. */
 export type Palette = {
   paper: string;
   ink: string;

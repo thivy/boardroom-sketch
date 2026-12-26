@@ -1,15 +1,15 @@
 "use client";
 
+import { bounds, regionClasses } from "../../shared/client/region";
 import type { NotePhoto, NotePin } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Slider } from "@app/ui/components/slider";
-import { cn } from "@app/ui/lib/utils";
-import { LinkIcon } from "lucide-react";
+import { cn, vars } from "@app/ui/lib/utils";
+import { LinkIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
 import { editor } from "./editor-store";
 import { imageUrl } from "./notes";
-import { bounds } from "./photo";
 import type { WorkshopProps } from "./workshop";
 import { Inspector, PhotoLayer, Picker } from "./workshop-layout";
 import { type Difference, differences } from "./workshop-model";
@@ -31,15 +31,19 @@ function Wipe({
   const split = useWorkshop((s) => s.split);
   return (
     <div className="ruled flex min-h-0 flex-col gap-3 p-4">
-      <div className="relative min-h-0 flex-1 [container-type:size]">
+      <div
+        className="relative min-h-0 flex-1 [container-type:size]"
+        style={vars({ "--split": `${split}%` })}
+      >
         {(["before", "after"] as const).map((side) => (
           <div
             key={side}
-            className="absolute inset-0"
-            style={{
-              clipPath:
-                side === "before" ? `inset(0 ${100 - split}% 0 0)` : `inset(0 0 0 ${split}%)`,
-            }}
+            className={cn(
+              "absolute inset-0",
+              side === "before"
+                ? "[clip-path:inset(0_calc(100%-var(--split))_0_0)]"
+                : "[clip-path:inset(0_0_0_var(--split))]",
+            )}
           >
             <PhotoLayer photo={side === "before" ? before : after}>
               {changes.map((change, i) => {
@@ -49,7 +53,8 @@ function Wipe({
                   <div
                     key={pin.id}
                     className={cn(
-                      "absolute rounded-sm border-2 border-amber ring-1 ring-card",
+                      regionClasses,
+                      "rounded-sm border-2 border-amber ring-1 ring-card",
                       change === chosen && "z-10 border-primary bg-primary/20 ring-2",
                     )}
                     style={bounds(pin)}
@@ -63,10 +68,7 @@ function Wipe({
             </PhotoLayer>
           </div>
         ))}
-        <div
-          className="pointer-events-none absolute inset-y-0 w-0.5 bg-card shadow-float ring-1 ring-ink/60"
-          style={{ left: `${split}%` }}
-        />
+        <div className="pointer-events-none absolute inset-y-0 left-(--split) w-0.5 bg-card ring-1 ring-ink/60" />
       </div>
       <div className="panel-surface flex items-center gap-3 px-3 py-2 text-xs font-medium">
         Before
@@ -102,21 +104,21 @@ function Crop({
       <div className="grid h-24 place-items-center rounded-control bg-well text-muted-foreground [container-type:size]">
         {pin ? (
           <div
-            className="relative overflow-hidden"
-            style={{
-              width: `min(100cqw, ${(100 * pin.w * photo.width) / (pin.h * photo.height)}cqh)`,
-              aspectRatio: `${pin.w * photo.width}/${pin.h * photo.height}`,
-            }}
+            className="relative overflow-hidden w-[min(100cqw,var(--fit))] aspect-(--ratio)"
+            style={vars({
+              "--fit": `${(100 * pin.w * photo.width) / (pin.h * photo.height)}cqh`,
+              "--ratio": `${pin.w * photo.width}/${pin.h * photo.height}`,
+            })}
           >
             <img
               src={imageUrl(photo.id)}
               alt={`${side} crop`}
-              className="absolute max-w-none"
-              style={{
-                width: `${100 / pin.w}%`,
-                left: `${(-100 * pin.x) / pin.w}%`,
-                top: `${(-100 * pin.y) / pin.h}%`,
-              }}
+              className="absolute max-w-none left-(--x) top-(--y) w-(--w)"
+              style={vars({
+                "--w": `${100 / pin.w}%`,
+                "--x": `${(-100 * pin.x) / pin.w}%`,
+                "--y": `${(-100 * pin.y) / pin.h}%`,
+              })}
             />
           </div>
         ) : (

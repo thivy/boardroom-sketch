@@ -70,6 +70,7 @@ function Meeting({ id }: { id: number }) {
       error={transcript.error}
       inPencil={graph.data?.pencil ?? 0}
       hasBrief={nodes.some((node) => node.type !== "topic" && node.type !== "entity")}
+      thoughtSummary={thought && !recorded ? graph.data?.version?.summary?.text : undefined}
       building={graph.data?.build.state === "running" || graph.data?.live.state === "finishing"}
       series={series.data?.occurrences ?? []}
       recordingBar={recording && <RecordingBar recording={recording} />}
@@ -140,11 +141,11 @@ function Meeting({ id }: { id: number }) {
       }
       outcomes={
         <>
-          {thought && <WhatMattersMost occurrenceId={id} nodes={nodes} />}
+          {thought && !recorded && <WhatMattersMost occurrenceId={id} nodes={nodes} />}
           <Outcomes
             occurrenceId={id}
             nodes={nodes}
-            summary={graph.data?.version?.summary ?? null}
+            summary={recorded ? null : (graph.data?.version?.summary ?? null)}
             speakers={speakers}
             onSelect={focusNode}
             beside={<PocShelf occurrenceId={id} />}

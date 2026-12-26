@@ -7,7 +7,7 @@ import {
   MicIcon,
   PlayIcon,
   ShapesIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
 type Link = ReactElement<Record<string, unknown>>;
@@ -47,6 +47,8 @@ export function Workspace({
             {cloneElement(
               record,
               {
+                "data-slot": "button",
+                "data-variant": "solid",
                 className: buttonVariants({ size: "lg" }),
               },
               <>
@@ -60,6 +62,7 @@ export function Workspace({
             {cloneElement(
               sample,
               {
+                "data-slot": "button",
                 className: cn(
                   buttonVariants({ variant: "ghost", size: "sm" }),
                   "text-xs text-muted-foreground",
@@ -81,7 +84,7 @@ export function Workspace({
       <div className="sticky top-0 z-10 border-b bg-card">
         <nav
           aria-label="Workspace views"
-          className="workspace no-scrollbar flex gap-4 overflow-x-auto pb-0 sm:gap-6"
+          className="workspace flex gap-4 overflow-x-auto pb-0 sm:gap-6"
         >
           {views.map(({ label, icon: Icon, link }) =>
             cloneElement(

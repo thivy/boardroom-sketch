@@ -3,7 +3,7 @@ import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { Progress } from "@app/ui/components/progress";
 import { cn } from "@app/ui/lib/utils";
-import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "lucide-react";
+import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { ApiError } from "../../shared/client/api-request";
 import { askForAccount } from "../../shared/client/account-need";
@@ -29,7 +29,7 @@ const about = (calls: number) => {
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div
     className={cn(
-      "grid max-w-[min(100%,32rem)] animate-rise gap-3 rounded-panel border bg-popover p-5 text-sm shadow-float",
+      "grid max-w-[min(100%,32rem)] animate-rise gap-3 rounded-panel border bg-popover p-5 text-sm",
       className,
     )}
   >
@@ -41,7 +41,7 @@ const Note = ({ tone, children }: { tone?: string; children: ReactNode }) => (
   <p
     role="status"
     className={cn(
-      "flex animate-rise items-center gap-2 rounded-full border bg-popover/95 px-4 py-2 text-[13px] shadow-lg backdrop-blur",
+      "flex animate-rise items-center gap-2 rounded-full border bg-popover/95 px-4 py-2 text-[13px] backdrop-blur",
       tone,
     )}
   >
@@ -175,7 +175,7 @@ export function GraphNotes({
       return (
         <Button
           variant="outline"
-          className="bg-popover/95 shadow-lg"
+          className="bg-popover/95"
           disabled={setLive.isPending}
           onClick={() =>
             choice.data.consented

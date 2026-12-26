@@ -1,5 +1,5 @@
 import type { Outcome } from "@app/contracts";
-import { cn } from "@app/ui/lib/utils";
+import { cn, vars } from "@app/ui/lib/utils";
 import { memo, useMemo, type ReactNode } from "react";
 import { layoutFlow, type FlowLayout, type PlacedItem } from "../../flow/flow-layout";
 import {
@@ -86,10 +86,10 @@ const Row = memo(function Row({
   return (
     <div
       className={cn(
-        "absolute right-2 flex items-center transition-[top,opacity] duration-500",
+        "absolute right-2 left-(--x) top-(--y) h-(--h) flex items-center transition-[top,opacity] duration-500",
         dimmed && "opacity-25",
       )}
-      style={{ left: left + 10, top: item.y, height: item.height }}
+      style={vars({ "--x": `${left + 10}px`, "--y": `${item.y}px`, "--h": `${item.height}px` })}
     >
       <button
         type="button"
@@ -99,8 +99,8 @@ const Row = memo(function Row({
           onSelect?.(item);
         }}
         className={cn(
-          "flex max-h-full min-w-0 items-center gap-2 rounded-md bg-background py-0.5 pr-3 pl-2 text-left transition-[background-color,box-shadow] hover:bg-card hover:shadow-control",
-          selected && "bg-card shadow-control ring-1 ring-highlight",
+          "flex max-h-full min-w-0 items-center gap-2 rounded-md bg-background py-0.5 pr-3 pl-2 text-left transition-[background-color,box-shadow] hover:bg-card",
+          selected && "bg-card ring-1 ring-highlight",
         )}
       >
         <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
@@ -108,12 +108,12 @@ const Row = memo(function Row({
           <span
             key={item.outcome}
             className={cn(
-              "block truncate pr-1.5",
+              "block truncate pr-1.5 [animation-delay:var(--delay)]",
               TITLE_CLASS[item.outcome],
               "leading-[1.15]",
               item.outcome === "agreed" ? "animate-inked" : "animate-write",
             )}
-            style={{ animationDelay: `${Math.min(order * 45, 1_100)}ms` }}
+            style={vars({ "--delay": `${Math.min(order * 45, 1_100)}ms` })}
           >
             {item.title}
           </span>
@@ -175,14 +175,13 @@ function Labels({
             type="button"
             aria-pressed={on("speaker", speaker.key)}
             onClick={toggle({ kind: "speaker", id: speaker.key })}
-            className="absolute flex animate-rise items-center justify-end rounded-full px-2 text-right text-[13px] leading-tight font-semibold transition-[top] duration-500 hover:underline"
-            style={{
-              left: 0,
-              width: columns.speakers - 10,
-              top: speaker.y,
-              height: speaker.height,
-              color: pencilVar(speaker.colour),
-            }}
+            className="absolute left-0 top-(--y) h-(--h) w-(--w) text-(color:--speaker) flex animate-rise items-center justify-end rounded-full px-2 text-right text-[13px] leading-tight font-semibold transition-[top] duration-500 hover:underline"
+            style={vars({
+              "--w": `${columns.speakers - 10}px`,
+              "--y": `${speaker.y}px`,
+              "--h": `${speaker.height}px`,
+              "--speaker": pencilVar(speaker.colour),
+            })}
           >
             <span className="line-clamp-2 break-words">{speaker.name}</span>
           </button>
@@ -191,12 +190,12 @@ function Labels({
       {layout.topics.map((topic) => (
         <div
           key={topic.id}
-          className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center transition-[top] duration-500"
-          style={{
-            left: columns.topics,
-            top: topic.y - 7,
-            width: columns.types - columns.topics - 26,
-          }}
+          className="absolute left-(--x) top-(--y) flex -translate-x-1/2 -translate-y-full w-(--w) flex-col items-center transition-[top] duration-500"
+          style={vars({
+            "--x": `${columns.topics}px`,
+            "--y": `${topic.y - 7}px`,
+            "--w": `${columns.types - columns.topics - 26}px`,
+          })}
         >
           {props.topicExtra?.(topic)}
           <button
@@ -204,7 +203,7 @@ function Labels({
             aria-pressed={on("topic", topic.id)}
             onClick={toggle({ kind: "topic", id: topic.id })}
             className={cn(
-              "max-w-full animate-rise truncate rounded-lg bg-card px-2 text-xs leading-5 shadow-control hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring",
+              "max-w-full animate-rise truncate rounded-lg bg-card px-2 text-xs leading-5 hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring",
               topic.kind === "topic" ? "font-semibold" : "text-muted-foreground",
             )}
           >
@@ -221,8 +220,8 @@ function Labels({
             type="button"
             aria-pressed={on("type", type)}
             onClick={toggle({ kind: "type", id: type })}
-            className="absolute flex -translate-x-1/2 -translate-y-full animate-rise items-center gap-1.5 rounded-lg bg-card px-2 text-xs leading-5 font-medium shadow-control transition-[top] duration-500 hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring"
-            style={{ left: columns.types, top: y - 7 }}
+            className="absolute left-(--x) top-(--y) flex -translate-x-1/2 -translate-y-full animate-rise items-center gap-1.5 rounded-lg bg-card px-2 text-xs leading-5 font-medium transition-[top] duration-500 hover:text-highlight aria-pressed:ring-1 aria-pressed:ring-ring"
+            style={vars({ "--x": `${columns.types}px`, "--y": `${y - 7}px` })}
           >
             <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
             {TYPE_LABELS[type]}
@@ -233,8 +232,8 @@ function Labels({
       {layout.outcomes.map((group) => (
         <section key={group.outcome} aria-label={OUTCOME_LABELS[group.outcome]}>
           <h3
-            className="absolute flex items-baseline gap-2 pl-3 text-[13px] font-semibold transition-[top] duration-500"
-            style={{ left: columns.items + 10, top: group.y + 4 }}
+            className="absolute left-(--x) top-(--y) flex items-baseline gap-2 pl-3 text-[13px] font-semibold transition-[top] duration-500"
+            style={vars({ "--x": `${columns.items + 10}px`, "--y": `${group.y + 4}px` })}
           >
             {OUTCOME_LABELS[group.outcome]}
             <span className="font-normal text-muted-foreground">
@@ -262,8 +261,11 @@ function Labels({
                 event.stopPropagation();
                 props.onExpand?.(group.outcome);
               }}
-              className="absolute rounded-full px-3 py-1 text-[13px] text-muted-foreground underline-offset-4 hover:underline"
-              style={{ left: columns.items + 10, top: group.y + group.height - 30 }}
+              className="absolute left-(--x) top-(--y) rounded-full px-3 py-1 text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+              style={vars({
+                "--x": `${columns.items + 10}px`,
+                "--y": `${group.y + group.height - 30}px`,
+              })}
             >
               and {group.hidden} earlier
             </button>
@@ -326,8 +328,8 @@ export function FlowDrawing(props: FlowDrawingProps) {
     >
       {layout && (
         <div
-          className="relative"
-          style={{ width: layout.width, height: layout.height }}
+          className="relative w-(--w) h-(--h)"
+          style={vars({ "--w": `${layout.width}px`, "--h": `${layout.height}px` })}
           onClick={() => props.onClear?.()}
         >
           <FlowStreams

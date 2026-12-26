@@ -14,7 +14,7 @@ import {
   LockKeyholeIcon,
   MicIcon,
   ShapesIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import { cloneElement, type ReactElement } from "react";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
@@ -69,10 +69,10 @@ function Preview({ page }: { page: SketchPage }) {
   const { occurrence, topics, decisions, summary } = page;
   const Icon = occurrence.kind === "thought" ? MicIcon : AudioLinesIcon;
   return (
-    <div className="relative h-40 overflow-hidden rounded-2xl bg-secondary px-[9%] pt-5">
-      <div className="relative h-48 overflow-hidden rounded-t-lg bg-white p-4 text-[#232836] shadow-[0_4px_18px_#25233829] transition-transform duration-300 ease-snap motion-safe:group-hover/page:-translate-y-1">
-        <div className="flex items-center gap-2 border-b border-black/10 pb-2">
-          <Icon className="size-3.5 shrink-0 text-[#5071ac]" />
+    <div className="relative h-40 overflow-hidden rounded-panel border bg-secondary px-[9%] pt-5">
+      <div className="relative h-48 overflow-hidden border bg-card p-4 text-card-foreground">
+        <div className="flex items-center gap-2 border-b pb-2">
+          <Icon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate text-[12px] font-semibold tracking-tight">
             {occurrence.title}
           </span>
@@ -83,29 +83,29 @@ function Preview({ page }: { page: SketchPage }) {
             className="mt-1 h-24 w-full [--ink:#4d6390] [--graphite:#727886]"
           />
         ) : summary || decisions.length ? (
-          <div className="mt-2.5 grid gap-2 text-[10px] leading-[1.55] text-[#535764]">
+          <div className="mt-2.5 grid gap-2 text-[10px] leading-[1.55] text-muted-foreground">
             {summary && <p className="line-clamp-3">{summary}</p>}
             {[...new Set(decisions)].slice(0, 2).map((title) => (
               <p key={title} className="flex gap-1.5">
-                <CheckCircle2Icon className="mt-0.5 size-3 shrink-0 text-[#31826f]" />
+                <CheckCircle2Icon className="mt-0.5 size-3 shrink-0 text-ok" />
                 {title}
               </p>
             ))}
           </div>
         ) : (
-          <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-[#535764]">
+          <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-muted-foreground">
             <Icon className="size-7" />
             {plural(occurrence.captionCount, "line")}
           </div>
         )}
         {!!topics.length && (
-          <p className="mt-2 truncate text-[10px] font-medium text-[#5168a0]">
+          <p className="mt-2 truncate text-[10px] font-medium text-muted-foreground">
             {topics.join("   ·   ")}
           </p>
         )}
       </div>
       {page.pocs > 0 && (
-        <span className="absolute end-2 bottom-2 flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-[11px] font-medium text-[#353b50] shadow-control">
+        <span className="absolute end-2 bottom-2 flex items-center gap-1 rounded-control border bg-card px-2 py-1 text-[11px] font-medium text-foreground">
           <ShapesIcon className="size-3" />
           {plural(page.pocs, "prototype")}
         </span>
@@ -130,7 +130,7 @@ function PageCard({
     openMeeting(occurrence.id),
     {
       className: cn(
-        "group/page min-w-0 rounded-xl outline-offset-2",
+        "group/page min-w-0 rounded-control no-underline outline-offset-2",
         list
           ? "flex items-center gap-3 px-3 py-3.5 transition-colors hover:bg-muted"
           : "block h-full",

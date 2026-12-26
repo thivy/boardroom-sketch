@@ -3,7 +3,7 @@ import { Avatar as Profile } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { RadioGroup, RadioRow } from "@app/ui/components/radio";
 import { cn } from "@app/ui/lib/utils";
-import { CopyIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
+import { CopyIcon, LoaderCircleIcon, RefreshCwIcon } from "@app/ui/components/icons";
 import { toast } from "@app/ui/components/toast";
 import { initials } from "../../shared/client/format";
 import { useAccountActions, type AccountsView } from "./use-accounts";

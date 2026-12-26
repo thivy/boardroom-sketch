@@ -50,7 +50,7 @@ function showMain() {
 
 /** Opens the pencil line, starts the server and goes to the sketchbook, or says plainly what went wrong. */
 async function start() {
-  await mainWindow.loadFile(path.join(appDirectory, "loading", "index.html"));
+  await mainWindow.loadFile(path.join(appDirectory, "loading", "dist", "index.html"));
   try {
     origin = devUrl ?? (await startServer((error) => void showProblem(error)));
     await mainWindow.loadURL(origin);
@@ -64,7 +64,7 @@ async function showProblem(error) {
   if (leaving || !mainWindow || mainWindow.isDestroyed()) return;
   origin = undefined;
   if (!mainWindow.webContents.getURL().startsWith("file:")) {
-    await mainWindow.loadFile(path.join(appDirectory, "loading", "index.html"));
+    await mainWindow.loadFile(path.join(appDirectory, "loading", "dist", "index.html"));
   }
   const payload = JSON.stringify({
     title: error instanceof Error ? error.message : "Boardroom Sketch could not start.",

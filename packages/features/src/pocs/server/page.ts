@@ -1,4 +1,5 @@
 import { META_POLICY } from "./policy";
+import pageStyles from "./page.css?inline";
 
 /**
  * Runs inside every prototype. It tells the app when the page works or breaks, tries its buttons when
@@ -58,12 +59,10 @@ const HARNESS = `(() => {
   let under;
   const outline = (element) => {
     if (outlined === element) return;
-    if (outlined) outlined.style.outline = outlined.dataset.outlineBefore || "";
+    if (outlined) outlined.classList.remove("br:[outline:3px_solid_#2f55d4]!", "br:outline-offset-2!");
     outlined = element;
     if (element) {
-      element.dataset.outlineBefore = element.style.outline;
-      element.style.outline = "3px solid #2f55d4";
-      element.style.outlineOffset = "2px";
+      element.classList.add("br:[outline:3px_solid_#2f55d4]!", "br:outline-offset-2!");
     }
   };
   const point = (event) => {
@@ -106,7 +105,7 @@ const HARNESS = `(() => {
     }
     if (kind === "pointing") {
       pointing = event.data.on === true;
-      document.documentElement.style.cursor = pointing ? "help" : "";
+      document.documentElement.classList.toggle("br:cursor-help", pointing);
       under = undefined;
       if (!pointing) outline(null);
     }
@@ -123,11 +122,11 @@ const HARNESS = `(() => {
 const OPEN = "<!--boardroom-->";
 const CLOSE = "<!--/boardroom-->";
 
-const BADGE = `${OPEN}<div data-boardroom-badge style="position:fixed;left:12px;bottom:12px;z-index:2147483647;padding:4px 10px;border-radius:999px;font:500 11px/1.5 system-ui,sans-serif;letter-spacing:.02em;color:#1d2433;background:rgba(255,255,255,.88);border:1px solid rgba(29,36,51,.18);pointer-events:none">Prototype with sample data</div>${CLOSE}`;
+const BADGE = `${OPEN}<div data-boardroom-badge class="br:fixed br:left-[12px] br:bottom-[12px] br:z-[2147483647] br:py-[4px] br:px-[10px] br:rounded-full br:[font:500_11px/1.5_system-ui,sans-serif] br:tracking-[.02em] br:text-[#1d2433] br:bg-[#ffffffe0] br:[border:1px_solid_#1d24332e] br:pointer-events-none">Prototype with sample data</div>${CLOSE}`;
 
 /** The page as it is stored, shown and downloaded: the policy first, before anything can run. */
 export function finishPage(html: string): string {
-  const head = `${OPEN}<meta http-equiv="Content-Security-Policy" content="${META_POLICY}"><script>${HARNESS}</script>${CLOSE}`;
+  const head = `${OPEN}<meta http-equiv="Content-Security-Policy" content="${META_POLICY}"><style>${pageStyles}</style><script>${HARNESS}</script>${CLOSE}`;
   const withHead = /<head[^>]*>/i.test(html)
     ? html.replace(/<head[^>]*>/i, (tag) => `${tag}${head}`)
     : html.replace(/<html[^>]*>/i, (tag) => `${tag}<head>${head}</head>`);

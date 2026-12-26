@@ -14,7 +14,7 @@ import {
 import { sameTarget, sources } from "../note-idea";
 import { accountProblem } from "../../shared/server/account-problem";
 import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
-import { exportFileName } from "../../shared/server/transcript-export";
+import { exportFileName } from "./export-file-name";
 import { VIEW_HEADERS } from "./policy";
 import {
   MAX_AUTOMATIC,

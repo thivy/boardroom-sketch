@@ -16,7 +16,12 @@ import {
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
-import { AudioLinesIcon, FileTextIcon, LayoutDashboardIcon, MicIcon } from "lucide-react";
+import {
+  AudioLinesIcon,
+  FileTextIcon,
+  LayoutDashboardIcon,
+  MicIcon,
+} from "@app/ui/components/icons";
 
 // The sidebar writes this cookie when it is toggled, so the server can render it the way the user left it.
 const getSidebarOpen = createServerFn({ method: "GET" }).handler(

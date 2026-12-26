@@ -3,7 +3,12 @@ import { Button } from "@app/ui/components/button";
 import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CornerDownLeftIcon, LoaderCircleIcon, MicIcon, MicOffIcon } from "lucide-react";
+import {
+  CornerDownLeftIcon,
+  LoaderCircleIcon,
+  MicIcon,
+  MicOffIcon,
+} from "@app/ui/components/icons";
 import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { startSpeech, stopSpeech, useDictation } from "./dictation-store";
@@ -142,7 +147,7 @@ export function ThoughtComposer({
       className={cn(
         "grid min-w-0 gap-4",
         empty
-          ? "mx-auto w-full max-w-xl rounded-2xl border bg-card p-5 shadow-float sm:p-7"
+          ? "mx-auto w-full max-w-xl rounded-2xl border bg-card p-5 sm:p-7"
           : "border-t bg-shelf px-5 py-4",
       )}
       onSubmit={(event) => {

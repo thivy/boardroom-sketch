@@ -1,9 +1,9 @@
 import { EDGE_RULES, OUTCOMES, type MeetingGraph } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { cn } from "@app/ui/lib/utils";
+import { cn, vars } from "@app/ui/lib/utils";
 import { Circle, Line } from "@visx/shape";
 import { Zoom } from "@visx/zoom";
-import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { MaximizeIcon, MinusIcon, PlusIcon } from "@app/ui/components/icons";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { useSize } from "../../shared/client/use-size";
 import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
@@ -226,8 +226,8 @@ function ForceGraph({
             {families.map((family) => (
               <span key={family} className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-0.5 w-4 rounded-full"
-                  style={{ background: FAMILY_VISUALS[family].color }}
+                  className="h-0.5 w-4 rounded-full bg-(--edge)"
+                  style={vars({ "--edge": FAMILY_VISUALS[family].color })}
                 />
                 {FAMILY_VISUALS[family].label}
               </span>
@@ -236,13 +236,11 @@ function ForceGraph({
               <span key={outcome} className="inline-flex items-center gap-1.5">
                 <span
                   className={cn(
-                    "size-2.5 rounded-full border-[1.5px]",
+                    "size-2.5 rounded-full border-[1.5px] border-(--outcome)",
+                    outcome === "agreed" && "bg-(--outcome)",
                     outcome === "dropped" && "border-dashed",
                   )}
-                  style={{
-                    borderColor: OUTCOME_COLORS[outcome],
-                    background: outcome === "agreed" ? OUTCOME_COLORS[outcome] : "transparent",
-                  }}
+                  style={vars({ "--outcome": OUTCOME_COLORS[outcome] })}
                 />
                 {OUTCOME_LABELS[outcome]}
               </span>

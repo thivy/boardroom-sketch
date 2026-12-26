@@ -1,7 +1,8 @@
+import { vars } from "@app/ui/lib/utils";
 import type { OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Slider } from "@app/ui/components/slider";
-import { PauseIcon, PlayIcon, RewindIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, RewindIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
 import { clockTime } from "../../shared/client/format";
 import {
@@ -96,8 +97,8 @@ export function DriftBanner() {
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 bg-secondary"
-        style={{ width: `${progress * 100}%` }}
+        className="absolute inset-y-0 left-0 w-(--progress) bg-secondary"
+        style={vars({ "--progress": `${progress * 100}%` })}
       />
       <span className="relative flex justify-between gap-4">
         <span>

@@ -24,7 +24,7 @@ export function AppHeader({ title, children }: AppHeaderProps) {
         )}
       </div>
       {children && (
-        <div className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto p-1 max-sm:gap-1">
+        <div className="flex max-w-full items-center gap-2 overflow-x-auto p-1 max-sm:gap-1">
           {children}
         </div>
       )}

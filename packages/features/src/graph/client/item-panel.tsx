@@ -14,9 +14,9 @@ import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { Textarea } from "@app/ui/components/textarea";
-import { cn } from "@app/ui/lib/utils";
+import { cn, vars } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { PencilIcon, Trash2Icon, XIcon } from "lucide-react";
+import { PencilIcon, Trash2Icon, XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
@@ -414,8 +414,8 @@ export function ItemPanel({
             type="button"
             title="Show it in the transcript"
             onClick={() => goToLine(captionKey(quote.sessionId, quote.captionId))}
-            className="grid gap-2 rounded-r-lg border-l-[3px] bg-card px-3.5 py-3 text-left shadow-panel transition-colors hover:bg-secondary"
-            style={{ borderLeftColor: pencilVar(colourOf(quote)) }}
+            className="grid gap-2 rounded-r-lg border-l-[3px] border-l-(--speaker) bg-card px-3.5 py-3 text-left transition-colors hover:bg-secondary"
+            style={vars({ "--speaker": pencilVar(colourOf(quote)) })}
           >
             <span className="text-sm leading-relaxed">“{quote.quote}”</span>
             <span className="text-xs text-muted-foreground">
@@ -436,7 +436,10 @@ export function ItemPanel({
               onClick={() => onSelect(other!.id)}
               className="grid rounded-xl px-2 py-1.5 text-left text-[13px] hover:bg-secondary"
             >
-              <span style={{ color: FAMILY_VISUALS[edge.family].color }}>
+              <span
+                className="text-(color:--edge)"
+                style={vars({ "--edge": FAMILY_VISUALS[edge.family].color })}
+              >
                 {outgoing ? `This ${edgeLabel(edge.type)}` : `${edgeLabel(edge.type)} this`}
               </span>
               <span>{other!.title}</span>

@@ -1,6 +1,6 @@
 import { Button } from "@app/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@app/ui/components/dialog";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon } from "@app/ui/components/icons";
 import { closeAccountQuestion, useAccountNeed } from "../../shared/client/account-need";
 import { AccountPicker, Avatar } from "./account-picker";
 import { useAccountActions, useAccounts, type AccountsView } from "./use-accounts";

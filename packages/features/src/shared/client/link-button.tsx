@@ -18,7 +18,11 @@ export function LinkButton({
 }) {
   return cloneElement(
     link,
-    { className: cn(buttonVariants({ variant, size }), className) },
+    {
+      "data-slot": "button",
+      "data-variant": variant === "default" ? "solid" : variant,
+      className: cn(buttonVariants({ variant, size }), className),
+    },
     children,
   );
 }

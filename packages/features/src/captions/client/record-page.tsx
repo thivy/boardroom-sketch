@@ -13,7 +13,7 @@ import { Button } from "@app/ui/components/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, LoaderCircleIcon } from "lucide-react";
+import { CheckIcon, LoaderCircleIcon } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
 import { AppHeader } from "../../app-header";
 import { jsonRequest, request } from "../../shared/client/api-request";
@@ -73,9 +73,9 @@ function Step({
       <span
         aria-hidden="true"
         className={cn(
-          "mt-2 grid size-7 place-items-center rounded-full bg-well shadow-well",
+          "mt-2 grid size-7 place-items-center rounded-full bg-well",
           current && "ring-2 ring-highlight",
-          done && "bg-primary text-primary-foreground shadow-action",
+          done && "bg-primary text-primary-foreground",
         )}
       >
         {done ? (
@@ -207,7 +207,7 @@ export function RecordPage({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Record a meeting" />
-      <div className="stationery min-h-0 flex-1 overflow-y-auto">
+      <div className="bg-background min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-[6vh] pb-16">
           <div className="overflow-hidden rounded-panel bg-card p-1.5">
             <div className="flex min-h-32 flex-col justify-end gap-1 px-6 py-6">

@@ -23,7 +23,7 @@ import {
   UsersIcon,
   ScrollTextIcon,
   ShapesIcon,
-} from "lucide-react";
+} from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
 import { AppHeader } from "../../app-header";
 import { useRecently } from "../../shared/client/clock-store";
@@ -50,7 +50,7 @@ import { DriftBanner, DriftButton, listenForDrift, ReplayBar } from "./replay";
 const layout = createStore({
   transcript: true,
   mobileTranscript: false,
-  view: "brief",
+  view: undefined as string | undefined,
   focus: false,
 });
 
@@ -77,6 +77,7 @@ export type MeetingScreenProps = {
   /** What it came to, under a finished drawing. */
   outcomes: ReactNode;
   hasBrief: boolean;
+  thoughtSummary?: string;
   building: boolean;
   /** The selected item, when there is one. */
   item: ReactNode;
@@ -106,7 +107,7 @@ const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
 
 function Brief({ occurrence, children }: { occurrence: Occurrence; children: ReactNode }) {
   return (
-    <div className="stationery min-h-full p-3 @lg/meeting:p-6 @4xl/meeting:p-10">
+    <div className="bg-background min-h-full p-3 @lg/meeting:p-6 @4xl/meeting:p-10">
       <article className="mx-auto max-w-[780px] overflow-hidden rounded-panel bg-card p-1.5">
         <div className="rounded-2xl bg-background px-5 py-7 @lg/meeting:px-10">
           <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-highlight">
@@ -192,9 +193,13 @@ export function MeetingScreen(props: MeetingScreenProps) {
     props.item ??
     (panel ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) }) : null);
   const silent = captions.length === 0;
-  const canRead = !silent && !live && props.hasBrief && !props.building && mode === "off";
-  const reading = canRead && view === "brief";
-  const focused = reading && focus && !side;
+  const thought = occurrence.kind === "thought";
+  const canRead =
+    mode === "off" &&
+    (thought ? live || !silent : !silent && !live && props.hasBrief && !props.building);
+  const selectedView = view ?? (live ? "map" : "brief");
+  const reading = canRead && selectedView === "brief";
+  const focused = reading && !live && focus && !side;
 
   return (
     <div
@@ -258,12 +263,12 @@ export function MeetingScreen(props: MeetingScreenProps) {
         )}
 
         <section
-          aria-label={reading ? "Meeting brief" : "The drawing"}
+          aria-label={reading ? (thought ? "Thought brief" : "Meeting brief") : "The drawing"}
           className="@container/meeting relative flex min-w-0 flex-1 flex-col"
         >
           {focused ? (
             <Button
-              className="absolute end-4 top-4 z-10 shadow-control"
+              className="absolute end-4 top-4 z-10"
               size="sm"
               variant="secondary"
               onClick={() => layout.set({ focus: false })}
@@ -271,7 +276,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
               <Minimize2Icon /> Exit focus
             </Button>
           ) : (
-            <div className="no-scrollbar flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5">
               {mobile && (
                 <Sheet
                   open={mobileTranscript}
@@ -307,8 +312,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
               )}
               {canRead && (
                 <SegmentedControl
-                  aria-label="Meeting view"
-                  value={view}
+                  aria-label={thought ? "Thought view" : "Meeting view"}
+                  value={selectedView}
                   onValueChange={(value) => value && layout.set({ view: value })}
                 >
                   <SegmentedControlItem value="brief">
@@ -321,7 +326,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   </SegmentedControlItem>
                 </SegmentedControl>
               )}
-              {reading && (
+              {reading && !live && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -378,34 +383,51 @@ export function MeetingScreen(props: MeetingScreenProps) {
           )}
           {mode === "drift" && <DriftBanner />}
 
-          {silent ? (
+          {reading ? (
+            <div key="brief" data-page="" className="min-h-0 flex-1 overflow-y-auto">
+              <Brief occurrence={occurrence}>
+                {thought && !props.hasBrief && props.thoughtSummary && (
+                  <p className="py-6 text-[15px] leading-relaxed">{props.thoughtSummary}</p>
+                )}
+                {thought && !props.thoughtSummary && (
+                  <section className="grid gap-3 py-6">
+                    <h3 className="text-sm font-semibold">Your thoughts</h3>
+                    {silent && (
+                      <p className="text-muted-foreground">
+                        Speak or type below to start your brief.
+                      </p>
+                    )}
+                    {captions.map((line) => (
+                      <p
+                        key={`${line.sessionId}:${line.id}`}
+                        className="text-[15px] leading-relaxed whitespace-pre-wrap wrap-anywhere"
+                      >
+                        {line.text}
+                      </p>
+                    ))}
+                  </section>
+                )}
+                {props.outcomes}
+              </Brief>
+            </div>
+          ) : silent ? (
             live && !props.composer && <div className="min-h-0 flex-1">{props.waiting}</div>
           ) : live ? (
             <div className="min-h-0 flex-1">{props.drawing}</div>
           ) : (
-            <>
-              <div
-                key={reading ? "brief" : "map"}
-                data-page=""
-                className="min-h-0 flex-1 overflow-y-auto"
-              >
-                {reading ? (
-                  <Brief occurrence={occurrence}>{props.outcomes}</Brief>
-                ) : (
-                  <>
-                    {props.drawing}
-                    {mode !== "play" && props.outcomes}
-                  </>
-                )}
-              </div>
-              {!focused && <ReplayBar captions={captions} />}
-            </>
+            <div key="map" data-page="" className="min-h-0 flex-1 overflow-y-auto">
+              {props.drawing}
+              {mode !== "play" && props.outcomes}
+            </div>
           )}
+          {!live && !silent && !focused && <ReplayBar captions={captions} />}
           {props.composer && (
             <div
               className={cn(
                 "min-h-0 overflow-y-auto",
-                silent ? "stationery grid flex-1 content-center-safe p-4" : "max-h-[48%] shrink-0",
+                silent && !reading
+                  ? "bg-background grid flex-1 content-center-safe p-4"
+                  : "max-h-[48%] shrink-0",
               )}
             >
               {props.composer}
@@ -418,7 +440,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
             aria-label="Details"
             className={cn(
               "w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0 overflow-y-auto border-l bg-shelf",
-              "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:bg-popover max-lg:shadow-2xl",
+              "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:bg-popover",
             )}
           >
             {side}

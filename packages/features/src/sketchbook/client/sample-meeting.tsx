@@ -1,6 +1,6 @@
 import { Button } from "@app/ui/components/button";
-import { cn } from "@app/ui/lib/utils";
-import { RotateCcwIcon } from "lucide-react";
+import { cn, vars } from "@app/ui/lib/utils";
+import { RotateCcwIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement } from "react";
 import { AppHeader } from "../../app-header";
 import { createStore } from "../../shared/client/create-store";
@@ -124,7 +124,7 @@ export function SampleMeeting({
         </LinkButton>
       </AppHeader>
       <div className="flex min-h-0 flex-1">
-        <ol className="no-scrollbar w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto border-r bg-shelf px-5 py-4 max-md:hidden">
+        <ol className="w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto border-r bg-shelf px-5 py-4 max-md:hidden">
           {shown.map((line, index) => (
             <li
               key={line.key}
@@ -140,8 +140,8 @@ export function SampleMeeting({
               }
             >
               <span
-                className="mt-1.5 size-[7px] rounded-full"
-                style={{ background: pencilVar(line.colour) }}
+                className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
+                style={vars({ "--speaker": pencilVar(line.colour) })}
               />
               <span>
                 <span className="flex justify-between text-[12.5px]">
@@ -166,7 +166,7 @@ export function SampleMeeting({
           <p
             key={says}
             aria-live="polite"
-            className="mx-5 mt-5 animate-rise rounded-xl bg-shelf px-4 py-3 text-sm font-medium shadow-control"
+            className="mx-5 mt-5 animate-rise rounded-xl bg-shelf px-4 py-3 text-sm font-medium"
           >
             {playing ? says : "Select anything to see the words behind it."}
           </p>

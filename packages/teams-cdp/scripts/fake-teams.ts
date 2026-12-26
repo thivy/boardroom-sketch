@@ -29,7 +29,7 @@ const PORT = Number(values.port);
 const TEAMS = "https://teams.microsoft.com/v2/";
 
 const page = `<!doctype html><title>${values.title} | Contoso</title>
-<body style="font:16px system-ui;background:#1f1f1f;color:#fff;padding:24px">
+<body>
 <div id="host"></div>
 <script>
 const open = indexedDB.open("Teams:conversation-manager:react-web-client:fake");

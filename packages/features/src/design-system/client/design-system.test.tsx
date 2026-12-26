@@ -13,6 +13,10 @@ test("the ui-sdk preview creates and completes an action without changing app pr
   try {
     document.documentElement.dataset.theme = "dark";
     await act(() => root.render(<DesignSystem />));
+    const priority = box.querySelector('svg[aria-label="Important"]');
+    expect(priority?.getAttribute("role")).toBe("img");
+    expect(priority?.getAttribute("aria-hidden")).not.toBe("true");
+    expect(box.querySelector('button[type="submit"] svg')?.getAttribute("aria-hidden")).toBe("true");
     const controls = agent
       .snapshot()
       .filter((entry) => !entry.offPage && entry.component !== "more");
@@ -31,12 +35,14 @@ test("the ui-sdk preview creates and completes an action without changing app pr
       const result = await agent.act({
         steps: [
           { ref: "Color theme", action: "setValue", args: ["Light"] },
+          { ref: "Accent color", action: "setValue", args: ["Blue"] },
           { ref: "Action title", action: "setValue", args: ["Send the agenda"] },
         ],
       });
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(box.querySelector("main")?.dataset.theme).toBe("light");
+    expect(box.querySelector('[aria-label="Blue"]')?.hasAttribute("data-checked")).toBe(true);
     expect(document.documentElement.dataset.theme).toBe("dark");
     await act(() => box.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
     const row = [...box.querySelectorAll("li")].find((item) =>
@@ -52,6 +58,7 @@ test("the ui-sdk preview creates and completes an action without changing app pr
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(box.querySelector("main")?.dataset.theme).toBe("dark");
+    expect(box.querySelector('[aria-label="Default"]')?.hasAttribute("data-checked")).toBe(true);
     expect(box.textContent).not.toContain("Send the agenda");
   } finally {
     await act(() => root.unmount());

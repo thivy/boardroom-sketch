@@ -1,7 +1,7 @@
 import { isInInk, outcomeOf, type GraphNode, type PersonRef } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
-import { cn } from "@app/ui/lib/utils";
+import { cn, vars } from "@app/ui/lib/utils";
 import type { KeyboardEvent, PointerEvent, ReactElement, ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { handPath } from "../../shared/client/sketch/scribble";
@@ -153,8 +153,8 @@ export function PressToInk({ className, ...props }: InkProps & { className?: str
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 bg-ink"
-          style={{ width: `${amount * 100}%` }}
+          className="absolute inset-y-0 left-0 w-(--progress) bg-ink"
+          style={vars({ "--progress": `${amount * 100}%` })}
         />
         <span className={cn("relative", amount > 0.45 && "text-background")}>
           {edit.isPending ? "Confirming…" : "Hold to confirm"}
@@ -217,8 +217,8 @@ export function Inkable({
             <>
               <span
                 aria-hidden="true"
-                className="absolute inset-0 text-ink [text-shadow:0_0_9px_currentColor]"
-                style={{ clipPath: `inset(-10% ${(1 - amount) * 100}% -10% 0)` }}
+                className="absolute inset-0 text-ink [clip-path:inset(-10%_var(--remaining)_-10%_0)]"
+                style={vars({ "--remaining": `${(1 - amount) * 100}%` })}
               >
                 {node.title}
               </span>

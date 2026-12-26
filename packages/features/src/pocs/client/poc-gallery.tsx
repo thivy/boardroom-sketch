@@ -12,7 +12,7 @@ import {
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { Trash2Icon, XIcon } from "lucide-react";
+import { Trash2Icon, XIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
 import { friendlyDay } from "../../shared/client/format";
 import { LinkButton } from "../../shared/client/link-button";
@@ -60,9 +60,9 @@ function PocCard({
         aria-label={version ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
         onClick={() => openPoc(poc.id)}
         className={cn(
-          "relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-border text-left transition-[translate,box-shadow] duration-300",
+          "relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-border text-left transition-transform duration-300",
           version
-            ? "bg-white shadow-md motion-safe:hover:-translate-y-1 hover:shadow-xl"
+            ? "bg-white motion-safe:hover:-translate-y-1"
             : "border-dashed border-graphite/50",
         )}
       >
