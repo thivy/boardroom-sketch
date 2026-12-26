@@ -127,7 +127,6 @@ export type RecordingEvent =
   | { type: "caption"; caption: OccurrenceCaption; saved: boolean }
   | { type: "state"; recording: ActiveRecording }
   | { type: "gap"; gap: Gap }
-  | { type: "removed"; captionId: string }
   | { type: "closed"; reason: SessionEnd; at: number };
 
 /**
@@ -139,37 +138,14 @@ export interface RecordingObserver {
   caption(recording: ActiveRecording, caption: Caption): void;
   /** The recording ended: it was stopped, or the meeting went away. */
   ended(recording: ActiveRecording): void;
-  /** Somebody removed a line; anything held in memory about it has to go too. */
-  removed?(sessionId: number, captionId: string): void;
 }
 
-/** What goes when a line is removed, so the person can be told before it happens. */
-export type RemovalPreview = {
-  text: string;
-  speaker: string;
-  /** Titles of the graph items built from the line. */
-  items: string[];
-  pocs: { id: number; title: string }[];
-  /** Whether a chat about this occurrence exists; it may repeat the line, so it goes too. */
-  chat: boolean;
-};
-
-/** Work that crosses stores: moving, removing and deleting whole parts of a meeting. */
+/** Work that crosses stores: regrouping recordings and deleting meetings. */
 export interface Housekeeping {
   /** Starts a new occurrence at this recording; the ones before it stay where they are. */
   split(sessionId: number): Promise<number>;
   /** Folds an occurrence into the one before it in its series. Returns the one that is left. */
   join(occurrenceId: number): Promise<number>;
-
-  /** The occurrence a recording belongs to. */
-  occurrenceOf(sessionId: number): Promise<number | undefined>;
-  previewRemoval(sessionId: number, captionId: string): Promise<RemovalPreview | undefined>;
-  /** Removes a line and everything built from it. Returns the occurrence it was in. */
-  removeLine(
-    sessionId: number,
-    captionId: string,
-    options: { pocs: boolean },
-  ): Promise<number | undefined>;
 
   /** Hides an occurrence; it can be brought back until it is purged. */
   deleteOccurrence(id: number): Promise<void>;

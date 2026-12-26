@@ -126,15 +126,17 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
 
   return (
     <div className="flex items-center gap-3 text-[13px] max-sm:gap-1.5">
-      <span className="flex items-center gap-2 font-medium" role="status">
+      <span className="flex items-center gap-2 font-medium max-sm:gap-1" role="status">
         {recording.kind === "thought" && !paused ? (
           <span aria-hidden="true" className="size-2 rounded-full bg-highlight" />
         ) : (
           <RecordingMark state={recording.state} />
         )}
-        {recording.kind === "thought" && recording.state === "recording"
-          ? "Think aloud"
-          : LABEL[recording.state]}
+        {recording.kind === "thought" && recording.state === "recording" ? (
+          <span className="max-[360px]:sr-only">Think aloud</span>
+        ) : (
+          LABEL[recording.state]
+        )}
       </span>
       <Elapsed since={recording.session.startedAt} />
       <span
@@ -148,6 +150,7 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
         <Button
           variant={paused ? "default" : "ghost"}
           size="sm"
+          className="max-sm:w-7 max-sm:p-0"
           disabled={pause.isPending}
           title={
             paused ? "Keep what is said again" : "Stop keeping what is said, for the private part"

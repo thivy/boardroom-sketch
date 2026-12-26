@@ -96,38 +96,3 @@ export async function arrangeOccurrence(
   }
   return json({ error: "Unknown action" }, 400);
 }
-
-const lineParams = (request: Request) => {
-  const sessionId = idParam(request, "session");
-  const captionId = queryParam(request, "caption");
-  return sessionId !== undefined && captionId ? { sessionId, captionId } : undefined;
-};
-
-/** `GET ?session=<id>&caption=<id>`: what goes if this line is removed. */
-export async function previewRemoval(request: Request, house: Housekeeping): Promise<Response> {
-  const line = lineParams(request);
-  if (!line) return json({ error: "Missing session or caption" }, 400);
-  const preview = await house.previewRemoval(line.sessionId, line.captionId);
-  return preview ? json(preview) : json({ error: "That line is already gone" }, 404);
-}
-
-/** `DELETE ?session=<id>&caption=<id>[&pocs=keep]`: removes a line and everything built from it. */
-export async function removeLine(
-  request: Request,
-  house: Housekeeping,
-  recorder: Recorder,
-  forgetChats: (occurrenceId: number) => Promise<void>,
-): Promise<Response> {
-  const line = lineParams(request);
-  if (!line) return json({ error: "Missing session or caption" }, 400);
-  // The recorder first: a line Teams is still rewriting would otherwise be saved again straight away.
-  recorder.forget(line.sessionId, line.captionId);
-  const preview = await house.previewRemoval(line.sessionId, line.captionId);
-  if (!preview) return json({ error: "That line is already gone" }, 404);
-  const occurrence = await house.occurrenceOf(line.sessionId);
-  if (preview.chat && occurrence !== undefined) await forgetChats(occurrence);
-  await house.removeLine(line.sessionId, line.captionId, {
-    pocs: queryParam(request, "pocs") !== "keep",
-  });
-  return json({});
-}

@@ -14,7 +14,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<typeof InputGr
     <InputGroupPrimitive
       data-slot="input-group"
       className={cn(
-        "group/input-group field-surface relative flex w-full items-center has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:flex-col",
+        "group/input-group field-surface relative flex w-full items-center has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:flex-col has-[>input]:h-8",
         className,
       )}
       {...props}
@@ -23,12 +23,12 @@ function InputGroup({ className, ...props }: React.ComponentProps<typeof InputGr
 }
 
 const inputGroupAddonVariants = cva(
-  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 **:data-[slot=kbd]:rounded-2xl **:data-[slot=kbd]:bg-muted-foreground/10 **:data-[slot=kbd]:px-1.5 [&>svg:not([class*='size-'])]:size-4",
+  "flex shrink-0 items-center justify-center gap-1.5 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
-        "inline-start": "order-first pl-2 has-[>button]:ml-[-0.3rem] has-[>kbd]:ml-[-0.15rem]",
-        "inline-end": "order-last pr-2 has-[>button]:mr-[-0.3rem] has-[>kbd]:mr-[-0.15rem]",
+        "inline-start": "order-first ps-2.5 has-[>button]:ps-1",
+        "inline-end": "order-last pe-2.5 has-[>button]:pe-1",
         "block-start":
           "order-first w-full justify-start px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2",
         "block-end":
@@ -107,7 +107,7 @@ function InputGroupInput({ className, ...props }: React.ComponentProps<typeof In
   return (
     <Input
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
+        "h-full flex-1 rounded-none border-0 bg-transparent focus-visible:outline-none",
         className,
       )}
       {...props}
@@ -119,7 +119,7 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<typeof
   return (
     <Textarea
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 focus-visible:outline-none",
         className,
       )}
       {...props}

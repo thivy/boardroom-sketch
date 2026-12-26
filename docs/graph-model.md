@@ -182,8 +182,7 @@ same transaction as the change, with the quotes that justify it in `graph_eviden
   system worked out itself, a rationale.
 - A quote refers to a caption (by session and caption id) and keeps its own copy of the words, because
   Teams keeps rewriting caption text while it is live.
-- Evidence is deleted with its caption. Removing a line (`housekeeping.ts`) also removes or rewrites what was
-  built from it: items, their history, the log, chats and, if the person agrees, prototypes.
+- Transcript lines are read-only. Purging a meeting deletes its captions, evidence and graph together.
 
 **Provenance.** Every change has a `source`: `inferred`, `stated` or `human`, ranked in that order
 (`human` highest). A node's or edge's `origin` is the source that created it, and a person's edit makes a

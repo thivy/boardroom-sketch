@@ -44,7 +44,6 @@ import { Route as ApiGraphSeriesRouteImport } from './routes/api/graph.series'
 import { Route as ApiLibraryActionsRouteImport } from './routes/api/library.actions'
 import { Route as ApiLibrarySearchRouteImport } from './routes/api/library.search'
 import { Route as ApiMeetingsItemRouteImport } from './routes/api/meetings.item'
-import { Route as ApiMeetingsLineRouteImport } from './routes/api/meetings.line'
 import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
 import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
 import { Route as ApiPocsListenRouteImport } from './routes/api/pocs.listen'
@@ -227,11 +226,6 @@ const ApiMeetingsItemRoute = ApiMeetingsItemRouteImport.update({
   path: '/item',
   getParentRoute: () => ApiMeetingsRoute,
 } as any)
-const ApiMeetingsLineRoute = ApiMeetingsLineRouteImport.update({
-  id: '/line',
-  path: '/line',
-  getParentRoute: () => ApiMeetingsRoute,
-} as any)
 const ApiPocsBehindRoute = ApiPocsBehindRouteImport.update({
   id: '/behind',
   path: '/behind',
@@ -307,7 +301,6 @@ export interface FileRoutesByFullPath {
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
-  '/api/meetings/line': typeof ApiMeetingsLineRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -351,7 +344,6 @@ export interface FileRoutesByTo {
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
-  '/api/meetings/line': typeof ApiMeetingsLineRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -397,7 +389,6 @@ export interface FileRoutesById {
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
-  '/api/meetings/line': typeof ApiMeetingsLineRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
@@ -444,7 +435,6 @@ export interface FileRouteTypes {
     | '/api/library/actions'
     | '/api/library/search'
     | '/api/meetings/item'
-    | '/api/meetings/line'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -488,7 +478,6 @@ export interface FileRouteTypes {
     | '/api/library/actions'
     | '/api/library/search'
     | '/api/meetings/item'
-    | '/api/meetings/line'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -533,7 +522,6 @@ export interface FileRouteTypes {
     | '/api/library/actions'
     | '/api/library/search'
     | '/api/meetings/item'
-    | '/api/meetings/line'
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
@@ -812,13 +800,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMeetingsItemRouteImport
       parentRoute: typeof ApiMeetingsRoute
     }
-    '/api/meetings/line': {
-      id: '/api/meetings/line'
-      path: '/line'
-      fullPath: '/api/meetings/line'
-      preLoaderRoute: typeof ApiMeetingsLineRouteImport
-      parentRoute: typeof ApiMeetingsRoute
-    }
     '/api/pocs/behind': {
       id: '/api/pocs/behind'
       path: '/behind'
@@ -952,12 +933,10 @@ const ApiLibraryRouteWithChildren = ApiLibraryRoute._addFileChildren(
 
 interface ApiMeetingsRouteChildren {
   ApiMeetingsItemRoute: typeof ApiMeetingsItemRoute
-  ApiMeetingsLineRoute: typeof ApiMeetingsLineRoute
 }
 
 const ApiMeetingsRouteChildren: ApiMeetingsRouteChildren = {
   ApiMeetingsItemRoute: ApiMeetingsItemRoute,
-  ApiMeetingsLineRoute: ApiMeetingsLineRoute,
 }
 
 const ApiMeetingsRouteWithChildren = ApiMeetingsRoute._addFileChildren(

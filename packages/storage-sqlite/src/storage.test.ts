@@ -253,7 +253,7 @@ describe("graph versions", () => {
   });
 });
 
-describe("removing a line", () => {
+describe("purging a meeting", () => {
   test("takes everything built from it, and leaves no trace of the words in the file", async () => {
     const app = setUp();
     const secret = "the merger with Contoso is on";
@@ -294,18 +294,12 @@ describe("removing a line", () => {
       ideas: [merger.rootId],
     });
 
-    expect(await app.house.previewRemoval(session.id, "a")).toEqual({
-      text: secret,
-      speaker: "Dana",
-      items: ["Merger with Contoso"],
-      pocs: [{ id: poc.id, title: "Contoso merger board" }],
-      chat: true,
-    });
-    await app.house.removeLine(session.id, "a", { pocs: true });
+    await app.house.deleteOccurrence(occurrenceId);
+    await app.house.purgeDeleted(Date.now() + 1);
 
     expect(await app.graph.getNode(merger.id)).toBeUndefined();
-    expect(await app.graph.getNode(ship.id)).toMatchObject({ title: "Ship on the ninth" });
-    expect(await app.graph.quotes(graphId)).toHaveLength(1);
+    expect(await app.graph.getNode(ship.id)).toBeUndefined();
+    expect(await app.graph.quotes(graphId)).toHaveLength(0);
     expect(await app.pocs.get(poc.id)).toBeUndefined();
     expect(Buffer.from(app.db.serialize()).includes("Contoso")).toBe(false);
   });

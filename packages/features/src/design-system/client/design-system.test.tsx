@@ -4,6 +4,9 @@ import { enterBrowser } from "../../shared/client/test-browser";
 
 test("the ui-sdk preview creates and completes an action without changing app preferences", async () => {
   const leave = enterBrowser();
+  Object.defineProperty(window, "matchMedia", {
+    value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  });
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
   const { DesignSystem } = await import("./index");
@@ -12,15 +15,19 @@ test("the ui-sdk preview creates and completes an action without changing app pr
   const agent = createAgent();
   try {
     document.documentElement.dataset.theme = "dark";
-    await act(() => root.render(<DesignSystem />));
+    await act(async () => {
+      root.render(<DesignSystem />);
+    });
     const priority = box.querySelector('svg[aria-label="Important"]');
     expect(priority?.getAttribute("role")).toBe("img");
     expect(priority?.getAttribute("aria-hidden")).not.toBe("true");
-    expect(box.querySelector('button[type="submit"] svg')?.getAttribute("aria-hidden")).toBe("true");
+    expect(box.querySelector('button[type="submit"] svg')?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
     const controls = agent
       .snapshot()
       .filter((entry) => !entry.offPage && entry.component !== "more");
-    for (const control of controls) expect(control.label, control.component).toBeTruthy();
+    expect(controls.filter((control) => !control.label)).toEqual([]);
     const labels = controls.map((entry) => entry.label);
     for (const label of [
       "Action title",
@@ -28,6 +35,10 @@ test("the ui-sdk preview creates and completes an action without changing app pr
       "Color theme",
       "Replay position",
       "Meeting reminders",
+      "Volume",
+      "Meeting room",
+      "Sample layout",
+      "Filter icons",
     ]) {
       expect(labels).toContain(label);
     }
@@ -37,11 +48,13 @@ test("the ui-sdk preview creates and completes an action without changing app pr
           { ref: "Color theme", action: "setValue", args: ["Light"] },
           { ref: "Accent color", action: "setValue", args: ["Blue"] },
           { ref: "Action title", action: "setValue", args: ["Send the agenda"] },
+          { ref: "Filter icons", action: "setValue", args: ["LayoutGrid"] },
         ],
       });
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(box.querySelector("main")?.dataset.theme).toBe("light");
+    expect(box.querySelectorAll("#icons li")).toHaveLength(1);
     expect(box.querySelector('[aria-label="Blue"]')?.hasAttribute("data-checked")).toBe(true);
     expect(document.documentElement.dataset.theme).toBe("dark");
     await act(() => box.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
@@ -60,6 +73,7 @@ test("the ui-sdk preview creates and completes an action without changing app pr
     expect(box.querySelector("main")?.dataset.theme).toBe("dark");
     expect(box.querySelector('[aria-label="Default"]')?.hasAttribute("data-checked")).toBe(true);
     expect(box.textContent).not.toContain("Send the agenda");
+    expect(box.querySelectorAll("#icons li").length).toBeGreaterThan(1);
   } finally {
     await act(() => root.unmount());
     leave();

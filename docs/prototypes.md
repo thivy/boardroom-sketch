@@ -55,7 +55,7 @@ A prototype is code a model wrote from what people said, so it is treated as unt
   versions; images only from inside the file. A downloaded copy carries the same policy.
 - The app's own pages send `frame-src 'self'`, so a prototype cannot be led somewhere else.
 - It holds no names and no quotes, only reference numbers (`data-ref`). **Who asked for this?** looks the words up
-  when somebody points, so a removed line is gone from there too.
+  when somebody points, rather than storing a copy in the prototype.
 - The page and the app talk through `postMessage`, and the app only listens to the frame it opened. **Restart** and
   **Close** belong to the app, so they work when the prototype does not.
 

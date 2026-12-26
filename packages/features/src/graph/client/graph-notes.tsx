@@ -41,7 +41,7 @@ const Note = ({ tone, children }: { tone?: string; children: ReactNode }) => (
   <p
     role="status"
     className={cn(
-      "flex animate-rise items-center gap-2 rounded-full border bg-popover/95 px-4 py-2 text-[13px] backdrop-blur",
+      "flex min-w-0 animate-rise flex-wrap items-center gap-2 rounded-control border bg-popover px-4 py-2 text-[13px] wrap-anywhere",
       tone,
     )}
   >

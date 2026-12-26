@@ -9,7 +9,5 @@ export function createChatHandlers(deps: ConversationDeps) {
     messages: (request: Request) => listMessages(request, deps),
     send: (request: Request) => sendMessage(request, conversations, deps),
     clear: (request: Request) => clearMessages(request, conversations, deps),
-    /** Not an endpoint: removing a line forgets every conversation that may repeat it. */
-    forget: (occurrenceId: number) => conversations.forget(occurrenceId),
   };
 }

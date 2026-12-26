@@ -62,7 +62,7 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
   const library = useLibrary();
   const pages = library.data?.slice(0, 6) ?? [];
   return (
-    <div className="grid gap-1 p-3">
+    <div className="grid grid-cols-1 gap-1 p-3">
       <h3 className="section-label px-3 py-1">
         {pages.length ? "Recently recorded" : "Search by person, topic, decision or date"}
       </h3>
@@ -77,7 +77,7 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
           <>
             <FileTextIcon className="size-4 shrink-0 text-highlight" />
             <span className="flex-1 truncate">{occurrence.title}</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {friendlyDay(occurrence.startedAt)}
             </span>
           </>,
@@ -102,23 +102,20 @@ export function LibrarySearch({
         ref={shortcut}
         aria-label="Search workspace"
         aria-keyshortcuts="Control+k Meta+k"
-        className="h-7 w-full min-w-0 rounded-full border-transparent bg-muted text-muted-foreground hover:border-input"
+        className="w-full min-w-0"
       >
-        <SearchIcon className="size-3.5 shrink-0" />
+        <SearchIcon />
         <span className="flex-1 truncate text-start">
           Search<span className="max-sm:hidden"> meetings, notes, decisions…</span>
         </span>
-        <Kbd
-          aria-hidden="true"
-          className="hidden h-5 bg-transparent text-muted-foreground shadow-none ring-0 sm:inline-flex"
-        >
+        <Kbd aria-hidden="true" className="hidden sm:inline-flex">
           Ctrl / ⌘ K
         </Kbd>
       </DialogTrigger>
       <DialogContent
         initialFocus="#library-search"
         onKeyDown={navigateResults}
-        className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
+        className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
       >
         <DialogTitle className="sr-only">Search library</DialogTitle>
         <div className="flex items-center gap-3 border-b px-5 py-4">
@@ -127,14 +124,14 @@ export function LibrarySearch({
             variant="bare"
             id="library-search"
             aria-label="Search library"
-            className="flex-1 text-base"
+            className="min-w-0 flex-1"
             placeholder="Search meetings, visual notes and pins…"
             value={query}
             onValueChange={(query) => finder.set({ query })}
           />
           <DialogClose
             aria-label="Close search"
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+            className="size-8 shrink-0 p-0"
           >
             <XIcon className="size-4" />
           </DialogClose>
@@ -201,7 +198,7 @@ export function SearchResults({
   });
   const hits = search.data ?? [];
   return (
-    <div className="grid gap-4 px-6 py-4" aria-busy={search.isFetching}>
+    <div className="grid grid-cols-1 gap-4 px-6 py-4 wrap-anywhere" aria-busy={search.isFetching}>
       {search.isPending && <p role="status">Searching…</p>}
       {search.isError && (
         <p role="alert" className="text-destructive">

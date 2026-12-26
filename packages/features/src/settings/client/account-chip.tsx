@@ -81,17 +81,16 @@ export function AccountChip() {
       <DialogTrigger
         title="Account and preferences"
         aria-label={current ? `GitHub account: ${current.login}` : "Choose a GitHub account"}
-        className="gap-2 px-1.5 aria-expanded:bg-muted"
       >
-        <span className="relative">
+        <span className="relative flex size-5 shrink-0">
           {current ? (
-            <Avatar login={current.login} host={current.host} />
+            <Avatar login={current.login} host={current.host} className="size-full" />
           ) : (
-            <CircleUserRoundIcon className="size-6 text-muted-foreground" strokeWidth={1.5} />
+            <CircleUserRoundIcon className="size-full text-muted-foreground" strokeWidth={1.5} />
           )}
           <span
             className={cn(
-              "absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-background",
+              "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-1 ring-background",
               light,
             )}
           />
@@ -101,15 +100,12 @@ export function AccountChip() {
         </span>
         <Settings2Icon className="hidden size-4 text-muted-foreground lg:block" />
       </DialogTrigger>
-      <DialogContent className="max-w-xl gap-3 text-sm">
+      <DialogContent className="max-w-xl grid-cols-1 gap-3 text-sm max-sm:p-3">
         <div className="mb-2 flex items-center justify-between border-b pb-4">
           <DialogTitle className="text-lg font-semibold tracking-tight">
             Account &amp; preferences
           </DialogTitle>
-          <DialogClose
-            className="rounded-full bg-muted p-1.5 hover:bg-secondary"
-            aria-label="Close settings"
-          >
+          <DialogClose className="size-8 shrink-0 p-0" aria-label="Close settings">
             <XIcon className="size-4" />
           </DialogClose>
         </div>

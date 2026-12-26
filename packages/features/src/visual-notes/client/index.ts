@@ -1,4 +1,4 @@
-export { CaptureDialog, startCapture } from "./capture";
+export { CaptureDialog } from "./capture";
 export { NotePage } from "./note-page";
 export { useNotes } from "./notes";
 export { backlinks, noteResults, SessionNotes } from "./library";

@@ -28,6 +28,6 @@ A small store stays in one file (`settings.ts`, `visual-notes.ts`, `transcripts.
 - `graph-rules.ts`: row types and checks that need no database.
 - `graph-versions.ts`: versions of a graph, and what is carried from one to the next.
 
-Two stores read or write across the others: `library.ts` (the sketchbook, search, my actions) only reads, and `housekeeping.ts` does what crosses stores, such as removing a line with everything built from it.
+Two stores read or write across the others: `library.ts` (the sketchbook, search, my actions) only reads, and `housekeeping.ts` does what crosses stores, such as regrouping recordings and purging deleted meetings.
 
 Every change to the graph runs in one transaction and is written to `graph_ops` with enough detail to rebuild the graph from the log alone.

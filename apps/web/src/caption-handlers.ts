@@ -1,6 +1,5 @@
 import { createCaptionHandlers } from "@app/features/captions/server";
 import { teamsCdp } from "@app/teams-cdp";
-import { chatHandlers } from "./chat-handlers";
 import { recordingObservers } from "./graph-handlers";
 import { housekeeping, settingsStore, transcriptStore } from "./storage";
 
@@ -17,6 +16,5 @@ export const captionHandlers = createCaptionHandlers({
   house: housekeeping,
   settings: settingsStore,
   observers: recordingObservers,
-  forgetChats: chatHandlers.forget,
 });
 reloaded.boardroomStopRecordings = captionHandlers.stopAll;

@@ -10,7 +10,7 @@ import { cn } from "@app/ui/lib/utils";
 
 function SegmentedControl({ className, children, ...props }: ComponentProps<typeof Control>) {
   return (
-    <Control className={className} {...props}>
+    <Control className={cn("items-center border-0 outline-1 outline-border", className)} {...props}>
       <SegmentedControlIndicator />
       {children as React.ReactNode}
     </Control>

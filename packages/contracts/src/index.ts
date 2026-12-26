@@ -14,7 +14,6 @@ export type {
   RecordingEvent,
   RecordingObserver,
   RecordingState,
-  RemovalPreview,
   SessionEnd,
   SessionTranscript,
   StoredSession,

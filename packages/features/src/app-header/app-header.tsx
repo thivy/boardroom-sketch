@@ -24,7 +24,7 @@ export function AppHeader({ title, children }: AppHeaderProps) {
         )}
       </div>
       {children && (
-        <div className="flex max-w-full items-center gap-2 overflow-x-auto p-1 max-sm:gap-1">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 p-1 max-sm:gap-1">
           {children}
         </div>
       )}

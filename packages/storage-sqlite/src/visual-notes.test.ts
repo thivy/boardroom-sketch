@@ -57,7 +57,8 @@ test("visual notes retain sources across splits and lose only references when ev
     });
     expect(reopened?.confidential).toBe(true);
     expect(Array.from((await notes.image("photo", false)) ?? [])).toEqual([1, 2, 3]);
-    await housekeeping.removeLine(second.id, "a", { pocs: true });
+    await housekeeping.deleteOccurrence(split);
+    await housekeeping.purgeDeleted(Date.now() + 1);
     expect((await notes.get("board"))?.links).toEqual([]);
     // A board whose only home was a legacy folder must be available for session recovery.
     db.exec(`INSERT INTO workspaces VALUES (1, 'Workshop', 1, 1);

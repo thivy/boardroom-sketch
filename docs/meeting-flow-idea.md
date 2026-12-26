@@ -373,8 +373,8 @@ A failure should be calm, specific and honest about what is safe. Always say wha
 - **Stopping for the confidential part.** Add a **Pause** button that leaves an honest gap. Nothing said during the
   pause may be saved, even if it is still on screen in Teams when recording resumes. Today, restarting copies
   whatever captions are still showing.
-- **Something that should not have been said.** Let people remove a line and everything built from it: graph items,
-  their history, the logs, chats and POCs. Be honest that words already sent to Copilot cannot be taken back.
+- **Private discussions.** Keep Pause within reach. Transcript lines are read-only, and words already sent to
+  Copilot cannot be taken back.
 - **Two people with the same name.** Keep them apart wherever Teams provides an identity.
 - **Different ways of seeing and working.** Everything works with a keyboard and a screen reader, meaning never
   depends on colour alone, and reduced motion still feels considered.
@@ -759,9 +759,7 @@ Two meetings are still a small sample. Check the pattern against more before rel
 - **After a lost connection, do the opposite.** Keep those lines, because they may have been missed, and drop the
   ones already saved.
 - **Show the truth about saving:** reconnecting, unsaved and failed all look different.
-- **Make removal complete.** Removing a line also removes or rewrites the graph items, history, logs, chats and POCs
-  that came from it. Today the wording can survive in item titles, history, rejected changes in the log and saved
-  chats.
+- **Make removal complete.** Purging a meeting removes its transcript, graph, history, logs, chats and POCs.
 
 ### 2. Give each occurrence its own graph and chat
 

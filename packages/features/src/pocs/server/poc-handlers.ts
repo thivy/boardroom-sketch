@@ -183,7 +183,7 @@ export async function downloadPoc(request: Request, deps: PocHandlerDeps): Promi
 export type BehindPoc = {
   brief: PocBrief | null;
   pins: (Poc["versions"][number]["pins"][number] & { label: string | null; lost: boolean })[];
-  /** The words each part came from, looked up now, so a removed line is gone from here too. */
+  /** Look up the original words for each part without embedding them in the prototype. */
   quotes: (PocReference & { speakerId: string; speaker: string; text: string; saidAt: number })[];
 };
 

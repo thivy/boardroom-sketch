@@ -23,6 +23,7 @@ import {
 import { createStore } from "../../shared/client/create-store";
 import { Actions, NewAction } from "./actions";
 import { Replay } from "./replay";
+import { Catalogue, sections } from "./catalogue";
 
 const accents = [
   {
@@ -79,7 +80,7 @@ function Appearance() {
             aria-label="Color theme"
             value={mode}
             onValueChange={(value) => value && preview.set({ mode: value })}
-            className="h-10 w-full p-1"
+            className="w-full p-1"
           >
             {[
               { label: "Light", Icon: SunIcon },
@@ -94,7 +95,7 @@ function Appearance() {
         </div>
         <div className="grid gap-2.5">
           <span className="text-xs text-muted-foreground">Accent color</span>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <RadioGroup
               aria-label="Accent color"
               value={accent}
@@ -158,7 +159,7 @@ function Upcoming() {
           aria-label="Meeting view"
           value={tab}
           onValueChange={(value) => value && meeting.set({ tab: value })}
-          className="h-10 p-1"
+          className="p-1"
         >
           {["Details", "Agenda", "People"].map((name) => (
             <SegmentedControlItem key={name} value={name} className="flex-1 px-1 text-xs">
@@ -191,7 +192,7 @@ function Upcoming() {
                     )}
                   >
                     <Avatar
-                      className="size-4.5 bg-black/15 text-[9px] shadow-none"
+                      className="size-4.5 bg-black/10 text-[9px] text-inherit"
                       initials={initials}
                     />
                     {name}
@@ -284,47 +285,65 @@ export function DesignSystem() {
     <main
       data-theme={mode === "Light" ? "light" : "dark"}
       className={cn(
-        "min-h-dvh bg-background px-4 pb-12 text-foreground transition-colors duration-200 sm:px-8",
+        "min-h-dvh bg-background px-4 pb-12 text-foreground [--ui-radius:0.5rem] sm:px-8",
         accent !== "Default" &&
           "[--ui-primary:var(--accent)] [--ui-primary-foreground:var(--accent-fg)]",
         mode === "Black" && "[--bg:#09090b] [--shelf:#1b1b1e] [--surface:#262629] [--well:#141416]",
         accents.find((item) => item.name === accent)?.theme,
       )}
     >
-      <header className="mx-auto flex max-w-[1060px] items-center gap-3 py-7 text-sm">
-        <Mark />
-        <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
-        <span className="hidden text-muted-foreground sm:inline">/</span>
-        <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
-        <Button
-          className="ms-auto max-sm:px-1"
-          variant="ghost"
-          onClick={() =>
-            preview.set({ generation: generation + 1, mode: "Dark", accent: "Default" })
-          }
+      <header className="sticky top-0 z-20 mx-auto max-w-[1120px] border-b bg-background text-sm">
+        <div className="flex items-center gap-3 py-3">
+          <Mark />
+          <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
+          <span className="hidden text-muted-foreground sm:inline">/</span>
+          <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
+          <Button
+            className="ms-auto max-sm:px-1"
+            variant="ghost"
+            onClick={() =>
+              preview.set({ generation: generation + 1, mode: "Dark", accent: "Default" })
+            }
+          >
+            <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
+            <span>
+              Reset<span className="max-sm:sr-only"> preview</span>
+            </span>
+          </Button>
+        </div>
+        <nav
+          aria-label="Design system sections"
+          className="grid grid-cols-3 text-center sm:flex sm:gap-5"
         >
-          <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
-          <span>
-            Reset<span className="max-sm:sr-only"> preview</span>
-          </span>
-        </Button>
+          {Object.entries(sections).map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 sm:py-2.5"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
       </header>
-      <div
-        key={generation}
-        className="mx-auto grid max-w-[1060px] items-start justify-center gap-6 pt-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))]"
-      >
-        <div className="grid min-w-0 gap-6 min-[944px]:pt-12">
-          <Replay />
-          <Actions />
-        </div>
-        <div className="grid min-w-0 gap-6">
-          <Appearance />
-          <NewAction />
-        </div>
-        <div className="grid min-w-0 gap-6 min-[944px]:pt-20">
-          <Upcoming />
-          <Shortcuts />
-        </div>
+      <div key={generation} className="mx-auto grid max-w-[1120px] grid-cols-1 gap-10 pt-6">
+        <section id="examples" aria-labelledby="examples-title" className="scroll-mt-32">
+          <h2 id="examples-title" className="text-xl font-semibold tracking-tight">
+            Examples
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">
+            Try the controls with sample data. Theme and accent changes apply only to this preview.
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>[data-slot=panel]]:flex [&>[data-slot=panel]]:flex-col [&_form]:flex [&_form]:flex-1 [&_form]:flex-col [&_[data-slot=panel-footer]]:mt-auto">
+            <Appearance />
+            <Replay />
+            <Upcoming />
+            <Actions />
+            <NewAction />
+            <Shortcuts />
+          </div>
+        </section>
+        <Catalogue />
       </div>
     </main>
   );

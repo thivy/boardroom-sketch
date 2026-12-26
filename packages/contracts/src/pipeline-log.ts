@@ -32,8 +32,7 @@ export type PipelineEvent = {
 
 /**
  * What the graph pipeline did and decided, kept so its choices can be scored afterwards (did Triage
- * skip something that mattered? what did validation reject?). Deleted with the occurrence, and when a
- * line is removed, because it can repeat what was said.
+ * skip something that mattered? what did validation reject?). Deleted with the occurrence.
  */
 export interface PipelineLog {
   record(

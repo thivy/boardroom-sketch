@@ -25,7 +25,7 @@ export function openDatabase({
   const db = new Database(file, { create: true });
   db.exec("PRAGMA journal_mode = WAL");
   db.exec("PRAGMA foreign_keys = ON");
-  // A line somebody removes must not be readable in the file afterwards.
+  // Purged meetings must not be readable in the file afterwards.
   db.exec("PRAGMA secure_delete = ON");
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_versions (

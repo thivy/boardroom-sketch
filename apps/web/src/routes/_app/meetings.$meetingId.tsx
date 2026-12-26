@@ -24,7 +24,7 @@ import { MeetingScreen } from "@app/features/meeting/client";
 import { MeetingPocs, PocMark, PocOffer, PocShelf } from "@app/features/pocs/client";
 import { useAccounts, usePreferences } from "@app/features/settings/client";
 import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
-import { SessionNotes, backlinks, startCapture, useNotes } from "@app/features/visual-notes/client";
+import { SessionNotes, backlinks, useNotes } from "@app/features/visual-notes/client";
 import { openNote } from "../_app";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
@@ -76,14 +76,7 @@ function Meeting({ id }: { id: number }) {
       recordingBar={recording && <RecordingBar recording={recording} />}
       transcript={
         <TranscriptPane
-          tools={{
-            capture: (line) =>
-              startCapture({
-                label: `${occurrence?.title} · ${line.speaker}`,
-                target: { occurrenceId: id, sessionId: line.sessionId, captionId: line.id },
-              }),
-            links: (line) => backlinks(notes.data ?? [], id, openHere, line),
-          }}
+          links={(line) => backlinks(notes.data ?? [], id, openHere, line)}
           captions={captions}
           gaps={gaps}
           speakers={speakers}

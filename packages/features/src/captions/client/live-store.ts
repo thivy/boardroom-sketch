@@ -74,14 +74,6 @@ function apply(event: RecordingEvent) {
         ),
       }));
       break;
-    case "removed":
-      live.set((state) => ({
-        captions: state.captions.filter(
-          (caption) =>
-            caption.id !== event.captionId || caption.sessionId !== state.recording?.session.id,
-        ),
-      }));
-      break;
     case "closed":
       source?.close();
       source = undefined;
@@ -125,7 +117,7 @@ export function followRecording(recording: ActiveRecording) {
     });
     first = false;
   });
-  for (const type of ["caption", "state", "gap", "removed", "closed"] as const) {
+  for (const type of ["caption", "state", "gap", "closed"] as const) {
     stream.addEventListener(type, (message) => apply(JSON.parse(message.data) as RecordingEvent));
   }
   stream.addEventListener("error", () => {

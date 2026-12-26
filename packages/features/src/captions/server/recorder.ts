@@ -368,18 +368,6 @@ export function createRecorder(
       return view(recording);
     },
 
-    /** Somebody removed a line: it must not come back while Teams still shows it. */
-    forget(sessionId: number, captionId: string) {
-      const recording = [...recordings.values()].find((item) => item.session.id === sessionId);
-      if (recording) {
-        recording.heard.remove(captionId);
-        recording.saver.drop(captionId);
-        recording.failing.delete(captionId);
-        send(recording, { type: "removed", captionId });
-      }
-      tell((observer) => observer.removed?.(sessionId, captionId));
-    },
-
     /**
      * Follows a recording: `onSnapshot` gets the lines saved so far in this occurrence, then `listener`
      * gets every event until the recording ends. Returns undefined when the meeting is not being recorded.

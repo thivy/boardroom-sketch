@@ -6,14 +6,8 @@ import {
   type Outcome,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@app/ui/components/dropdown-menu";
 import { cn, vars } from "@app/ui/lib/utils";
-import { ArrowDownIcon, EllipsisIcon } from "@app/ui/components/icons";
+import { ArrowDownIcon } from "@app/ui/components/icons";
 import { createContext, memo, useContext, useMemo, useRef } from "react";
 import { useNow, useRecently } from "../../shared/client/clock-store";
 import { clockTime, duration, plural } from "../../shared/client/format";
@@ -24,7 +18,6 @@ import { pencilVar } from "../../shared/client/theme";
 import { coloursOf } from "../../shared/flow/palette";
 import { useLiveStore } from "./live-store";
 import { Minimap } from "./minimap";
-import { askToRemove } from "./remove-line-dialog";
 import { followNewest, lookAround, noteLines, useTranscriptView } from "./transcript-view-store";
 
 /** A line that changed this recently is still being said. */
@@ -49,11 +42,8 @@ type Entry =
   | { kind: "understood"; key: string };
 
 const keyOf = (caption: OccurrenceCaption) => captionKey(caption.sessionId, caption.id);
-type LineTools = {
-  capture: (line: OccurrenceCaption) => void;
-  links: (line: OccurrenceCaption) => React.ReactNode;
-};
-const Tools = createContext<LineTools | undefined>(undefined);
+type LineLinks = (line: OccurrenceCaption) => React.ReactNode;
+const Links = createContext<LineLinks | undefined>(undefined);
 
 /** Lines as people read them: who spoke, in paragraphs, with everything that is missing marked. */
 export function entriesOf(
@@ -144,7 +134,7 @@ const Line = memo(function Line({
   apart: boolean;
 }) {
   const key = keyOf(caption);
-  const tools = useContext(Tools);
+  const links = useContext(Links);
   // In a replay nobody knows yet what a line will come to.
   const replaying = usePlayback((state) => state.mode !== "off");
   const known = useMeetingFocus((state) => state.meaning.get(key));
@@ -163,7 +153,7 @@ const Line = memo(function Line({
         asked === undefined ? undefined : (element) => element?.scrollIntoView({ block: "center" })
       }
       className={cn(
-        "group/line relative rounded-md transition-colors duration-700",
+        "rounded-md transition-colors duration-700",
         saying
           ? "text-base leading-snug font-medium text-foreground"
           : meaning
@@ -175,31 +165,12 @@ const Line = memo(function Line({
       title={meaning ? `This ${MEANING_LABEL[meaning]}` : undefined}
     >
       {caption.text}
-      {tools?.links(caption)}
+      {links?.(caption)}
       {!saved && (
         <span className="ml-1 rounded-full bg-red-pencil/12 px-1.5 text-[11px] text-red-pencil no-underline">
           not saved yet
         </span>
-      )}
-      <DropdownMenu
-        onAction={(value) => {
-          if (value === "copy") void navigator.clipboard.writeText(caption.text);
-          else if (value === "visual") tools?.capture(caption);
-          else if (value === "remove") askToRemove(caption);
-        }}
-      >
-        <DropdownMenuTrigger
-          aria-label={`More about “${caption.text.slice(0, 40)}”`}
-          className="absolute -right-1 -bottom-1 z-10 grid size-6 place-items-center rounded-full border bg-popover text-muted-foreground opacity-0 group-hover/line:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
-        >
-          <EllipsisIcon className="size-3.5" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem value="copy">Copy</DropdownMenuItem>
-          {tools && saved && <DropdownMenuItem value="visual">Add visual note</DropdownMenuItem>}
-          <DropdownMenuItem value="remove">Remove this line…</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>{" "}
+      )}{" "}
     </span>
   );
 });
@@ -276,7 +247,7 @@ function Resting({ since }: { since: number }) {
 }
 
 export type TranscriptPaneProps = {
-  tools?: LineTools;
+  links?: LineLinks;
   captions: readonly OccurrenceCaption[];
   gaps: readonly Gap[];
   /** Everybody who spoke, in the order they first did; it decides whose pencil is which. */
@@ -291,7 +262,7 @@ export type TranscriptPaneProps = {
 };
 
 export function TranscriptPane({
-  tools,
+  links,
   captions,
   gaps,
   speakers,
@@ -346,7 +317,7 @@ export function TranscriptPane({
           else if (event.nativeEvent.isTrusted) lookAround();
         }}
       >
-        <Tools value={tools}>
+        <Links value={links}>
           <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
             {entries.map((entry) => {
               if (entry.kind === "turn") {
@@ -389,7 +360,7 @@ export function TranscriptPane({
               );
             })}
           </ol>
-        </Tools>
+        </Links>
         {live && mode === "off" && <Quiet since={captions.at(-1)!.at} />}
         {/* A new function on every render, so React calls it again and the view stays with each new line. */}
         <div ref={(end) => (pinned ? end?.scrollIntoView({ block: "end" }) : undefined)} />

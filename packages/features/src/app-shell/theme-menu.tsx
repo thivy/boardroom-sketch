@@ -19,12 +19,12 @@ export function ThemeMenuItem() {
   }
 
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem className="flex">
       <SegmentedControl
         aria-label="Color theme"
         value={theme}
         onValueChange={selectTheme}
-        className="mb-2 h-9 w-full p-1"
+        className="h-9 w-full p-1"
       >
         <SegmentedControlItem value="light" className="flex-1">
           <SunIcon /> Light

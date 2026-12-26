@@ -172,19 +172,6 @@ test("a connection lost during a pause does not bring back what was said in it",
   expect(saved()).toEqual(["back in a minute", "welcome back"]);
 });
 
-test("a removed line does not come back while Teams still shows it", async () => {
-  const { recorder, say, db, hangUp, settle } = setUp();
-  await recorder.start(MEETING.id);
-  await say("a", "that should not have been said");
-  recorder.forget(1, "a");
-  db.lines.clear();
-  await say("a", "that should not have been said at all");
-  hangUp();
-  await settle();
-  await say("x1", "that should not have been said at all", { alreadyShown: true });
-  expect([...db.lines]).toEqual([]);
-});
-
 test("the end of a meeting, a lost connection and Stop are told apart", async () => {
   const ended = setUp();
   await ended.recorder.start(MEETING.id);

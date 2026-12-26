@@ -419,8 +419,12 @@ export function FlowView({
     );
 
   return (
-    <section aria-label="Flow" className={cn("relative flex flex-col", !grows && "h-full min-h-0")}>
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+    <section
+      aria-label="Flow"
+      className={cn("relative flex flex-col", !grows && "h-full min-h-0 overflow-y-auto")}
+    >
+      {notes && <div className="flex shrink-0 justify-center p-3 empty:hidden">{notes}</div>}
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-3">
         {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {themes && <ThemeSwitch themes={themes} shown={topicRoots} />}
@@ -449,7 +453,7 @@ export function FlowView({
         className={cn(
           "ruled relative",
           grows && replaying && "min-h-(--replay-height)",
-          grows ? look === "graph" && "h-[68vh]" : "min-h-0 flex-1",
+          grows ? look === "graph" && "h-[68vh]" : "min-h-32 flex-1",
         )}
       >
         {look === "graph" && graph && graph.nodes.length > 0 ? (
@@ -488,11 +492,6 @@ export function FlowView({
               ) : null;
             }}
           />
-        )}
-        {notes && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-6 [&>*]:pointer-events-auto">
-            {notes}
-          </div>
         )}
       </div>
     </section>

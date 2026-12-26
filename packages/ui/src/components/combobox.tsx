@@ -26,9 +26,13 @@ function ComboboxInput({
   ...props
 }: Omit<ComponentProps<typeof Input>, "className"> & { className?: string; showClear?: boolean }) {
   return (
-    <InputGroup className={className}>
+    <InputGroup
+      className={className}
+      aria-label={props["aria-label"]}
+      aria-labelledby={props["aria-labelledby"]}
+    >
       <Input
-        className="min-w-0 flex-1 border-0 bg-transparent focus-visible:outline-none"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent focus-visible:outline-none"
         {...props}
       />
       <InputGroupAddon align="inline-end">
@@ -65,7 +69,7 @@ function ComboboxList<T extends string | number>({
 }: Omit<ComponentProps<typeof List>, "children"> & { items: readonly ListItem<T>[] }) {
   return (
     <List
-      className={cn("max-h-[min(18rem,var(--list-height))] overflow-auto p-1", className)}
+      className={cn("max-h-[min(18rem,var(--list-height))] overflow-auto", className)}
       {...props}
     >
       {(state) => {

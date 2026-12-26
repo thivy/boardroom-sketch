@@ -26,7 +26,6 @@ type Line = {
   skip: number;
   /** The id its kept words are saved under. */
   id: string;
-  removed: boolean;
 };
 
 /**
@@ -65,7 +64,6 @@ export function createHeardLines() {
       total: 0,
       skip: 0,
       id: caption.id,
-      removed: false,
     };
     lines.set(line.root, line);
     matched.add(line.root);
@@ -100,19 +98,11 @@ export function createHeardLines() {
       line.skip = line.total;
     },
 
-    /** A saved line was removed by a person, along with whatever it still gains. */
-    remove(savedId: string) {
-      for (const line of lines.values()) {
-        if (line.id === savedId || line.root === savedId) line.removed = true;
-      }
-    },
-
     /** The caption to save, or undefined when there is nothing new in it that may be kept. */
     accept(caption: Caption, mayRepeat = false): Caption | undefined {
       const { line, repeat } = find(caption, mayRepeat);
       if (repeat && words(caption.text).length <= line.total) return undefined;
       see(line, caption);
-      if (line.removed) return undefined;
       if (line.skip === 0) return { ...caption, id: line.id };
       const text = words(caption.text).slice(line.skip).join(" ");
       return text ? { ...caption, id: line.id, text } : undefined;

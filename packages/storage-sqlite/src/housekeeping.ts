@@ -1,4 +1,4 @@
-import type { Housekeeping, RemovalPreview } from "@app/contracts";
+import type { Housekeeping } from "@app/contracts";
 import type { Database } from "bun:sqlite";
 import { chatsMigration } from "./chats";
 import { migrate } from "./database";
@@ -8,21 +8,6 @@ import { pipelineLogMigration } from "./pipeline-log";
 import { pocsMigration } from "./pocs";
 import { seriesMigration } from "./series";
 import { transcriptsMigration } from "./transcripts-schema";
-
-type LineRow = { id: number; occurrence_id: number; text: string; speaker: string };
-
-/**
- * An item is built from a line when the line made it or named it. One the line only added support to
- * stays, without that quote.
- */
-const BUILT_FROM = `
-  SELECT DISTINCT COALESCE(n.merged_into, n.id) AS id
-  FROM graph_evidence v
-  JOIN graph_ops o ON o.id = v.op_id
-  JOIN graph_nodes n ON n.id = o.node_id
-  WHERE v.caption_id = ?1 AND (
-    o.kind = 'create_node'
-    OR (o.kind = 'update_node' AND json_extract(o.detail, '$.changed.title') IS NOT NULL))`;
 
 /**
  * Changes that touch every store at once. Moving, removing or deleting part of a meeting has to reach
@@ -36,42 +21,6 @@ export function housekeepingSqlite(db: Database): Housekeeping {
   migrate(db, pocsMigration);
   migrate(db, seriesMigration);
 
-  const findLine = db.prepare(`
-    SELECT c.id, s.occurrence_id, c.text, p.name AS speaker
-    FROM captions c JOIN sessions s ON s.id = c.session_id JOIN speakers p ON p.id = c.speaker_id
-    WHERE c.session_id = ? AND c.source_id = ?`);
-  const builtItems = db.prepare(`
-    SELECT DISTINCT n.title FROM graph_nodes n JOIN graphs g ON g.id = n.graph_id AND g.state = 'current'
-    WHERE n.id IN (${BUILT_FROM}) AND n.deleted_at IS NULL ORDER BY n.title`);
-  const affectedPocs = db.prepare(`
-    SELECT DISTINCT p.id, p.title FROM pocs p
-    LEFT JOIN poc_ideas i ON i.poc_id = p.id
-    LEFT JOIN poc_versions pv ON pv.poc_id = p.id
-    LEFT JOIN poc_references r ON r.version_id = pv.id
-    LEFT JOIN captions c ON c.session_id = r.session_id AND c.source_id = r.source_id
-    WHERE c.id = ?1 OR i.root_id IN (SELECT root_id FROM graph_nodes WHERE id IN (${BUILT_FROM}))
-    ORDER BY p.id`);
-  const hasChat = db.prepare("SELECT 1 FROM chat_messages WHERE occurrence_id = ? LIMIT 1");
-  const deletePoc = db.prepare("DELETE FROM pocs WHERE id = ?");
-
-  const removeWhatItBuilt = [
-    `DELETE FROM theme_topics WHERE topic_root IN (
-       SELECT root_id FROM graph_nodes WHERE type = 'topic' AND id IN (${BUILT_FROM}))`,
-    `DELETE FROM graph_edges WHERE id IN (
-       SELECT o.edge_id FROM graph_ops o JOIN graph_evidence v ON v.op_id = o.id
-       WHERE v.caption_id = ?1 AND o.kind = 'add_edge')`,
-    `DELETE FROM graph_nodes WHERE id IN (${BUILT_FROM})`,
-    // A rationale can repeat the words even when the item it is about stays.
-    `UPDATE graph_ops SET rationale = 'The line behind this was removed'
-     WHERE rationale IS NOT NULL AND id IN (SELECT op_id FROM graph_evidence WHERE caption_id = ?1)`,
-  ].map((sql) => db.prepare(sql));
-  const forgetWhatWasWritten = [
-    "DELETE FROM pipeline_events WHERE occurrence_id = ?",
-    "DELETE FROM poc_suggestions WHERE occurrence_id = ?",
-    "DELETE FROM chat_messages WHERE occurrence_id = ?",
-    "UPDATE graphs SET summary = NULL WHERE occurrence_id = ?",
-  ].map((sql) => db.prepare(sql));
-  const deleteCaption = db.prepare("DELETE FROM captions WHERE id = ?");
   const deleteUnusedSpeakers = db.prepare(`
     DELETE FROM speakers WHERE id NOT IN (SELECT speaker_id FROM captions)
       AND id NOT IN (SELECT speaker_id FROM graph_node_person)`);
@@ -153,38 +102,6 @@ export function housekeepingSqlite(db: Database): Housekeeping {
         deleteRow.run(occurrenceId);
         return before.id;
       });
-    },
-
-    async occurrenceOf(sessionId) {
-      return (sessionAt.get(sessionId) as { occurrence_id: number } | null)?.occurrence_id;
-    },
-
-    async previewRemoval(sessionId, captionId): Promise<RemovalPreview | undefined> {
-      const line = findLine.get(sessionId, captionId) as LineRow | null;
-      if (!line) return undefined;
-      return {
-        text: line.text,
-        speaker: line.speaker,
-        items: (builtItems.all(line.id) as { title: string }[]).map((row) => row.title),
-        pocs: affectedPocs.all(line.id) as { id: number; title: string }[],
-        chat: hasChat.get(line.occurrence_id) !== null,
-      };
-    },
-
-    async removeLine(sessionId, captionId, { pocs }) {
-      const line = findLine.get(sessionId, captionId) as LineRow | null;
-      if (!line) return undefined;
-      inTransaction(db, () => {
-        if (pocs) {
-          for (const poc of affectedPocs.all(line.id) as { id: number }[]) deletePoc.run(poc.id);
-        }
-        for (const step of removeWhatItBuilt) step.run(line.id);
-        for (const step of forgetWhatWasWritten) step.run(line.occurrence_id);
-        deleteCaption.run(line.id);
-        deleteUnusedSpeakers.run();
-      });
-      emptyLog();
-      return line.occurrence_id;
     },
 
     async deleteOccurrence(id) {

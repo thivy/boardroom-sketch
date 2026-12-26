@@ -16,7 +16,7 @@ function PopoverContent({ className, sideOffset = 8, ...props }: ComponentProps<
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) w-80 overflow-auto",
+        "pointer-events-auto z-50 max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] overflow-auto",
         className,
       )}
       {...props}

@@ -83,7 +83,7 @@ export function AppSidebar({
         <Navigation items={navItems} />
         <Navigation title="Recent" items={recent} />
       </SidebarContent>
-      <SidebarFooter className="px-4 pb-3">
+      <SidebarFooter className="px-1.5 pb-1.5">
         <SidebarMenu>
           <ThemeMenuItem />
         </SidebarMenu>

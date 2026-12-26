@@ -17,7 +17,10 @@ export function LiveRecordings({
   if (running.length === 0) return null;
   return (
     <ul
-      className={cn("grid gap-1", except === undefined ? "px-3 pt-1" : "max-w-56")}
+      className={cn(
+        "grid min-w-0 grid-cols-1 gap-1",
+        except === undefined ? "px-3 pt-1" : "max-w-56 max-sm:max-w-32",
+      )}
       aria-label={except === undefined ? "Recording now" : "Also recording now"}
     >
       {running.map((recording) => {

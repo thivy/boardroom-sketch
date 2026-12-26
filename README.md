@@ -11,7 +11,7 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 Switch between document previews and a compact list, or filter by session type in the library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
-2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. **Replay** follows the conversation and **Done** returns to your previous view.
+2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. In narrow windows, use **Outcomes** to jump to the results in Flow and **Speakers** (or **Start** in a thought) to return. **Replay** follows the conversation and **Done** returns to your previous view.
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
    The analysis steps share this meeting’s saved context, not a chat. If someone calls mobile checkout “the pilot”, later mentions of “pilot” can bring back the current item through its earlier quotes, even after you rename it.
 4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
@@ -27,7 +27,7 @@ Teams recording runs on the server, not in the page, so closing the page never s
 
 ## Visual notes
 
-Open a meeting or thought and choose **Visual notes → Add visual note**. Use a transcript line’s menu to attach a photo to that exact moment. Notes stay inside sessions, not in the top-level library. Choose **Attach unfiled note** to bring an older board without a linked session into the current one.
+Open a meeting or thought and choose **Visual notes → Add visual note**. Notes stay inside sessions, not in the top-level library. Choose **Attach unfiled note** to bring an older board without a linked session into the current one.
 
 Visual notes now recognise **physical Post-it notes only**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and clipped writing. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
 
@@ -42,7 +42,7 @@ Visual notes now recognise **physical Post-it notes only**. Drop, paste or choos
 
 ## Design system
 
-Open `/design-system` on the web dev server for a working preview. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
+Open `/design-system` for interactive examples of every shared component. Jump to Controls, Forms, Overlays, Display or the searchable Hugeicons gallery. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
 
 The app defaults to dark and remembers the light or dark choice in the sidebar. The [shared stylesheet](packages/ui/src/styles.css) imports ui-sdk’s default `@ui-sdk/core/web.css` in Tailwind’s components layer. Use [ui-sdk wrappers](packages/ui/src/components) for controls and Tailwind utilities for all app styling. Only runtime values such as board geometry and sampled colours use typed custom properties. Electron startup and the prototype frame compile separate Tailwind entries so they work offline.
 
@@ -54,7 +54,7 @@ A [Bun](https://bun.sh) workspaces monorepo around a thin [TanStack Start](https
 apps/web                 Routes and wiring. Nothing else.
 apps/desktop             Electron shell: the web app in a window, with a bundled Bun server.
 packages/features        One folder per feature, with a client and a server:
-  captions               Recording, the live transcript, removing a line, thinking aloud
+  captions               Recording, the live transcript, thinking aloud
   graph                  Understanding a meeting: the flow, editing, wrap-up, series
   pocs                   Prototypes: building, checking, showing, changing
   chat                   Questions about a meeting
@@ -86,7 +86,7 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 - An older database is brought up to date the first time the app opens it. No recording or graph is lost, but older versions of the app cannot read it afterwards, so copy the file first if you may want to go back.
 - Deleting a meeting hides it for an hour, then removes it for good with its graph, chats and prototypes.
-- Removing a line removes everything built from it, including chats and log entries. Words already sent to Copilot cannot be taken back.
+- Transcript lines are read-only. Pause recording before a private discussion. Words already sent to Copilot cannot be taken back.
 
 ## GitHub Copilot
 

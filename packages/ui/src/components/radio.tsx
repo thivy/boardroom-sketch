@@ -41,7 +41,7 @@ function RadioRow({
       {children}
       <RadioIndicator
         keepMounted
-        className="flex size-auto bg-transparent text-highlight data-unchecked:invisible"
+        className="ms-auto flex size-auto shrink-0 bg-transparent text-highlight data-unchecked:invisible"
       >
         <CheckIcon aria-hidden="true" className="size-4" />
       </RadioIndicator>

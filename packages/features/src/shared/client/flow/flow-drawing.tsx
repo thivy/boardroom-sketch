@@ -1,6 +1,7 @@
 import type { Outcome } from "@app/contracts";
+import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
-import { memo, useMemo, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { layoutFlow, type FlowLayout, type PlacedItem } from "../../flow/flow-layout";
 import {
   OUTCOME_LABELS,
@@ -296,8 +297,16 @@ export function FlowDrawing(props: FlowDrawingProps) {
     className,
   } = props;
   const palette = usePalette();
+  const viewport = useRef<HTMLDivElement>(null);
   const { measure, width: roomX, height: roomY } = useSize();
-  const width = Math.max(MIN_WIDTH, roomX);
+  const measureViewport = useCallback(
+    (element: HTMLDivElement | null) => {
+      viewport.current = element;
+      measure(element);
+    },
+    [measure],
+  );
+  const width = flow.items.length ? Math.max(MIN_WIDTH, roomX) : roomX;
   const height = grows ? minHeight : Math.max(minHeight, roomY);
   const layout = useMemo(
     () => (roomX > 0 ? layoutFlow(flow, { width, height, solo, expanded }) : undefined),
@@ -322,30 +331,47 @@ export function FlowDrawing(props: FlowDrawingProps) {
   );
 
   return (
-    <div
-      ref={measure}
-      className={cn("relative overflow-auto", !grows && "h-full min-h-0", className)}
-    >
-      {layout && (
-        <div
-          className="relative w-(--w) h-(--h)"
-          style={vars({ "--w": `${layout.width}px`, "--h": `${layout.height}px` })}
-          onClick={() => props.onClear?.()}
-        >
-          <FlowStreams
-            layout={layout}
-            loose={loose ?? []}
-            lit={lit}
-            palette={palette}
-            solo={solo}
-          />
-          <Labels
-            layout={layout}
-            props={props}
-            dimmed={(item) => litItems !== undefined && !litItems.has(item.id)}
-          />
+    <div className={cn("relative flex flex-col", !grows && "h-full min-h-0", className)}>
+      {layout && layout.width > roomX && (
+        <div className="sticky top-0 z-10 flex shrink-0 justify-between gap-2 bg-background px-3 py-1">
+          <Button variant="outline" onClick={() => viewport.current?.scrollTo({ left: 0 })}>
+            {solo ? "Start" : "Speakers"}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              viewport.current?.querySelector("h3")?.scrollIntoView({
+                block: "center",
+                inline: "start",
+              })
+            }
+          >
+            Outcomes
+          </Button>
         </div>
       )}
+      <div ref={measureViewport} className={cn("min-h-0 overflow-auto", !grows && "flex-1")}>
+        {layout && (
+          <div
+            className="relative w-(--w) h-(--h)"
+            style={vars({ "--w": `${layout.width}px`, "--h": `${layout.height}px` })}
+            onClick={() => props.onClear?.()}
+          >
+            <FlowStreams
+              layout={layout}
+              loose={loose ?? []}
+              lit={lit}
+              palette={palette}
+              solo={solo}
+            />
+            <Labels
+              layout={layout}
+              props={props}
+              dimmed={(item) => litItems !== undefined && !litItems.has(item.id)}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

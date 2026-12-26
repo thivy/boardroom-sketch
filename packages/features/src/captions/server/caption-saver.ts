@@ -57,7 +57,6 @@ export function createCaptionSaver({ save, onSaved, onFailed, retryMs }: SaverOp
       waiting.set(caption.id, caption);
       void run();
     },
-    drop: (id: string) => waiting.delete(id),
     unsaved: () => waiting.size,
     /** Settles once nothing is being written right now. */
     idle: async () => {

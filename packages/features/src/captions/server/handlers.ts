@@ -12,8 +12,6 @@ import {
   deleteOccurrence,
   getOccurrence,
   listOccurrences,
-  previewRemoval,
-  removeLine,
   updateOccurrence,
 } from "./occurrence-handlers";
 import { createRecorder } from "./recorder";
@@ -36,8 +34,6 @@ export type CaptionHandlerDeps = {
   settings: SettingsStore;
   /** They follow each recording as it happens. */
   observers?: RecordingObserver[];
-  /** Makes the assistant forget its conversations about an occurrence. */
-  forgetChats?: (occurrenceId: number) => Promise<void>;
 };
 
 /** Composes the caption endpoint groups into plain `(Request) => Response` handlers. */
@@ -47,7 +43,6 @@ export function createCaptionHandlers({
   house,
   settings,
   observers = [],
-  forgetChats = async () => {},
 }: CaptionHandlerDeps) {
   const thoughts = createThoughtSource();
   const recorder = createRecorder(
@@ -77,7 +72,5 @@ export function createCaptionHandlers({
     updateOccurrence: (request: Request) => updateOccurrence(request, store),
     deleteOccurrence: (request: Request) => deleteOccurrence(request, house, recorder),
     arrangeOccurrence: (request: Request) => arrangeOccurrence(request, house, recorder),
-    previewRemoval: (request: Request) => previewRemoval(request, house),
-    removeLine: (request: Request) => removeLine(request, house, recorder, forgetChats),
   };
 }

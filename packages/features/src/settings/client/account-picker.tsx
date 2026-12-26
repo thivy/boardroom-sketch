@@ -148,8 +148,9 @@ export function AccountPicker({ view, onChosen }: { view: AccountsView; onChosen
   );
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <RadioGroup
+        className="grid-cols-1"
         aria-label="GitHub account"
         value={chosen}
         readOnly={choose.isPending}
@@ -199,7 +200,7 @@ export function AccountPicker({ view, onChosen }: { view: AccountsView; onChosen
           {(choose.error ?? check.error)?.message}
         </p>
       )}
-      <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
         <span>Your terminal keeps its own account.</span>
         <Button
           variant="ghost"

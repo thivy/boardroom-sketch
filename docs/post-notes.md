@@ -180,8 +180,8 @@ data. Meeting consent does not imply image consent. Respect the most restrictive
 exclude confidential material from automatic analysis and builds.
 
 If a note loses its last session, offer **Attach unfiled note**. Before deleting a source, explain
-what will disappear. Remove its thumbnails, extracted text, search hits and links. If a transcript
-line is removed, don't keep a copy in a suggestion or prototype explanation. Flag conclusions
+what will disappear. Remove its thumbnails, extracted text, search hits and links. If a meeting
+is purged, don't keep its words in a suggestion or prototype explanation. Flag conclusions
 that lost their evidence; don't silently attach them to similar-looking content.
 
 ## Build order

@@ -1,5 +1,4 @@
 import { Button, buttonVariants } from "@app/ui/components/button";
-import { cn } from "@app/ui/lib/utils";
 import {
   LibraryIcon,
   ListChecksIcon,
@@ -41,36 +40,41 @@ export function Workspace({
   return (
     <div className="h-full overflow-y-auto">
       <header className="bg-card">
-        <div className="workspace flex flex-wrap items-center justify-between gap-4 pt-7 pb-5">
-          <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.045em]">Workspace</h1>
+        <div className="workspace flex flex-wrap items-center justify-between gap-2 py-3 sm:gap-4 sm:pt-7 sm:pb-5">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[34px]">
+            Workspace
+          </h1>
           <nav aria-label="Capture" className="flex flex-wrap items-center gap-2">
             {cloneElement(
               record,
               {
                 "data-slot": "button",
                 "data-variant": "solid",
-                className: buttonVariants({ size: "lg" }),
+                className: buttonVariants(),
               },
               <>
                 <span className="me-1 size-2.5 rounded-full bg-[#ee5361] ring-2 ring-[#ee5361]/20" />
-                Record a meeting
+                <span>
+                  Record<span className="max-sm:sr-only"> a meeting</span>
+                </span>
               </>,
             )}
-            <Button size="lg" variant="secondary" onClick={onThink} disabled={opening}>
+            <Button variant="outline" onClick={onThink} disabled={opening}>
               {opening ? <LoaderCircleIcon className="animate-spin" /> : <MicIcon />} Think aloud
             </Button>
             {cloneElement(
               sample,
               {
                 "data-slot": "button",
-                className: cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  "text-xs text-muted-foreground",
-                ),
+                className: buttonVariants({
+                  variant: "outline",
+                  className: "max-sm:size-8 max-sm:p-0",
+                }),
+                title: "Watch a sample",
               },
               <>
-                <PlayIcon className="size-3 fill-current" />
-                Watch a sample
+                <PlayIcon />
+                <span className="max-sm:sr-only">Watch a sample</span>
               </>,
             )}
           </nav>
@@ -102,7 +106,7 @@ export function Workspace({
           )}
         </nav>
       </div>
-      <div className="workspace pt-6">{children}</div>
+      <div className="workspace pt-3 sm:pt-6">{children}</div>
     </div>
   );
 }

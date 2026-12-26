@@ -253,14 +253,14 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
           )}
         </h2>
         {!!pages.length && (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <SegmentedControl
               aria-label="Session type"
               value={filter}
               onValueChange={(value) => value && book.set({ filter: value })}
             >
               {choices.map(({ value, label }) => (
-                <SegmentedControlItem key={value} value={value} className="px-2.5 text-xs">
+                <SegmentedControlItem key={value} value={value} className="max-sm:px-2">
                   {label}
                 </SegmentedControlItem>
               ))}
@@ -270,11 +270,11 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
               value={layout}
               onValueChange={(value) => value && book.set({ layout: value })}
             >
-              <SegmentedControlItem value="grid" title="Grid" className="px-2.5">
+              <SegmentedControlItem value="grid" title="Grid" className="size-7 flex-none p-0">
                 <LayoutGridIcon />
                 <span className="sr-only">Grid</span>
               </SegmentedControlItem>
-              <SegmentedControlItem value="list" title="List" className="px-2.5">
+              <SegmentedControlItem value="list" title="List" className="size-7 flex-none p-0">
                 <ListIcon />
                 <span className="sr-only">List</span>
               </SegmentedControlItem>

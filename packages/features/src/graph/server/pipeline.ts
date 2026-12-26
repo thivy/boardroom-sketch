@@ -94,7 +94,6 @@ export function createGraphPipeline({
     const pending: Entry[] = [];
     const triageQueue: { entry: Entry; before: Turn[] }[] = [];
     const read = new Set<string>();
-    const forgotten = new Set<string>();
     let bound: ReturnType<typeof openAgents> | undefined;
     let triageActive = 0;
     let extracting: Promise<void> | undefined;
@@ -244,11 +243,8 @@ export function createGraphPipeline({
         for (const key of lineKeys([pending[i].turn])) read.add(key);
         pending.splice(i, 1);
       }
-      const batch = pending.slice(0, EXTRACT_MAX_TURNS).filter((entry) => entry.turn.lines.length);
-      if (batch.length === 0) {
-        pending.length = 0;
-        return;
-      }
+      const batch = pending.slice(0, EXTRACT_MAX_TURNS);
+      if (batch.length === 0) return;
       if (!spend("extract")) {
         pending.length = 0;
         return;
@@ -326,13 +322,10 @@ export function createGraphPipeline({
     // ---- Turns ----
 
     const builder = createTurnBuilder(recording.session.id, (turn) => {
-      const lines = turn.lines.filter((line) => !forgotten.has(line.id));
-      if (lines.length === 0) return;
-      const kept = { ...turn, lines };
-      since ??= kept.startedAt;
+      since ??= turn.startedAt;
       const before = history.slice(-2);
-      const entry: Entry = { turn: kept, before, queuedAt: Date.now(), attempts: 0 };
-      history.push(kept);
+      const entry: Entry = { turn, before, queuedAt: Date.now(), attempts: 0 };
+      history.push(turn);
       pending.push(entry);
       triageQueue.push({ entry, before });
       while (triageQueue.length > TRIAGE_BACKLOG) {
@@ -354,14 +347,6 @@ export function createGraphPipeline({
         if (ended) return;
         since ??= Date.now();
         builder.add(caption);
-      },
-
-      forget(captionId: string) {
-        forgotten.add(captionId);
-        builder.forget(captionId);
-        for (const turn of history) {
-          turn.lines = turn.lines.filter((line) => line.id !== captionId);
-        }
       },
 
       status(): LiveGraphStatus {
@@ -419,9 +404,6 @@ export function createGraphPipeline({
     },
     ended(recording) {
       finish(recording.session.id);
-    },
-    removed(sessionId, captionId) {
-      runs.get(sessionId)?.forget(captionId);
     },
   };
 

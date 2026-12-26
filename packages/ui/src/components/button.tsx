@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "",
         outline: "",
-        secondary: "bg-secondary",
+        secondary: "",
         ghost: "border-transparent bg-transparent aria-expanded:bg-muted",
         destructive: "",
         link: "border-transparent bg-transparent underline-offset-4 hover:underline",
@@ -18,9 +18,9 @@ const buttonVariants = cva(
       },
       size: {
         default: "",
-        xs: "h-6 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 px-3 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        lg: "h-9 gap-1.5 px-4 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xs: "h-6 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7",
+        lg: "h-9",
         icon: "size-8 p-0",
         "icon-xs": "size-6 p-0 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-7 p-0",

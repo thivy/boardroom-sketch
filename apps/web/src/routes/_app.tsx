@@ -1,5 +1,5 @@
 import { AppShell } from "@app/features/app-shell";
-import { LiveRecordings, RemoveLineDialog, useRecordings } from "@app/features/captions/client";
+import { LiveRecordings, useRecordings } from "@app/features/captions/client";
 import { PocTester, PocViewer } from "@app/features/pocs/client";
 import { AccountChip, AccountDialog, useAccounts } from "@app/features/settings/client";
 import { LibrarySearch, useLibrary } from "@app/features/sketchbook/client";
@@ -116,7 +116,6 @@ function AppLayout() {
       />
       <PocTester />
       <PocViewer recording={recording} />
-      <RemoveLineDialog />
       <AccountDialog />
       <UpdateBanner hold={recording.length > 0} />
       <Toaster />

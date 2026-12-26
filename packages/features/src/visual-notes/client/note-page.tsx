@@ -120,7 +120,11 @@ function Editor({
         <Dialog open={editing} onOpenChange={(open) => details.set({ open })}>
           <DialogTrigger
             render={
-              <Button variant="ghost" size="auto" className="min-w-0 flex-1 justify-start p-2">
+              <Button
+                variant="ghost"
+                size="auto"
+                className="min-w-0 flex-1 justify-start p-2 @max-lg/note:basis-[calc(100%-4rem)]"
+              >
                 <span className="truncate text-base font-semibold">{note.title}</span>
                 <PencilIcon className="ms-2 size-3 text-muted-foreground" />
               </Button>
@@ -133,14 +137,13 @@ function Editor({
           </DialogContent>
         </Dialog>
         {!workshop && (
-          <Button size="sm" variant="secondary" onClick={() => editor.set({ workshop: true })}>
+          <Button variant="secondary" onClick={() => editor.set({ workshop: true })}>
             <LayersIcon />
             Workshop
           </Button>
         )}
         <Button
           variant="secondary"
-          size="sm"
           onClick={() => {
             editor.set({ tab: "Review", workshop: false });
             if (note.reviewing) select(note.reviewing);
@@ -250,7 +253,7 @@ function Editor({
             </div>
           </div>
           <aside className="min-h-0 min-w-0 overflow-y-auto border-t @3xl/note:border-t-0 @3xl/note:border-s">
-            <div className="sticky top-0 z-10 overflow-x-auto border-b bg-background p-3">
+            <div className="sticky top-0 z-10 overflow-x-auto border-b bg-background p-3 @max-sm/note:px-1">
               <SegmentedControl
                 aria-label="Visual note panel"
                 value={tab}
