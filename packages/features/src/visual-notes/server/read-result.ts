@@ -83,6 +83,7 @@ export function replaceReading(
   photoId: string,
   value: AgentResult<"readPostIts">,
   jpegBase64: string,
+  model?: string,
 ): VisualNote {
   const here = note.pins.filter((p) => p.photoId === photoId);
   const ids = new Set(here.map((p) => p.id));
@@ -126,7 +127,12 @@ export function replaceReading(
     ...note,
     photos: note.photos.map((p) =>
       p.id === photoId
-        ? { ...p, analysedAt: Date.now(), detection: fresh.pins.length ? "post-its" : "none" }
+        ? {
+            ...p,
+            analysedAt: Date.now(),
+            model,
+            detection: fresh.pins.length ? "post-its" : "none",
+          }
         : p,
     ),
     pins: pins.map((p) => ({ ...p, next: p.next.map(mapped).filter((id) => remaining.has(id)) })),

@@ -1,6 +1,5 @@
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
-import { agentsFor } from "@app/agents/copilot";
-import { activeAccount, openAgents } from "./settings-handlers";
+import { activeAccount, agentsFor, openAgents } from "./settings-handlers";
 import { graphStore, pocStore, settingsStore, transcriptStore, visualNoteStore } from "./storage";
 
 const shared = {

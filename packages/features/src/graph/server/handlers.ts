@@ -28,7 +28,13 @@ export function createGraphHandlers(deps: GraphHandlerDeps) {
     buildStatus: (request: Request) => buildStatus(request, builder),
     buildStart: (request: Request) => buildStart(request, builder),
     buildCancel: (request: Request) => buildCancel(request, builder),
-    nudge: (request: Request) => nudgeThought(request, { graph, transcripts, openAgents, enabled }),
+    nudge: (request: Request) =>
+      nudgeThought(request, {
+        graph,
+        transcripts,
+        openAgents: deps.pipeline.agentsForRecording,
+        enabled,
+      }),
     series: (request: Request) => getSeries(request, series, transcripts),
     unrelated: (request: Request) => markUnrelated(request, series),
   };

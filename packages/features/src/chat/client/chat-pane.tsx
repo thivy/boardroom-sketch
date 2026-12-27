@@ -46,6 +46,8 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
     retry: false,
   });
   const messages = chat.data?.messages ?? [];
+  const previous = messages.at(-1);
+  const changed = !!previous && (previous.model ?? null) !== chat.data?.model;
   const needsAccount = chat.error instanceof ApiError && chat.error.code === "account";
   // The question is stored before it is answered, so it would show twice while the answer comes.
   const shown =
@@ -53,7 +55,10 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
       ? messages.slice(0, -1)
       : messages;
   const empty = shown.length === 0 && !asking;
-  const send = (text: string) => void ask(queryClient, occurrenceId, text);
+  const send = (text: string) => {
+    if (changed) return setChatDraft(text);
+    void ask(queryClient, occurrenceId, text);
+  };
 
   return (
     <section
@@ -106,6 +111,11 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             {shown.map((message) => (
               <Message key={message.id} mine={message.role === "user"}>
                 <Prose text={message.text} />
+                {message.role === "assistant" && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {message.model ?? "Model not recorded"}
+                  </p>
+                )}
               </Message>
             ))}
             {asking && (
@@ -140,6 +150,29 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
         <div ref={(end) => (asking ? end?.scrollIntoView({ block: "end" }) : undefined)} />
       </div>
 
+      {changed && !busy && (
+        <div className="grid gap-2 px-3 text-sm">
+          <p>
+            Ask changed. Type a question, then choose. A new chat keeps these messages here but
+            won’t send them to the new model.
+          </p>
+          <Button
+            disabled={!draft.trim()}
+            variant="outline"
+            className="h-auto whitespace-normal wrap-anywhere py-1.5"
+            onClick={() => void ask(queryClient, occurrenceId, draft, "continue")}
+          >
+            Continue · {previous.model ?? "Recommended"}
+          </Button>
+          <Button
+            disabled={!draft.trim()}
+            className="h-auto whitespace-normal wrap-anywhere py-1.5"
+            onClick={() => void ask(queryClient, occurrenceId, draft, "new")}
+          >
+            New chat · {chat.data?.model ?? "Recommended"}
+          </Button>
+        </div>
+      )}
       <form
         className="field-surface m-3 flex items-end gap-2 rounded-2xl bg-card p-2 pl-4"
         onSubmit={(event) => {
@@ -176,7 +209,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             type="submit"
             size="icon"
             aria-label="Send"
-            disabled={!draft.trim() || needsAccount}
+            disabled={!draft.trim() || needsAccount || changed}
           >
             <ArrowUpIcon />
           </Button>

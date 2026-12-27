@@ -106,6 +106,16 @@ export async function listEvents(request: Request, log: PipelineLog): Promise<Re
   const occurrenceId = idParam(request, "occurrence");
   if (occurrenceId === undefined) return json({ error: "Missing occurrence" }, 400);
   const kind = queryParam(request, "kind");
+  const version = idParam(request, "version");
+  if (version !== undefined) {
+    const events = await log.list(occurrenceId, { limit: 5000 });
+    const uses = new Map<string, unknown>();
+    for (const { kind, detail } of events) {
+      if (detail.graphId === version && detail.modelUse)
+        uses.set(`${kind}:${detail.model}`, detail.modelUse);
+    }
+    return json([...uses.values()]);
+  }
   if (kind !== null && !(PIPELINE_EVENT_KINDS as readonly string[]).includes(kind)) {
     return json({ error: "Bad kind" }, 400);
   }

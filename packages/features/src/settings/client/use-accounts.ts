@@ -39,6 +39,7 @@ export function useAccountActions() {
     queryClient.setQueryData(KEY, view);
     // Chats belong to an account, so another one starts its own.
     void queryClient.invalidateQueries({ queryKey: ["chat"] });
+    void queryClient.invalidateQueries({ queryKey: ["agent-models"] });
   };
   const choose = useMutation({
     mutationFn: (choice: AccountChoice) =>

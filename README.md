@@ -6,7 +6,7 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
-**Workspace** has three views: **Library** for meetings and thoughts, **My actions** for follow-ups, and **Prototypes** for interactive demos. Switch views below the Workspace heading. The sidebar links directly to recent sessions.
+**Workspace** has three views: **Library** for meetings and thoughts, **My actions** for follow-ups and **Prototypes** for interactive demos. Switch views below the Workspace heading. The sidebar links directly to recent sessions.
 
 Switch between document previews and a compact list, or filter by session type in the library. The newest 12 saved sessions appear first; scroll down to load older ones. Search and filters cover the entire library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
@@ -90,6 +90,12 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 ## GitHub Copilot
 
+Open a meeting or Think aloud item and choose **Agent models** in its header. Choose a default for just that item, then make exceptions for individual agents. **Follow default** removes an exception. **Recommended** on a single agent keeps its automatic choice even when you change the item's default. **Read Post-its** needs photo support. A named model is never silently replaced.
+
+Use **Review changes → Save changes**. Each item and Copilot account has separate choices, even for repeat meetings. New items start on Recommended. A previous workspace choice is copied once to existing items. Saving changes the next live analysis request, not work already underway. It doesn't grant consent or reread anything. **Check again** refreshes access. **Restore recommendations** resets only this item for this account. Ask offers a separate conversation when its model changes. A visual note and its demos use the first linked session's choices; unlinked notes use recommendations.
+
+In a saved recurring meeting, **Map → Review themes → Preview new themes** sends dated topics to Find themes, not entire transcripts. It needs four topics across two meetings, with no confidential or live meeting in the series. Review the suggested links before replacing saved themes. The preview expires after ten minutes.
+
 The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. [Structured requests](packages/agents/src/copilot/model.ts) and [Build demo](packages/agents/src/build-demo/agent.ts) have separate model preferences.
 
 The [catalogue](packages/agents/src/copilot/index.ts) lists all agents. Each agent has its own folder under [packages/agents/src](packages/agents/src), with the same layout as [Extract](packages/agents/src/extract):
@@ -101,7 +107,7 @@ The [catalogue](packages/agents/src/copilot/index.ts) lists all agents. Each age
 
 The [shared session settings](packages/agents/src/copilot/session-settings.ts) supply the selected account, empty working directory, disabled tools and permission policy. They never open a session. Rules and typed response validation live in [shared](packages/agents/src/shared).
 
-Open the agents once per job with `const agents = await openAgents()`. When a feature has already verified a specific account, use `agentsFor(account)` instead. The [account-bound catalogue](packages/agents/src/copilot/index.ts) keeps the same identity through retries and handoffs. Queued prototypes recheck the approved account before briefing, generation and repairs. If the account changes, the job stops. [Ask](packages/agents/src/ask/agent.ts) opens or resumes a conversation for that meeting and account. Build demo streams code and handles revisions and repairs.
+Open the agents once per job with `const agents = await openAgents()`. When a feature has already verified a specific account, use `agentsFor(account)` instead. Both come from [settings wiring](apps/web/src/settings-handlers.ts) and bind the workspace choices for the job. The [account-bound catalogue](packages/agents/src/copilot/index.ts) keeps the same identity through retries and handoffs. Queued prototypes recheck the approved account before briefing, generation and repairs. If the account changes, the job stops. [Ask](packages/agents/src/ask/agent.ts) opens or resumes a conversation for that meeting and account. Build demo streams code and handles revisions and repairs.
 
 Structured agents use one Zod schema to generate Copilot’s response format, validate replies and infer the TypeScript result. For example, `await agents.readPostIts({ jpegBase64 }, signal)` returns a typed `value` with `kind`, `pins` and `insights`, plus model and timing metadata. Use `AgentResult<"readPostIts">` for the value type. Only the prepared prompt and approved attachments are sent as input. Label maps stay local for checking evidence.
 

@@ -3,6 +3,7 @@ import {
   type AccountRef,
   type CopilotAccess,
   type GitHubAccounts,
+  type ModelOption,
 } from "@app/contracts";
 import {
   CopilotClient,
@@ -44,27 +45,32 @@ export const asAccount = async (account: AccountRef): Promise<SessionGitHubOptio
 });
 
 const MODELS_MS = 30 * 60_000;
-type AvailableModel = { id: string; vision: boolean };
+type AvailableModel = ModelOption;
 const models = new Map<string, { list: Promise<AvailableModel[]>; at: number }>();
 
 /** The models an account may use. Accounts can have different ones, so each is asked for itself. */
-export function modelsOf(account: AccountRef): Promise<AvailableModel[]> {
+export function modelsOf(account: AccountRef, fresh = false): Promise<AvailableModel[]> {
   const key = accountKey(account);
   const known = models.get(key);
-  if (known && Date.now() - known.at < MODELS_MS) return known.list;
+  if (!fresh && known && Date.now() - known.at < MODELS_MS) return known.list;
   const list = (async () => {
     const runtime = await copilotClient();
     const response = await runtime.rpc.models.list({ gitHubToken: await tokenFor(account) });
-    return response.models.map(({ id, capabilities, policy }) => ({
-      id,
-      vision:
-        capabilities.supports?.vision === true &&
-        policy?.state !== "disabled" &&
-        (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
-    }));
+    return response.models
+      .filter((item) => item.policy?.state !== "disabled")
+      .map(({ id, name, capabilities, billing }) => ({
+        id,
+        name,
+        multiplier: billing?.multiplier,
+        vision:
+          capabilities.supports?.vision === true &&
+          (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
+      }));
   })();
   models.set(key, { list, at: Date.now() });
-  list.catch(() => models.delete(key));
+  list.catch(() => {
+    if (models.get(key)?.list === list) models.delete(key);
+  });
   return list;
 }
 

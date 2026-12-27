@@ -39,6 +39,7 @@ const capture = z.object({
         width: id,
         height: id,
         analysedAt: z.int().positive().optional(),
+        model: z.string().max(256).optional(),
         detection: z.enum(["post-its", "none"]).optional(),
         caption: text,
         warnings: z.array(z.object({ ...rect, message: text })).max(50),

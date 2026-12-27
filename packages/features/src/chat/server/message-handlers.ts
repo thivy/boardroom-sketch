@@ -14,6 +14,8 @@ export async function listMessages(request: Request, deps: ConversationDeps): Pr
     const account = await deps.account.require();
     return json({
       account: account.login,
+      identity: accountKey(account),
+      model: deps.askModel(account, occurrenceId),
       messages: await deps.chats.list(occurrenceId, accountKey(account)),
     });
   } catch (error) {
@@ -31,22 +33,41 @@ export async function sendMessage(
 ): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  const body = await readJson<{ message: string; occurrenceId: number }>(request);
+  const body = await readJson<{
+    message: string;
+    occurrenceId: number;
+    choice: "new" | "continue";
+    model: string | null;
+    identity: string;
+  }>(request);
+  if (body.choice !== undefined && body.choice !== "new" && body.choice !== "continue")
+    return json({ error: "Invalid chat choice" }, 400);
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) return json({ error: "Missing message" }, 400);
   if (message.length > MAX_MESSAGE) return json({ error: "That message is too long" }, 413);
   if (!Number.isInteger(body.occurrenceId)) return json({ error: "Missing occurrenceId" }, 400);
 
   try {
-    const opened = await conversations.open(body.occurrenceId!);
+    const opened = await conversations.open(
+      body.occurrenceId!,
+      body.choice,
+      body.model,
+      body.identity,
+    );
     if ("error" in opened) return json({ error: opened.error }, opened.status);
     const { conversation } = opened;
-    const { occurrenceId } = conversation;
+    const { occurrenceId, model, thread } = conversation;
     const account = accountKey(conversation.account);
-    await chats.add(occurrenceId, account, { role: "user", text: message, at: Date.now() });
+    await chats.add(occurrenceId, account, {
+      role: "user",
+      text: message,
+      at: Date.now(),
+      model,
+      thread,
+    });
     return answerStream(conversation, message, request.signal, (text) => {
       void chats
-        .add(occurrenceId, account, { role: "assistant", text, at: Date.now() })
+        .add(occurrenceId, account, { role: "assistant", text, at: Date.now(), model, thread })
         .catch(() => {});
     });
   } catch (error) {

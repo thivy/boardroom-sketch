@@ -347,7 +347,7 @@ test("a cropped reread returns only additions and only cites surviving evidence"
   const response = await send();
   expect(response.status).toBe(200);
   const { pins, insights } = (await response.json()) as VisualNote;
-  expect(open).toHaveBeenCalledWith(account);
+  expect(open).toHaveBeenCalledWith(account, null);
   const input = complete.mock.calls[0][0];
   expect(input.attachments?.[0].data).toBe(jpegBase64);
   expect(JSON.stringify(input)).not.toContain("Private");

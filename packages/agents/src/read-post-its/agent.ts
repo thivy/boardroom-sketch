@@ -16,11 +16,15 @@ export async function readPostIts(
 ) {
   const started = Date.now();
   const stop = deadline(signal, timeoutMs);
-  const { model, message } = structuredTurn(await modelsOf(account), {
-    prompt,
-    schema: response,
-    jpegBase64: input.jpegBase64,
-  });
+  const { model, message } = structuredTurn(
+    await modelsOf(account),
+    {
+      prompt,
+      schema: response,
+      jpegBase64: input.jpegBase64,
+    },
+    account,
+  );
   const client = await copilotClient();
   const session = await client.createSession({
     ...(await sessionSettings(account, stop)),

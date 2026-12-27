@@ -36,6 +36,8 @@ export async function reviewGraph(
   }
   await log
     .record(occurrenceId, step, {
+      graphId,
+      modelUse: answer.modelUse,
       ...result,
       turns: answer.context.turnCount,
       promptChars: answer.promptChars,

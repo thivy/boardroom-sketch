@@ -1,6 +1,10 @@
-import { agentsFor, gitHubAccounts } from "@app/agents/copilot";
-import { createActiveAccount, createSettingsHandlers } from "@app/features/settings/server";
-import { settingsStore } from "./storage";
+import { workspaceAgents, gitHubAccounts, modelCatalog } from "@app/agents/copilot";
+import {
+  createActiveAccount,
+  createSettingsHandlers,
+  createModelHandler,
+} from "@app/features/settings/server";
+import { modelStore, settingsStore } from "./storage";
 
 // Which GitHub account everything that uses Copilot runs as.
 export const activeAccount = createActiveAccount(gitHubAccounts, settingsStore);
@@ -11,5 +15,5 @@ export const settingsHandlers = createSettingsHandlers({
   settings: settingsStore,
 });
 
-// Opened when a piece of work starts, so it keeps the account it started with.
-export const openAgents = async () => agentsFor(await activeAccount.require());
+export const modelHandler = createModelHandler(activeAccount, modelStore, modelCatalog);
+export const { agentsFor, openAgents, askModel } = workspaceAgents(activeAccount, modelStore);

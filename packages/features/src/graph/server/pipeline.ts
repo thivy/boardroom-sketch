@@ -1,4 +1,5 @@
 import type { OpenAgents } from "@app/agents";
+import { AccountError, ModelUnavailableError } from "@app/contracts";
 import type {
   ActiveRecording,
   Caption,
@@ -22,7 +23,7 @@ export type GraphPipelineOptions = {
   log: PipelineLog;
   transcripts: TranscriptStore;
   /** Binds agents to the account in use now. A recording keeps the one it started with. */
-  openAgents: OpenAgents<"triage" | "extract" | "connect" | "wrapUp">;
+  openAgents: OpenAgents<"triage" | "extract" | "connect" | "wrapUp" | "nudge">;
   /**
    * Asked on every caption. While it is false nothing new is followed, and a recording that was being
    * followed is finished off.
@@ -64,6 +65,7 @@ export function createGraphPipeline({
   ideas = [],
 }: GraphPipelineOptions) {
   const runs = new Map<number, ReturnType<typeof createRun>>();
+  const starting = new Map<number, ReturnType<typeof openAgents>>();
   /** Runs whose recording is over but whose graph is not, by occurrence. */
   const finishing = new Map<number, ReturnType<typeof createRun>>();
 
@@ -78,6 +80,7 @@ export function createGraphPipeline({
   };
 
   function finish(sessionId: number) {
+    starting.delete(sessionId);
     const run = runs.get(sessionId);
     if (!run) return;
     runs.delete(sessionId);
@@ -94,7 +97,8 @@ export function createGraphPipeline({
     const pending: Entry[] = [];
     const triageQueue: { entry: Entry; before: Turn[] }[] = [];
     const read = new Set<string>();
-    let bound: ReturnType<typeof openAgents> | undefined;
+    let bound = starting.get(recording.session.id);
+    starting.delete(recording.session.id);
     let triageActive = 0;
     let extracting: Promise<void> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,6 +107,7 @@ export function createGraphPipeline({
     let overBudget = false;
     let failures = 0;
     let lastError: string | null = null;
+    let unavailable: string | null = null;
     let sinceConnect = 0;
     let wantsConnect = false;
     let since: number | null = null;
@@ -112,17 +117,16 @@ export function createGraphPipeline({
     const emit = (kind: PipelineEventKind, detail: Record<string, unknown>) =>
       log.record(occurrenceId, kind, detail).catch(() => {});
 
-    /** One account for the whole recording; asked for again only when it could not be opened. */
+    /** Do not move a recording to another account after an access failure. */
     const agentsOf = () => {
-      bound ??= openAgents().catch((error) => {
-        bound = undefined;
-        throw error;
-      });
+      bound ??= openAgents(occurrenceId, true);
       return bound;
     };
 
     function failed(error: unknown) {
       failures++;
+      if (error instanceof ModelUnavailableError || error instanceof AccountError)
+        unavailable = error.message;
       lastError = error instanceof Error ? error.message : String(error);
       return lastError;
     }
@@ -133,6 +137,7 @@ export function createGraphPipeline({
 
     /** Counts a model call against the ceiling; false once it is spent. */
     function spend(step: string): boolean {
+      if (!enabled()) return false;
       if (calls < MAX_MODEL_CALLS) {
         calls++;
         return true;
@@ -166,6 +171,8 @@ export function createGraphPipeline({
         entry.verdict = held.verdict;
         if (held.verdict.wakeConnect) wantsConnect = true;
         await emit("triage", {
+          graphId: id,
+          modelUse: answer.modelUse,
           turnId: entry.turn.id,
           speaker: entry.turn.speaker,
           ...held.verdict,
@@ -177,6 +184,7 @@ export function createGraphPipeline({
         if (held.verdict.route === "extract_now") schedule(0);
       } catch (error) {
         // Fail open: with no verdict the turn goes to Extract like any other.
+        if (error instanceof ModelUnavailableError || error instanceof AccountError) failed(error);
         await emit("error", {
           step: "triage",
           turnId: entry.turn.id,
@@ -269,7 +277,11 @@ export function createGraphPipeline({
         }
       } catch (error) {
         const message = failed(error);
-        for (const entry of batch) entry.attempts++;
+        for (const entry of batch)
+          entry.attempts +=
+            error instanceof ModelUnavailableError || error instanceof AccountError
+              ? MAX_ATTEMPTS
+              : 1;
         const exhausted = batch.filter((entry) => entry.attempts >= MAX_ATTEMPTS);
         for (const entry of exhausted) pending.splice(pending.indexOf(entry), 1);
         await emit("error", {
@@ -315,6 +327,7 @@ export function createGraphPipeline({
           return;
         } catch (error) {
           await emit("error", { step: "wrap_up", message: failed(error), attempt: tries });
+          if (error instanceof ModelUnavailableError || error instanceof AccountError) return;
         }
       }
     }
@@ -342,6 +355,7 @@ export function createGraphPipeline({
 
     return {
       occurrenceId,
+      agentsOf,
 
       add(caption: Caption) {
         if (ended) return;
@@ -357,7 +371,7 @@ export function createGraphPipeline({
             ? "finishing"
             : overBudget
               ? "limit"
-              : failures >= 2
+              : unavailable || failures >= 2
                 ? "failing"
                 : late
                   ? "behind"
@@ -366,7 +380,7 @@ export function createGraphPipeline({
           waiting: pending.length,
           waitingSince: oldest,
           read: [...read],
-          error: lastError,
+          error: unavailable ?? lastError,
         };
       },
 
@@ -375,11 +389,18 @@ export function createGraphPipeline({
         if (drained) return drained;
         ended = true;
         builder.flush();
+        if (!enabled()) {
+          clearTimeout(timer);
+          pending.length = 0;
+          triageQueue.length = 0;
+          stop.abort();
+          return Promise.resolve();
+        }
         drained = (async () => {
           for (let round = 0; pending.length > 0 && round < 20; round++) await flush(true);
           await extracting;
           stop.abort();
-          await wrapUp();
+          if (enabled()) await wrapUp();
         })();
         return drained;
       },
@@ -387,10 +408,15 @@ export function createGraphPipeline({
   }
 
   const observer: RecordingObserver = {
+    started(recording) {
+      if (!enabled()) return;
+      const agents = openAgents(recording.session.occurrenceId, true);
+      starting.set(recording.session.id, agents);
+      void agents.catch((error) => console.error("Could not bind live meeting agents", error));
+    },
     caption(recording, caption) {
       const id = recording.session.id;
       if (!enabled()) {
-        // Switched off part-way: what was already read still gets extracted.
         finish(id);
         return;
       }
@@ -399,6 +425,9 @@ export function createGraphPipeline({
         // Switched on part-way: the graph follows the meeting from here.
         run = createRun(recording);
         runs.set(id, run);
+        void run
+          .agentsOf()
+          .catch((error) => console.error("Could not bind live meeting agents", error));
       }
       run.add(caption);
     },
@@ -409,6 +438,12 @@ export function createGraphPipeline({
 
   return {
     observer,
+    agentsForRecording(occurrenceId: number) {
+      return (
+        [...runs.values()].find((run) => run.occurrenceId === occurrenceId)?.agentsOf() ??
+        openAgents(occurrenceId, true)
+      );
+    },
 
     /** How the live graph is doing for an occurrence; undefined when nothing is following it. */
     status(occurrenceId: number): LiveGraphStatus | undefined {

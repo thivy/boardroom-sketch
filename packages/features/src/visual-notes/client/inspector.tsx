@@ -235,6 +235,12 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
           {stickies.length ? `Post-its · ${stickies.length}` : "Saved annotations"}
         </h3>
       )}
+      {photo.analysedAt && (
+        <p className="text-xs text-muted-foreground wrap-anywhere">
+          Read Post-its · {photo.model ?? "Model not recorded"} ·{" "}
+          {new Date(photo.analysedAt).toLocaleDateString()}
+        </p>
+      )}
       {!here.length && !draft && !photo.detection && !photo.analysis && (
         <p className="text-sm leading-relaxed text-muted-foreground">
           Choose Mark Post-it and drag around one sticky note to transcribe it yourself.

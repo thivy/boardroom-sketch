@@ -1,4 +1,5 @@
 import {
+  agentModelsSqlite,
   chatsSqlite,
   graphSqlite,
   housekeepingSqlite,
@@ -18,6 +19,7 @@ export const transcriptStore = transcriptsSqlite(database);
 export const graphStore = graphSqlite(database);
 export const pipelineLog = pipelineLogSqlite(database);
 export const settingsStore = settingsSqlite(database);
+export const modelStore = agentModelsSqlite(database);
 export const visualNoteStore = visualNotesSqlite(database);
 export const chatStore = chatsSqlite(database);
 export const pocStore = pocsSqlite(database);

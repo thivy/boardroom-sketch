@@ -300,11 +300,13 @@ function AnalysePhoto({ note, photo, busy }: Props & { busy: boolean }) {
     analyse.error?.message ??
     (photo.analysis === "account"
       ? "Choose a GitHub account to analyse this photo."
-      : photo.analysis === "schema"
-        ? "Copilot rejected the app’s analysis format. Check for an app update."
-        : photo.analysis === "failed"
-          ? "Analysis failed. The previous content is unchanged. Try again."
-          : undefined);
+      : photo.analysis === "model"
+        ? "Open Agent models in the linked meeting or thought and choose a model that can read photos, then retry."
+        : photo.analysis === "schema"
+          ? "Copilot rejected the app’s analysis format. Check for an app update."
+          : photo.analysis === "failed"
+            ? "Analysis failed. The previous content is unchanged. Try again."
+            : undefined);
   return (
     <>
       <Button

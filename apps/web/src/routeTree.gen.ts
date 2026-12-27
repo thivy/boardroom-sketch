@@ -16,6 +16,7 @@ import { Route as AppWorkspaceRouteImport } from './routes/_app/_workspace'
 import { Route as AppRecordRouteImport } from './routes/_app/record'
 import { Route as AppSampleRouteImport } from './routes/_app/sample'
 import { Route as ApiAccountsRouteImport } from './routes/api/accounts'
+import { Route as ApiAgentModelsRouteImport } from './routes/api/agent-models'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiGraphRouteImport } from './routes/api/graph'
 import { Route as ApiLibraryRouteImport } from './routes/api/library'
@@ -84,6 +85,11 @@ const AppSampleRoute = AppSampleRouteImport.update({
 const ApiAccountsRoute = ApiAccountsRouteImport.update({
   id: '/api/accounts',
   path: '/api/accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentModelsRoute = ApiAgentModelsRouteImport.update({
+  id: '/api/agent-models',
+  path: '/api/agent-models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
   '/api/library': typeof ApiLibraryRouteWithChildren
@@ -317,6 +324,7 @@ export interface FileRoutesByTo {
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
   '/api/library': typeof ApiLibraryRouteWithChildren
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/_app/record': typeof AppRecordRoute
   '/_app/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
   '/api/library': typeof ApiLibraryRouteWithChildren
@@ -408,6 +417,7 @@ export interface FileRouteTypes {
     | '/record'
     | '/sample'
     | '/api/accounts'
+    | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
     | '/api/library'
@@ -451,6 +461,7 @@ export interface FileRouteTypes {
     | '/record'
     | '/sample'
     | '/api/accounts'
+    | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
     | '/api/library'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/_app/record'
     | '/_app/sample'
     | '/api/accounts'
+    | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
     | '/api/library'
@@ -538,6 +550,7 @@ export interface RootRouteChildren {
   DesignSystemRoute: typeof DesignSystemRoute
   StripRoute: typeof StripRoute
   ApiAccountsRoute: typeof ApiAccountsRoute
+  ApiAgentModelsRoute: typeof ApiAgentModelsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiGraphRoute: typeof ApiGraphRouteWithChildren
   ApiLibraryRoute: typeof ApiLibraryRouteWithChildren
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       path: '/api/accounts'
       fullPath: '/api/accounts'
       preLoaderRoute: typeof ApiAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent-models': {
+      id: '/api/agent-models'
+      path: '/api/agent-models'
+      fullPath: '/api/agent-models'
+      preLoaderRoute: typeof ApiAgentModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -983,6 +1003,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignSystemRoute: DesignSystemRoute,
   StripRoute: StripRoute,
   ApiAccountsRoute: ApiAccountsRoute,
+  ApiAgentModelsRoute: ApiAgentModelsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiGraphRoute: ApiGraphRouteWithChildren,
   ApiLibraryRoute: ApiLibraryRouteWithChildren,

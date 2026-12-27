@@ -4,7 +4,12 @@ import { askForAccount } from "../../shared/client/account-need";
 import { errorFrom, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 
-export type ChatView = { account: string; messages: StoredChatMessage[] };
+export type ChatView = {
+  account: string;
+  identity: string;
+  model: string | null;
+  messages: StoredChatMessage[];
+};
 
 /** A question on its way: what was asked, and as much of the answer as has arrived. */
 type Asking = { occurrenceId: number; question: string; answer: string; failed?: string };
@@ -42,17 +47,29 @@ const answer = (change: (asking: Asking) => Partial<Asking>) =>
   );
 
 /** Asks about a meeting and fills in the answer as it streams. Does nothing while one is coming. */
-export async function ask(queryClient: QueryClient, occurrenceId: number, text: string) {
+export async function ask(
+  queryClient: QueryClient,
+  occurrenceId: number,
+  text: string,
+  choice?: "new" | "continue",
+) {
   const question = text.trim();
   if (!question || chat.get().busy) return;
   chat.set({ asking: { occurrenceId, question, answer: "" }, busy: true, draft: "" });
   const controller = new AbortController();
   abort = controller;
   try {
+    const view = queryClient.getQueryData<ChatView>(chatKeyOf(occurrenceId));
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: question, occurrenceId }),
+      body: JSON.stringify({
+        message: question,
+        occurrenceId,
+        choice,
+        model: view?.model,
+        identity: view?.identity,
+      }),
       signal: controller.signal,
     });
     if (!response.ok || !response.body) {
@@ -61,6 +78,10 @@ export async function ask(queryClient: QueryClient, occurrenceId: number, text: 
         chat.set({ asking: undefined, draft: question });
         askForAccount(() => void ask(queryClient, occurrenceId, question));
         return;
+      }
+      if (error.status === 409) {
+        chat.set({ draft: question });
+        await queryClient.invalidateQueries({ queryKey: chatKeyOf(occurrenceId) });
       }
       throw error;
     }

@@ -19,6 +19,8 @@ export type StoredChatMessage = {
   role: "user" | "assistant";
   text: string;
   at: number;
+  model?: string | null;
+  thread?: string | null;
 };
 
 /** What was said in each occurrence's chat, one conversation per account. */
@@ -34,5 +36,5 @@ export interface ChatStore {
 }
 
 /** The conversation's identity: work and personal accounts never share one. */
-export const chatKey = (occurrenceId: number, account: string) =>
-  `occurrence:${occurrenceId}:${account}`;
+export const chatKey = (occurrenceId: number, account: string, thread?: string | null) =>
+  `occurrence:${occurrenceId}:${account}${thread ? `:${thread}` : ""}`;

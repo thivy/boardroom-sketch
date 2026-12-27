@@ -67,6 +67,7 @@ test("Workspace keeps view links separate from capture controls, including outsi
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(started).toBe(true);
+    expect(box.querySelector('[aria-label="Workspace settings"]')).toBeNull();
   } finally {
     await act(() => root.unmount());
     leave();

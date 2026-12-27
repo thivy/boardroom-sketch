@@ -103,6 +103,8 @@ export async function extractTurns(
     },
   );
   await note(deps, "extract", {
+    graphId: deps.graphId,
+    modelUse: answer.modelUse,
     turnIds,
     ...result,
     promptChars: answer.promptChars,

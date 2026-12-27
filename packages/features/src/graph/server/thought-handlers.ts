@@ -9,7 +9,7 @@ export async function nudgeThought(
   deps: {
     graph: GraphStore;
     transcripts: TranscriptStore;
-    openAgents: OpenAgents<"nudge">;
+    openAgents: (occurrenceId: number) => ReturnType<OpenAgents<"nudge">>;
     enabled: () => boolean;
   },
 ): Promise<Response> {
@@ -25,7 +25,7 @@ export async function nudgeThought(
   const said = transcript?.captions.map((caption) => caption.text).join("\n") ?? "";
   if (!said) return json({ question: null });
   try {
-    const agents = await deps.openAgents();
+    const agents = await deps.openAgents(occurrenceId!);
     const answer = await agents.nudge(
       { said, asked: Array.isArray(asked) ? asked.map(String) : [] },
       request.signal,

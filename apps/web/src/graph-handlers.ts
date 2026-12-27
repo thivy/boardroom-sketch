@@ -4,9 +4,10 @@ import {
   createGraphPipeline,
   createLiveGraphSwitch,
   createSeriesKeeper,
+  createThemeReview,
 } from "@app/features/graph/server";
 import { pocIdeas } from "./poc-handlers";
-import { openAgents } from "./settings-handlers";
+import { activeAccount, openAgents } from "./settings-handlers";
 import {
   graphStore,
   pipelineLog,
@@ -26,6 +27,7 @@ const shared = {
 // Both follow the graph as it grows: one looks for the same topics in earlier meetings, the other for
 // ideas worth a prototype.
 const followers = [createSeriesKeeper({ ...shared, series: seriesStore }), pocIdeas];
+export const reviewThemes = createThemeReview({ ...shared, series: seriesStore }, activeAccount);
 
 // Reads a saved meeting when somebody asks, whatever the live graph switch says.
 const builder = createGraphBuilder({

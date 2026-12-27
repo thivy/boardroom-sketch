@@ -88,7 +88,7 @@ export function Workspace({
       <div className="sticky top-0 z-10 border-b bg-card">
         <nav
           aria-label="Workspace views"
-          className="workspace flex gap-4 overflow-x-auto pb-0 sm:gap-6"
+          className="workspace flex flex-wrap gap-x-4 pb-0 sm:gap-x-6"
         >
           {views.map(({ label, icon: Icon, link }) =>
             cloneElement(

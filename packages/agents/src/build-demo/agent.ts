@@ -1,5 +1,5 @@
 import type { AccountRef } from "@app/contracts";
-import { firstOf } from "../copilot/model";
+import { selectedModel } from "../copilot/model";
 import { copilotClient, modelsOf } from "../copilot/runtime";
 import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
 import { instructions, visualBrief } from "./instructions";
@@ -27,7 +27,7 @@ export async function buildDemo(
   signal?.throwIfAborted();
   const prompt = demoPrompt(task, libraries);
   const started = Date.now();
-  const model = firstOf(await modelsOf(account), PREFERRED_FOR_CODE);
+  const model = selectedModel(await modelsOf(account), PREFERRED_FOR_CODE, account);
   const client = await copilotClient();
   const session = await client.createSession({
     ...(await sessionSettings(account, signal)),

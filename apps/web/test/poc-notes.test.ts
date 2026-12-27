@@ -70,7 +70,7 @@ function setup(beforeWrite?: () => Promise<void>) {
     settings: settingsSqlite(db),
     activeAccount: { require: async () => ({ ...selected }) },
     openAgents: async () => agentsFor(selected),
-    agentsFor,
+    agentsFor: (who: typeof selected) => agentsFor(who),
   };
   const workshop = createWorkshop(deps);
   workshop.stopNoteSweep();

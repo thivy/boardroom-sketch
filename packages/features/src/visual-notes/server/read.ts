@@ -1,6 +1,8 @@
 import { type Agents, region } from "@app/agents";
 import {
   accountKey,
+  ModelUnavailableError,
+  noteSessions,
   type AccountRef,
   type ActiveAccount,
   type VisualNoteStore,
@@ -40,7 +42,7 @@ export function rejectedBoardSchema(error: unknown) {
 export function createVisualReadHandler(
   store: Pick<VisualNoteStore, "get">,
   active: ActiveAccount,
-  agentsFor: (account: AccountRef) => Pick<Agents, "readPostIts">,
+  agentsFor: (account: AccountRef, occurrenceId: number | null) => Pick<Agents, "readPostIts">,
 ) {
   return async (request: Request) => {
     const rejected = rejectNonJson(request);
@@ -59,9 +61,13 @@ export function createVisualReadHandler(
       if (!note || note.revision !== revision || !note.photos.some((photo) => photo.id === photoId))
         return json({ error: "This note changed. Reopen it to check the photo." }, 409);
       if (note.confidential) return json({ error: "Confidential notes stay local." }, 403);
-      const { value } = await agentsFor(current).readPostIts({ jpegBase64 }, request.signal);
+      const { value } = await agentsFor(
+        current,
+        noteSessions(note).values().next().value ?? null,
+      ).readPostIts({ jpegBase64 }, request.signal);
       return json(readResult(note, photoId, area, value, jpegBase64));
     } catch (error) {
+      if (error instanceof ModelUnavailableError) return json({ error: error.message }, 409);
       if (rejectedBoardSchema(error))
         return json(
           { error: "Copilot rejected the app’s analysis format. Check for an app update." },

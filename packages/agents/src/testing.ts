@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { AccountRef } from "@app/contracts";
+import type { AccountRef, ModelOption } from "@app/contracts";
 import { agentsFor } from "./copilot";
 import * as runtime from "./copilot/runtime";
 import type { sessionSettings } from "./copilot/session-settings";
@@ -10,6 +10,7 @@ export { schema as extractSchema } from "./extract/schema";
 type Options = Omit<Awaited<ReturnType<typeof sessionSettings>>, "github"> & {
   github: { login: string };
   sessionId?: string;
+  model?: string;
   events: { streaming: boolean };
   systemMessage: { mode: string; content: string };
 };
@@ -26,7 +27,10 @@ export type FakeRequest = {
   attachments?: { data: string }[];
   timeoutMs: number;
 };
-export function fakeCopilot(respond: (request: FakeRequest) => unknown) {
+export function fakeCopilot(
+  respond: (request: FakeRequest) => unknown,
+  models: ModelOption[] = [{ id: "synthetic", vision: true }],
+) {
   const saved = new Set<string>();
   const opened: Options[] = [];
   const closed = new Set<Options>();
@@ -76,7 +80,7 @@ export function fakeCopilot(respond: (request: FakeRequest) => unknown) {
   mock.module("./copilot/runtime", () => ({
     ...original,
     copilotClient: async () => client,
-    modelsOf: async () => [{ id: "synthetic", vision: true }],
+    modelsOf: async () => models,
     asAccount: async ({ login }: AccountRef) => ({ login }),
     emptyWorkingDirectory: () => "isolated",
   }));

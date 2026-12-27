@@ -303,6 +303,7 @@ export function createRecorder(
       }),
     };
     recordings.set(meetingId, recording);
+    tell((observer) => observer.started?.(view(recording)));
     recording.done = run(recording, events);
     return view(recording);
   }

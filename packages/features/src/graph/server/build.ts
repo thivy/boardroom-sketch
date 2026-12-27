@@ -1,6 +1,8 @@
 import type { OpenAgents } from "@app/agents";
 import {
   captionKey,
+  AccountError,
+  ModelUnavailableError,
   speakerKey,
   type GraphBuildStatus,
   type GraphStore,
@@ -137,6 +139,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
           return;
         } catch (error) {
           if (stop.signal.aborted) return;
+          if (error instanceof ModelUnavailableError || error instanceof AccountError) throw error;
           lastError = error instanceof Error ? error.message : String(error);
           await log
             .record(occurrenceId, "error", { step, message: lastError, attempt: tries })
@@ -203,7 +206,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         throw new BuildError(413, "This meeting is too long to read in one go.");
       }
 
-      const agents = await openAgents();
+      const agents = await openAgents(occurrenceId);
       const { id: graphId } = await graph.startVersion(occurrenceId, {
         keepRoots: await keepRoots(occurrenceId),
       });

@@ -41,7 +41,11 @@ export async function listen(
   const started = Date.now();
   const stop = deadline(signal, timeoutMs);
   const { prompt, ...context } = prepare(input);
-  const { model, message } = structuredTurn(await modelsOf(account), { prompt, schema: response });
+  const { model, message } = structuredTurn(
+    await modelsOf(account),
+    { prompt, schema: response },
+    account,
+  );
   const client = await copilotClient();
   const session = await client.createSession({
     ...(await sessionSettings(account, stop)),

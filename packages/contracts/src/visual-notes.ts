@@ -10,8 +10,9 @@ export type NotePhoto = {
   height: number;
   warnings: (NoteRect & { message: string })[];
   analysedAt?: number;
+  model?: string;
   detection?: "post-its" | "none";
-  analysis?: "running" | "account" | "schema" | "failed";
+  analysis?: "running" | "account" | "model" | "schema" | "failed";
 };
 
 /** Older captures predate paper detection and keep their original annotations. */

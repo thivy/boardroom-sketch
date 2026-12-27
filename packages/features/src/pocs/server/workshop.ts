@@ -1,6 +1,8 @@
 import type { Agents, BuildTask } from "@app/agents";
 import {
   AccountError,
+  ModelUnavailableError,
+  noteSessions,
   accountKey,
   type AccountRef,
   type ActiveAccount,
@@ -45,11 +47,15 @@ export type WorkshopDeps = {
   transcripts: TranscriptStore;
   settings: SettingsStore;
   activeAccount: ActiveAccount;
-  agentsFor: (account: AccountRef) => Pick<Agents, "writeBrief" | "assessIdea" | "buildDemo">;
+  agentsFor: (
+    account: AccountRef,
+    occurrenceId: number | null,
+  ) => Pick<Agents, "writeBrief" | "assessIdea" | "buildDemo">;
 };
 
+type Approval = { key: string; agents: ReturnType<WorkshopDeps["agentsFor"]> };
 type Job = {
-  account: string;
+  account: Approval;
   pocId: number;
   occurrenceId: number | null;
   draft?: NoteDraft;
@@ -79,21 +85,26 @@ export class WorkshopError extends Error {
  */
 export function createWorkshop(deps: WorkshopDeps) {
   const { pocs, graph, transcripts, settings, activeAccount, agentsFor } = deps;
-  const approval = async () => accountKey(await activeAccount.require());
-  async function checkedAgents(expected: string) {
+  const approval = async (occurrenceId: number | null, noteId?: string): Promise<Approval> => {
     const selected = await activeAccount.require();
-    if (accountKey(selected) !== expected)
+    const note = occurrenceId === null && noteId ? await deps.notes.get(noteId) : undefined;
+    const parent = occurrenceId ?? (note ? noteSessions(note).values().next().value : null) ?? null;
+    return { key: accountKey(selected), agents: agentsFor(selected, parent) };
+  };
+  async function checkedAgents(expected: Approval) {
+    const selected = await activeAccount.require();
+    if (accountKey(selected) !== expected.key)
       throw new AccountError("changed", "Copilot account changed. Check the account and retry.");
-    return agentsFor(selected);
+    return expected.agents;
   }
   const queue: Job[] = [];
   let running: Job | undefined;
   const progress = new Map<number, Progress>();
   const calls = new Map<number | string, number>();
   /** Only an original build can hand its approval to one browser-triggered repair. */
-  const repairAccounts = new Map<number, string>();
+  const repairAccounts = new Map<number, Approval>();
   /** Strong ideas waiting for the conversation to move on, by `rootId`. */
-  const settling = new Map<string, { occurrenceId: number; why: string; account: string }>();
+  const settling = new Map<string, { occurrenceId: number; why: string; account: Approval }>();
   /** When each idea was last judged, so an unchanged one is never paid for twice. */
   const judged = new Map<string, number>();
   const considering = new Map<number, ReturnType<typeof setTimeout>>();
@@ -286,10 +297,13 @@ export function createWorkshop(deps: WorkshopDeps) {
     const poc = await pocs.get(pocId);
     if (!poc) return;
     const works = poc.versions.some((version) => version.state === "ready");
-    if (!stopped && error instanceof AccountError) {
+    if (!stopped && (error instanceof AccountError || error instanceof ModelUnavailableError)) {
       await pocs.update(pocId, {
         state: works ? "ready" : "failed",
-        error: "Check your Copilot account and try again.",
+        error:
+          error instanceof ModelUnavailableError
+            ? error.message
+            : "Check your Copilot account and try again.",
       });
       return;
     }
@@ -343,9 +357,9 @@ export function createWorkshop(deps: WorkshopDeps) {
     rootId: string,
     origin: Poc["origin"],
     why: string,
-    expected?: string,
+    expected?: Approval,
   ): Promise<Poc> {
-    const account = expected ?? (await approval());
+    const account = expected ?? (await approval(occurrenceId));
     const existing = (await pocs.list({ occurrenceId })).find((poc) => poc.ideas.includes(rootId));
     if (existing) {
       const dead = existing.state === "failed" || existing.state === "cancelled";
@@ -366,10 +380,15 @@ export function createWorkshop(deps: WorkshopDeps) {
     return poc;
   }
 
-  async function again(pocId: number, expected?: string) {
-    const account = expected ?? (await approval());
+  async function again(pocId: number, expected?: Approval) {
     const poc = await pocs.get(pocId);
     if (!poc) throw new WorkshopError(404, "No such prototype");
+    const account =
+      expected ??
+      (await approval(
+        poc.occurrenceId,
+        poc.draft?.pins[0]?.noteId ?? poc.versions[0]?.pins[0]?.noteId,
+      ));
     if (isBusy(pocId)) throw new WorkshopError(409, "It is already being built");
     await pocs.update(pocId, { state: "queued", error: null });
     enqueue({ pocId, occurrenceId: poc.occurrenceId, account });
@@ -379,9 +398,9 @@ export function createWorkshop(deps: WorkshopDeps) {
     draft: NoteDraft,
     base?: Poc,
     origin: Poc["origin"] = "asked",
-    expected?: string,
+    expected?: Approval,
   ) {
-    const account = expected ?? (await approval());
+    const account = expected ?? (await approval(base?.occurrenceId ?? null, draft.pins[0]?.noteId));
     if (base && (isBusy(base.id) || base.state !== "ready"))
       throw new WorkshopError(409, "Wait for the current build first.");
     if (base && origin !== "asked") throw new WorkshopError(409, "A revision needs your approval.");
@@ -453,7 +472,7 @@ export function createWorkshop(deps: WorkshopDeps) {
       ),
     }));
     const selected = await activeAccount.require();
-    const agents = agentsFor(selected);
+    const agents = agentsFor(selected, occurrenceId);
     spend(occurrenceId);
     const answer = await agents.assessIdea({ ideas: candidates, existing });
 
@@ -472,7 +491,11 @@ export function createWorkshop(deps: WorkshopDeps) {
       }
       await pocs.saveSuggestion({ occurrenceId, rootId: idea.rootId, verdict, why });
       if (verdict === "strong")
-        settling.set(idea.rootId, { occurrenceId, why, account: accountKey(selected) });
+        settling.set(idea.rootId, {
+          occurrenceId,
+          why,
+          account: { key: accountKey(selected), agents },
+        });
       else settling.delete(idea.rootId);
     }
   }
@@ -513,7 +536,7 @@ export function createWorkshop(deps: WorkshopDeps) {
       const fingerprint = new Bun.CryptoHasher("sha256")
         .update(pin.text.toLowerCase().replace(/\W+/g, " "))
         .digest("hex");
-      const account = await approval();
+      const account = await approval(null, note.id);
       if (!(await pocs.claimNoteBuild(note.id, fingerprint))) continue;
       existing.push(
         await fromNote(
@@ -563,9 +586,12 @@ export function createWorkshop(deps: WorkshopDeps) {
 
     /** Makes a new version. The one on screen stays until it is ready. */
     async change(pocId: number, request: string | undefined, lines: PocReference[] = []) {
-      const account = await approval();
       const poc = await pocs.get(pocId);
       if (!poc) throw new WorkshopError(404, "No such prototype");
+      const account = await approval(
+        poc.occurrenceId,
+        poc.versions[0]?.pins[0]?.noteId ?? poc.draft?.pins[0]?.noteId,
+      );
       if (isBusy(pocId) || poc.state === "testing")
         throw new WorkshopError(409, "It is already being changed");
       enqueue({ pocId, occurrenceId: poc.occurrenceId, request, lines, account });

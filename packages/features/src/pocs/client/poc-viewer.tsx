@@ -227,6 +227,9 @@ function VersionsPanel({ poc, current }: { poc: PocView; current: number }) {
               className="w-full rounded-2xl border border-transparent px-3 py-2 text-left hover:bg-secondary aria-[current=true]:border-ink/40 aria-[current=true]:bg-secondary"
             >
               <span className="block text-[13px] font-medium">Version {version.version}</span>
+              <span className="block text-xs text-muted-foreground wrap-anywhere">
+                Build demo · {version.model ?? "Model not recorded"}
+              </span>
               <span className="block text-[13px] text-muted-foreground">
                 {version.request ?? "The first one"}
               </span>

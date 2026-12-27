@@ -23,7 +23,7 @@ test("all agents use the bound identity and restricted settings; only Ask resume
     return response;
   });
   const selected = { host: "example.invalid", login: "first" };
-  const agents = agentsFor(selected);
+  const agents = agentsFor(selected, { workspace: "synthetic", overrides: {} });
   selected.login = "second";
   const turn: Turn = {
     id: "1",
@@ -114,6 +114,7 @@ test("all agents use the bound identity and restricted settings; only Ask resume
   expect(resumed).toHaveLength(1);
   expect(closed.size).toBe(opened.length);
   for (const options of opened) {
+    expect(options.model).toBe(options === opened.at(-1) ? undefined : "synthetic");
     expect(options.github).toEqual({ login: options === opened.at(-1) ? "second" : "first" });
     expect(options.permissions.onRequest()).toEqual({ kind: "reject" });
     expect(options.tools.excludedTools).toEqual(["builtin:*", "mcp:*", "custom:*"]);

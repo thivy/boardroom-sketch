@@ -88,6 +88,7 @@ export type MeetingScreenProps = {
   /** Where somebody thinking aloud writes. */
   composer?: ReactNode;
   versions?: ReactNode;
+  agentModels?: ReactNode;
   /** Other meetings that are being recorded at the same time. */
   alsoLive?: ReactNode;
 
@@ -236,6 +237,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {props.versions}
             </>
           )}
+          {props.agentModels}
           <MeetingMenu
             occurrence={occurrence}
             series={props.series}

@@ -17,6 +17,8 @@ const SWEEP_MS = 5 * 60_000;
 export type Conversation = {
   occurrenceId: number;
   account: AccountRef;
+  model: string | null;
+  thread: string | null;
   session: ChatSession;
   /** How much of the transcript it was given; a meeting still going on grows past it. */
   lines: number;
@@ -29,7 +31,8 @@ export type Opened = { conversation: Conversation } | { status: number; error: s
 
 export type ConversationDeps = {
   account: ActiveAccount;
-  agentsFor: (account: AccountRef) => Pick<Agents, "ask">;
+  agentsFor: (account: AccountRef, id: number, previousAsk?: string | null) => Pick<Agents, "ask">;
+  askModel: (account: AccountRef, id: number) => string | null;
   forgetAsk: ForgetChatSession;
   chats: ChatStore;
   transcripts: TranscriptStore;
@@ -59,19 +62,44 @@ export function createConversations(deps: ConversationDeps) {
 
   return {
     /** The account's conversation about an occurrence, resumed with everything said since. */
-    async open(occurrenceId: number): Promise<Opened> {
+    async open(
+      occurrenceId: number,
+      choice?: "continue" | "new",
+      expected?: string | null,
+      identity?: string,
+    ): Promise<Opened> {
       const transcript = await transcripts.getOccurrence(occurrenceId);
       if (!transcript) return { status: 404, error: "No such meeting" };
       const who = await account.require();
+      if (identity !== undefined && identity !== accountKey(who))
+        return { status: 409, error: "Account changed. Reopen Ask before sending." };
       const key = chatKey(occurrenceId, accountKey(who));
 
+      const last = (await chats.list(occurrenceId, accountKey(who))).at(-1);
       const known = conversations.get(key);
       if (known?.busy) return { status: 409, error: "Still answering the last question" };
-      if (known && known.lines === transcript.captions.length) return { conversation: known };
+      const selected = deps.askModel(who, occurrenceId);
+      const changed = !!last && (last.model ?? null) !== selected;
+      if ((expected !== undefined && expected !== selected) || (changed && !choice))
+        return {
+          status: 409,
+          error: "The Ask model changed. Choose how to continue before sending.",
+        };
+      const continuing = changed && choice === "continue";
+      const model = continuing ? (last.model ?? null) : selected;
+      const thread = changed && !continuing ? crypto.randomUUID() : (last?.thread ?? null);
+      if (
+        known &&
+        known.model === model &&
+        known.thread === thread &&
+        known.lines === transcript.captions.length
+      )
+        return { conversation: known };
+      const agents = agentsFor(who, occurrenceId, continuing ? model : undefined);
       if (known) await release(key);
 
       try {
-        const session = await agentsFor(who).ask(transcript);
+        const session = await agents.ask(transcript, thread);
         if (conversations.size >= MAX_CONVERSATIONS) {
           const oldest = [...conversations]
             .filter(([, item]) => !item.busy)
@@ -81,6 +109,8 @@ export function createConversations(deps: ConversationDeps) {
         const conversation: Conversation = {
           occurrenceId,
           account: who,
+          model,
+          thread,
           session,
           lines: transcript.captions.length,
           lastUsed: Date.now(),
@@ -96,6 +126,11 @@ export function createConversations(deps: ConversationDeps) {
 
     /** Forgets an occurrence's conversations, here and in Copilot's own files on this computer. */
     async forget(occurrenceId: number, only?: AccountRef): Promise<void> {
+      const threads = only
+        ? new Set(
+            (await chats.list(occurrenceId, accountKey(only))).map((m) => m.thread).filter(Boolean),
+          )
+        : new Set<string>();
       const accounts = new Set(await chats.clear(occurrenceId, only && accountKey(only)));
       if (only) accounts.add(accountKey(only));
       for (const [key, item] of conversations) {
@@ -106,6 +141,7 @@ export function createConversations(deps: ConversationDeps) {
       }
       for (const name of accounts) {
         await forgetAsk(chatKey(occurrenceId, name)).catch(() => {});
+        for (const thread of threads) await forgetAsk(chatKey(occurrenceId, name, thread));
       }
     },
   };

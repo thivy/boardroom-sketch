@@ -134,6 +134,7 @@ export type RecordingEvent =
  * only after a caption is saved, and a failing observer never disturbs the recording.
  */
 export interface RecordingObserver {
+  started?(recording: ActiveRecording): void;
   /** A caption line was saved; it is called again as the line's text grows. */
   caption(recording: ActiveRecording, caption: Caption): void;
   /** The recording ended: it was stopped, or the meeting went away. */

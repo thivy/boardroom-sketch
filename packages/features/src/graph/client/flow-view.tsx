@@ -29,6 +29,7 @@ import { openPanel } from "../../shared/client/meeting-panel";
 import { usePlayback } from "../../shared/client/playback-store";
 import { buildFlow, type FlowItem } from "../../shared/flow/flow-model";
 import { GraphCanvas } from "./graph-canvas";
+import { ThemeReview } from "./theme-review";
 import { looseLines } from "./loose-lines";
 import {
   useGraph,
@@ -426,7 +427,10 @@ export function FlowView({
       {notes && <div className="flex shrink-0 justify-center p-3 empty:hidden">{notes}</div>}
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-3">
         {data && <Headline nodes={standing} lines={captions.length} />}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+          {!live && !replaying && series && series.occurrences.length > 1 && (
+            <ThemeReview key={occurrenceId} occurrenceId={occurrenceId} />
+          )}
           {themes && <ThemeSwitch themes={themes} shown={topicRoots} />}
           <SegmentedControl
             aria-label="How to draw it"

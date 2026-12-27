@@ -269,7 +269,7 @@ export async function listenForChanges(request: Request, deps: PocHandlerDeps): 
   if (lines.length === 0) return json({ suggestions: [], heard: since });
 
   try {
-    const agents = await deps.openAgents();
+    const agents = await deps.openAgents(poc.occurrenceId!);
     const answer = await agents.listen(
       {
         title: poc.title,

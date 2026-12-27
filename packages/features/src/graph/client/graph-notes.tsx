@@ -1,11 +1,18 @@
-import type { ActiveRecording, GraphBuildStatus, OccurrenceCaption } from "@app/contracts";
+import {
+  AGENT_ROLES,
+  type ModelUse,
+  type ActiveRecording,
+  type GraphBuildStatus,
+  type OccurrenceCaption,
+} from "@app/contracts";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { Progress } from "@app/ui/components/progress";
 import { cn } from "@app/ui/lib/utils";
 import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { ApiError } from "../../shared/client/api-request";
+import { ApiError, request } from "../../shared/client/api-request";
 import { askForAccount } from "../../shared/client/account-need";
 import { useNow } from "../../shared/client/clock-store";
 import { createStore } from "../../shared/client/create-store";
@@ -193,7 +200,8 @@ export function GraphNotes({
     if (live.state === "failing") {
       return (
         <Note tone="text-amber">
-          Copilot is not answering. Still trying. Your transcript is safe.
+          {live.error?.includes("Agent models") ? live.error : "Copilot is not answering."} Your
+          transcript is safe. Review after recording.
         </Note>
       );
     }
@@ -309,6 +317,35 @@ export function GraphNotes({
   return null;
 }
 
+function ReadingModels({ occurrenceId, version }: { occurrenceId: number; version: number }) {
+  const history = useQuery({
+    queryKey: ["graph", occurrenceId, "models", version],
+    queryFn: () =>
+      request<ModelUse[]>(`/api/graph/events?occurrence=${occurrenceId}&version=${version}`),
+  });
+  return (
+    <section className="grid gap-1 text-xs text-muted-foreground wrap-anywhere">
+      <h4 className="font-medium text-foreground">How this was made</h4>
+      {history.isError ? (
+        <p role="alert">{history.error.message}</p>
+      ) : history.isPending ? (
+        "Checking…"
+      ) : !history.data.length ? (
+        "Model not recorded"
+      ) : (
+        history.data.map((use) => (
+          <p key={`${use.role}:${use.model}`}>
+            {AGENT_ROLES[use.role][0]} · {use.model ?? "Model not recorded"} · {use.source} ·{" "}
+            {shortDate(use.at)}
+          </p>
+        ))
+      )}
+    </section>
+  );
+}
+
+const shortDate = (at: number) => new Date(at).toLocaleDateString();
+
 /** Earlier readings of the same meeting, and a way to read it again without losing anybody's changes. */
 export function Versions({ occurrenceId, graph }: { occurrenceId: number; graph: GraphView }) {
   const { start, useVersion } = useBuild(occurrenceId);
@@ -353,6 +390,7 @@ export function Versions({ occurrenceId, graph }: { occurrenceId: number; graph:
             </li>
           ))}
         </ul>
+        <ReadingModels occurrenceId={occurrenceId} version={graph.version.id} />
         <Button
           variant="outline"
           size="sm"

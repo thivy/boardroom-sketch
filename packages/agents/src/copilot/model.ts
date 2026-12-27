@@ -1,4 +1,7 @@
+import { ModelUnavailableError, type AccountRef } from "@app/contracts";
 import type { modelsOf } from "./runtime";
+
+export type AgentAccount = AccountRef & { model?: string };
 
 /**
  * Models that answered the graph prompts well in testing, best first. Names change. `claude-haiku-5.5`
@@ -13,6 +16,19 @@ type Catalog = Awaited<ReturnType<typeof modelsOf>>;
 export const firstOf = (available: Catalog, wanted: readonly string[]) =>
   wanted.find((id) => available.some((item) => item.id === id));
 
+export function selectedModel(
+  available: Catalog,
+  preferred: readonly string[],
+  account?: AgentAccount,
+) {
+  if (!account?.model) return firstOf(available, preferred);
+  if (!available.some((item) => item.id === account.model))
+    throw new ModelUnavailableError(
+      `${account.model} is unavailable for this job. Open Agent models in this meeting or thought.`,
+    );
+  return account.model;
+}
+
 export function structuredTurn(
   available: Catalog,
   {
@@ -20,13 +36,16 @@ export function structuredTurn(
     schema,
     jpegBase64,
   }: { prompt: string; schema: Record<string, unknown>; jpegBase64?: string },
+  account?: AgentAccount,
 ) {
   const message = { prompt, responseSchema: schema };
-  if (jpegBase64 === undefined) return { model: firstOf(available, PREFERRED), message };
+  if (jpegBase64 === undefined)
+    return { model: selectedModel(available, PREFERRED, account), message };
   const vision = available.filter((item) => item.vision);
-  if (!vision.length) throw new Error("No Copilot vision model is available on this account.");
+  if (!vision.length)
+    throw new ModelUnavailableError("No Copilot vision model is available on this account.");
   return {
-    model: firstOf(vision, PREFERRED) ?? vision[0].id,
+    model: selectedModel(vision, PREFERRED, account) ?? vision[0].id,
     message: {
       ...message,
       attachments: [

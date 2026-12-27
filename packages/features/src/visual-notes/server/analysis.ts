@@ -1,6 +1,8 @@
 import type { Agents } from "@app/agents";
 import {
   AccountError,
+  ModelUnavailableError,
+  noteSessions,
   accountKey,
   type AccountRef,
   type ActiveAccount,
@@ -22,7 +24,7 @@ type Job = {
 export function createPhotoAnalysis(
   store: VisualNoteStore,
   active: ActiveAccount,
-  agentsFor: (account: AccountRef) => Pick<Agents, "readPostIts">,
+  agentsFor: (account: AccountRef, occurrenceId: number | null) => Pick<Agents, "readPostIts">,
 ) {
   const jobs = new Map<string, Job>();
   const key = (id: string, photoId: string) => `${id}:${photoId}`;
@@ -55,7 +57,7 @@ export function createPhotoAnalysis(
     return note;
   }
 
-  async function analyse(job: Job, account: AccountRef) {
+  async function analyse(job: Job, agents: ReturnType<typeof agentsFor>) {
     const { photoId, controller } = job;
     const bytes = await store.image(photoId, false);
     if (!bytes) throw new Error("Photo no longer available");
@@ -66,12 +68,12 @@ export function createPhotoAnalysis(
     if (!(await validPreview(jpegBase64)))
       throw new Error("Could not prepare a metadata-free preview");
     if (!(await current(job))) return;
-    const { value } = await agentsFor(account).readPostIts({ jpegBase64 }, controller.signal);
+    const { value, model } = await agents.readPostIts({ jpegBase64 }, controller.signal);
     // Merge into the latest version, not the one from before the model call.
     for (let attempt = 0; attempt < 3; attempt++) {
       const latest = await current(job);
       if (!latest) return;
-      const updated = replaceReading(latest, photoId, value, jpegBase64);
+      const updated = replaceReading(latest, photoId, value, jpegBase64, model);
       if (updated.pins.length > 2000 || !consistent(updated, latest, []))
         throw new Error("Invalid board reading");
       if (await store.save(updated, [])) return;
@@ -79,8 +81,9 @@ export function createPhotoAnalysis(
     throw new Error("Board changed while saving the reading");
   }
 
-  async function run(batch: Job[], expected?: string) {
+  async function run(batch: Job[], occurrenceId: number | null, expected?: string) {
     let account = expected;
+    let agents: ReturnType<typeof agentsFor> | undefined;
     for (const job of batch) {
       if (job.controller.signal.aborted) continue;
       try {
@@ -88,16 +91,19 @@ export function createPhotoAnalysis(
         account ??= accountKey(selected);
         if (account !== accountKey(selected))
           throw new AccountError("changed", "Check the selected account.");
-        if (!job.controller.signal.aborted) await analyse(job, selected);
+        agents ??= agentsFor(selected, occurrenceId);
+        if (!job.controller.signal.aborted) await analyse(job, agents);
         if (!job.controller.signal.aborted) jobs.delete(key(job.noteId, job.photoId));
       } catch (error) {
         if (!job.controller.signal.aborted)
           job.state =
             error instanceof AccountError
               ? "account"
-              : rejectedBoardSchema(error)
-                ? "schema"
-                : "failed";
+              : error instanceof ModelUnavailableError
+                ? "model"
+                : rejectedBoardSchema(error)
+                  ? "schema"
+                  : "failed";
       }
     }
   }
@@ -120,7 +126,7 @@ export function createPhotoAnalysis(
       jobs.set(jobKey, job);
       batch.push(job);
     }
-    void run(batch, account);
+    void run(batch, noteSessions(note).values().next().value ?? null, account);
   }
 
   return { status, start, cancel };

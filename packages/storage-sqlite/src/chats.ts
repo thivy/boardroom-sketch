@@ -18,6 +18,8 @@ export const chatsMigration: Migration = {
     );
     CREATE INDEX chat_messages_by_occurrence ON chat_messages(occurrence_id, account, id);
     `,
+    `ALTER TABLE chat_messages ADD COLUMN model TEXT;
+     ALTER TABLE chat_messages ADD COLUMN thread TEXT;`,
   ],
 };
 
@@ -26,13 +28,13 @@ export function chatsSqlite(db: Database): ChatStore {
   migrate(db, transcriptsMigration);
   migrate(db, chatsMigration);
 
-  const COLUMNS = "id, role, text, created_at AS at";
+  const COLUMNS = "id, role, text, created_at AS at, model, thread";
   const select = db.prepare(
     `SELECT ${COLUMNS} FROM chat_messages WHERE occurrence_id = ? AND account = ? ORDER BY id`,
   );
   const insert = db.prepare(`
-    INSERT INTO chat_messages (occurrence_id, account, role, text, created_at)
-    VALUES (?, ?, ?, ?, ?) RETURNING ${COLUMNS}`);
+    INSERT INTO chat_messages (occurrence_id, account, role, text, created_at, model, thread)
+    VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUMNS}`);
   const accounts = db.prepare(
     "SELECT DISTINCT account FROM chat_messages WHERE occurrence_id = ? AND (? IS NULL OR account = ?)",
   );
@@ -45,8 +47,16 @@ export function chatsSqlite(db: Database): ChatStore {
       return select.all(occurrenceId, account) as StoredChatMessage[];
     },
 
-    async add(occurrenceId, account, { role, text, at }) {
-      return insert.get(occurrenceId, account, role, text, at) as StoredChatMessage;
+    async add(occurrenceId, account, { role, text, at, model, thread }) {
+      return insert.get(
+        occurrenceId,
+        account,
+        role,
+        text,
+        at,
+        model ?? null,
+        thread ?? null,
+      ) as StoredChatMessage;
     },
 
     async clear(occurrenceId, account) {

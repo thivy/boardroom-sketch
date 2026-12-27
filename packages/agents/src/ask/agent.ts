@@ -1,18 +1,17 @@
-import {
-  accountKey,
-  chatKey,
-  transcriptText,
-  type AccountRef,
-  type OccurrenceTranscript,
-} from "@app/contracts";
-import { copilotClient } from "../copilot/runtime";
+import { accountKey, chatKey, transcriptText, type OccurrenceTranscript } from "@app/contracts";
+import { copilotClient, modelsOf } from "../copilot/runtime";
+import { selectedModel, type AgentAccount } from "../copilot/model";
 import { sessionSettings } from "../copilot/session-settings";
 import { sessionIdOf, wrap } from "./session";
 import { instructions } from "./instructions";
 
 /** A long meeting can run to hundreds of thousands of characters; this is what a chat is given of it. */
 const MAX_CONTEXT = 300_000;
-export async function ask(account: AccountRef, transcript: OccurrenceTranscript) {
+export async function ask(
+  account: AgentAccount,
+  transcript: OccurrenceTranscript,
+  thread?: string | null,
+) {
   const live = transcript.occurrence.endedAt === null;
   const text = transcriptText(transcript);
   const body =
@@ -20,8 +19,10 @@ export async function ask(account: AccountRef, transcript: OccurrenceTranscript)
       ? `[The start was cut here because the transcript is too long.]\n${text.slice(-MAX_CONTEXT)}`
       : text;
   const client = await copilotClient();
-  const sessionId = sessionIdOf(chatKey(transcript.occurrence.id, accountKey(account)));
+  const sessionId = sessionIdOf(chatKey(transcript.occurrence.id, accountKey(account), thread));
+  const model = account.model ? selectedModel(await modelsOf(account), [], account) : undefined;
   const config = {
+    model,
     ...(await sessionSettings(account)),
     events: { streaming: true },
     systemMessage: {
