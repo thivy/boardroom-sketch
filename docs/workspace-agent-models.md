@@ -64,11 +64,11 @@ Changing **Find themes** does not change **Compare topics**. Changing **Nudge** 
 ### 3. Compare models and review the impact
 
 - Show models available to the selected account, with the full model name and version where known. Put suitable choices first. Explain unavailable saved choices rather than making them disappear.
-- Make trade-offs understandable: **good for quick replies**, **can read photos**, **suitable for long meetings**. Use these descriptions only when supported. Show **Usage unknown** rather than guessing at price, speed or quality.
+- Show only the model name in each picker, falling back to its ID if unnamed. Keep incompatible choices disabled.
 - Explain frequency alongside any known usage rate. A small charge repeated throughout a meeting may matter more than a larger charge for a single review. Warn when a change affects frequent or automatic work. Never promise an exact meeting cost.
 - Let me change a whole group or select several agents. Keep existing custom choices unless I explicitly include them. Show every exception before applying a bulk change.
 - If the default model cannot read images, offer **Keep Read Post-its on Recommended** or **Choose another model for photos**. Neither is preselected. Cancel leaves the previous setup intact.
-- **Review changes** lists old and new choices, unchanged exceptions, affected work and when the change starts. **Save** applies the reviewed choices together. Closing with edits offers **Keep editing** or **Discard**. Browsing and saving never send meeting material or start a paid trial.
+- **Save changes** applies valid choices directly. Optionally, **Review changes** lists old and new choices, unchanged exceptions, affected work and when the change starts. Closing with edits offers **Keep editing** or **Discard**. Browsing and saving never send meeting material or start a paid trial.
 - **Follow default** clears one exception. **Restore recommendations** clears the item's default and exceptions after confirmation. Neither changes saved results or privacy settings.
 
 On a phone, show one agent per row with its current choice below its name. Keep editing, review and confirmation in the same view, with the save controls reachable when the keyboard is open. Never rely on colour, hovering or a shortened model name to explain a difference.
@@ -102,7 +102,7 @@ On a phone, show one agent per row with its current choice below its name. Keep 
 | A meeting is too long or a photo cannot be read | Say what could not be considered. Never silently omit the end of a meeting or present a partial reading as complete. Offer a suitable model or a clearer photo. |
 | One agent fails partway through a larger task | Keep useful completed work. If Extract fails, Wrap up must not imply the missing section was reviewed. If Write brief fails, don't build a demo from an empty brief. |
 | The account changes or consent is withdrawn | Stop sending new material immediately. Pause affected queued work. Signing into a different account never resumes it. Require fresh approval before restarting under another account. |
-| A meeting or note is confidential | Keep its existing restrictions even if every agent has a model. A disabled analysis stays disabled. A model choice is never consent. |
+| A note has Copilot disabled or an older item is restricted | Keep its existing restrictions even if every agent has a model. A model choice is never consent. |
 | Two windows edit the same choices | Warn the second window that the setup changed. Let the person compare and reapply their edits rather than overwrite newer choices. |
 | Access changes between review and save, or saving fails | Keep the last saved setup and the draft. Explain which choices need review. Never show a partial save as success. |
 | A new agent appears after an update | It follows the item's default if suitable. Otherwise mark it **Needs attention**. New abilities that send additional material still require permission. |
@@ -120,7 +120,7 @@ Changing the preference alone does not retry anything. A retry shows what will b
 
 ## What should ship first
 
-**First release:** recommendations, a default per item, individual exceptions for all 13 jobs, compatibility and usage guidance, a review before saving, reset, clear recovery and a record of which model produced new work. Keep configuration out of the home screen's loading path.
+**First release:** recommendations, a default per item, individual exceptions for all 13 jobs, compatibility and usage guidance, optional review before saving, reset, clear recovery and a record of which model produced new work. Keep configuration out of the home screen's loading path.
 
 **Next:** group changes and a side-by-side comparison using a fictional example before spending allowance on a real review. For Find themes, include two differently named topics that belong together and a third that only shares a word. Let the person judge the explanation, not a leaderboard. Show the usage warning before running either model.
 

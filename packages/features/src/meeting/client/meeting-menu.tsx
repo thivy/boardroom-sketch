@@ -11,7 +11,6 @@ import {
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
-import { Switch } from "@app/ui/components/switch";
 import { EllipsisIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
 import { createStore } from "../../shared/client/create-store";
@@ -77,10 +76,11 @@ export function MeetingMenu({
   onMoved: (occurrenceId: number | undefined) => void;
 }) {
   const open = menu.useStore((state) => state.more);
-  const { update, arrange } = useMeetingActions(occurrence);
+  const { arrange } = useMeetingActions(occurrence);
   const others = series.filter((item) => item.id !== occurrence.id);
   const earlier = series.some((item) => item.startedAt < occurrence.startedAt);
-  const failed = update.error ?? arrange.error;
+  const failed = arrange.error;
+  if (live && !others.length) return null;
 
   return (
     <>
@@ -94,22 +94,8 @@ export function MeetingMenu({
         />
         <PopoverContent align="end" className="grid w-84 gap-4">
           <PopoverTitle className="sr-only">More about this meeting</PopoverTitle>
-          <label className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block font-medium">Confidential</span>
-              <span className="block text-xs text-muted-foreground">
-                Nothing is built from it unless you ask.
-              </span>
-            </span>
-            <Switch
-              size="sm"
-              checked={occurrence.confidential}
-              onCheckedChange={(confidential) => update.mutate({ confidential })}
-            />
-          </label>
-
           {others.length > 0 && (
-            <div className="grid gap-1.5 border-t pt-3">
+            <div className="grid gap-1.5">
               <h3 className="text-[13px] font-semibold">Other times you met</h3>
               <div className="grid max-h-44 gap-0.5 overflow-y-auto">
                 {others.map((item) => (
@@ -128,7 +114,7 @@ export function MeetingMenu({
           )}
 
           {!live && (occurrence.sessions.length > 1 || earlier) && (
-            <div className="grid gap-2 border-t pt-3">
+            <div className="grid gap-2">
               <h3 className="text-[13px] font-semibold">
                 {plural(occurrence.sessions.length, "recording")} on this page
               </h3>

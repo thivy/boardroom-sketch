@@ -52,6 +52,7 @@ export function EndNotice({
   const { resume, remove } = useMeetingActions(occurrence);
   const now = useNow();
   const last = occurrence.sessions.at(-1);
+  if (occurrence.meetingId.startsWith("import:")) return null;
   const at = ended?.at ?? last?.endedAt ?? undefined;
   const reason = ended?.reason ?? last?.endReason ?? undefined;
   const recorded = occurrence.sessions.reduce(

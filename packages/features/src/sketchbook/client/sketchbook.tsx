@@ -12,7 +12,6 @@ import {
   FileTextIcon,
   LayoutGridIcon,
   ListIcon,
-  LockKeyholeIcon,
   MicIcon,
   ShapesIcon,
 } from "@app/ui/components/icons";
@@ -36,6 +35,7 @@ export function useLibrary(scope: "recent" | "connections" = "recent") {
 }
 
 function Status({ page }: { page: SketchPage }) {
+  if (page.occurrence.kind === "empty") return "Empty item";
   const { ink, pencil } = page.headline;
   if (!page.hasGraph) return page.captionCount ? "Transcript only" : "No transcript";
   if (!ink && !pencil) return plural(page.itemCount, "item");
@@ -58,7 +58,12 @@ function Status({ page }: { page: SketchPage }) {
 /** The preview is built only from the saved page, not a second transcript request. */
 function Preview({ page }: { page: SketchPage }) {
   const { occurrence, topics, decisions, summary } = page;
-  const Icon = occurrence.kind === "thought" ? MicIcon : AudioLinesIcon;
+  const Icon =
+    occurrence.kind === "empty"
+      ? FileTextIcon
+      : occurrence.kind === "thought"
+        ? MicIcon
+        : AudioLinesIcon;
   return (
     <div className="relative h-40 overflow-hidden rounded-panel border bg-secondary px-[9%] pt-5">
       <div className="relative h-48 overflow-hidden border bg-card p-4 text-card-foreground">
@@ -86,7 +91,7 @@ function Preview({ page }: { page: SketchPage }) {
         ) : (
           <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-muted-foreground">
             <Icon className="size-7" />
-            {plural(page.captionCount, "line")}
+            {occurrence.kind === "empty" ? "Ready to start" : plural(page.captionCount, "line")}
           </div>
         )}
         {!!topics.length && (
@@ -148,9 +153,6 @@ function PageCard({
               {occurrence.kind === "meeting" ? "Recording" : "In progress"}
             </span>
           )}
-          {occurrence.confidential && (
-            <LockKeyholeIcon aria-label="Confidential" className="size-3.5 shrink-0" />
-          )}
           <span className="truncate" title={occurrence.title}>
             {occurrence.title}
           </span>
@@ -163,7 +165,7 @@ function PageCard({
             {list ? friendlyDay(occurrence.startedAt) : shortDay(occurrence.startedAt)},{" "}
             {clockTime(occurrence.startedAt)}
           </span>
-          <span>· {duration(page.durationMs)}</span>
+          {occurrence.kind !== "empty" && <span>· {duration(page.durationMs)}</span>}
           {inSeries > 1 && <span className={cn(!list && "sr-only")}>· Series of {inSeries}</span>}
         </p>
         {!list && page.pocs > 0 && (

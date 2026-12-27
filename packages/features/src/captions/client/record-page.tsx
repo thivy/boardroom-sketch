@@ -156,6 +156,7 @@ const BrowserRoute = ({ open }: { open: boolean }) => (
 );
 
 export function RecordPage({
+  emptyId,
   onStarted,
   openLink,
   secondary,
@@ -165,6 +166,7 @@ export function RecordPage({
   openLink: (occurrenceId: number) => ReactElement<Record<string, unknown>>;
   /** Other ways to begin, from other features. */
   secondary?: ReactNode;
+  emptyId?: number;
 }) {
   const queryClient = useQueryClient();
   const restarted = page.useStore((state) => state.restarted);
@@ -191,9 +193,16 @@ export function RecordPage({
   });
   const start = useMutation({
     mutationFn: (meetingId: string) =>
-      request<ActiveRecording>("/api/captions/recordings", jsonRequest("POST", { meetingId })),
+      request<ActiveRecording>(
+        "/api/captions/recordings",
+        jsonRequest("POST", { meetingId, emptyId }),
+      ),
     onSuccess: async (recording) => {
       await queryClient.invalidateQueries({ queryKey: RECORDINGS_KEY });
+      if (emptyId) {
+        void queryClient.invalidateQueries({ queryKey: ["library"] });
+        void queryClient.invalidateQueries({ queryKey: ["meetings"] });
+      }
       onStarted(recording.session.occurrenceId);
     },
   });
@@ -209,6 +218,11 @@ export function RecordPage({
       <AppHeader title="Record a meeting" />
       <div className="bg-background min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-[6vh] pb-16">
+          {emptyId && (
+            <p className="text-sm text-muted-foreground">
+              The recording will be added to your empty workspace item.
+            </p>
+          )}
           <div className="overflow-hidden rounded-panel bg-card p-1.5">
             <div className="flex min-h-32 flex-col justify-end gap-1 px-6 py-6">
               <p className="text-xs font-medium text-muted-foreground">Microsoft Teams</p>
@@ -288,7 +302,9 @@ export function RecordPage({
                                 : "New to your workspace"}
                             </span>
                           </span>
-                          {active ? (
+                          {active && emptyId ? (
+                            <span className="text-sm text-muted-foreground">Already recording</span>
+                          ) : active ? (
                             <LinkButton link={openLink(active.session.occurrenceId)}>
                               <RecordingMark state={active.state} /> Open
                             </LinkButton>

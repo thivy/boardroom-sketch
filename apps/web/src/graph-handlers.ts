@@ -1,4 +1,5 @@
 import {
+  createAgentBoard,
   createGraphBuilder,
   createGraphHandlers,
   createGraphPipeline,
@@ -7,9 +8,10 @@ import {
   createThemeReview,
 } from "@app/features/graph/server";
 import { pocIdeas } from "./poc-handlers";
-import { activeAccount, openAgents } from "./settings-handlers";
+import { activeAccount, agentsFor, openAgents } from "./settings-handlers";
 import {
   graphStore,
+  boardStore,
   pipelineLog,
   pocStore,
   seriesStore,
@@ -29,9 +31,22 @@ const shared = {
 const followers = [createSeriesKeeper({ ...shared, series: seriesStore }), pocIdeas];
 export const reviewThemes = createThemeReview({ ...shared, series: seriesStore }, activeAccount);
 
+const liveGraph = createLiveGraphSwitch(settingsStore);
+const board = createAgentBoard({
+  ...shared,
+  board: boardStore,
+  active: activeAccount,
+  enabled: liveGraph.enabled,
+  agentsFor: (who, id, live) => agentsFor(who, id, undefined, live),
+  changed: (occurrenceId, graphId) =>
+    followers.forEach((f) => f.changed({ occurrenceId, graphId, live: true })),
+});
+void liveGraph.get().then(() => board.resume());
+
 // Reads a saved meeting when somebody asks, whatever the live graph switch says.
 const builder = createGraphBuilder({
   ...shared,
+  board,
   keepRoots: async (occurrenceId) =>
     (await pocStore.list({ occurrenceId })).flatMap((poc) => poc.ideas),
   onBuilt: (built) => followers.forEach((follower) => follower.settled(built)),
@@ -39,10 +54,9 @@ const builder = createGraphBuilder({
 
 // Building the graph while a meeting is recorded sends what is said to Copilot, so it is off until the
 // person has agreed to that once.
-const liveGraph = createLiveGraphSwitch(settingsStore);
-
 const pipeline = createGraphPipeline({
   ...shared,
+  board,
   enabled: liveGraph.enabled,
   ideas: followers,
 });
@@ -56,3 +70,4 @@ export const graphHandlers = createGraphHandlers({
 });
 
 export const recordingObservers = [pipeline.observer];
+export const boardHandler = (request: Request) => board.handle(request, builder.building);

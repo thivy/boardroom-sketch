@@ -55,7 +55,9 @@ mean the group approved it. Save the review position so the meeting can end mid-
   is washed out." Let me add a close-up of just that corner or keep the shot as it is. Never
   block saving or require a Copilot account while the room is packing up.
 - **One capture, one note.** A visual note holds the original photos in order, a title,
-  date and tags. It can link to several sessions. A wall with 40 stickies should not create 40 library cards.
+  date and tags. Capture uses today's local date and the first photo's filename until the first
+  usable photo reading supplies a title. A manual rename takes precedence. It can link to several
+  sessions. A wall with 40 stickies should not create 40 library cards.
 - **A pin marks one sticky.** If a sticky is missed, outline the full paper with **Mark Post-it**
   and type what it says. A pin always opens in context.
   Keep the original intact when rotating, cropping or adjusting a selection.

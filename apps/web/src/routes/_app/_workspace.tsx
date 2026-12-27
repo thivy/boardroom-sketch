@@ -1,4 +1,4 @@
-import { useSay } from "@app/features/captions/client";
+import { NewItem, useSay } from "@app/features/captions/client";
 import { Workspace } from "@app/features/sketchbook/client";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 
@@ -7,20 +7,19 @@ export const Route = createFileRoute("/_app/_workspace")({ component: WorkspaceR
 function WorkspaceRoute() {
   const navigate = useNavigate();
   const say = useSay();
+  const open = (id: number) =>
+    void navigate({ to: "/meetings/$meetingId", params: { meetingId: String(id) } });
   const think = () =>
     say.mutate(
       {},
       {
-        onSuccess: ({ session }) =>
-          void navigate({
-            to: "/meetings/$meetingId",
-            params: { meetingId: String(session.occurrenceId) },
-          }),
+        onSuccess: ({ session }) => open(session.occurrenceId),
       },
     );
 
   return (
     <Workspace
+      newItem={<NewItem open={open} />}
       record={<Link to="/record" />}
       sample={<Link to="/sample" />}
       library={<Link to="/" activeOptions={{ exact: true }} />}

@@ -638,7 +638,7 @@ A POC opens large, over the meeting, and closes back to exactly where the user w
 | The window is closed or in the background | The POC is built but waits to be tested. It is announced once the app is open and the test has passed. |
 | Three have already been built             | The button remains for the rest.                                                                       |
 | The quote behind it is deleted            | Offer to delete the POC too, because it may repeat what was said.                                      |
-| The meeting was confidential              | Automatic building can be switched off for that meeting.                                               |
+| The conversation is private               | Pause recording before the private part.                                                               |
 
 ### Keeping it safe
 

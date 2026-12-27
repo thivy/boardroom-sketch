@@ -8,7 +8,7 @@ import { Textarea } from "@app/ui/components/textarea";
 import { toast } from "@app/ui/components/toast";
 import { ChevronDownIcon, ChevronUpIcon, MapPinIcon, MoveIcon } from "@app/ui/components/icons";
 import { editor, selectPin } from "./editor-store";
-import { details, NoteFields } from "./fields";
+import { NoteFields, tagsFrom } from "./fields";
 import type { SaveNote } from "./notes";
 import { advance, agendaFor, editPin, mergePins, newPin, removePin } from "./pin-actions";
 import { copyBoard } from "./workshop-model";
@@ -32,7 +32,8 @@ export function EditDetails({
         const form = event.currentTarget;
         const data = new FormData(form);
         void save({
-          ...details(form),
+          title: String(data.get("title")).trim(),
+          tags: tagsFrom(data),
           confidential: data.has("private"),
           photos: note.photos.map((p) => ({ ...p, caption: String(data.get(p.id)) })),
         }).then(close, (error: Error) =>

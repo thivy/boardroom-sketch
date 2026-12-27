@@ -10,6 +10,7 @@ export const region = z
   .refine(({ x, y, w, h }) => x + w <= 1.00001 && y + h <= 1.00001);
 
 export const schema = z.object({
+  title: z.string().trim().default(""),
   kind: z.enum(["post-its", "none"]),
   pins: z
     .array(

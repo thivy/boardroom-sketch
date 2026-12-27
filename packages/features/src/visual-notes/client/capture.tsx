@@ -6,14 +6,13 @@ import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@app/ui/components/file-input";
 import { ImagesIcon, XIcon, ArrowLeftIcon } from "@app/ui/components/icons";
 import { createStore } from "../../shared/client/create-store";
-import { NoteFields, details } from "./fields";
+import { NoteFields, tagsFrom } from "./fields";
 import { useNotes, useWriteNote } from "./notes";
 import { preparePhoto, type Prepared } from "./photo";
 
 type Destination = {
   target: Extract<NoteLink["target"], { occurrenceId: number }>;
   label: string;
-  confidential: boolean;
 };
 type Origin =
   (Destination & { note?: never }) | { note: VisualNote; target?: never; label?: never };
@@ -83,7 +82,7 @@ export function CaptureDialog({
   const origin: Origin | undefined = source?.note
     ? { note: notes.data?.find((n) => n.id === source.note?.id) ?? source.note }
     : source;
-  const locked = origin?.note ? origin.note.confidential : !!origin?.confidential;
+  const locked = !!origin?.note?.confidential;
   const disabled = capture.useStore((s) => s.disabled) || locked;
   const selected = account ? accountKey(account) : undefined;
   const items = capture.useStore((s) => s.items);
@@ -105,7 +104,14 @@ export function CaptureDialog({
           photos: [...note.photos, ...photos],
         }
       : {
-          ...details(form),
+          title:
+            photos[0].caption
+              .replace(/\.[^.]+$/, "")
+              .trim()
+              .slice(0, 200) || "Post-it board",
+          autoTitle: true,
+          date: new Date().toLocaleDateString("sv-SE"),
+          tags: tagsFrom(new FormData(form)),
           category: "Sticky notes",
           id: crypto.randomUUID(),
           revision: 0,

@@ -251,14 +251,21 @@ export function createRecorder(
     send(recording, { type: "closed", reason, at: endedAt });
   }
 
-  async function open(meetingId: string, kind: OccurrenceKind): Promise<ActiveRecording> {
+  async function open(
+    meetingId: string,
+    kind: OccurrenceKind,
+    emptyId?: number,
+  ): Promise<ActiveRecording> {
     const source = sourceFor(meetingId);
     const meeting = (await source.listMeetings()).find((item) => item.id === meetingId);
     if (!meeting) throw new Error("That meeting has ended.");
 
     const stop = new AbortController();
     const events = await source.watch(meetingId, stop.signal);
-    const session = await store.startSession(meeting, Date.now(), kind);
+    const session = await store.startSession(meeting, Date.now(), kind, emptyId).catch((error) => {
+      stop.abort();
+      throw error;
+    });
     const placed = (caption: Caption): OccurrenceCaption => ({
       ...caption,
       sessionId: session.id,
@@ -321,13 +328,21 @@ export function createRecorder(
      * Starts recording a meeting, or returns the recording already running for it. Calls made while
      * the recording is still starting share it, so a double click cannot record a meeting twice.
      */
-    async start(meetingId: string, kind: OccurrenceKind = "meeting"): Promise<ActiveRecording> {
+    async start(
+      meetingId: string,
+      kind: OccurrenceKind = "meeting",
+      emptyId?: number,
+    ): Promise<ActiveRecording> {
+      if (emptyId !== undefined && (!Number.isSafeInteger(emptyId) || emptyId < 1))
+        throw new Error("Invalid workspace item.");
       const running = recordings.get(meetingId);
+      if (emptyId !== undefined && (running || starts.has(meetingId)))
+        throw new Error("That meeting is already being recorded.");
       if (running) return view(running);
 
       let starting = starts.get(meetingId);
       if (!starting) {
-        starting = open(meetingId, kind).finally(() => starts.delete(meetingId));
+        starting = open(meetingId, kind, emptyId).finally(() => starts.delete(meetingId));
         starts.set(meetingId, starting);
       }
       return starting;

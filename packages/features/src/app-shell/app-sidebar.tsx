@@ -13,7 +13,6 @@ import { cn } from "@app/ui/lib/utils";
 import { Mark } from "@app/ui/components/mark";
 import { cloneElement, type ReactNode } from "react";
 import type { AppShellProps, NavItem } from "./app-shell";
-import { ThemeMenuItem } from "./theme-menu";
 
 function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -53,11 +52,13 @@ export function AppSidebar({
   home,
   navItems,
   live,
+  account,
   recent,
 }: {
   home: AppShellProps["home"];
   navItems: NavItem[];
   live?: ReactNode;
+  account?: ReactNode;
   recent: NavItem[];
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -83,11 +84,7 @@ export function AppSidebar({
         <Navigation items={navItems} />
         <Navigation title="Recent" items={recent} />
       </SidebarContent>
-      <SidebarFooter className="px-1.5 pb-1.5">
-        <SidebarMenu>
-          <ThemeMenuItem />
-        </SidebarMenu>
-      </SidebarFooter>
+      {account && <SidebarFooter className="px-3 pb-3">{account}</SidebarFooter>}
     </Sidebar>
   );
 }

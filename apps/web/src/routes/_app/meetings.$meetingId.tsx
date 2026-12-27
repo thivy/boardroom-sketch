@@ -1,4 +1,5 @@
 import {
+  EmptyItem,
   LiveRecordings,
   RecordingBar,
   ThoughtComposer,
@@ -8,6 +9,7 @@ import {
 } from "@app/features/captions/client";
 import { ChatPane } from "@app/features/chat/client";
 import {
+  AgentIsland,
   FlowView,
   GraphNotes,
   ItemPanel,
@@ -21,7 +23,7 @@ import {
   WhatMattersMost,
 } from "@app/features/graph/client";
 import { MeetingScreen } from "@app/features/meeting/client";
-import { MeetingPocs, PocMark, PocOffer, PocShelf } from "@app/features/pocs/client";
+import { MeetingPocs, PocMark, PocOffer, PocShelf, usePocs } from "@app/features/pocs/client";
 import { AgentModels, useAccounts, usePreferences } from "@app/features/settings/client";
 import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
 import { SessionNotes, backlinks, useNotes } from "@app/features/visual-notes/client";
@@ -48,6 +50,7 @@ function Meeting({ id }: { id: number }) {
   const transcript = useTranscript(id);
   const { occurrence, captions, gaps, speakers, recording } = transcript;
   const recorded = recording !== undefined;
+  const prototypes = usePocs(id, recorded);
   const graph = useGraph(id, recorded);
   const series = useSeries(id, recorded);
   const accounts = useAccounts();
@@ -69,12 +72,22 @@ function Meeting({ id }: { id: number }) {
       loading={transcript.loading}
       error={transcript.error}
       inPencil={graph.data?.pencil ?? 0}
+      prototypeCount={prototypes.data?.pocs.length ?? 0}
       hasBrief={nodes.some((node) => node.type !== "topic" && node.type !== "entity")}
-      thoughtSummary={thought && !recorded ? graph.data?.version?.summary?.text : undefined}
+      summary={recorded ? undefined : graph.data?.version?.summary?.text}
       building={graph.data?.build.state === "running" || graph.data?.live.state === "finishing"}
       series={series.data?.occurrences ?? []}
       recordingBar={recording && <RecordingBar recording={recording} />}
       agentModels={<AgentModels occurrenceId={id} />}
+      agentActivity={(showLine) => (
+        <AgentIsland
+          showLine={showLine}
+          occurrenceId={id}
+          graphId={graph.data?.version?.id}
+          live={recorded || graph.data?.build.state === "running"}
+          captions={captions}
+        />
+      )}
       transcript={
         <TranscriptPane
           links={(line) => backlinks(notes.data ?? [], id, openHere, line)}
@@ -90,7 +103,9 @@ function Meeting({ id }: { id: number }) {
                 ? thought
                   ? "Spoken and typed thoughts appear here."
                   : "The words appear here as people speak."
-                : "No words were captured."}
+                : occurrence?.kind === "empty"
+                  ? "Your transcript will appear here when you start."
+                  : "No words were captured."}
             </p>
           }
         />
@@ -106,7 +121,15 @@ function Meeting({ id }: { id: number }) {
           />
         )
       }
-      waiting={recording && <WaitingForWords recording={recording} />}
+      waiting={
+        recording ? (
+          <WaitingForWords recording={recording} />
+        ) : (
+          occurrence?.kind === "empty" && (
+            <EmptyItem id={id} record={<Link to="/record" search={{ item: id }} />} />
+          )
+        )
+      }
       drawing={
         <FlowView
           occurrenceId={id}
@@ -126,7 +149,6 @@ function Meeting({ id }: { id: number }) {
               graph={graph.data}
               recording={recording}
               captions={captions}
-              confidential={occurrence?.confidential ?? false}
               account={accounts.data?.current?.login}
               missedBefore={since}
             />
@@ -166,7 +188,6 @@ function Meeting({ id }: { id: number }) {
           occurrence && (
             <SessionNotes
               notes={notes.data ?? []}
-              confidential={occurrence.confidential}
               error={notes.error?.message}
               occurrenceId={id}
               title={occurrence.title}

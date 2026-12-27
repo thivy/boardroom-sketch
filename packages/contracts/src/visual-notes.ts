@@ -51,6 +51,8 @@ export type VisualNote = {
   revision: number;
   createdAt: number;
   title: string;
+  /** The initial filename may be replaced once by a photo reading. */
+  autoTitle?: boolean;
   date: string;
   category: (typeof NOTE_CATEGORIES)[number];
   tags: string[];

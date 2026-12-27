@@ -1,17 +1,18 @@
 import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from "@app/ui/components/dialog";
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+  PopoverClose,
+} from "@app/ui/components/popover";
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
 import { Settings2Icon, CircleUserRoundIcon, XIcon } from "@app/ui/components/icons";
 import { AccountPicker, Avatar } from "./account-picker";
+import { ThemeMenu } from "./theme-menu";
 import { useAccountActions, useAccounts } from "./use-accounts";
 import { usePreferences, useUpdatePreferences } from "./use-preferences";
 
@@ -77,10 +78,13 @@ export function AccountChip() {
       : "bg-muted-foreground/50";
 
   return (
-    <Dialog onOpenChange={(open) => open && !checking && check.mutate(false)}>
-      <DialogTrigger
+    <Popover onOpenChange={(open) => open && !checking && check.mutate(false)}>
+      <PopoverTrigger
+        className="h-10 w-full justify-start gap-2.5 rounded-lg px-2.5"
         title="Account and preferences"
-        aria-label={current ? `GitHub account: ${current.login}` : "Choose a GitHub account"}
+        aria-label={
+          current ? `Account and preferences: ${current.login}` : "Account and preferences"
+        }
       >
         <span className="relative flex size-5 shrink-0">
           {current ? (
@@ -95,20 +99,26 @@ export function AccountChip() {
             )}
           />
         </span>
-        <span className="hidden max-w-24 truncate font-medium xl:block">
-          {current?.login ?? "Account"}
+        <span className="min-w-0 flex-1 truncate text-start font-medium">
+          {current?.login ?? "Settings"}
         </span>
-        <Settings2Icon className="hidden size-4 text-muted-foreground lg:block" />
-      </DialogTrigger>
-      <DialogContent className="max-w-xl grid-cols-1 gap-3 text-sm max-sm:p-3">
+        <Settings2Icon className="size-4 shrink-0 text-muted-foreground" />
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        className="grid w-md grid-cols-1 gap-3 text-sm [scrollbar-gutter:stable] max-sm:p-3"
+      >
         <div className="mb-2 flex items-center justify-between border-b pb-4">
-          <DialogTitle className="text-lg font-semibold tracking-tight">
+          <PopoverTitle className="text-lg font-semibold tracking-tight">
             Account &amp; preferences
-          </DialogTitle>
-          <DialogClose className="size-8 shrink-0 p-0" aria-label="Close settings">
+          </PopoverTitle>
+          <PopoverClose className="size-8 shrink-0 p-0" aria-label="Close settings">
             <XIcon className="size-4" />
-          </DialogClose>
+          </PopoverClose>
         </div>
+        <h3 className="section-label">Appearance</h3>
+        <ThemeMenu />
         <h3 className="section-label">GitHub Copilot</h3>
         {accounts.isPending && <p className="text-xs text-muted-foreground">Checking…</p>}
         {view?.problem?.code === "changed" && (
@@ -128,7 +138,7 @@ export function AccountChip() {
         )}
         <h3 className="section-label mt-2">Meeting preferences</h3>
         <Preferences />
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   );
 }

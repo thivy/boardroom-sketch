@@ -13,6 +13,7 @@ type Link = ReactElement<Record<string, unknown>>;
 
 export function Workspace({
   record,
+  newItem,
   sample,
   library,
   actions,
@@ -23,6 +24,7 @@ export function Workspace({
   error,
 }: {
   record: Link;
+  newItem?: ReactNode;
   sample: Link;
   library: Link;
   actions: Link;
@@ -45,6 +47,7 @@ export function Workspace({
             Workspace
           </h1>
           <nav aria-label="Capture" className="flex flex-wrap items-center gap-2">
+            {newItem}
             {cloneElement(
               record,
               {

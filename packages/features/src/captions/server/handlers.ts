@@ -9,8 +9,10 @@ import { discover, listWindows, prepareSource } from "./meeting-handlers";
 import {
   UNDO_MS,
   arrangeOccurrence,
+  createEmpty,
   deleteOccurrence,
   getOccurrence,
+  importTranscript,
   listOccurrences,
   updateOccurrence,
 } from "./occurrence-handlers";
@@ -69,6 +71,8 @@ export function createCaptionHandlers({
     say: (request: Request) => sayThought(request, thoughts, recorder, settings),
     occurrences: (request: Request) => listOccurrences(request, store),
     occurrence: (request: Request) => getOccurrence(request, store),
+    createEmpty: (request: Request) => createEmpty(request, store),
+    importTranscript: (request: Request) => importTranscript(request, store),
     updateOccurrence: (request: Request) => updateOccurrence(request, store),
     deleteOccurrence: (request: Request) => deleteOccurrence(request, house, recorder),
     arrangeOccurrence: (request: Request) => arrangeOccurrence(request, house, recorder),

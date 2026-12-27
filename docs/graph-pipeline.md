@@ -4,11 +4,15 @@ How a live meeting becomes a graph (see [graph-model.md](graph-model.md) for wha
 recording never depends on it.
 
 ```
-caption lines ─▶ turns ─▶ Triage (advises, async) ─┐
-                    └──────────────▶ batch ─▶ Extract ─▶ checks ─▶ graph.apply
-                                                 every few batches ─▶ Connect ─▶ checks ─▶ graph.apply
-                                                 at the end ─▶ Wrap up ─▶ checks ─▶ graph.apply, summary
+caption lines → turns → Triage → known topic or theme discovery → selected specialists
+                               → unclear or mixed evidence → general Extract
+                 checked graph changes → periodic Connect → final Wrap up and summary
 ```
+
+The [Agent Board](agent-board.md) schedules live work and tracks saved builds. The
+[Agent Island](agent-island.md) shows these assignments without making extra model calls.
+`GET /api/agent-board?occurrence=<id>` returns the active snapshot. `POST` to that same URL
+with JSON `{ "id": <assignment id> }` retries one failed assignment after account and consent checks.
 
 | What                                                       | Where                                                                 |
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -62,13 +66,17 @@ was shown) and `wakeConnect`.
 - It fails open: a failed, late or malformed verdict means the turn goes to Extract like any other.
 - At most 2 calls run at once and at most 6 wait; the rest go on without a verdict.
 - Every verdict is logged with the model and the time it took.
-- `extract_now` flushes the next Extract early; `skip` removes the turn from Extract (it stays in the
+- Both `extract_now` and `batch` can start immediately; `skip` removes the turn from Extract (it stays in the
   transcript); `wakeConnect` brings the next Connect forward.
 
 ## Extract
 
-One call per batch (up to 8 turns), waiting up to 12 seconds for company; a full batch starts immediately.
-Calls are serial per recording (one writer). The prompt is the turns (each line labelled `c1`...), the
+Live turns run independently. Triage's `expects` selects one or two specialist roles. When
+all `touches` resolve to one topic, skip theme discovery. Otherwise an unlinked turn with clear
+signals gets a theme call. Ambiguous turns use general Extract rather than waking every role.
+See [routing examples](agent-board.md#how-work-spreads). Model calls can overlap; final
+validation and writes are serial. Saved builds still use general Extract in batches of up to eight
+turns. The prompt is the turns (each line labelled `c1`...), the
 people (`s1`...), open threads,
 **every topic so far**, what the turns touch plus nodes sharing words with them (labelled `n1`...), and the
 vocabulary written from the same constants the store enforces, with one worked example. The two preceding
@@ -88,16 +96,17 @@ It answers `{ changes: [...] }` in a strict schema: `add_node`, `add_edge`, `set
   `tentative`. An action with no owner becomes `requested` (if it has a date) or `intent`. The owner link is
   folded into the node's creation so a committed action has its owner from the start.
 - **Refuses** `contradicts` (inferred, so Connect's job), unknown ids, reused refs and unknown ops.
-- **Applies** what is left with `graph.apply` in one transaction, as `stated`. The store rejects anything
+- **Applies** what is left with the same rules as `graph.apply` in the transaction that finishes the
+  assignment and publishes its children. The store rejects anything
   that breaks its own rules (transitions, edge endpoints, owner, stale ids) and says why.
 - **Logs** the run and every rejection, with the model.
 
-A failed call is tried twice, then the turns are dropped and the failure logged. A recording is capped at
+Transient extraction failures get two attempts; failed assignments remain on the board. A recording is capped at
 400 model calls; past that the page says the live graph has paused and can be finished afterwards.
 
 ## Connect
 
-Looks across the conversation followed so far and the whole graph after every fourth extraction, for
+Looks across the conversation followed so far and the whole graph after four extracted turns or a Triage request, for
 what each part missed by itself: answers to earlier questions, objections, changes of mind, owners named
 later, duplicates and items without a topic. It proposes the same kinds of change through the same checks.
 What it works out by itself is
@@ -115,6 +124,11 @@ moved, owners, duplicates, and a summary of a sentence or two. The lists under t
 not from the model.
 
 ## Reading a saved meeting
+
+Teams imports use this path too. The browser reads the VTT cues or timestamped paragraphs from
+the Word export. The app saves the speakers, words and offsets together as one finished session.
+**Import and analyse** starts a fresh build after the save succeeds, without changing the live
+analysis switch or waiting for playback. **Import only** makes no model calls.
 
 **Understand it** builds the graph of an occurrence that has none, and **Read it again** builds a new version. Both
 run only when pressed.

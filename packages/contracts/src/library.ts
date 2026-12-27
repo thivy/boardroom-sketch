@@ -6,7 +6,7 @@ import type { Occurrence } from "./transcripts";
 export type SketchStroke = [speaker: number, topic: number, type: NodeType, outcome: Outcome];
 
 export type LibraryEntry = {
-  occurrence: Pick<Occurrence, "id" | "kind" | "title" | "startedAt" | "endedAt" | "confidential">;
+  occurrence: Pick<Occurrence, "id" | "kind" | "title" | "startedAt" | "endedAt">;
   decisions: string[];
 };
 

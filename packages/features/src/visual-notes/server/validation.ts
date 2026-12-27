@@ -28,6 +28,7 @@ const capture = z.object({
   revision: z.int().nonnegative(),
   createdAt: z.int().nonnegative(),
   title: text.trim().min(1).max(200),
+  autoTitle: z.boolean().optional(),
   category: z.enum(NOTE_CATEGORIES),
   date: z.iso.date(),
   tags: z.array(text).max(100),

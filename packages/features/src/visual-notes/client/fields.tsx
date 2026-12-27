@@ -36,27 +36,12 @@ export function Choice({
 export function NoteFields({ note }: { note?: VisualNote }) {
   return (
     <div className="grid gap-3 text-sm">
-      <label className="grid gap-1">
-        Title
-        <Input
-          required
-          maxLength={200}
-          name="title"
-          placeholder="Workshop wall"
-          defaultValue={note?.title}
-        />
-      </label>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid flex-1 gap-1">
-          Date
-          <Input
-            name="date"
-            type="date"
-            required
-            defaultValue={note?.date ?? new Date().toLocaleDateString("sv-SE")}
-          />
+      {note && (
+        <label className="grid gap-1">
+          Title
+          <Input required maxLength={200} name="title" defaultValue={note.title} />
         </label>
-      </div>
+      )}
       <label className="grid gap-1">
         Tags
         <Input
@@ -69,15 +54,10 @@ export function NoteFields({ note }: { note?: VisualNote }) {
   );
 }
 
-export function details(form: HTMLFormElement) {
-  const data = new FormData(form);
+export function tagsFrom(data: FormData) {
   const tags = String(data.get("tags"))
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
-  return {
-    title: String(data.get("title")).trim(),
-    date: String(data.get("date")),
-    tags: [...new Set(tags)],
-  };
+  return [...new Set(tags)];
 }

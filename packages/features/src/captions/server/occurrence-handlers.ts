@@ -1,4 +1,5 @@
 import type { Housekeeping, TranscriptStore } from "@app/contracts";
+import { z } from "zod";
 import {
   errorMessage,
   idParam,
@@ -12,6 +13,52 @@ import type { Recorder } from "./recorder";
 /** How long a deleted meeting can be brought back. */
 export const UNDO_MS = 60 * 60 * 1000;
 const MAX_TITLE = 200;
+
+const offset = z
+  .number()
+  .int()
+  .min(0)
+  .max(24 * 60 * 60 * 1000);
+const transcript = z.object({
+  title: z.string().trim().min(1).max(MAX_TITLE),
+  emptyId: z.number().int().positive().optional(),
+  cues: z
+    .array(
+      z.object({
+        speaker: z.string().trim().min(1).max(512),
+        text: z.string().trim().min(1).max(100_000),
+        start: offset,
+        end: offset,
+      }),
+    )
+    .min(1)
+    .max(30_000),
+});
+
+export async function importTranscript(request: Request, store: TranscriptStore) {
+  const rejected = rejectNonJson(request);
+  if (rejected) return rejected;
+  if (Number(request.headers.get("content-length")) > 16 * 1024 * 1024)
+    return json({ error: "Transcript exceeds 16 MB." }, 413);
+  const parsed = transcript.safeParse(await readJson(request));
+  if (!parsed.success)
+    return json(
+      { error: "Invalid transcript. Check the speaker names, text and timestamps." },
+      400,
+    );
+  const { title, cues, emptyId } = parsed.data;
+  if (cues.some((c, i) => c.end < c.start || (i > 0 && c.start < cues[i - 1].start)))
+    return json({ error: "Transcript timestamps must be in order." }, 400);
+  if (emptyId !== undefined && (await store.getOccurrence(emptyId))?.occurrence.kind !== "empty")
+    return json({ error: "This workspace item is no longer empty." }, 409);
+  return json({ id: await store.importTranscript(title, cues, emptyId) }, 201);
+}
+
+export async function createEmpty(request: Request, store: TranscriptStore) {
+  const rejected = rejectNonJson(request);
+  if (rejected) return rejected;
+  return json(await store.createEmpty(Date.now()), 201);
+}
 
 /** `GET [?meeting=<id>]`: every occurrence, or those of one series, newest first. */
 export async function listOccurrences(request: Request, store: TranscriptStore): Promise<Response> {
@@ -28,7 +75,7 @@ export async function getOccurrence(request: Request, store: TranscriptStore): P
   return transcript ? json(transcript) : json({ error: "No such meeting" }, 404);
 }
 
-/** `PATCH ?id=<id> {title?, confidential?}` */
+/** `PATCH ?id=<id> {title}` */
 export async function updateOccurrence(
   request: Request,
   store: TranscriptStore,
@@ -37,16 +84,11 @@ export async function updateOccurrence(
   if (rejected) return rejected;
   const id = idParam(request, "id");
   if (id === undefined) return json({ error: "Missing or invalid id" }, 400);
-  const { title, confidential } = await readJson<{ title: unknown; confidential: unknown }>(
-    request,
-  );
-  if (title !== undefined && (typeof title !== "string" || title.length > MAX_TITLE)) {
+  const { title } = await readJson<{ title: unknown }>(request);
+  if (typeof title !== "string" || title.length > MAX_TITLE) {
     return json({ error: `Title must be text of at most ${MAX_TITLE} characters` }, 400);
   }
-  if (confidential !== undefined && typeof confidential !== "boolean") {
-    return json({ error: "confidential must be true or false" }, 400);
-  }
-  const updated = await store.updateOccurrence(id, { title, confidential });
+  const updated = await store.updateOccurrence(id, { title });
   return updated ? json(updated) : json({ error: "No such meeting" }, 404);
 }
 

@@ -2,6 +2,7 @@ import {
   GraphRuleError,
   type CommandResult,
   type CreateNodeInput,
+  type GraphCommand,
   type GraphStore,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
@@ -14,20 +15,42 @@ import { inTransaction, prepareGraphStatements } from "./graph-statements";
 import { createGraphVersions } from "./graph-versions";
 import { transcriptsMigration } from "./transcripts-schema";
 
-/**
- * Keeps graphs in the shared database (see `openDatabase`). It composes the queries (how
- * the graph is read) with the commands (how it is changed, always in one transaction and logged).
- */
-export function graphSqlite(db: Database): GraphStore {
+export function prepareGraph(db: Database) {
   // The graph points at meetings, speakers and captions, so their tables come first.
   migrate(db, transcriptsMigration);
   migrate(db, graphMigration);
 
   const statements = prepareGraphStatements(db);
   const queries = createGraphQueries(statements);
-  const { nodeById, edgeById } = queries;
   const commands = createGraphCommands(db, statements, queries);
-  const { execute, single, lastOpId } = commands;
+
+  // The caller owns the transaction so a board completion can commit with the graph.
+  function apply(batch: GraphCommand[], source: Run["source"] = "stated") {
+    const run: Run = { source, refs: new Map() };
+    const results: CommandResult[] = [];
+    for (const command of batch) {
+      db.exec("SAVEPOINT command");
+      try {
+        const outcome = commands.execute(command, run);
+        db.exec("RELEASE command");
+        results.push({ ok: true, ...outcome, opId: commands.lastOpId() });
+      } catch (error) {
+        db.exec("ROLLBACK TO command");
+        db.exec("RELEASE command");
+        if (!(error instanceof GraphRuleError)) throw error;
+        results.push({ ok: false, code: error.code, message: error.message });
+      }
+    }
+    return results;
+  }
+
+  return { statements, queries, commands, apply };
+}
+
+export function graphSqlite(db: Database): GraphStore {
+  const { statements, queries, commands, apply } = prepareGraph(db);
+  const { nodeById, edgeById } = queries;
+  const { single } = commands;
   const versions = createGraphVersions(statements, commands);
 
   // A build that was going when the server stopped can never finish, and nothing points at it.
@@ -89,24 +112,7 @@ export function graphSqlite(db: Database): GraphStore {
     },
 
     async apply(commands, defaults) {
-      return transaction(() => {
-        const run: Run = { source: defaults?.source ?? "stated", refs: new Map() };
-        const results: CommandResult[] = [];
-        for (const command of commands) {
-          db.exec("SAVEPOINT command");
-          try {
-            const outcome = execute(command, run);
-            db.exec("RELEASE command");
-            results.push({ ok: true, ...outcome, opId: lastOpId() });
-          } catch (error) {
-            db.exec("ROLLBACK TO command");
-            db.exec("RELEASE command");
-            if (!(error instanceof GraphRuleError)) throw error;
-            results.push({ ok: false, code: error.code, message: error.message });
-          }
-        }
-        return results;
-      });
+      return transaction(() => apply(commands, defaults?.source));
     },
 
     ...queries.reads,

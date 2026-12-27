@@ -169,7 +169,6 @@ function RecoverNotes({ notes, occurrenceId }: { notes: VisualNote[]; occurrence
 export function SessionNotes({
   notes,
   occurrenceId,
-  confidential,
   title,
   open,
   onClose,
@@ -177,7 +176,6 @@ export function SessionNotes({
 }: {
   notes: VisualNote[];
   occurrenceId: number;
-  confidential: boolean;
   title: string;
   open: OpenNote;
   onClose: () => void;
@@ -193,7 +191,7 @@ export function SessionNotes({
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <AddNote target={{ occurrenceId }} label={title} confidential={confidential} />
+        <AddNote target={{ occurrenceId }} label={title} />
         <RecoverNotes notes={notes} occurrenceId={occurrenceId} />
       </div>
       {error ? (

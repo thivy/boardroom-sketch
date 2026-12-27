@@ -48,7 +48,7 @@ test("visual notes retain sources across splits and lose only references when ev
     expect(saved?.revision).toBe(1);
     expect(await notes.save(capture, [])).toBeUndefined();
     const split = await housekeeping.split(second.id);
-    await meetings.updateOccurrence(split, { confidential: true });
+    db.prepare("UPDATE occurrences SET confidential = 1 WHERE id = ?").run(split);
     const reopened = await visualNotesSqlite(db).get("board");
     expect(reopened?.links[0].target).toEqual({
       occurrenceId: split,

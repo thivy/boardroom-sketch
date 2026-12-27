@@ -10,7 +10,7 @@ export function MeetingTitle({ occurrence }: { occurrence: Occurrence }) {
       <Input
         variant="bare"
         key={`${occurrence.id}:${occurrence.title}`}
-        aria-label="Name of the meeting"
+        aria-label={occurrence.kind === "empty" ? "Name of the item" : "Name of the meeting"}
         defaultValue={occurrence.title}
         maxLength={200}
         onKeyDown={(event) => {

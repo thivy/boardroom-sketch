@@ -19,8 +19,6 @@ import {
   NetworkIcon,
   Settings2Icon,
   CalendarDaysIcon,
-  Maximize2Icon,
-  Minimize2Icon,
   UsersIcon,
   ScrollTextIcon,
   ShapesIcon,
@@ -33,6 +31,7 @@ import { clockTime, duration, friendlyDay, plural, recordedMs } from "../../shar
 import {
   arrive,
   clearFocus,
+  goToLine,
   useDestination,
   useMeetingFocus,
 } from "../../shared/client/meeting-focus";
@@ -53,7 +52,6 @@ const layout = createStore({
   mobileTranscript: false,
   view: undefined as string | undefined,
   modelsVisited: false,
-  focus: false,
 });
 
 /** How long after somebody sounds like leaving the list of loose ends still matters. */
@@ -68,6 +66,7 @@ export type MeetingScreenProps = {
   error: Error | null;
   /** How many things are unfinished, for the button that shows them. */
   inPencil: number;
+  prototypeCount: number;
   /** The other occurrences of its series, newest first. */
   series: readonly { id: number; title: string; startedAt: number }[];
 
@@ -76,10 +75,10 @@ export type MeetingScreenProps = {
   drawing: ReactNode;
   /** Shown in place of the drawing until somebody speaks. */
   waiting: ReactNode;
-  /** What it came to, under a finished drawing. */
+  /** Current decisions, actions and open items, shown only in Brief. */
   outcomes: ReactNode;
   hasBrief: boolean;
-  thoughtSummary?: string;
+  summary?: string;
   building: boolean;
   /** The selected item, when there is one. */
   item: ReactNode;
@@ -91,6 +90,7 @@ export type MeetingScreenProps = {
   composer?: ReactNode;
   versions?: ReactNode;
   agentModels?: ReactNode;
+  agentActivity?: (showLine: (line: string) => void) => ReactNode;
   /** Other meetings that are being recorded at the same time. */
   alsoLive?: ReactNode;
 
@@ -124,7 +124,6 @@ function Brief({ occurrence, children }: { occurrence: Occurrence; children: Rea
             {friendlyDay(occurrence.startedAt)}, {clockTime(occurrence.startedAt)}
             <span>·</span>
             {duration(recordedMs(occurrence.sessions))}
-            {occurrence.confidential && <span>· Confidential</span>}
           </div>
           {occurrence.speakers.length > 0 && (
             <p className="mt-2 flex items-start gap-2 text-[13px] text-muted-foreground">
@@ -146,7 +145,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const { occurrence, captions, recording, ended } = props;
   const showTranscript = layout.useStore((state) => state.transcript);
   const view = layout.useStore((state) => state.view);
-  const focus = layout.useStore((state) => state.focus);
   const mobile = useIsMobile();
   const mobileTranscript = layout.useStore((state) => state.mobileTranscript);
   const target = useDestination((state) => state.target);
@@ -157,6 +155,10 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
   const live = recording !== undefined;
+  const counts: Partial<Record<MeetingPanel, number>> = {
+    pencil: props.inPencil,
+    ideas: props.prototypeCount,
+  };
 
   if (props.error && !occurrence) {
     return (
@@ -198,12 +200,10 @@ export function MeetingScreen(props: MeetingScreenProps) {
     (panel ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) }) : null);
   const silent = captions.length === 0;
   const thought = occurrence.kind === "thought";
-  const canRead =
-    mode === "off" &&
-    (thought ? live || !silent : !silent && !live && props.hasBrief && !props.building);
+  const hasResults = props.hasBrief || !!props.summary;
+  const canRead = mode === "off" && (thought ? live || !silent : hasResults);
   const models = mode === "off" && view === "models" && !!props.agentModels;
-  const reading = canRead && (view ?? (live ? "map" : "brief")) === "brief";
-  const focused = reading && !live && focus && !side;
+  const reading = canRead && (view ? view === "brief" : hasResults || !live);
 
   return (
     <div
@@ -212,46 +212,49 @@ export function MeetingScreen(props: MeetingScreenProps) {
         if (!element) return;
         if (target?.occurrenceId === occurrence.id) {
           openPanel(target.visual ? "visual" : undefined);
-          if (target.line) layout.set({ transcript: true, mobileTranscript: mobile, focus: false });
+          if (target.line) layout.set({ transcript: true, mobileTranscript: mobile });
           arrive(occurrence.id);
         }
         return listenForDrift({
           starts: () => captions.map((caption) => caption.startedAt),
           live,
           onEscape: () => {
-            if (focused) layout.set({ focus: false });
-            else if (props.item) clearFocus();
+            if (props.item) clearFocus();
             else openPanel(undefined);
           },
         });
       }}
     >
-      {!focused && (
-        <AppHeader title={<MeetingTitle occurrence={occurrence} />}>
-          {props.alsoLive}
-          {live ? (
-            props.recordingBar
-          ) : (
-            <>
-              <span className="text-xs text-muted-foreground max-lg:hidden">
-                {friendlyDay(occurrence.startedAt)} · {duration(recordedMs(occurrence.sessions))}
-                {occurrence.confidential && " · Confidential"}
-              </span>
-              {props.versions}
-            </>
-          )}
-          <MeetingMenu
-            occurrence={occurrence}
-            series={props.series}
-            live={live}
-            openMeeting={props.openMeeting}
-            onMoved={props.onMoved}
-          />
-        </AppHeader>
-      )}
+      <AppHeader title={<MeetingTitle occurrence={occurrence} />}>
+        {props.alsoLive}
+        {live ? (
+          props.recordingBar
+        ) : (
+          <>
+            <span className="text-xs text-muted-foreground max-lg:hidden">
+              {friendlyDay(occurrence.startedAt)} ·{" "}
+              {occurrence.kind === "empty"
+                ? "Empty item"
+                : duration(recordedMs(occurrence.sessions))}
+            </span>
+            {props.versions}
+          </>
+        )}
+        <MeetingMenu
+          occurrence={occurrence}
+          series={props.series}
+          live={live}
+          openMeeting={props.openMeeting}
+          onMoved={props.onMoved}
+        />
+      </AppHeader>
 
+      {props.agentActivity?.((line) => {
+        layout.set({ transcript: true, mobileTranscript: mobile });
+        goToLine(line);
+      })}
       <div className="relative flex min-h-0 flex-1">
-        {showTranscript && !mobile && !focused && (
+        {showTranscript && !mobile && (
           <aside
             aria-label="What was said"
             className="flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col border-r bg-shelf"
@@ -278,128 +281,102 @@ export function MeetingScreen(props: MeetingScreenProps) {
           }
           className="@container/meeting relative flex min-w-0 flex-1 flex-col"
         >
-          {focused ? (
-            <Button
-              className="absolute end-4 top-4 z-10"
-              size="sm"
-              variant="secondary"
-              onClick={() => layout.set({ focus: false })}
-            >
-              <Minimize2Icon /> Exit focus
-            </Button>
-          ) : (
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5">
-              {mobile && (
-                <Sheet
-                  open={mobileTranscript}
-                  onOpenChange={(mobileTranscript) => layout.set({ mobileTranscript })}
-                >
-                  <SheetTrigger
-                    render={
-                      <Button size="icon-sm" variant="ghost" aria-label="Show transcript">
-                        <ScrollTextIcon />
-                      </Button>
-                    }
-                  />
-                  <SheetContent side="left" className="data-[side=left]:w-[min(90vw,24rem)]">
-                    <SheetHeader className="border-b px-5 py-4">
-                      <SheetTitle>Transcript</SheetTitle>
-                    </SheetHeader>
-                    <div className="min-h-0 flex-1">{props.transcript}</div>
-                  </SheetContent>
-                </Sheet>
-              )}
-              {!mobile && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-pressed={showTranscript}
-                  title={showTranscript ? "Hide what was said" : "Show what was said"}
-                  aria-label={showTranscript ? "Hide what was said" : "Show what was said"}
-                  className="aria-pressed:bg-muted aria-pressed:text-highlight"
-                  onClick={() => layout.set({ transcript: !showTranscript })}
-                >
-                  <ScrollTextIcon />
-                </Button>
-              )}
-              {(canRead || (props.agentModels && mode === "off")) && (
-                <SegmentedControl
-                  aria-label={thought ? "Thought view" : "Meeting view"}
-                  value={models ? "models" : reading ? "brief" : "map"}
-                  onValueChange={(value) => {
-                    if (!value) return;
-                    if (value === "models") {
-                      clearFocus();
-                      openPanel(undefined);
-                    }
-                    layout.set({ view: value, modelsVisited: modelsVisited || value === "models" });
-                  }}
-                >
-                  {canRead && (
-                    <SegmentedControlItem value="brief">
-                      <FileTextIcon className="@max-md/meeting:hidden" />
-                      Brief
-                    </SegmentedControlItem>
-                  )}
-                  <SegmentedControlItem value="map">
-                    <NetworkIcon className="@max-md/meeting:hidden" />
-                    Map
-                  </SegmentedControlItem>
-                  {props.agentModels && (
-                    <SegmentedControlItem value="models">
-                      <Settings2Icon className="@max-md/meeting:hidden" />
-                      Agent models
-                    </SegmentedControlItem>
-                  )}
-                </SegmentedControl>
-              )}
-              {reading && !live && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  title="Focus on the brief"
-                  aria-label="Focus on the brief"
-                  onClick={() => {
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5">
+            {mobile && (
+              <Sheet
+                open={mobileTranscript}
+                onOpenChange={(mobileTranscript) => layout.set({ mobileTranscript })}
+              >
+                <SheetTrigger
+                  render={
+                    <Button size="icon-sm" variant="ghost" aria-label="Show transcript">
+                      <ScrollTextIcon />
+                    </Button>
+                  }
+                />
+                <SheetContent side="left" className="data-[side=left]:w-[min(90vw,24rem)]">
+                  <SheetHeader className="border-b px-5 py-4">
+                    <SheetTitle>Transcript</SheetTitle>
+                  </SheetHeader>
+                  <div className="min-h-0 flex-1">{props.transcript}</div>
+                </SheetContent>
+              </Sheet>
+            )}
+            {!mobile && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-pressed={showTranscript}
+                title={showTranscript ? "Hide what was said" : "Show what was said"}
+                aria-label={showTranscript ? "Hide what was said" : "Show what was said"}
+                className="aria-pressed:bg-muted aria-pressed:text-highlight"
+                onClick={() => layout.set({ transcript: !showTranscript })}
+              >
+                <ScrollTextIcon />
+              </Button>
+            )}
+            {(canRead || (props.agentModels && mode === "off")) && (
+              <SegmentedControl
+                aria-label={thought ? "Thought view" : "Meeting view"}
+                value={models ? "models" : reading ? "brief" : "map"}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  if (value === "models") {
                     clearFocus();
                     openPanel(undefined);
-                    layout.set({ focus: true });
+                  }
+                  layout.set({ view: value, modelsVisited: modelsVisited || value === "models" });
+                }}
+              >
+                {canRead && (
+                  <SegmentedControlItem value="brief">
+                    <FileTextIcon className="@max-md/meeting:hidden" />
+                    Brief
+                  </SegmentedControlItem>
+                )}
+                <SegmentedControlItem value="map">
+                  <NetworkIcon className="@max-md/meeting:hidden" />
+                  Map
+                </SegmentedControlItem>
+                {props.agentModels && (
+                  <SegmentedControlItem value="models">
+                    <Settings2Icon className="@max-md/meeting:hidden" />
+                    Agent models
+                  </SegmentedControlItem>
+                )}
+              </SegmentedControl>
+            )}
+            <span className="ml-auto flex items-center gap-1">
+              {live && !silent && occurrence.kind === "meeting" && (
+                <DriftButton starts={() => captions.map((caption) => caption.startedAt)} />
+              )}
+              {PANELS.map(({ id, label, icon }) => (
+                <Button
+                  key={id}
+                  title={label}
+                  className="@max-2xl/meeting:px-2"
+                  size="sm"
+                  variant={panel === id && !props.item ? "secondary" : "ghost"}
+                  aria-pressed={panel === id && !props.item}
+                  onClick={() => {
+                    clearFocus();
+                    if (wrappingUp && open === undefined && id === "pencil") openPanel(undefined);
+                    else togglePanel(id);
                   }}
                 >
-                  <Maximize2Icon />
+                  {icon}
+                  <span className="@max-2xl/meeting:sr-only">{label}</span>
+                  {(counts[id] ?? 0) > 0 && (
+                    <span className="rounded-md bg-highlight/15 px-1.5 text-xs text-highlight">
+                      {counts[id]}
+                    </span>
+                  )}
                 </Button>
-              )}
-              <span className="ml-auto flex items-center gap-1">
-                {live && !silent && occurrence.kind === "meeting" && (
-                  <DriftButton starts={() => captions.map((caption) => caption.startedAt)} />
-                )}
-                {PANELS.map(({ id, label, icon }) => (
-                  <Button
-                    key={id}
-                    title={label}
-                    className="@max-2xl/meeting:px-2"
-                    size="sm"
-                    variant={panel === id && !props.item ? "secondary" : "ghost"}
-                    aria-pressed={panel === id && !props.item}
-                    onClick={() => {
-                      clearFocus();
-                      if (wrappingUp && open === undefined && id === "pencil") openPanel(undefined);
-                      else togglePanel(id);
-                    }}
-                  >
-                    {icon}
-                    <span className="@max-2xl/meeting:sr-only">{label}</span>
-                    {id === "pencil" && props.inPencil > 0 && (
-                      <span className="rounded-md bg-highlight/15 px-1.5 text-xs text-highlight">
-                        {props.inPencil}
-                      </span>
-                    )}
-                  </Button>
-                ))}
-              </span>
-            </div>
-          )}
+              ))}
+            </span>
+          </div>
 
-          {!live && (
+          {!live && occurrence.kind !== "empty" && (
             <EndNotice
               occurrence={occurrence}
               ended={ended}
@@ -416,12 +393,17 @@ export function MeetingScreen(props: MeetingScreenProps) {
             </div>
           )}
           {models ? null : reading ? (
-            <div key="brief" data-page="" className="min-h-0 flex-1 overflow-y-auto">
+            <div key="brief" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               <Brief occurrence={occurrence}>
-                {thought && !props.hasBrief && props.thoughtSummary && (
-                  <p className="py-6 text-[15px] leading-relaxed">{props.thoughtSummary}</p>
+                {props.building && (
+                  <p role="status" className="pt-4 text-sm text-muted-foreground">
+                    Updating brief…
+                  </p>
                 )}
-                {thought && !props.thoughtSummary && (
+                {!props.hasBrief && props.summary && (
+                  <p className="py-6 text-[15px] leading-relaxed">{props.summary}</p>
+                )}
+                {thought && !props.summary && (
                   <section className="grid gap-3 py-6">
                     <h3 className="text-sm font-semibold">Your thoughts</h3>
                     {silent && (
@@ -443,16 +425,16 @@ export function MeetingScreen(props: MeetingScreenProps) {
               </Brief>
             </div>
           ) : silent ? (
-            live && !props.composer && <div className="min-h-0 flex-1">{props.waiting}</div>
+            (live || occurrence.kind === "empty") &&
+            !props.composer && <div className="min-h-0 flex-1">{props.waiting}</div>
           ) : live ? (
             <div className="min-h-0 flex-1">{props.drawing}</div>
           ) : (
-            <div key="map" data-page="" className="min-h-0 flex-1 overflow-y-auto">
+            <div key="map" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               {props.drawing}
-              {mode !== "play" && props.outcomes}
             </div>
           )}
-          {!models && !live && !silent && !focused && <ReplayBar captions={captions} />}
+          {!models && !live && !silent && <ReplayBar captions={captions} />}
           {props.composer && (
             <div
               className={cn(

@@ -28,11 +28,13 @@ type Edit = {
 
 function Picker({
   view,
+  saving,
   role,
   profile,
   change,
 }: {
   view: ModelView;
+  saving: boolean;
   role?: AgentRole;
   profile: ModelProfile;
   change: (profile: ModelProfile) => void;
@@ -46,7 +48,6 @@ function Picker({
       value: `id:${option.id}`,
       label: option.name || option.id,
       disabled: role === "readPostIts" && !option.vision,
-      option,
     })),
   ];
   if (choice && !items.some((item) => item.value === value))
@@ -55,7 +56,7 @@ function Picker({
     <Select
       items={items}
       value={value}
-      disabled={!!view.problem}
+      disabled={saving || !!view.problem}
       onValueChange={(next) => {
         if (!next) return;
         const id = next === "recommended" ? null : next.slice(3);
@@ -70,20 +71,7 @@ function Picker({
       <SelectContent>
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
-            <span className="grid min-w-0 whitespace-normal wrap-anywhere">
-              {item.label}
-              {"option" in item && (
-                <span className="text-xs text-muted-foreground">
-                  {item.option.name && item.option.name !== item.option.id
-                    ? `${item.option.id} · `
-                    : ""}
-                  {item.option.vision ? "Reads photos" : "Text only"} ·{" "}
-                  {item.option.multiplier == null
-                    ? "Usage unknown"
-                    : `${item.option.multiplier}× usage`}
-                </span>
-              )}
-            </span>
+            <span className="min-w-0 whitespace-normal wrap-anywhere">{item.label}</span>
           </SelectItem>
         ))}
       </SelectContent>
@@ -170,6 +158,13 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
       modelChoice(profile, role) !== modelChoice(view.profile, role),
   );
   const dirty = profile.workspace !== view.profile.workspace || changed.length > 0;
+  const cannotSave =
+    !dirty || !!view.problem || !!query.error || blocked || conflict || save.isPending;
+  const saveButton = (
+    <Button disabled={cannotSave} onClick={() => save.mutate(profile)}>
+      {save.isPending ? "Saving…" : "Save changes"}
+    </Button>
+  );
   const custom = agentRoles.filter(
     (role) => !issues.includes(role) && profile.overrides[role] !== undefined,
   ).length;
@@ -208,7 +203,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 other meetings or thoughts.
               </p>
             </div>
-            <Picker view={view} profile={profile} change={change} />
+            <Picker view={view} saving={save.isPending} profile={profile} change={change} />
             <p className="text-xs text-muted-foreground @2xl/models:col-span-2">
               Uses this account’s Copilot allowance. Live analysis can run many times per meeting.
               Rates are relative, not a total cost. Choosing a model does not enable analysis or
@@ -310,7 +305,13 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                             )}
                           </div>
                           <div className="grid min-w-0 grid-cols-1 gap-1">
-                            <Picker view={view} role={role} profile={profile} change={change} />
+                            <Picker
+                              view={view}
+                              saving={save.isPending}
+                              role={role}
+                              profile={profile}
+                              change={change}
+                            />
                             <p className="text-xs text-muted-foreground wrap-anywhere">
                               {describe(view, profile, role)}
                             </p>
@@ -328,23 +329,32 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               );
             })}
           <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
-            <Button variant="ghost" onClick={() => editor.set({ dialog: "restore" })}>
+            <Button
+              variant="ghost"
+              disabled={save.isPending}
+              onClick={() => editor.set({ dialog: "restore" })}
+            >
               Restore recommendations
             </Button>
             {dirty && (
-              <Button variant="outline" onClick={() => editor.set({ dialog: "discard" })}>
+              <Button
+                variant="outline"
+                disabled={save.isPending}
+                onClick={() => editor.set({ dialog: "discard" })}
+              >
                 Discard
               </Button>
             )}
-            <Button
-              className="ms-auto"
-              disabled={
-                !dirty || !!view.problem || !!query.error || blocked || conflict || save.isPending
-              }
-              onClick={() => editor.set({ dialog: "review" })}
-            >
-              Review changes
-            </Button>
+            <div className="ms-auto flex flex-wrap gap-2">
+              {saveButton}
+              <Button
+                variant="outline"
+                disabled={cannotSave}
+                onClick={() => editor.set({ dialog: "review" })}
+              >
+                Review changes
+              </Button>
+            </div>
           </div>
         </>
       ) : (
@@ -392,7 +402,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
           ) : (
             <p>
               {dialog === "restore"
-                ? "Clear custom choices for this item and account only. Review and save to apply."
+                ? "Clear custom choices for this item and account only. Save changes to apply."
                 : "Your saved choices will not change."}
             </p>
           )}
@@ -405,12 +415,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               Keep editing
             </Button>
             {dialog === "review" ? (
-              <Button
-                disabled={save.isPending || conflict || blocked || !!view.problem || !!query.error}
-                onClick={() => save.mutate(profile)}
-              >
-                {save.isPending ? "Saving…" : "Save changes"}
-              </Button>
+              saveButton
             ) : (
               <Button
                 onClick={() => {

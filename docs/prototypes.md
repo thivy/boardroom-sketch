@@ -12,8 +12,8 @@ graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build
 
 - **Worth it?** A small call judges new and changed proposals, and actions such as "let's mock that up", from the
   conversation around them. `strong` ones are built by themselves, up to three a meeting. `possible` ones get a
-  button. Automatic building needs the live graph's consent, and is off for confidential meetings or when the
-  setting is off.
+  button. Automatic building needs the live graph's consent and the automatic building setting.
+  Items restricted in earlier versions remain excluded.
 - **The same idea again** becomes part of the prototype there is, which then says the idea has moved on.
 - **Built one at a time,** with its own limit of 60 model calls a meeting, so it never slows down a recording or
   uses up the graph's share.

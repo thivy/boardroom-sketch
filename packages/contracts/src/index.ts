@@ -9,6 +9,7 @@ export type {
   Occurrence,
   OccurrenceCaption,
   OccurrenceKind,
+  TranscriptCue,
   OccurrenceSpeaker,
   OccurrenceTranscript,
   RecordingEvent,
@@ -163,3 +164,4 @@ export * from "./agent-models";
 export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";
 
 export { transcriptText } from "./transcript-text";
+export * from "./agent-board";

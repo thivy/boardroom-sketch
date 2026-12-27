@@ -42,15 +42,13 @@ export type OccurrenceSpeaker = { key: string; name: string; lines: number };
 export type Occurrence = {
   id: number;
   meetingId: string;
-  kind: OccurrenceKind;
+  kind: OccurrenceKind | "empty";
   /** The person's own title when they gave one, otherwise the meeting's. */
   title: string;
   startedAt: number;
   /** Null while one of its recordings is running. */
   endedAt: number | null;
   captionCount: number;
-  /** Nothing is built from it unless somebody asks. */
-  confidential: boolean;
   /** Oldest first. */
   sessions: StoredSession[];
   /** In the order they first spoke. */
@@ -73,6 +71,9 @@ export type SessionTranscript = {
   captions: Caption[];
 };
 
+/** Millisecond offsets in an exported Teams transcript. */
+export type TranscriptCue = { speaker: string; text: string; start: number; end: number };
+
 /** A new recording joins the last occurrence of its meeting when it starts within this long of its end. */
 export const SAME_SITTING_MS = 4 * 60 * 60 * 1000;
 
@@ -81,8 +82,15 @@ export const SAME_SITTING_MS = 4 * 60 * 60 * 1000;
  * (today `@app/storage-sqlite`) implements it.
  */
 export interface TranscriptStore {
+  importTranscript(title: string, cues: TranscriptCue[], emptyId?: number): Promise<number>;
+  createEmpty(at: number): Promise<Occurrence>;
   /** Starts a session in the right occurrence; the meeting is created or its title refreshed. */
-  startSession(meeting: Meeting, at: number, kind?: OccurrenceKind): Promise<StoredSession>;
+  startSession(
+    meeting: Meeting,
+    at: number,
+    kind?: OccurrenceKind,
+    emptyId?: number,
+  ): Promise<StoredSession>;
 
   /** Inserts a caption line, or updates its text when `caption.id` was already saved in this session. */
   saveCaption(sessionId: number, caption: Caption): Promise<void>;
@@ -95,10 +103,9 @@ export interface TranscriptStore {
   /** Every occurrence that has not been deleted, most recent first. */
   listOccurrences(filter?: { meetingId?: string }): Promise<Occurrence[]>;
   getOccurrence(id: number): Promise<OccurrenceTranscript | undefined>;
-  updateOccurrence(
-    id: number,
-    changes: { title?: string; confidential?: boolean },
-  ): Promise<Occurrence | undefined>;
+  /** Older versions let people opt individual items out of automatic processing. */
+  hasLegacyRestriction(scope: { occurrenceId: number } | { meetingId: string }): Promise<boolean>;
+  updateOccurrence(id: number, changes: { title: string }): Promise<Occurrence | undefined>;
 
   /** The session's captions in the order they first appeared. */
   getSession(sessionId: number): Promise<SessionTranscript | undefined>;

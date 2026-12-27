@@ -28,6 +28,7 @@ export function createThoughtSource() {
         "abort",
         () => {
           thought.push = undefined;
+          thoughts.delete(meetingId);
           wake?.();
         },
         { once: true },

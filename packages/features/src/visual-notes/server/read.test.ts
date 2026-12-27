@@ -101,7 +101,11 @@ function background(read: () => Promise<unknown>) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-  const upload = (confidential: boolean, ids: string[]) =>
+  const upload = (
+    confidential: boolean,
+    ids: string[],
+    metadata: Partial<Pick<VisualNote, "title" | "autoTitle">> = {},
+  ) =>
     handlers.save(
       post({
         note: {
@@ -109,6 +113,7 @@ function background(read: () => Promise<unknown>) {
           revision: 0,
           links: [{ pinId: null, dismissed: false, target: { occurrenceId: 2 } }],
           ...prior,
+          ...metadata,
           confidential,
           photos: [...(prior?.photos ?? []), ...ids.map((id) => ({ ...note.photos[0], id }))],
         },
@@ -167,6 +172,27 @@ test("private uploads, additions and retries never contact Copilot or request an
   expect(jobs.complete).not.toHaveBeenCalled();
 });
 
+test("renaming a capture while the photo is being read protects the chosen title", async () => {
+  const release = Promise.withResolvers<void>();
+  const jobs = background(async () => {
+    await release.promise;
+    return {
+      kind: "post-its",
+      title: "Checkout ideas",
+      pins: [
+        { x: 0, y: 0.5, w: 0.25, h: 0.25, text: "Try checkout", votes: 0, next: [], angle: 0 },
+      ],
+      insights: [],
+    };
+  });
+  await jobs.upload(false, ["board"], { title: "IMG_01", autoTitle: true });
+  await jobs.upload(false, [], { title: "My workshop" });
+  release.resolve();
+  const saved = await jobs.finished();
+  expect(saved.photos[0].detection).toBe("post-its");
+  expect(saved.title).toBe("My workshop");
+});
+
 test("save returns before Copilot completes, only new photos run, and re-analysis replaces one successful reading", async () => {
   const gate = Promise.withResolvers<void>();
   let wording = "First";
@@ -175,11 +201,12 @@ test("save returns before Copilot completes, only new photos run, and re-analysi
     if (wording === "fail") throw new Error("Offline");
     return {
       kind: "post-its",
+      title: `${wording} workshop ideas`,
       pins: [{ x: 0, y: 0.5, w: 0.25, h: 0.25, text: wording, votes: 0, next: [], angle: 0 }],
       insights: [{ text: `Summary ${wording}`, citations: [1] }],
     };
   });
-  const saved = await jobs.upload(false, ["board", "second"]);
+  const saved = await jobs.upload(false, ["board", "second"], { autoTitle: true, title: "IMG_01" });
   expect(((await saved.json()) as VisualNote).photos.map((p) => p.analysis)).toEqual([
     "running",
     "running",
@@ -187,6 +214,7 @@ test("save returns before Copilot completes, only new photos run, and re-analysi
   expect(jobs.latest()?.pins).toHaveLength(1);
   gate.resolve();
   const first = await jobs.finished();
+  expect(first.title).toBe("First workshop ideas");
   expect(jobs.complete).toHaveBeenCalledTimes(2);
   expect(jobs.complete.mock.calls[0][0].attachments?.[0].data).toStartWith("/9j/");
   const generated = first.pins.find((p) => p.origin === "model" && p.photoId === "board");
@@ -198,6 +226,7 @@ test("save returns before Copilot completes, only new photos run, and re-analysi
   wording = "Updated";
   expect((await jobs.again("board")).status).toBe(202);
   const updated = await jobs.finished();
+  expect(updated.title).toBe(first.title);
   expect(updated.pins.find((p) => p.id === generated?.id)?.text).toBe("Updated");
   expect(updated.pins.find((p) => p.id === "human")).toEqual(note.pins[0]);
   expect(updated.pins.filter((p) => p.photoId !== "board").map((p) => p.text)).toEqual([

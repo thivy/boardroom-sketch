@@ -1,3 +1,4 @@
+export { AgentIsland } from "./agent-island";
 export { FlowView, LatestNews } from "./flow-view";
 export { GraphNotes, Versions } from "./graph-notes";
 export { ItemPanel } from "./item-panel";

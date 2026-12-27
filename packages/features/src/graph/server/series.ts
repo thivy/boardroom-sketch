@@ -60,10 +60,14 @@ export function createThemeReview(
     if (!found) return json({ error: "No such meeting" }, 404);
     const { meetingId } = found.occurrence;
     const occurrences = await transcripts.listOccurrences({ meetingId });
-    if (occurrences.some((o) => o.confidential || o.endedAt === null))
+    if (
+      occurrences.some((o) => o.endedAt === null) ||
+      (await transcripts.hasLegacyRestriction({ meetingId }))
+    )
       return json(
         {
-          error: "Review is unavailable while the series contains a live or confidential meeting.",
+          error:
+            "Review is unavailable while the series contains a live meeting or a previously restricted item.",
         },
         409,
       );

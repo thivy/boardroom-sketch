@@ -19,6 +19,7 @@ export function prepare({
   removed = [],
   before = [],
   quotes = [],
+  focus,
 }: {
   turns: Turn[];
   graph: MeetingGraph;
@@ -26,6 +27,7 @@ export function prepare({
   removed?: readonly RemovedNode[];
   before?: Turn[];
   quotes?: readonly GraphQuote[];
+  focus?: { types: string[]; topic?: string };
 }) {
   const aliases = createAliases();
   const previous = before.filter((turn) => turn.lines.length > 0).slice(-2);
@@ -46,6 +48,15 @@ export function prepare({
   const edgeLines = withinBudget(edges, CONTEXT_BUDGET_CHARS * 0.25);
 
   const prompt = [
+    ...(focus
+      ? [
+          `Assignment: extract only ${focus.types.join(", ")} nodes and their supporting changes.`,
+          focus.topic
+            ? `Only consider this topic (data): ${JSON.stringify(focus.topic)}. Use its existing alias. Never create another topic.`
+            : "Identify broad theme candidates. Return add_node for each topic with verbatim evidence, even when reusing an existing title. Do not create other items.",
+          "",
+        ]
+      : []),
     "People:",
     ...people,
     "",

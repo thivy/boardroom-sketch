@@ -13,7 +13,7 @@ import { jsonRequest, request } from "../../shared/client/api-request";
 import { createStore } from "../../shared/client/create-store";
 import { startSpeech, stopSpeech, useDictation } from "./dictation-store";
 import { speechSupport } from "./speech";
-import { RECORDINGS_KEY } from "./use-transcript";
+import { RECORDINGS_KEY, occurrenceKey } from "./use-transcript";
 
 const draft = createStore({ text: "" });
 
@@ -23,11 +23,15 @@ export function useSay(sessionId?: number) {
   return useMutation({
     networkMode: "always",
     scope: sessionId === undefined ? undefined : { id: `thought:${sessionId}` },
-    mutationFn: (line: { text?: string; meetingId?: string; title?: string }) =>
+    mutationFn: (line: { text?: string; meetingId?: string; title?: string; emptyId?: number }) =>
       request<ActiveRecording>("/api/captions/say", jsonRequest("POST", { ...line, sessionId })),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: RECORDINGS_KEY });
+    onSuccess: async (_, line) => {
       void queryClient.invalidateQueries({ queryKey: ["library"] });
+      const refresh = queryClient.invalidateQueries({ queryKey: RECORDINGS_KEY });
+      if (line.emptyId) {
+        await refresh;
+        await queryClient.invalidateQueries({ queryKey: occurrenceKey(line.emptyId) });
+      }
     },
   });
 }

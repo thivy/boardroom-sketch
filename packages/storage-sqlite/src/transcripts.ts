@@ -35,7 +35,6 @@ type OccurrenceRow = {
   kind: OccurrenceKind;
   title: string;
   started_at: number;
-  confidential: number;
 };
 
 type CaptionRow = {
@@ -61,7 +60,7 @@ const SESSION_COLUMNS = `
   (SELECT COUNT(*) FROM captions c WHERE c.session_id = s.id) AS caption_count`;
 
 const OCCURRENCE_COLUMNS = `
-  o.id, o.meeting_id, o.kind, COALESCE(o.title, m.title) AS title, o.started_at, o.confidential`;
+  o.id, o.meeting_id, o.kind, COALESCE(o.title, m.title) AS title, o.started_at`;
 
 const toSession = (row: SessionRow): StoredSession => ({
   id: row.id,
@@ -118,6 +117,11 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
   const insertSession = db.prepare(
     "INSERT INTO sessions (meeting_id, occurrence_id, started_at) VALUES (?, ?, ?) RETURNING id",
   );
+  const attach = db.prepare(`UPDATE occurrences SET meeting_id = ?, kind = ?, started_at = ?
+    WHERE id = ? AND deleted_at IS NULL AND meeting_id = ?
+    AND NOT EXISTS (SELECT 1 FROM sessions WHERE occurrence_id = occurrences.id)`);
+  const removePlaceholder = db.prepare(`DELETE FROM meetings WHERE id = ?
+    AND NOT EXISTS (SELECT 1 FROM occurrences WHERE meeting_id = meetings.id)`);
   const upsertSpeaker = db.prepare(`
     INSERT INTO speakers (id, name, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at
@@ -173,7 +177,12 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
     SELECT g.* FROM session_gaps g JOIN sessions s ON s.id = g.session_id
     WHERE s.occurrence_id = ? ORDER BY g.started_at, g.id`);
   const setTitle = db.prepare("UPDATE occurrences SET title = ? WHERE id = ?");
-  const setConfidential = db.prepare("UPDATE occurrences SET confidential = ? WHERE id = ?");
+  const legacyRestriction = db.prepare(
+    "SELECT 1 FROM occurrences WHERE id = ? AND confidential = 1",
+  );
+  const restrictedSeries = db.prepare(
+    "SELECT 1 FROM occurrences WHERE meeting_id = ? AND deleted_at IS NULL AND confidential = 1 LIMIT 1",
+  );
 
   function toOccurrence(row: OccurrenceRow): Occurrence {
     const sessions = (sessionsOf.all(row.id) as SessionRow[]).map(toSession);
@@ -181,43 +190,94 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
     return {
       id: row.id,
       meetingId: row.meeting_id,
-      kind: row.kind,
+      kind: sessions.length ? row.kind : "empty",
       title: row.title,
       startedAt: row.started_at,
       endedAt: running
         ? null
         : Math.max(row.started_at, ...sessions.map((session) => session.endedAt!)),
       captionCount: sessions.reduce((sum, session) => sum + session.captionCount, 0),
-      confidential: row.confidential === 1,
       sessions,
       speakers: speakersOf.all(row.id) as OccurrenceSpeaker[],
     };
   }
 
-  return {
-    async startSession(meeting: Meeting, at, kind = "meeting") {
-      upsertMeeting.run(meeting.id, meeting.title, at, at);
+  function start(meeting: Meeting, at: number, kind: OccurrenceKind, emptyId?: number) {
+    upsertMeeting.run(meeting.id, meeting.title, at, at);
+    let occurrenceId = emptyId;
+    if (occurrenceId !== undefined) {
+      const empty = occurrenceById.get(occurrenceId) as OccurrenceRow | null;
+      if (
+        !empty ||
+        !empty.meeting_id.startsWith("empty:") ||
+        !attach.run(meeting.id, kind, at, occurrenceId, empty.meeting_id).changes
+      )
+        throw new Error("This workspace item is no longer empty.");
+      removePlaceholder.run(empty.meeting_id);
+    } else {
       const last = lastOccurrence.get(at, meeting.id) as
         { id: number; ended_at: number } | undefined;
-      const occurrenceId =
+      occurrenceId =
         last && at - last.ended_at <= SAME_SITTING_MS
           ? last.id
           : (insertOccurrence.get(meeting.id, kind, at) as { id: number }).id;
-      const { id } = insertSession.get(meeting.id, occurrenceId, at) as { id: number };
-      return toSession(sessionById.get(id) as SessionRow);
+    }
+    const { id } = insertSession.get(meeting.id, occurrenceId, at) as { id: number };
+    return toSession(sessionById.get(id) as SessionRow);
+  }
+
+  function save(sessionId: number, caption: Caption) {
+    const key = speakerKey(caption);
+    upsertSpeaker.run(key, caption.speaker, caption.at);
+    upsertCaption.run(
+      sessionId,
+      caption.id,
+      key,
+      caption.text,
+      caption.startedAt ?? caption.at,
+      caption.at,
+    );
+  }
+
+  return {
+    async importTranscript(title, cues, emptyId) {
+      return db.transaction(() => {
+        const end = Date.now();
+        const startAt = end - cues.reduce((max, cue) => Math.max(max, cue.end), 0);
+        const session = start(
+          { id: `import:${crypto.randomUUID()}`, title },
+          startAt,
+          "meeting",
+          emptyId,
+        );
+        for (const [index, cue] of cues.entries()) {
+          save(session.id, {
+            id: `cue-${index + 1}`,
+            speaker: cue.speaker,
+            speakerId: "",
+            text: cue.text,
+            startedAt: startAt + cue.start,
+            at: startAt + cue.end,
+          });
+        }
+        closeSession.run(end, "ended", session.id);
+        return session.occurrenceId;
+      })();
+    },
+    async createEmpty(at) {
+      return db.transaction(() => {
+        const key = `empty:${crypto.randomUUID()}`;
+        upsertMeeting.run(key, "Untitled item", at, at);
+        const { id } = insertOccurrence.get(key, "meeting", at) as { id: number };
+        return toOccurrence(occurrenceById.get(id) as OccurrenceRow);
+      })();
+    },
+    async startSession(meeting: Meeting, at, kind = "meeting", emptyId) {
+      return db.transaction(() => start(meeting, at, kind, emptyId))();
     },
 
     async saveCaption(sessionId, caption) {
-      const key = speakerKey(caption);
-      upsertSpeaker.run(key, caption.speaker, caption.at);
-      upsertCaption.run(
-        sessionId,
-        caption.id,
-        key,
-        caption.text,
-        caption.startedAt ?? caption.at,
-        caption.at,
-      );
+      save(sessionId, caption);
     },
 
     async endSession(sessionId, at, reason) {
@@ -251,9 +311,14 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
       };
     },
 
-    async updateOccurrence(id, { title, confidential }) {
-      if (title !== undefined) setTitle.run(title.trim() || null, id);
-      if (confidential !== undefined) setConfidential.run(confidential ? 1 : 0, id);
+    async hasLegacyRestriction(scope) {
+      return "occurrenceId" in scope
+        ? !!legacyRestriction.get(scope.occurrenceId)
+        : !!restrictedSeries.get(scope.meetingId);
+    },
+
+    async updateOccurrence(id, { title }) {
+      setTitle.run(title.trim() || null, id);
       const row = occurrenceById.get(id) as OccurrenceRow | null;
       return row ? toOccurrence(row) : undefined;
     },

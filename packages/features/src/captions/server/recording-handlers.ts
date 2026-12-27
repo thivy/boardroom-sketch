@@ -22,10 +22,10 @@ export function listRecordings(recorder: Recorder): Response {
 export async function startRecording(request: Request, recorder: Recorder): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  const { meetingId } = await readJson<{ meetingId: string }>(request);
+  const { meetingId, emptyId } = await readJson<{ meetingId: string; emptyId: number }>(request);
   if (!meetingId) return json({ error: "Missing meetingId" }, 400);
   try {
-    return json(await recorder.start(meetingId));
+    return json(await recorder.start(meetingId, "meeting", emptyId));
   } catch (error) {
     return json({ error: errorMessage(error, "Could not start recording") }, 502);
   }

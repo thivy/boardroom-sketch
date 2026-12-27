@@ -123,8 +123,13 @@ export function replaceReading(
     .map((p) => ({ ...p, paper: undefined, angle: undefined }));
   const pins = [...keep, ...savedAnnotations, ...fresh.pins];
   const remaining = new Set(pins.map((p) => p.id));
+  const title =
+    note.autoTitle && fresh.pins.length
+      ? value.title.replace(/\s+/g, " ").slice(0, 200).trim()
+      : "";
   return {
     ...note,
+    ...(title && { title, autoTitle: false }),
     photos: note.photos.map((p) =>
       p.id === photoId
         ? {

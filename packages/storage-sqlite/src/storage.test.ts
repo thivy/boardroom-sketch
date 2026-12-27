@@ -60,6 +60,52 @@ async function record(
 }
 
 describe("workspace library", () => {
+  test.each(["meeting", "thought"] as const)(
+    "a blank item becomes a %s without losing its name or identity",
+    async (kind) => {
+      const { db, transcripts } = setUp();
+      const library = librarySqlite(db, transcripts);
+      const item = await transcripts.createEmpty(T0);
+      expect(item).toMatchObject({ kind: "empty", sessions: [], endedAt: T0 });
+      await transcripts.updateOccurrence(item.id, { title: "Planning" });
+      expect((await library.pages({ list: true })).pages[0].occurrence).toMatchObject({
+        kind: "empty",
+        title: "Planning",
+      });
+      expect((await library.pages({ list: true, kind: "meeting" })).total).toBe(0);
+      const source = kind === "meeting" ? MEETING : { id: "thought:1", title: "Thinking aloud" };
+      const session = await transcripts.startSession(source, T0 + 24 * HOUR, kind, item.id);
+      expect(session.occurrenceId).toBe(item.id);
+      await transcripts.saveCaption(session.id, line("1", "New line", session.startedAt));
+      await transcripts.endSession(session.id, session.startedAt + 1000, "stopped");
+      expect((await transcripts.getOccurrence(item.id))?.occurrence).toMatchObject({
+        title: "Planning",
+        kind,
+        meetingId: source.id,
+        captionCount: 1,
+        startedAt: session.startedAt,
+      });
+      await expect(
+        transcripts.startSession(MEETING, T0 + 25 * HOUR, "meeting", item.id),
+      ).rejects.toThrow("no longer empty");
+      expect((await library.pages({ list: false, kind })).total).toBe(1);
+    },
+  );
+
+  test("explicit attachment bypasses automatic grouping and cannot revive a deleted item", async () => {
+    const app = setUp();
+    const first = await record(app, T0, []);
+    const empty = await app.transcripts.createEmpty(T0 + HOUR);
+    await app.house.deleteOccurrence(empty.id);
+    await expect(
+      app.transcripts.startSession(MEETING, T0 + HOUR, "meeting", empty.id),
+    ).rejects.toThrow("no longer empty");
+    await app.house.restoreOccurrence(empty.id);
+    const second = await app.transcripts.startSession(MEETING, T0 + HOUR, "meeting", empty.id);
+    expect(second.occurrenceId).toBe(empty.id);
+    expect(second.occurrenceId).not.toBe(first.occurrenceId);
+  });
+
   test("pages tied timestamps without duplicates and keeps live sessions above filtered results", async () => {
     const app = setUp();
     const library = librarySqlite(app.db, app.transcripts);

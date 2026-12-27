@@ -1,16 +1,21 @@
 # Agent Island: who's working on this item?
 
-**Feature proposal.** A small, expandable activity indicator at the top centre of each workspace
+An expandable activity indicator at the top centre of each meeting and thought workspace
 item. Inspired by Apple's Dynamic Island, it shows which agents are working without pulling
 attention away from the conversation. The [Agent Board](agent-board.md) is where people go to
 inspect the work in detail.
+
+Select **Agent activity** in the header, then **Open Agent Board** for all five lanes.
+The island follows graph work, including a saved rebuild while it runs. It does not count
+separate chat, series comparisons or prototype sessions. It refreshes every 1.5 seconds
+while live, busy or reconnecting and every eight seconds while idle.
 
 ## A moment in a meeting
 
 Someone says the new service needs private networking. While I read the transcript, the island
 shows **Find themes x 2** and **Risk x 1**. I expand it and see that Risk is checking the network
 access topic. I collapse it without losing my place. A moment later, the island briefly says
-**1 constraint added**. I can follow that discovery back to the words that support it.
+**1 change accepted**. I can follow that discovery back to the words that support it.
 
 If I switch to a thought, I see only the agents working on that thought. The meeting keeps
 processing in the background. Returning to it shows current activity, not a replay of every
@@ -23,7 +28,7 @@ notification I missed.
    rather than showing a row of identical icons. On narrow screens, show the total first.
 2. **Explore.** Click or activate the island with the keyboard to see one row per role, what it is
    doing and how many instances are running. Select a role to inspect individual assignments,
-   their source items, elapsed time, models and results.
+   their source items, elapsed time, models (when reported) and results.
 3. **Inspect.** Open the Agent Board filtered to this workspace item. From a failed assignment,
    go directly to its error and retry options rather than searching the entire board.
 
@@ -54,7 +59,7 @@ workers have started, show **4 working** and **16 queued**. Never count queued w
 | Queued only | 4 queued | Show that work is waiting without implying an agent is running. |
 | One working | Connect: linking related topics | Name the role and describe the task in plain language. |
 | Several working | 3 working | Group by role and show the total. Keep the full list in the expanded panel. |
-| Discovery | 2 actions added | Briefly surface accepted changes together, then return to current activity. |
+| Discovery | 2 changes accepted | Group accepted changes for five seconds, then return to current activity. |
 | Needs attention | 1 failed | Keep the issue visible alongside ongoing work until resolved or dismissed. Dismissal does not clear the failure from the board. |
 | Activity unavailable | Reconnecting | Distinguish a lost connection from an idle workspace. Refresh counts when activity resumes. |
 

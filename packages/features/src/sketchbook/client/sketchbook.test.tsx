@@ -12,7 +12,6 @@ function page(id: number, kind: "meeting" | "thought", live = false): SketchPage
       title: `Example ${id}`,
       startedAt: 1000,
       endedAt: live ? null : 60000,
-      confidential: false,
     },
     durationMs: 59000,
     captionCount: 1,

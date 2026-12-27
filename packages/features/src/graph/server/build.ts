@@ -11,6 +11,7 @@ import {
   type TranscriptStore,
 } from "@app/contracts";
 import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
+import type { BoardEngine } from "./board";
 import { reviewGraph } from "./review";
 import { turnsFromCaptions, type Turn } from "./turns";
 
@@ -37,6 +38,7 @@ const CONNECT_EVERY = 6;
 const RESTART_LINES = 25;
 
 export type GraphBuilderOptions = {
+  board?: BoardEngine;
   graph: GraphStore;
   log: PipelineLog;
   /** Binds agents to the account in use when the build starts. */
@@ -117,6 +119,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
     batches: Turn[][],
     turns: Turn[],
     agents: Awaited<ReturnType<typeof openAgents>>,
+    work?: ReturnType<BoardEngine["build"]>,
   ) {
     const { status, graphId, stop } = job;
     const { occurrenceId } = status;
@@ -126,12 +129,12 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
     /** Tries a step twice. Returns whether it worked, unless the build was stopped. */
     async function attempt(
       step: string,
-      work: () => Promise<{ accepted: number; rejected: number }>,
+      execute: () => Promise<{ accepted: number; rejected: number }>,
     ) {
       let lastError = "";
       for (let tries = 1; tries <= 2 && !stop.signal.aborted; tries++) {
         try {
-          const result = await work();
+          const result = await execute();
           status.accepted += result.accepted;
           status.rejected += result.rejected;
           status.batches++;
@@ -141,6 +144,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
           if (stop.signal.aborted) return;
           if (error instanceof ModelUnavailableError || error instanceof AccountError) throw error;
           lastError = error instanceof Error ? error.message : String(error);
+          if (work) break;
           await log
             .record(occurrenceId, "error", { step, message: lastError, attempt: tries })
             .catch(() => {});
@@ -158,18 +162,27 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
       for (const [index, batch] of batches.entries()) {
         if (stop.signal.aborted) break;
         status.step = "reading";
-        await attempt("build", () => extractTurns(deps, batch, [], stop.signal));
+        await attempt(
+          "build",
+          () => work?.run("extract", batch) ?? extractTurns(deps, batch, [], stop.signal),
+        );
         status.processed += batch.length;
         const more = batches.length - index - 1;
         if ((index + 1) % CONNECT_EVERY === 0 && more >= 2 && !stop.signal.aborted) {
           status.step = "linking";
           const recent = batches.slice(index + 1 - CONNECT_EVERY, index + 1).flat();
-          await attempt("connect", () => reviewGraph(deps, "connect", recent, stop.signal));
+          await attempt(
+            "connect",
+            () => work?.run("connect", recent) ?? reviewGraph(deps, "connect", recent, stop.signal),
+          );
         }
       }
       if (!stop.signal.aborted) {
         status.step = "reviewing";
-        await attempt("wrap_up", () => reviewGraph(deps, "wrap_up", turns, stop.signal));
+        await attempt(
+          "wrap_up",
+          () => work?.run("wrap_up", turns) ?? reviewGraph(deps, "wrap_up", turns, stop.signal),
+        );
       }
       status.state = stop.signal.aborted ? "cancelled" : "done";
     } catch (error) {
@@ -177,6 +190,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
       status.error = error instanceof Error ? error.message : String(error);
     }
 
+    work?.close();
     // An unfinished version is only worth keeping when there was nothing before it.
     const before = await current(occurrenceId);
     if (status.state === "done" || !before || before.nodes === 0) await graph.makeCurrent(graphId);
@@ -206,6 +220,7 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         throw new BuildError(413, "This meeting is too long to read in one go.");
       }
 
+      const account = await options.board?.account();
       const agents = await openAgents(occurrenceId);
       const { id: graphId } = await graph.startVersion(occurrenceId, {
         keepRoots: await keepRoots(occurrenceId),
@@ -229,7 +244,14 @@ export function createGraphBuilder(options: GraphBuilderOptions) {
         },
       };
       jobs.set(occurrenceId, job);
-      void run(job, batches, turns, agents);
+      const work = account
+        ? options.board?.build(
+            { occurrenceId, graphId, account, sessionId: turns[0].sessionId },
+            agents,
+            job.stop.signal,
+          )
+        : undefined;
+      void run(job, batches, turns, agents, work);
       return { ...job.status, nodes: 0 };
     },
 

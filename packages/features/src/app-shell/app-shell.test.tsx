@@ -14,7 +14,13 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
   try {
     await act(() =>
       root.render(
-        <AppShell home={<a href="/" />} navItems={[]} recent={[]} search="Search">
+        <AppShell
+          home={<a href="/" />}
+          navItems={[]}
+          recent={[]}
+          search="Search"
+          account={<button>Settings</button>}
+        >
           <h1>Workspace</h1>
         </AppShell>,
       ),
@@ -22,6 +28,8 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
     const frame = box.querySelector("main")!;
     const toggle = frame.querySelector<HTMLButtonElement>('[data-sidebar="trigger"]')!;
     const sidebar = box.querySelector('[data-slot="sidebar-container"]')!;
+    expect(sidebar.querySelector('[data-sidebar="footer"]')?.textContent).toBe("Settings");
+    expect(frame.querySelector("header")?.textContent).not.toContain("Settings");
     const page = frame.querySelector("h1");
     expect(page?.textContent).toBe("Workspace");
     await act(() => toggle.click());

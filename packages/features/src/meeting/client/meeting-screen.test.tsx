@@ -4,8 +4,10 @@ import { act } from "react";
 import { enterBrowser } from "../../shared/client/test-browser";
 import type { MeetingScreenProps } from "./meeting-screen";
 
-test("Think aloud keeps Brief available during capture and after saving without graph items", async () => {
+async function setup() {
   const leave = enterBrowser();
+  const controller = globalThis.AbortController;
+  globalThis.AbortController = window.AbortController;
   Object.defineProperty(window, "matchMedia", {
     value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   });
@@ -34,7 +36,6 @@ test("Think aloud keeps Brief available during capture and after saving without 
     startedAt: 1,
     endedAt: null,
     captionCount: 0,
-    confidential: false,
     speakers: [],
     sessions: [session],
   };
@@ -66,6 +67,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
     loading: false,
     error: null,
     inPencil: 0,
+    prototypeCount: 0,
     series: [],
     recordingBar: "Recording controls",
     composer: <form />,
@@ -90,6 +92,79 @@ test("Think aloud keeps Brief available during capture and after saving without 
         </QueryClientProvider>,
       ),
     );
+  return {
+    box,
+    show,
+    agent,
+    occurrence,
+    recording,
+    captions,
+    async close() {
+      await act(() => root.unmount());
+      client.clear();
+      globalThis.AbortController = controller;
+      leave();
+    },
+  };
+}
+
+test("the Prototypes badge updates independently of open items while the panel is closed", async () => {
+  const { box, show, close } = await setup();
+  const badge = () => box.querySelector('button[title="Prototypes"]')?.textContent;
+  try {
+    await show({ prototypeCount: 0 });
+    expect(badge()).toBe("Prototypes");
+    await show({ prototypeCount: 2, inPencil: 3 });
+    expect(badge()).toBe("Prototypes2");
+    expect(box.querySelector('button[title="Open items"]')?.textContent).toBe("Open items3");
+  } finally {
+    await close();
+  }
+});
+
+test.each(["live", "building"])(
+  "Meeting Brief opens on the first %s result and respects a manual switch to Map",
+  async (phase) => {
+    const { box, show, agent, occurrence, recording, captions, close } = await setup();
+    const live = phase === "live";
+    const meeting = {
+      captions,
+      occurrence: { ...occurrence, kind: "meeting" as const, endedAt: live ? null : 10 },
+      recording: live ? { ...recording, kind: "meeting" as const } : undefined,
+      composer: null,
+      building: !live,
+    };
+    try {
+      await show(meeting);
+      expect(box.textContent).toContain("Drawing");
+      await show({ ...meeting, hasBrief: true, outcomes: "First decision" });
+      const brief = box.querySelector('[aria-label="Meeting brief"]');
+      expect(brief?.textContent).toContain("First decision");
+      await show({ ...meeting, hasBrief: true, outcomes: "Updated decision" });
+      expect(brief?.textContent).toContain("Updated decision");
+      await act(async () => {
+        const result = await agent.act({
+          steps: [{ ref: "Meeting view", action: "setValue", args: ["map"] }],
+        });
+        expect(result.ok, result.error?.message).toBe(true);
+      });
+      await show({
+        ...meeting,
+        recording: undefined,
+        building: false,
+        hasBrief: true,
+        outcomes: "Final decision",
+      });
+      expect(box.textContent).toContain("Drawing");
+      expect(box.textContent).not.toContain("Final decision");
+    } finally {
+      await close();
+    }
+  },
+);
+
+test("Think aloud keeps Brief available during capture and after saving without graph items", async () => {
+  const { box, show, agent, occurrence, recording, captions, close } = await setup();
   const brief = () => box.querySelector('[aria-label="Thought brief"]');
   try {
     await show({});
@@ -118,7 +193,6 @@ test("Think aloud keeps Brief available during capture and after saving without 
     expect(brief()?.textContent).toContain("Try guest checkout");
     expect(box.querySelector("form")).toBe(composer);
     expect(box.textContent).toContain("Recording controls");
-    expect(box.querySelector('[aria-label="Focus on the brief"]')).toBeNull();
     const saved = {
       recording: undefined,
       composer: null,
@@ -127,9 +201,17 @@ test("Think aloud keeps Brief available during capture and after saving without 
     };
     await show({ ...saved, building: true });
     expect(brief()?.textContent).toContain("Try guest checkout");
-    await show({ ...saved, thoughtSummary: "A checkout pilot" });
+    await show({ ...saved, summary: "A checkout pilot" });
+    expect(box.querySelector('[aria-label="Focus on the brief"]')).toBeNull();
     expect(brief()?.textContent).toContain("A checkout pilot");
     expect(agent.snapshot().map((entry) => entry.label)).not.toContain("Share");
+    const menu = box.querySelector<HTMLButtonElement>(
+      'button[aria-label="More about this meeting"]',
+    )!;
+    await act(() => menu.click());
+    expect(document.body.textContent).toContain("Delete this meeting");
+    expect(document.body.textContent).not.toContain("Confidential");
+    await act(() => menu.click());
     await show({
       captions,
       occurrence: { ...occurrence, kind: "meeting" },
@@ -148,8 +230,6 @@ test("Think aloud keeps Brief available during capture and after saving without 
     expect(editor?.closest("[hidden]")).toBeNull();
     expect(box.textContent).not.toContain("Drawing");
   } finally {
-    await act(() => root.unmount());
-    client.clear();
-    leave();
+    await close();
   }
 });

@@ -5,7 +5,7 @@ import { ApiError, jsonRequest, request } from "../../shared/client/api-request"
 
 const itemUrl = (id: number) => `/api/meetings/item?id=${id}`;
 
-/** Changes to a meeting as a whole: its name, how private it is, its recordings, and whether it stays. */
+/** Changes to a meeting as a whole: its name, its recordings, and whether it stays. */
 export function useMeetingActions(occurrence: Occurrence) {
   const queryClient = useQueryClient();
   const { id } = occurrence;
@@ -17,7 +17,7 @@ export function useMeetingActions(occurrence: Occurrence) {
     );
 
   const update = useMutation({
-    mutationFn: (changes: { title?: string; confidential?: boolean }) =>
+    mutationFn: (changes: { title: string }) =>
       request<Occurrence>(itemUrl(id), jsonRequest("PATCH", changes)),
     onSuccess: refresh,
   });

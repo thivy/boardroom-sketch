@@ -1,4 +1,5 @@
 export { LiveRecordings } from "./live-recordings";
+export { EmptyItem, NewItem } from "./empty-item";
 export { LiveStrip } from "./live-strip";
 export { RecordPage } from "./record-page";
 export { RecordingBar, RecordingMark } from "./recording-bar";

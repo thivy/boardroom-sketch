@@ -87,7 +87,6 @@ test("all agents use the bound identity and restricted settings; only Ask resume
       startedAt: 0,
       endedAt: null,
       captionCount: 0,
-      confidential: false,
       sessions: [],
       speakers: [],
     },

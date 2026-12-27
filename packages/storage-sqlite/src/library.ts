@@ -49,8 +49,7 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-type EntryRow = Omit<LibraryEntry["occurrence"], "confidential"> & { confidential: number };
-const occurrenceOf = (row: EntryRow) => ({ ...row, confidential: !!row.confidential });
+type EntryRow = LibraryEntry["occurrence"];
 
 /** Reads across every meeting, for the sketchbook, search and "my actions". */
 export function librarySqlite(db: Database, transcripts: TranscriptStore): LibraryStore {
@@ -68,16 +67,17 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
     "g.occurrence_id, n.id, n.type, n.status, n.title, n.origin, n.attrs, t.title AS topic";
   const liveNodes = db.prepare(`SELECT ${NODE_COLUMNS} ${LIVE} ORDER BY n.created_at, n.rowid`);
   const running = `EXISTS (SELECT 1 FROM sessions s WHERE s.occurrence_id = o.id AND s.ended_at IS NULL)`;
+  const kind = `CASE WHEN EXISTS (SELECT 1 FROM sessions s WHERE s.occurrence_id = o.id) THEN o.kind ELSE 'empty' END`;
   const entries = `
-    SELECT o.id, o.kind, COALESCE(o.title, m.title) AS title, o.started_at AS startedAt,
-      o.confidential, CASE WHEN ${running} THEN NULL ELSE COALESCE(
+    SELECT o.id, ${kind} AS kind, COALESCE(o.title, m.title) AS title, o.started_at AS startedAt,
+      CASE WHEN ${running} THEN NULL ELSE COALESCE(
         (SELECT MAX(ended_at) FROM sessions WHERE occurrence_id = o.id), o.started_at) END AS endedAt
     FROM occurrences o JOIN meetings m ON m.id = o.meeting_id WHERE o.deleted_at IS NULL`;
   const newest = "ORDER BY o.started_at DESC, o.id DESC";
   const recent = db.prepare(`${entries} AND NOT ${running} ${newest} LIMIT 6`);
   const live = db.prepare(`${entries} AND ${running} ${newest}`);
   const all = db.prepare(`${entries} ${newest}`);
-  const saved = `NOT ${running} AND (?1 IS NULL OR o.kind = ?1)`;
+  const saved = `NOT ${running} AND (?1 IS NULL OR ${kind} = ?1)`;
   const total = db.prepare(
     `SELECT COUNT(*) AS n FROM occurrences o WHERE o.deleted_at IS NULL AND ${saved}`,
   );
@@ -152,7 +152,7 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
         (row) => row.occurrence_id,
       );
       return (rows as EntryRow[]).map((row) => ({
-        occurrence: occurrenceOf(row),
+        occurrence: row,
         decisions: (decisions.get(row.id) ?? [])
           .filter((d) => outcomeOf(d.status) === "agreed")
           .map((d) => d.title),
@@ -172,7 +172,7 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
         ...(before ? [] : (live.all() as EntryRow[])),
         ...rows.slice(0, PAGE_SIZE),
       ].map((row): SketchPage => {
-        const occurrence = occurrenceOf(row);
+        const occurrence = row;
         const stats = metadata.get(row.id, now) as Pick<
           SketchPage,
           "durationMs" | "captionCount" | "inSeries" | "pocs"

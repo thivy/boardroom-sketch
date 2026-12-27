@@ -232,10 +232,7 @@ export function Outcomes({
 
   if (nodes.every((node) => node.type === "topic" || node.type === "entity")) return null;
   return (
-    <section
-      aria-label="What it came to"
-      className="mx-auto grid max-w-4xl gap-6 py-6 [[data-page]>&]:px-6"
-    >
+    <section aria-label="What it came to" className="mx-auto grid max-w-4xl gap-6 py-6">
       {(ink === 0 || summary) && (
         <p className="rounded-xl bg-highlight/8 px-5 py-4 text-[15px] leading-[1.7] text-pretty">
           {ink === 0

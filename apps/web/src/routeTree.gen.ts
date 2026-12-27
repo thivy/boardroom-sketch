@@ -16,6 +16,7 @@ import { Route as AppWorkspaceRouteImport } from './routes/_app/_workspace'
 import { Route as AppRecordRouteImport } from './routes/_app/record'
 import { Route as AppSampleRouteImport } from './routes/_app/sample'
 import { Route as ApiAccountsRouteImport } from './routes/api/accounts'
+import { Route as ApiAgentBoardRouteImport } from './routes/api/agent-board'
 import { Route as ApiAgentModelsRouteImport } from './routes/api/agent-models'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiGraphRouteImport } from './routes/api/graph'
@@ -44,6 +45,7 @@ import { Route as ApiGraphNudgeRouteImport } from './routes/api/graph.nudge'
 import { Route as ApiGraphSeriesRouteImport } from './routes/api/graph.series'
 import { Route as ApiLibraryActionsRouteImport } from './routes/api/library.actions'
 import { Route as ApiLibrarySearchRouteImport } from './routes/api/library.search'
+import { Route as ApiMeetingsImportRouteImport } from './routes/api/meetings.import'
 import { Route as ApiMeetingsItemRouteImport } from './routes/api/meetings.item'
 import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
 import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
@@ -85,6 +87,11 @@ const AppSampleRoute = AppSampleRouteImport.update({
 const ApiAccountsRoute = ApiAccountsRouteImport.update({
   id: '/api/accounts',
   path: '/api/accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAgentBoardRoute = ApiAgentBoardRouteImport.update({
+  id: '/api/agent-board',
+  path: '/api/agent-board',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAgentModelsRoute = ApiAgentModelsRouteImport.update({
@@ -227,6 +234,11 @@ const ApiLibrarySearchRoute = ApiLibrarySearchRouteImport.update({
   path: '/search',
   getParentRoute: () => ApiLibraryRoute,
 } as any)
+const ApiMeetingsImportRoute = ApiMeetingsImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => ApiMeetingsRoute,
+} as any)
 const ApiMeetingsItemRoute = ApiMeetingsItemRouteImport.update({
   id: '/item',
   path: '/item',
@@ -280,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-board': typeof ApiAgentBoardRoute
   '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
@@ -307,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/import': typeof ApiMeetingsImportRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
@@ -324,6 +338,7 @@ export interface FileRoutesByTo {
   '/record': typeof AppRecordRoute
   '/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-board': typeof ApiAgentBoardRoute
   '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
@@ -351,6 +366,7 @@ export interface FileRoutesByTo {
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/import': typeof ApiMeetingsImportRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
@@ -370,6 +386,7 @@ export interface FileRoutesById {
   '/_app/record': typeof AppRecordRoute
   '/_app/sample': typeof AppSampleRoute
   '/api/accounts': typeof ApiAccountsRoute
+  '/api/agent-board': typeof ApiAgentBoardRoute
   '/api/agent-models': typeof ApiAgentModelsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/graph': typeof ApiGraphRouteWithChildren
@@ -397,6 +414,7 @@ export interface FileRoutesById {
   '/api/graph/series': typeof ApiGraphSeriesRoute
   '/api/library/actions': typeof ApiLibraryActionsRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
+  '/api/meetings/import': typeof ApiMeetingsImportRoute
   '/api/meetings/item': typeof ApiMeetingsItemRoute
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
@@ -417,6 +435,7 @@ export interface FileRouteTypes {
     | '/record'
     | '/sample'
     | '/api/accounts'
+    | '/api/agent-board'
     | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
@@ -444,6 +463,7 @@ export interface FileRouteTypes {
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/search'
+    | '/api/meetings/import'
     | '/api/meetings/item'
     | '/api/pocs/behind'
     | '/api/pocs/download'
@@ -461,6 +481,7 @@ export interface FileRouteTypes {
     | '/record'
     | '/sample'
     | '/api/accounts'
+    | '/api/agent-board'
     | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
@@ -488,6 +509,7 @@ export interface FileRouteTypes {
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/search'
+    | '/api/meetings/import'
     | '/api/meetings/item'
     | '/api/pocs/behind'
     | '/api/pocs/download'
@@ -506,6 +528,7 @@ export interface FileRouteTypes {
     | '/_app/record'
     | '/_app/sample'
     | '/api/accounts'
+    | '/api/agent-board'
     | '/api/agent-models'
     | '/api/chat'
     | '/api/graph'
@@ -533,6 +556,7 @@ export interface FileRouteTypes {
     | '/api/graph/series'
     | '/api/library/actions'
     | '/api/library/search'
+    | '/api/meetings/import'
     | '/api/meetings/item'
     | '/api/pocs/behind'
     | '/api/pocs/download'
@@ -550,6 +574,7 @@ export interface RootRouteChildren {
   DesignSystemRoute: typeof DesignSystemRoute
   StripRoute: typeof StripRoute
   ApiAccountsRoute: typeof ApiAccountsRoute
+  ApiAgentBoardRoute: typeof ApiAgentBoardRoute
   ApiAgentModelsRoute: typeof ApiAgentModelsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiGraphRoute: typeof ApiGraphRouteWithChildren
@@ -615,6 +640,13 @@ declare module '@tanstack/react-router' {
       path: '/api/accounts'
       fullPath: '/api/accounts'
       preLoaderRoute: typeof ApiAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/agent-board': {
+      id: '/api/agent-board'
+      path: '/api/agent-board'
+      fullPath: '/api/agent-board'
+      preLoaderRoute: typeof ApiAgentBoardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/agent-models': {
@@ -813,6 +845,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLibrarySearchRouteImport
       parentRoute: typeof ApiLibraryRoute
     }
+    '/api/meetings/import': {
+      id: '/api/meetings/import'
+      path: '/import'
+      fullPath: '/api/meetings/import'
+      preLoaderRoute: typeof ApiMeetingsImportRouteImport
+      parentRoute: typeof ApiMeetingsRoute
+    }
     '/api/meetings/item': {
       id: '/api/meetings/item'
       path: '/item'
@@ -952,10 +991,12 @@ const ApiLibraryRouteWithChildren = ApiLibraryRoute._addFileChildren(
 )
 
 interface ApiMeetingsRouteChildren {
+  ApiMeetingsImportRoute: typeof ApiMeetingsImportRoute
   ApiMeetingsItemRoute: typeof ApiMeetingsItemRoute
 }
 
 const ApiMeetingsRouteChildren: ApiMeetingsRouteChildren = {
+  ApiMeetingsImportRoute: ApiMeetingsImportRoute,
   ApiMeetingsItemRoute: ApiMeetingsItemRoute,
 }
 
@@ -1003,6 +1044,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignSystemRoute: DesignSystemRoute,
   StripRoute: StripRoute,
   ApiAccountsRoute: ApiAccountsRoute,
+  ApiAgentBoardRoute: ApiAgentBoardRoute,
   ApiAgentModelsRoute: ApiAgentModelsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiGraphRoute: ApiGraphRouteWithChildren,

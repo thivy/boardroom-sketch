@@ -12,6 +12,7 @@ import type {
   TranscriptStore,
 } from "@app/contracts";
 import { lineKeys, turnsOfOccurrence } from "./build";
+import type { BoardEngine } from "./board";
 
 import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
 import { reviewGraph } from "./review";
@@ -19,6 +20,7 @@ import { holdToRules, parseVerdict, type Verdict } from "./triage";
 import { createTurnBuilder, type Turn } from "./turns";
 
 export type GraphPipelineOptions = {
+  board?: BoardEngine;
   graph: GraphStore;
   log: PipelineLog;
   transcripts: TranscriptStore;
@@ -57,6 +59,7 @@ const BEHIND_MS = 75_000;
  * ends Wrap up reads all of it. One recording has one writer, so changes land in order.
  */
 export function createGraphPipeline({
+  board,
   graph,
   log,
   transcripts,
@@ -66,6 +69,7 @@ export function createGraphPipeline({
 }: GraphPipelineOptions) {
   const runs = new Map<number, ReturnType<typeof createRun>>();
   const starting = new Map<number, ReturnType<typeof openAgents>>();
+  const identities = new Map<number, Promise<string>>();
   /** Runs whose recording is over but whose graph is not, by occurrence. */
   const finishing = new Map<number, ReturnType<typeof createRun>>();
 
@@ -81,6 +85,7 @@ export function createGraphPipeline({
 
   function finish(sessionId: number) {
     starting.delete(sessionId);
+    identities.delete(sessionId);
     const run = runs.get(sessionId);
     if (!run) return;
     runs.delete(sessionId);
@@ -92,6 +97,17 @@ export function createGraphPipeline({
 
   function createRun(recording: ActiveRecording) {
     const { occurrenceId } = recording.session;
+    const sessionId = recording.session.id;
+    const account = identities.get(sessionId) ?? board?.account();
+    const scope = account?.then(async (key) => ({
+      account: key,
+      occurrenceId,
+      sessionId,
+      graphId: (await graph.ensureGraph(occurrenceId)).id,
+    }));
+    void scope?.catch((error) => console.error("Could not bind board", error));
+    const outstanding = new Set<Promise<void>>();
+    let linking: Promise<void> | undefined;
     const stop = new AbortController();
     const history: Turn[] = [];
     const pending: Entry[] = [];
@@ -334,12 +350,53 @@ export function createGraphPipeline({
 
     // ---- Turns ----
 
+    async function dispatch(engine: BoardEngine, entry: Entry) {
+      try {
+        const context = await scope;
+        if (!context || !enabled()) return;
+        const jobs = await engine.live(context, entry.turn, entry.before);
+        const problem = jobs.find((j) => j.state === "failed" && j.role !== "triage");
+        if (problem) {
+          if (problem.error?.startsWith("Reached the limit")) overBudget = true;
+          failed(new Error(problem.error));
+        } else {
+          for (const key of lineKeys([entry.turn])) read.add(key);
+        }
+        if (jobs.some((j) => j.role !== "triage")) sinceConnect++;
+        if (
+          !ended &&
+          !linking &&
+          enabled() &&
+          (engine.wakeConnect(sessionId) || sinceConnect >= CONNECT_EVERY)
+        ) {
+          sinceConnect = 0;
+          linking = engine
+            .step(context, "connect", [...history])
+            .then(() => {})
+            .finally(() => {
+              linking = undefined;
+            });
+          await linking;
+        }
+      } catch (error) {
+        await emit("error", { step: "board", message: failed(error) });
+      } finally {
+        pending.splice(pending.indexOf(entry), 1);
+      }
+    }
+
     const builder = createTurnBuilder(recording.session.id, (turn) => {
       since ??= turn.startedAt;
       const before = history.slice(-2);
       const entry: Entry = { turn, before, queuedAt: Date.now(), attempts: 0 };
       history.push(turn);
       pending.push(entry);
+      if (board) {
+        const task = dispatch(board, entry);
+        outstanding.add(task);
+        void task.finally(() => outstanding.delete(task));
+        return;
+      }
       triageQueue.push({ entry, before });
       while (triageQueue.length > TRIAGE_BACKLOG) {
         const dropped = triageQueue.shift()!;
@@ -389,6 +446,23 @@ export function createGraphPipeline({
         if (drained) return drained;
         ended = true;
         builder.flush();
+        if (board) {
+          drained = (async () => {
+            await Promise.all(outstanding);
+            board.wakeConnect(sessionId);
+            const context = await scope;
+            if (!context || !enabled()) return;
+            await board.wait(context);
+            const transcript = await transcripts.getOccurrence(occurrenceId);
+            const turns = transcript ? turnsOfOccurrence(transcript.captions) : [];
+            if (!turns.length) return;
+            await board.step(context, "wrap_up", turns);
+            announce((observer) => observer.settled({ occurrenceId, graphId: context.graphId }));
+          })().catch(async (error) => {
+            await emit("error", { step: "wrap_up", message: failed(error) });
+          });
+          return drained;
+        }
         if (!enabled()) {
           clearTimeout(timer);
           pending.length = 0;
@@ -410,6 +484,11 @@ export function createGraphPipeline({
   const observer: RecordingObserver = {
     started(recording) {
       if (!enabled()) return;
+      if (board) {
+        const identity = board.account();
+        identities.set(recording.session.id, identity);
+        void identity.catch((error) => console.error("Could not bind recording account", error));
+      }
       const agents = openAgents(recording.session.occurrenceId, true);
       starting.set(recording.session.id, agents);
       void agents.catch((error) => console.error("Could not bind live meeting agents", error));

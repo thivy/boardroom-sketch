@@ -57,7 +57,7 @@ export function AppShell({
       onOpenChange={(open) => sidebar.set(wide ? { openOnWide: open } : { open })}
       className="h-dvh min-h-0 bg-sidebar py-1.5 pe-1.5 [--ui-radius:0.5rem] max-md:ps-1.5"
     >
-      <AppSidebar home={home} navItems={navItems} live={live} recent={recent} />
+      <AppSidebar home={home} navItems={navItems} live={live} recent={recent} account={account} />
       <SidebarInset className="min-w-0 overflow-hidden rounded-[10px] border bg-background [--bg:light-dark(#fafafa,#1c1c1f)] [--surface:var(--bg)] md:peer-data-[state=collapsed]:ms-1.5">
         <header className="flex h-11 shrink-0 items-center gap-1.5 border-b px-2 [-webkit-app-region:drag]">
           {cloneElement(
@@ -74,7 +74,6 @@ export function AppShell({
           <SidebarTrigger className="text-muted-foreground [-webkit-app-region:no-drag]" />
           <div className="min-w-0 max-w-md flex-1 [-webkit-app-region:no-drag]">{search}</div>
           <div className="ms-auto flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
-            {account}
             <WindowControls />
           </div>
         </header>

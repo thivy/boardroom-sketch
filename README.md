@@ -8,10 +8,23 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 **Workspace** has three views: **Library** for meetings and thoughts, **My actions** for follow-ups and **Prototypes** for interactive demos. Switch views below the Workspace heading. The sidebar links directly to recent sessions.
 
+Open **Account and preferences** at the bottom of the sidebar. Under **Appearance**, choose **Light** or **Dark**.
+
+Choose **New item** to save a blank page without starting a recording. Select its title to rename it.
+Reopen it from **Library** whenever you're ready, then choose **Record a meeting** to select a Teams
+meeting or **Think aloud** to type or dictate. The first recording keeps the same page and custom title.
+
+**Import transcript** is available in Workspace and on empty pages. Download a Microsoft Teams
+transcript as `.vtt` (preferred for precise timings) or `.docx` with timestamped speaker headings.
+Choose **Import only** for local storage or **Import and analyse** to start a batched GitHub Copilot
+reading. Follow it in **Agent activity**. If analysis can't start, the transcript stays saved;
+choose **Understand it** on the meeting page to try again. Files can be up to 8 MB. Relative
+timestamps are preserved, with the end of the transcript anchored to the time of import.
+
 Switch between document previews and a compact list, or filter by session type in the library. The newest 12 saved sessions appear first; scroll down to load older ones. Search and filters cover the entire library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
-2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. After processing, **Brief** opens a readable document with the decisions and actions; use **Map** for Flow and Graph. In narrow windows, use **Outcomes** to jump to the results in Flow and **Speakers** (or **Start** in a thought) to return. **Replay** follows the conversation and **Done** returns to your previous view.
+2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. **Brief** opens as soon as the first results arrive and updates as analysis continues. Choose **Map** for Flow and Graph without the written brief below them. Later updates respect your choice. **Replay** follows the conversation and **Done** returns to your previous view.
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
    The analysis steps share this meeting’s saved context, not a chat. If someone calls mobile checkout “the pilot”, later mentions of “pilot” can bring back the current item through its earlier quotes, even after you rename it.
 4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
@@ -21,7 +34,6 @@ No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start micropho
 
 The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
-Choose **Focus on the brief** to hide the meeting controls and transcript. Press **Escape** to bring them back.
 
 Teams recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
 
@@ -77,6 +89,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 - [Documentation home](https://thivy.github.io/boardroom-sketch/): user journeys, the interactive meeting graph and Workshop Crew. [Open locally](docs/index.html).
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
+- [Agent Island](docs/agent-island.md) and [Agent Board](docs/agent-board.md): follow live graph agents, inspect evidence and retry individual assignments.
 - [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
 - [Workshop Crew](https://thivy.github.io/boardroom-sketch/workshop-crew.html): a [concept proposal](docs/workshop-crew.html) for background agents that help during workshops.
 
@@ -92,9 +105,9 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 Open a meeting or Think aloud item and choose **Agent models** beside **Map**. Switching between Brief, Map and Agent models keeps your draft while the item stays open. Choose a default for just that item, then make exceptions for individual agents. **Follow default** removes an exception. **Recommended** on a single agent keeps its automatic choice even when you change the item's default. **Read Post-its** needs photo support. A named model is never silently replaced.
 
-Use **Review changes → Save changes**. Each item and Copilot account has separate choices, even for repeat meetings. New items start on Recommended. A previous workspace choice is copied once to existing items. Saving changes the next live analysis request, not work already underway. It doesn't grant consent or reread anything. **Check again** refreshes access. **Restore recommendations** resets only this item for this account. Ask offers a separate conversation when its model changes. A visual note and its demos use the first linked session's choices; unlinked notes use recommendations.
+Choose **Save changes** to apply your choices directly, or **Review changes** to compare them first. Each item and Copilot account has separate choices, even for repeat meetings. New items start on Recommended. A previous workspace choice is copied once to existing items. Saving changes the next live analysis request, not work already underway. It doesn't grant consent or reread anything. **Check again** refreshes access. **Restore recommendations** resets only this item for this account. Ask offers a separate conversation when its model changes. A visual note and its demos use the first linked session's choices; unlinked notes use recommendations.
 
-In a saved recurring meeting, **Map → Review themes → Preview new themes** sends dated topics to Find themes, not entire transcripts. It needs four topics across two meetings, with no confidential or live meeting in the series. Review the suggested links before replacing saved themes. The preview expires after ten minutes.
+In a saved recurring meeting, **Map → Review themes → Preview new themes** sends dated topics to Find themes, not entire transcripts. It needs four topics across two meetings, with no live meeting or previously restricted item in the series. Review the suggested links before replacing saved themes. The preview expires after ten minutes.
 
 The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. [Structured requests](packages/agents/src/copilot/model.ts) and [Build demo](packages/agents/src/build-demo/agent.ts) have separate model preferences.
 

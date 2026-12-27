@@ -123,7 +123,7 @@ test("a theme preview reads saved topics and only replaces the previous reading 
     expect((await call("apply", token)).status).toBe(200);
     expect((await series.themes("weekly"))[0].title).toBe("Delivery risks");
     expect((await call("apply", token)).status).toBe(409);
-    await transcripts.updateOccurrence(1, { confidential: true });
+    db.exec("UPDATE occurrences SET confidential = 1 WHERE id = 1");
     expect((await call("preview")).status).toBe(409);
     expect(opened).toHaveLength(1);
   } finally {

@@ -38,6 +38,7 @@
     "@visx/shape": "4.0.0",
     "@visx/zoom": "4.0.0",
     "d3-force": "3.0.1",
+    "fflate": "^0.8.2",
     "jpeg-js": "^0.4.4",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"

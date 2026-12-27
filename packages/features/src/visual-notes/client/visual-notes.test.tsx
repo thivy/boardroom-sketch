@@ -59,7 +59,6 @@ test("the session panel shows each attached note once, excluding other sessions 
       root.render(
         <QueryClientProvider client={client}>
           <SessionNotes
-            confidential={false}
             notes={[attached, unrelated, { ...board(), id: "unfiled" }]}
             occurrenceId={3}
             title="Review"

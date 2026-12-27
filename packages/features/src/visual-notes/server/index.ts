@@ -68,6 +68,7 @@ export function createNoteHandlers(
       const { note, images } = parsed.data;
       const prior = await store.get(note.id);
       if (!prior) note.category = "Sticky notes";
+      else if (!prior.autoTitle || prior.title !== note.title) delete note.autoTitle;
       const conflict = () =>
         json({ error: "This note changed or was removed. Reopen it before editing." }, 409);
       if ((prior?.revision ?? 0) !== note.revision) return conflict();

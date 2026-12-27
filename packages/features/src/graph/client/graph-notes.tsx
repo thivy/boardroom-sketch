@@ -147,7 +147,6 @@ export function GraphNotes({
   graph,
   recording,
   captions,
-  confidential,
   account,
   missedBefore,
 }: {
@@ -155,7 +154,6 @@ export function GraphNotes({
   graph: GraphView | undefined;
   recording: ActiveRecording | undefined;
   captions: readonly OccurrenceCaption[];
-  confidential: boolean;
   /** The GitHub account in use, once one has been chosen. */
   account: string | undefined;
   /** The live graph was turned on at this moment, so what was said before it has not been read. */
@@ -248,9 +246,6 @@ export function GraphNotes({
           {plural(captions.length, "line")} captured
         </p>
         <p className="text-muted-foreground">
-          {confidential
-            ? "This meeting is marked confidential, so nothing is built from it unless you ask. "
-            : ""}
           Understanding it sends the transcript to GitHub Copilot
           {account && (
             <>

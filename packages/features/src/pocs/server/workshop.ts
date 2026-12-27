@@ -431,7 +431,7 @@ export function createWorkshop(deps: WorkshopDeps) {
     const { autoPocs, liveGraphConsentAt } = await settings.get();
     if (!autoPocs || liveGraphConsentAt === null) return undefined;
     const found = await transcripts.getOccurrence(occurrenceId);
-    return found && !found.occurrence.confidential ? found : undefined;
+    return found && !(await transcripts.hasLegacyRestriction({ occurrenceId })) ? found : undefined;
   }
 
   /** Looks at new and changed ideas, and remembers the strong ones until they have settled. */

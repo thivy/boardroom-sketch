@@ -81,6 +81,7 @@
         "@visx/shape": "4.0.0",
         "@visx/zoom": "4.0.0",
         "d3-force": "3.0.1",
+        "fflate": "^0.8.2",
         "jpeg-js": "^0.4.4",
         "zod": "^4.6.7",
         "zustand": "^5.1.0",
@@ -763,6 +764,8 @@
     "fdir": ["fdir@6.5.0", "https://packagefeedproxy.microsoft.io/npm/fdir/-/fdir-6.5.0.tgz", { "peerDependencies": { "picomatch": "^3 || ^4" }, "optionalPeers": ["picomatch"] }, "sha1-7Sq5Z6MxreYvGNB32uGSaE1Q01A="],
 
     "fetchdts": ["fetchdts@0.2.0", "https://packagefeedproxy.microsoft.io/npm/fetchdts/-/fetchdts-0.2.0.tgz", {}, "sha512-PJb4ZTGT2/wK78RmVrxZITStWabhZlKBsL52VOgq+c7clEkdHdEB+0rtzrXCbZJqeYJj+IwNWYqB5/G6vouA6A=="],
+
+    "fflate": ["fflate@0.8.4", "", {}, "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ=="],
 
     "filelist": ["filelist@1.0.6", "https://packagefeedproxy.microsoft.io/npm/filelist/-/filelist-1.0.6.tgz", { "dependencies": { "minimatch": "^5.0.1" } }, "sha512-5giy2PkLYY1cP39p17Ech+2xlpTRL9HLspOfEgm0L6CwBXBTgsK5ou0JtzYuepxkaQ/tvhCFIJ5uXo0OrM2DxA=="],
 

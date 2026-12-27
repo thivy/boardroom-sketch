@@ -26,7 +26,16 @@ export async function sayThought(
     meetingId: string;
     title: string;
     sessionId: number;
+    emptyId: number;
   }>(request);
+  if (
+    body.emptyId !== undefined &&
+    (body.meetingId !== undefined ||
+      body.sessionId !== undefined ||
+      !Number.isSafeInteger(body.emptyId) ||
+      body.emptyId < 1)
+  )
+    return json({ error: "Invalid empty workspace item" }, 400);
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (text.length > MAX_TEXT) return json({ error: "That is too long for one line" }, 413);
   if (
@@ -49,7 +58,7 @@ export async function sayThought(
     const meeting = running
       ? { id: running.meetingId, title: running.title }
       : thoughts.begin(title, body.meetingId);
-    const recording = running ?? (await recorder.start(meeting.id, "thought"));
+    const recording = running ?? (await recorder.start(meeting.id, "thought", body.emptyId));
     if (text && !thoughts.say(meeting.id, speaker, text)) {
       return json({ error: "This page closed before the line could be saved." }, 409);
     }
