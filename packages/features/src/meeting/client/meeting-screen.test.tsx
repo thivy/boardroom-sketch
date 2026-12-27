@@ -71,6 +71,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
     composer: <form />,
     transcript: null,
     drawing: "Drawing",
+    agentModels: <div data-editor="">Model choices</div>,
     waiting: null,
     outcomes: null,
     hasBrief: false,
@@ -92,7 +93,19 @@ test("Think aloud keeps Brief available during capture and after saving without 
   const brief = () => box.querySelector('[aria-label="Thought brief"]');
   try {
     await show({});
+    expect(box.querySelector("[data-editor]")).toBeNull();
     const composer = box.querySelector("form");
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: "Thought view", action: "setValue", args: ["models"] }],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    const editor = box.querySelector("[data-editor]");
+    expect(editor).not.toBeNull();
+    expect(editor?.closest("[hidden]")).toBeNull();
+    expect(box.querySelector("form")).toBe(composer);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => {
       const result = await agent.act({
         steps: [{ ref: "Thought view", action: "setValue", args: ["brief"] }],
@@ -100,6 +113,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(brief()?.textContent).toContain("Speak or type");
+    expect(editor?.closest("[hidden]")).not.toBeNull();
     await show({ captions });
     expect(brief()?.textContent).toContain("Try guest checkout");
     expect(box.querySelector("form")).toBe(composer);
@@ -122,8 +136,17 @@ test("Think aloud keeps Brief available during capture and after saving without 
       recording: { ...recording, kind: "meeting" },
       composer: null,
     });
-    expect(box.querySelector('[aria-label="Meeting view"]')).toBeNull();
+    expect(box.querySelector('[aria-label="Meeting view"]')?.textContent).not.toContain("Brief");
     expect(box.textContent).toContain("Drawing");
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: "Meeting view", action: "setValue", args: ["models"] }],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    expect(box.querySelector("[data-editor]")).toBe(editor);
+    expect(editor?.closest("[hidden]")).toBeNull();
+    expect(box.textContent).not.toContain("Drawing");
   } finally {
     await act(() => root.unmount());
     client.clear();

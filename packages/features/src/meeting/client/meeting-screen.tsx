@@ -17,6 +17,7 @@ import {
   CircleDashedIcon,
   FileTextIcon,
   NetworkIcon,
+  Settings2Icon,
   CalendarDaysIcon,
   Maximize2Icon,
   Minimize2Icon,
@@ -51,6 +52,7 @@ const layout = createStore({
   transcript: true,
   mobileTranscript: false,
   view: undefined as string | undefined,
+  modelsVisited: false,
   focus: false,
 });
 
@@ -151,6 +153,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const open = useMeetingPanel((state) => state.open);
   const answeredAt = useMeetingPanel((state) => state.answeredAt);
   const wrappingUpAt = useMeetingFocus((state) => state.wrappingUpAt);
+  const modelsVisited = layout.useStore((state) => state.modelsVisited);
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
   const live = recording !== undefined;
@@ -198,8 +201,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const canRead =
     mode === "off" &&
     (thought ? live || !silent : !silent && !live && props.hasBrief && !props.building);
-  const selectedView = view ?? (live ? "map" : "brief");
-  const reading = canRead && selectedView === "brief";
+  const models = mode === "off" && view === "models" && !!props.agentModels;
+  const reading = canRead && (view ?? (live ? "map" : "brief")) === "brief";
   const focused = reading && !live && focus && !side;
 
   return (
@@ -237,7 +240,6 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {props.versions}
             </>
           )}
-          {props.agentModels}
           <MeetingMenu
             occurrence={occurrence}
             series={props.series}
@@ -265,7 +267,15 @@ export function MeetingScreen(props: MeetingScreenProps) {
         )}
 
         <section
-          aria-label={reading ? (thought ? "Thought brief" : "Meeting brief") : "The drawing"}
+          aria-label={
+            models
+              ? "Agent models"
+              : reading
+                ? thought
+                  ? "Thought brief"
+                  : "Meeting brief"
+                : "The drawing"
+          }
           className="@container/meeting relative flex min-w-0 flex-1 flex-col"
         >
           {focused ? (
@@ -312,20 +322,35 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   <ScrollTextIcon />
                 </Button>
               )}
-              {canRead && (
+              {(canRead || (props.agentModels && mode === "off")) && (
                 <SegmentedControl
                   aria-label={thought ? "Thought view" : "Meeting view"}
-                  value={selectedView}
-                  onValueChange={(value) => value && layout.set({ view: value })}
+                  value={models ? "models" : reading ? "brief" : "map"}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    if (value === "models") {
+                      clearFocus();
+                      openPanel(undefined);
+                    }
+                    layout.set({ view: value, modelsVisited: modelsVisited || value === "models" });
+                  }}
                 >
-                  <SegmentedControlItem value="brief">
-                    <FileTextIcon />
-                    Brief
-                  </SegmentedControlItem>
+                  {canRead && (
+                    <SegmentedControlItem value="brief">
+                      <FileTextIcon className="@max-md/meeting:hidden" />
+                      Brief
+                    </SegmentedControlItem>
+                  )}
                   <SegmentedControlItem value="map">
-                    <NetworkIcon />
+                    <NetworkIcon className="@max-md/meeting:hidden" />
                     Map
                   </SegmentedControlItem>
+                  {props.agentModels && (
+                    <SegmentedControlItem value="models">
+                      <Settings2Icon className="@max-md/meeting:hidden" />
+                      Agent models
+                    </SegmentedControlItem>
+                  )}
                 </SegmentedControl>
               )}
               {reading && !live && (
@@ -385,7 +410,12 @@ export function MeetingScreen(props: MeetingScreenProps) {
           )}
           {mode === "drift" && <DriftBanner />}
 
-          {reading ? (
+          {modelsVisited && (
+            <div hidden={!models} className="min-h-0 flex-1 overflow-y-auto px-3 @lg/meeting:px-6">
+              <div className="mx-auto max-w-3xl pt-4">{props.agentModels}</div>
+            </div>
+          )}
+          {models ? null : reading ? (
             <div key="brief" data-page="" className="min-h-0 flex-1 overflow-y-auto">
               <Brief occurrence={occurrence}>
                 {thought && !props.hasBrief && props.thoughtSummary && (
@@ -422,12 +452,12 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {mode !== "play" && props.outcomes}
             </div>
           )}
-          {!live && !silent && !focused && <ReplayBar captions={captions} />}
+          {!models && !live && !silent && !focused && <ReplayBar captions={captions} />}
           {props.composer && (
             <div
               className={cn(
                 "min-h-0 overflow-y-auto",
-                silent && !reading
+                silent && !reading && !models
                   ? "bg-background grid flex-1 content-center-safe p-4"
                   : "max-h-[48%] shrink-0",
               )}

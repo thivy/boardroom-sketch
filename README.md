@@ -90,7 +90,7 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 ## GitHub Copilot
 
-Open a meeting or Think aloud item and choose **Agent models** in its header. Choose a default for just that item, then make exceptions for individual agents. **Follow default** removes an exception. **Recommended** on a single agent keeps its automatic choice even when you change the item's default. **Read Post-its** needs photo support. A named model is never silently replaced.
+Open a meeting or Think aloud item and choose **Agent models** beside **Map**. Switching between Brief, Map and Agent models keeps your draft while the item stays open. Choose a default for just that item, then make exceptions for individual agents. **Follow default** removes an exception. **Recommended** on a single agent keeps its automatic choice even when you change the item's default. **Read Post-its** needs photo support. A named model is never silently replaced.
 
 Use **Review changes → Save changes**. Each item and Copilot account has separate choices, even for repeat meetings. New items start on Recommended. A previous workspace choice is copied once to existing items. Saving changes the next live analysis request, not work already underway. It doesn't grant consent or reread anything. **Check again** refreshes access. **Restore recommendations** resets only this item for this account. Ask offers a separate conversation when its model changes. A visual note and its demos use the first linked session's choices; unlinked notes use recommendations.
 

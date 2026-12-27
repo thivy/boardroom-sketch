@@ -48,6 +48,12 @@ test("the agent picker exposes all roles and filters by job without saving a dra
     });
     expect(box.querySelectorAll('[role="combobox"]')).toHaveLength(2);
     expect(box.querySelector('[aria-label="Find themes model"]')).not.toBeNull();
+    await act(async () => {
+      const result = await agent.act({ steps: [{ ref: "Review changes", action: "press" }] });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    expect(box.textContent).toContain("Save changes");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(client.getQueryData(["agent-models", account, 7])).toMatchObject({
       profile: { overrides: {} },
     });

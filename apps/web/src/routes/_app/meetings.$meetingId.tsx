@@ -22,7 +22,7 @@ import {
 } from "@app/features/graph/client";
 import { MeetingScreen } from "@app/features/meeting/client";
 import { MeetingPocs, PocMark, PocOffer, PocShelf } from "@app/features/pocs/client";
-import { AgentModelsDialog, useAccounts, usePreferences } from "@app/features/settings/client";
+import { AgentModels, useAccounts, usePreferences } from "@app/features/settings/client";
 import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
 import { SessionNotes, backlinks, useNotes } from "@app/features/visual-notes/client";
 import { openNote } from "../_app";
@@ -74,7 +74,7 @@ function Meeting({ id }: { id: number }) {
       building={graph.data?.build.state === "running" || graph.data?.live.state === "finishing"}
       series={series.data?.occurrences ?? []}
       recordingBar={recording && <RecordingBar recording={recording} />}
-      agentModels={occurrence && <AgentModelsDialog occurrence={occurrence} />}
+      agentModels={<AgentModels occurrenceId={id} />}
       transcript={
         <TranscriptPane
           links={(line) => backlinks(notes.data ?? [], id, openHere, line)}

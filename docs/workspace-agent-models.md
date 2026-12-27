@@ -8,7 +8,7 @@ On Monday the team discussed "late deliveries". On Thursday they talked about "p
 
 I want to try a different model for **Find themes**. I don't want to slow down every live meeting, change the way the app reads sticky notes, or pay to reread six months of conversations.
 
-I open Thursday's meeting, choose **Agent models** in its header, search for "themes" and choose a model. Account selection stays in **Account & preferences**. Before I save, I see:
+I open Thursday's meeting, choose **Agent models** beside **Map**, search for "themes" and choose a model. Account selection stays in **Account & preferences**. Before I save, I see:
 
 > **One agent will change.** Find themes will use Model B the next time it looks across a meeting series. The other 12 agents will keep their current choices. No previous meeting will be reread.
 
@@ -71,7 +71,7 @@ Changing **Find themes** does not change **Compare topics**. Changing **Nudge** 
 - **Review changes** lists old and new choices, unchanged exceptions, affected work and when the change starts. **Save** applies the reviewed choices together. Closing with edits offers **Keep editing** or **Discard**. Browsing and saving never send meeting material or start a paid trial.
 - **Follow default** clears one exception. **Restore recommendations** clears the item's default and exceptions after confirmation. Neither changes saved results or privacy settings.
 
-On a phone, show one agent per row with its current choice below its name. Open the picker on a separate screen with a visible Back action. Keep the review and save controls reachable with the keyboard open. Never rely on colour, hovering or a shortened model name to explain a difference.
+On a phone, show one agent per row with its current choice below its name. Keep editing, review and confirmation in the same view, with the save controls reachable when the keyboard is open. Never rely on colour, hovering or a shortened model name to explain a difference.
 
 ## When a change takes effect
 
