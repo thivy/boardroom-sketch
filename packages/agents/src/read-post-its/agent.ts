@@ -11,7 +11,7 @@ const timeoutMs = 90_000;
 
 export async function readPostIts(
   account: AccountRef,
-  input: { jpegBase64: string },
+  input: { jpegBase64: string; masked?: boolean },
   signal?: AbortSignal,
 ) {
   const started = Date.now();
@@ -19,7 +19,9 @@ export async function readPostIts(
   const { model, message } = structuredTurn(
     await modelsOf(account),
     {
-      prompt,
+      prompt: input.masked
+        ? `${prompt}\nFor this masked or cropped reading never use illustration. Trace visible parts using paths instead.`
+        : prompt,
       schema: response,
       jpegBase64: input.jpegBase64,
     },

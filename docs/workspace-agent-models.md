@@ -53,7 +53,7 @@ Group agents by the work people recognise. Search by name or purpose, so "summar
 | Recurring meetings | Find themes | Which concerns keep returning under different names, and why the topics belong together. |
 | Ask | Ask | How the app answers questions using the meeting's own words. |
 | Think aloud | Nudge | Which short question, if any, to offer when I pause to think. |
-| Visual notes | Read Post-its | How physical sticky notes are recognised in a photo. Requires a model that can read images. |
+| Visual notes | Read Post-its | How sticky notes, handwriting and diagrams are recognised in a photo. Requires a model that can read images. |
 | Prototypes | Assess idea | Whether an idea is worth trying as a clickable demonstration. |
 | Prototypes | Write brief | How the idea and its constraints become a plan for the demo. This is not the meeting Brief. |
 | Prototypes | Build demo | How the demo is created, revised and repaired. |

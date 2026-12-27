@@ -64,7 +64,7 @@ export function createVisualReadHandler(
       const { value } = await agentsFor(
         current,
         noteSessions(note).values().next().value ?? null,
-      ).readPostIts({ jpegBase64 }, request.signal);
+      ).readPostIts({ jpegBase64, masked: true }, request.signal);
       return json(readResult(note, photoId, area, value, jpegBase64));
     } catch (error) {
       if (error instanceof ModelUnavailableError) return json({ error: error.message }, 409);

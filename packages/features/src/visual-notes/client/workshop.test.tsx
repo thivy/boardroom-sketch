@@ -87,8 +87,6 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
     confidential: false,
     links: [],
     insights: [],
-    agenda: [start.id],
-    reviewing: start.id,
     retired: [],
   };
   const box = document.body.appendChild(document.createElement("div"));
@@ -141,7 +139,7 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
     expect(box.querySelectorAll('line[stroke-width="4"]')).toHaveLength(1);
     await step("No matching branch");
     await step("Question at this branch", "How should we handle a missing receipt?");
-    await step("Pin and add to next review");
+    await step("Pin question");
     const question = note.pins.at(-1)!;
     expect(question).toMatchObject({
       x: branch.x,
@@ -149,8 +147,6 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
       state: "open",
       text: "How should we handle a missing receipt?",
     });
-    expect(note.agenda).toEqual([start.id, question.id]);
-    expect(note.reviewing).toBe(start.id);
     await step("Sketch a proposed path");
     await step("Continue on a board");
     const target = box.querySelector('[aria-label="Edit card 2: Check receipt"]')!;

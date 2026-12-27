@@ -50,11 +50,11 @@ import { Route as ApiMeetingsItemRouteImport } from './routes/api/meetings.item'
 import { Route as ApiPocsBehindRouteImport } from './routes/api/pocs.behind'
 import { Route as ApiPocsDownloadRouteImport } from './routes/api/pocs.download'
 import { Route as ApiPocsListenRouteImport } from './routes/api/pocs.listen'
-import { Route as ApiPocsNotesRouteImport } from './routes/api/pocs.notes'
 import { Route as ApiPocsTestRouteImport } from './routes/api/pocs.test'
 import { Route as ApiPocsViewRouteImport } from './routes/api/pocs.view'
 import { Route as ApiVisualNotesImageRouteImport } from './routes/api/visual-notes.image'
 import { Route as ApiVisualNotesReadRouteImport } from './routes/api/visual-notes.read'
+import { Route as ApiVisualNotesSceneRouteImport } from './routes/api/visual-notes.scene'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -259,11 +259,6 @@ const ApiPocsListenRoute = ApiPocsListenRouteImport.update({
   path: '/listen',
   getParentRoute: () => ApiPocsRoute,
 } as any)
-const ApiPocsNotesRoute = ApiPocsNotesRouteImport.update({
-  id: '/notes',
-  path: '/notes',
-  getParentRoute: () => ApiPocsRoute,
-} as any)
 const ApiPocsTestRoute = ApiPocsTestRouteImport.update({
   id: '/test',
   path: '/test',
@@ -282,6 +277,11 @@ const ApiVisualNotesImageRoute = ApiVisualNotesImageRouteImport.update({
 const ApiVisualNotesReadRoute = ApiVisualNotesReadRouteImport.update({
   id: '/read',
   path: '/read',
+  getParentRoute: () => ApiVisualNotesRoute,
+} as any)
+const ApiVisualNotesSceneRoute = ApiVisualNotesSceneRouteImport.update({
+  id: '/scene',
+  path: '/scene',
   getParentRoute: () => ApiVisualNotesRoute,
 } as any)
 
@@ -325,11 +325,11 @@ export interface FileRoutesByFullPath {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
-  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
   '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
+  '/api/visual-notes/scene': typeof ApiVisualNotesSceneRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppWorkspaceIndexRoute
@@ -371,11 +371,11 @@ export interface FileRoutesByTo {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
-  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
   '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
+  '/api/visual-notes/scene': typeof ApiVisualNotesSceneRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -419,11 +419,11 @@ export interface FileRoutesById {
   '/api/pocs/behind': typeof ApiPocsBehindRoute
   '/api/pocs/download': typeof ApiPocsDownloadRoute
   '/api/pocs/listen': typeof ApiPocsListenRoute
-  '/api/pocs/notes': typeof ApiPocsNotesRoute
   '/api/pocs/test': typeof ApiPocsTestRoute
   '/api/pocs/view': typeof ApiPocsViewRoute
   '/api/visual-notes/image': typeof ApiVisualNotesImageRoute
   '/api/visual-notes/read': typeof ApiVisualNotesReadRoute
+  '/api/visual-notes/scene': typeof ApiVisualNotesSceneRoute
   '/_app/_workspace/': typeof AppWorkspaceIndexRoute
 }
 export interface FileRouteTypes {
@@ -468,11 +468,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
-    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
     | '/api/visual-notes/image'
     | '/api/visual-notes/read'
+    | '/api/visual-notes/scene'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -514,11 +514,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
-    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
     | '/api/visual-notes/image'
     | '/api/visual-notes/read'
+    | '/api/visual-notes/scene'
   id:
     | '__root__'
     | '/_app'
@@ -561,11 +561,11 @@ export interface FileRouteTypes {
     | '/api/pocs/behind'
     | '/api/pocs/download'
     | '/api/pocs/listen'
-    | '/api/pocs/notes'
     | '/api/pocs/test'
     | '/api/pocs/view'
     | '/api/visual-notes/image'
     | '/api/visual-notes/read'
+    | '/api/visual-notes/scene'
     | '/_app/_workspace/'
   fileRoutesById: FileRoutesById
 }
@@ -880,13 +880,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPocsListenRouteImport
       parentRoute: typeof ApiPocsRoute
     }
-    '/api/pocs/notes': {
-      id: '/api/pocs/notes'
-      path: '/notes'
-      fullPath: '/api/pocs/notes'
-      preLoaderRoute: typeof ApiPocsNotesRouteImport
-      parentRoute: typeof ApiPocsRoute
-    }
     '/api/pocs/test': {
       id: '/api/pocs/test'
       path: '/test'
@@ -913,6 +906,13 @@ declare module '@tanstack/react-router' {
       path: '/read'
       fullPath: '/api/visual-notes/read'
       preLoaderRoute: typeof ApiVisualNotesReadRouteImport
+      parentRoute: typeof ApiVisualNotesRoute
+    }
+    '/api/visual-notes/scene': {
+      id: '/api/visual-notes/scene'
+      path: '/scene'
+      fullPath: '/api/visual-notes/scene'
+      preLoaderRoute: typeof ApiVisualNotesSceneRouteImport
       parentRoute: typeof ApiVisualNotesRoute
     }
   }
@@ -1008,7 +1008,6 @@ interface ApiPocsRouteChildren {
   ApiPocsBehindRoute: typeof ApiPocsBehindRoute
   ApiPocsDownloadRoute: typeof ApiPocsDownloadRoute
   ApiPocsListenRoute: typeof ApiPocsListenRoute
-  ApiPocsNotesRoute: typeof ApiPocsNotesRoute
   ApiPocsTestRoute: typeof ApiPocsTestRoute
   ApiPocsViewRoute: typeof ApiPocsViewRoute
 }
@@ -1017,7 +1016,6 @@ const ApiPocsRouteChildren: ApiPocsRouteChildren = {
   ApiPocsBehindRoute: ApiPocsBehindRoute,
   ApiPocsDownloadRoute: ApiPocsDownloadRoute,
   ApiPocsListenRoute: ApiPocsListenRoute,
-  ApiPocsNotesRoute: ApiPocsNotesRoute,
   ApiPocsTestRoute: ApiPocsTestRoute,
   ApiPocsViewRoute: ApiPocsViewRoute,
 }
@@ -1028,11 +1026,13 @@ const ApiPocsRouteWithChildren =
 interface ApiVisualNotesRouteChildren {
   ApiVisualNotesImageRoute: typeof ApiVisualNotesImageRoute
   ApiVisualNotesReadRoute: typeof ApiVisualNotesReadRoute
+  ApiVisualNotesSceneRoute: typeof ApiVisualNotesSceneRoute
 }
 
 const ApiVisualNotesRouteChildren: ApiVisualNotesRouteChildren = {
   ApiVisualNotesImageRoute: ApiVisualNotesImageRoute,
   ApiVisualNotesReadRoute: ApiVisualNotesReadRoute,
+  ApiVisualNotesSceneRoute: ApiVisualNotesSceneRoute,
 }
 
 const ApiVisualNotesRouteWithChildren = ApiVisualNotesRoute._addFileChildren(

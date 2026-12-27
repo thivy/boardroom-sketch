@@ -16,7 +16,7 @@ import {
 import { useRef, type PointerEvent } from "react";
 import { editor, fit, focusRect, selectPin } from "./editor-store";
 import { imageUrl } from "./notes";
-import { StickyFace } from "./sticky";
+import { Drawing } from "./drawing";
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 type Point = { x: number; y: number };
@@ -41,12 +41,14 @@ export function PhotoCanvas({
   const view = editor.useStore((s) => s.view) ?? (pin ? focusRect(pin) : fit);
   const mode = editor.useStore((s) => s.mode);
   const hidden = editor.useStore((s) => s.hidden);
-  const original = editor.useStore((s) => s.original);
+  const surface = editor.useStore((s) => s.surface);
   const stickies = pins.filter((p) => p.paper);
-  const canShowBoard = !!photo.detection || stickies.length > 0;
-  const board = canShowBoard && !original && mode !== "pin" && mode !== "adjust";
-  const empty = board && !stickies.length && !photo.analysis;
-  const visible = board ? stickies : pins;
+  const hasContent = stickies.length > 0 || !!photo.marks?.length;
+  const canShowBoard = !!photo.detection || hasContent;
+  const draw =
+    canShowBoard &&
+    mode === "move" &&
+    (surface === "draw" || (surface === undefined && hasContent && !pin));
   const moving = editor.useStore((s) => s.moving);
   const crop = editor.useStore((s) => s.crop);
   const draft = editor.useStore((s) => s.draft);
@@ -88,18 +90,18 @@ export function PhotoCanvas({
         {canShowBoard && (
           <SegmentedControl
             aria-label="Board view"
-            value={board ? "board" : "photo"}
+            value={draw ? "draw" : "photo"}
             onValueChange={(value) => {
-              if (value)
+              if (value === "draw" || value === "photo")
                 editor.set({
-                  original: value === "photo",
+                  surface: value,
                   mode: "move",
                   draft: undefined,
                   hidden: false,
                 });
             }}
           >
-            <SegmentedControlItem value="board" className="px-2 text-xs">
+            <SegmentedControlItem value="draw" className="px-2 text-xs">
               <StickyNoteIcon />
               Board
             </SegmentedControlItem>
@@ -109,26 +111,24 @@ export function PhotoCanvas({
             </SegmentedControlItem>
           </SegmentedControl>
         )}
-        {!empty && (
+        {!draw && (
           <>
-            {!board && (
-              <Button
-                size="sm"
-                variant={mode === "pin" ? "default" : "secondary"}
-                aria-pressed={mode === "pin"}
-                onClick={() =>
-                  editor.set({
-                    mode: mode === "pin" ? "move" : "pin",
-                    draft: undefined,
-                    hidden: false,
-                    tab: "Notes",
-                  })
-                }
-              >
-                <ScanIcon />
-                Mark Post-it
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant={mode === "pin" ? "default" : "secondary"}
+              aria-pressed={mode === "pin"}
+              onClick={() =>
+                editor.set({
+                  mode: mode === "pin" ? "move" : "pin",
+                  draft: undefined,
+                  hidden: false,
+                  tab: "Notes",
+                })
+              }
+            >
+              <ScanIcon />
+              Mark Post-it
+            </Button>
             <Button size="icon-sm" variant="ghost" aria-label="Zoom out" onClick={() => zoom(0.8)}>
               <MinusIcon />
             </Button>
@@ -164,44 +164,29 @@ export function PhotoCanvas({
             >
               <CropIcon />
             </Button>
-            {!board && (
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={hidden ? "Show outlines" : "Hide outlines"}
-                onClick={() => editor.set({ hidden: !hidden })}
-              >
-                {hidden ? <EyeOffIcon /> : <EyeIcon />}
-              </Button>
-            )}
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={hidden ? "Show outlines" : "Hide outlines"}
+              onClick={() => editor.set({ hidden: !hidden })}
+            >
+              {hidden ? <EyeOffIcon /> : <EyeIcon />}
+            </Button>
           </>
         )}
       </div>
-      {empty ? (
-        <div
-          role="status"
-          className="grid min-h-0 flex-1 place-content-center justify-items-center gap-3 overflow-auto px-6 text-center"
-        >
-          <StickyNoteIcon className="size-10 text-muted-foreground" strokeWidth={1.3} />
-          <h2 className="text-xl font-semibold tracking-tight">
-            {photo.detection === "none" ? "No Post-it notes found" : "No Post-it notes left"}
-          </h2>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            Try a closer photo with the paper edges visible, or mark a missed Post-it on the
-            original.
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => editor.set({ original: true, view: fit, crop: undefined })}
-          >
-            View original photo
-          </Button>
-        </div>
+      {!draw && !hasContent && photo.detection && !photo.analysis && (
+        <p role="status" className="px-3 py-2 text-center text-sm text-muted-foreground">
+          {photo.detection === "none" ? "No Post-it notes found" : "No Post-it notes left"}. Use
+          Mark Post-it to add one on the photo.
+        </p>
+      )}
+      {draw ? (
+        <Drawing photo={photo} pins={stickies} />
       ) : (
         <svg
           className={`min-h-0 w-full flex-1 touch-none select-none ${mode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
-          aria-label={board ? `Digital Post-it board: ${photo.caption}` : photo.caption}
+          aria-label={photo.caption}
           viewBox={odd ? `${-h / 2} ${-w / 2} ${h} ${w}` : `${-w / 2} ${-h / 2} ${w} ${h}`}
           onPointerDown={(e) => {
             const inverse = group.current?.getScreenCTM()?.inverse();
@@ -242,9 +227,6 @@ export function PhotoCanvas({
             transform={`rotate(${view.turn}) scale(${view.zoom}) translate(${-view.cx * w} ${-view.cy * h})`}
           >
             <defs>
-              <pattern id="note-grid" width={w / 52} height={w / 52} patternUnits="userSpaceOnUse">
-                <circle cx={w / 104} cy={w / 104} r={w / 1100} className="fill-foreground/15" />
-              </pattern>
               <marker
                 id="note-arrow"
                 markerWidth="6"
@@ -260,18 +242,11 @@ export function PhotoCanvas({
               </clipPath>
             </defs>
             <g clipPath="url(#note-crop)">
-              {board ? (
-                <>
-                  <rect width={w} height={h} className="fill-background" />
-                  <rect width={w} height={h} fill="url(#note-grid)" />
-                </>
-              ) : (
-                <image href={imageUrl(photo.id)} width={w} height={h} />
-              )}
+              <image href={imageUrl(photo.id)} width={w} height={h} />
               {!hidden &&
-                visible.flatMap((p) =>
+                pins.flatMap((p) =>
                   p.next.map((id) => {
-                    const end = visible.find((target) => target.id === id);
+                    const end = pins.find((target) => target.id === id);
                     if (!end) return null;
                     const x = p.x + p.w / 2,
                       y = p.y + p.h / 2;
@@ -292,16 +267,11 @@ export function PhotoCanvas({
                   }),
                 )}
               {!hidden &&
-                visible.map((p) => (
+                pins.map((p) => (
                   <g
                     key={p.id}
                     transform={`rotate(${p.angle ?? 0} ${(p.x + p.w / 2) * w} ${(p.y + p.h / 2) * h})`}
                   >
-                    {board && (
-                      <foreignObject {...box(p)} className="pointer-events-none overflow-visible">
-                        <StickyFace note={p} />
-                      </foreignObject>
-                    )}
                     <rect
                       data-pin={p.id}
                       {...box(p)}
@@ -310,9 +280,7 @@ export function PhotoCanvas({
                       className={
                         pin?.id === p.id
                           ? "cursor-pointer fill-blue-500/10 stroke-blue-600"
-                          : board
-                            ? "cursor-pointer fill-transparent stroke-transparent hover:stroke-blue-500"
-                            : "cursor-pointer fill-transparent stroke-sky-600/70 hover:fill-blue-500/15"
+                          : "cursor-pointer fill-transparent stroke-sky-600/70 hover:fill-blue-500/15"
                       }
                     >
                       <title>{p.text}</title>
@@ -331,35 +299,34 @@ export function PhotoCanvas({
           </g>
         </svg>
       )}
-      <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground">
-        {mode === "move" ? (
-          <span className="truncate">
-            {photo.caption}
-            {!empty && " · Drag to pan"}
-          </span>
-        ) : (
-          <span>Drag a box to {mode === "crop" ? "crop the view" : "mark one Post-it"}</span>
-        )}
-        {mode === "pin" && !draft && (
-          <Button
-            size="xs"
-            variant="secondary"
-            onClick={() =>
-              editor.set({
-                draft: {
-                  x: Math.min(0.8, Math.max(0, view.cx - 0.1)),
-                  y: Math.min(0.9, Math.max(0, view.cy - 0.05)),
-                  w: 0.2,
-                  h: 0.1,
-                },
-              })
-            }
-          >
-            Mark centre
-          </Button>
-        )}
-        {!empty && <span className="tabular-nums">{Math.round(view.zoom * 100)}%</span>}
-      </div>
+      {!draw && (
+        <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground">
+          {mode === "move" ? (
+            <span className="truncate">{photo.caption} · Drag to pan</span>
+          ) : (
+            <span>Drag a box to {mode === "crop" ? "crop the view" : "mark one Post-it"}</span>
+          )}
+          {mode === "pin" && !draft && (
+            <Button
+              size="xs"
+              variant="secondary"
+              onClick={() =>
+                editor.set({
+                  draft: {
+                    x: Math.min(0.8, Math.max(0, view.cx - 0.1)),
+                    y: Math.min(0.9, Math.max(0, view.cy - 0.05)),
+                    w: 0.2,
+                    h: 0.1,
+                  },
+                })
+              }
+            >
+              Mark centre
+            </Button>
+          )}
+          <span className="tabular-nums">{Math.round(view.zoom * 100)}%</span>
+        </div>
+      )}
     </div>
   );
 }

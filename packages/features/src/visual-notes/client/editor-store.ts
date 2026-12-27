@@ -5,11 +5,11 @@ type View = { zoom: number; cx: number; cy: number; turn: number };
 type Editor = {
   pin?: string;
   photo?: string;
-  tab: "Notes" | "Connections" | "Review" | "Prototype";
+  tab: "Notes" | "Connections";
   workshop: boolean;
   mode: "move" | "pin" | "adjust" | "crop";
   hidden: boolean;
-  original: boolean;
+  surface?: "draw" | "photo";
   view?: View;
   draft?: NoteRect;
   crop?: NoteRect;
@@ -19,7 +19,7 @@ export const editor = createStore<Editor>({
   tab: "Notes",
   mode: "move",
   hidden: false,
-  original: false,
+  surface: undefined,
   workshop: false,
   pin: undefined,
   photo: undefined,
@@ -38,7 +38,7 @@ export const focusRect = (p: NoteRect) => ({
 });
 export function selectPin(id: string, photoId: string, rect: NoteRect) {
   editor.set({
-    original: false,
+    surface: "photo",
     pin: id,
     photo: photoId,
     mode: "move",
@@ -56,7 +56,7 @@ export function selectPhoto(photo: string) {
     draft: undefined,
     crop: undefined,
     view: fit,
-    original: false,
+    surface: undefined,
     hidden: false,
   });
 }

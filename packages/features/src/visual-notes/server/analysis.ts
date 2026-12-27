@@ -25,6 +25,7 @@ export function createPhotoAnalysis(
   store: VisualNoteStore,
   active: ActiveAccount,
   agentsFor: (account: AccountRef, occurrenceId: number | null) => Pick<Agents, "readPostIts">,
+  onRead?: (noteId: string, account: string) => Promise<void>,
 ) {
   const jobs = new Map<string, Job>();
   const key = (id: string, photoId: string) => `${id}:${photoId}`;
@@ -81,6 +82,13 @@ export function createPhotoAnalysis(
     throw new Error("Board changed while saving the reading");
   }
 
+  function completed(noteId: string, account: string) {
+    if ([...jobs.values()].some((job) => job.noteId === noteId)) return;
+    void onRead?.(noteId, account).catch((error) =>
+      console.error("Could not queue a Post-it prototype", error),
+    );
+  }
+
   async function run(batch: Job[], occurrenceId: number | null, expected?: string) {
     let account = expected;
     let agents: ReturnType<typeof agentsFor> | undefined;
@@ -105,6 +113,8 @@ export function createPhotoAnalysis(
                   ? "schema"
                   : "failed";
       }
+      if (account && batch.length && !batch.some((job) => job.controller.signal.aborted))
+        completed(batch[0].noteId, account);
     }
   }
 
@@ -129,5 +139,5 @@ export function createPhotoAnalysis(
     void run(batch, noteSessions(note).values().next().value ?? null, account);
   }
 
-  return { status, start, cancel };
+  return { status, start, cancel, completed };
 }

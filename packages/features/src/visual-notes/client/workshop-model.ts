@@ -147,8 +147,8 @@ export function originalPin(note: VisualNote, step: Step) {
   return "pinId" in step ? note.pins.find((pin) => pin.id === step.pinId) : step;
 }
 
-export function reviewQuestion(note: VisualNote, branch: NotePin, text: string) {
+export function pinQuestion(note: VisualNote, branch: NotePin, text: string) {
   const { photoId, x, y, w, h } = branch;
   const question = newPin(photoId, { x, y, w, h }, text.trim());
-  return { pins: [...note.pins, question], agenda: [...note.agenda, question.id] };
+  return { pins: [...note.pins, question] };
 }

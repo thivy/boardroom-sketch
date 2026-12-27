@@ -1,13 +1,6 @@
-import type { NoteLink, NotePin, Poc, PocStore, VisualNote } from "@app/contracts";
+import type { NoteLink, NotePin, Poc, VisualNote } from "@app/contracts";
 
-export type NoteOptions = Awaited<ReturnType<PocStore["noteOptions"]>>;
-export type Comparison = NoteOptions["comparisons"][number];
 export type NoteDraft = NonNullable<Poc["draft"]>;
-export type Fields = {
-  audience: string;
-  goal: string;
-  unchanged: string;
-};
 
 export function sources(note: VisualNote, pinId: string) {
   return note.links
@@ -53,47 +46,12 @@ export function matchReason(note: VisualNote, pins: NotePin[], poc: Poc) {
   const previous = ready?.pins ?? poc.draft?.pins ?? [];
   if (previous.some((ref) => ref.noteId === note.id && pins.some((pin) => pin.id === ref.pinId)))
     return "This prototype already uses one of these pins.";
-  if (
-    pins.some((pin) =>
-      sources(note, pin.id).some(
-        (target) => "occurrenceId" in target && target.occurrenceId === poc.occurrenceId,
-      ),
-    )
-  )
-    return "This prototype comes from a linked conversation.";
-  const topic = words(`${note.title} ${pins.map((pin) => pin.text).join(" ")}`);
+  const topic = words(pins.map((pin) => pin.text).join(" "));
   const common = [...words([poc.title, ...(ready?.brief?.does ?? [])].join(" "))].filter((word) =>
     topic.has(word),
   );
   if (common.length) return `Both mention ${common.slice(0, 3).join(", ")}.`;
   return undefined;
-}
-
-export function interactionQuestion(goal: string) {
-  const text = goal.trim();
-  if (
-    text.split(/\s+/).length < 2 ||
-    text.endsWith("?") ||
-    /\bto$/i.test(text) ||
-    !/\b(?:tap|click|press|select|choose|enter|type|add|change|rename|drag|drop|search|filter|sort|remove|edit|save|move|continue|checkout|check out|submit|book|pay|create|upload|open|toggle|switch|compare|view|show|start|complete|send|return|undo|allow|skip)\b/i.test(
-      text,
-    )
-  )
-    return "What should someone do, and what should happen next?";
-  if (
-    /^(?:tap|click|press|select|choose)\s+[^.,;:→]+$/i.test(text) &&
-    !/\b(?:to|then|shows?|opens?|without|reveals?)\b|->/i.test(text)
-  )
-    return `What should happen after “${text}”?`;
-  return undefined;
-}
-
-export function proposedGoal(pins: NotePin[]) {
-  return pins
-    .map((pin) => pin.text.trim())
-    .filter(Boolean)
-    .join(" → ")
-    .slice(0, 1000);
 }
 
 export const notePath = (noteId: string, pinId: string) =>

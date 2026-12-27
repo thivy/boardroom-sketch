@@ -1,9 +1,15 @@
-import type { NoteImage, NoteLink, VisualNote, VisualNoteStore } from "@app/contracts";
+import type {
+  NoteImage,
+  NoteLink,
+  VisualNote,
+  VisualNoteStore,
+  VisualSceneStore,
+} from "@app/contracts";
 import type { Database } from "bun:sqlite";
 import { migrate } from "./database";
 import { transcriptsMigration } from "./transcripts-schema";
 
-export function visualNotesSqlite(db: Database): VisualNoteStore {
+export function visualNotesSqlite(db: Database): VisualNoteStore & VisualSceneStore {
   migrate(db, transcriptsMigration);
   // The first visual-notes migration references the legacy tables. Keep existing data intact.
   migrate(db, {
@@ -55,6 +61,12 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
       );
       CREATE INDEX visual_links_note ON visual_links(note_id);
     `,
+      `CREATE TABLE visual_scenes (
+        photo_id TEXT PRIMARY KEY REFERENCES visual_images(id) ON DELETE CASCADE,
+        revision INTEGER NOT NULL,
+        scene TEXT NOT NULL CHECK(json_valid(scene)),
+        pins TEXT NOT NULL CHECK(json_valid(pins))
+      );`,
     ],
   });
 
@@ -172,6 +184,36 @@ export function visualNotesSqlite(db: Database): VisualNoteStore {
     return get(id);
   });
   return {
+    async scene(photoId) {
+      const row = db
+        .query<{ revision: number | null; scene: string; pins: string }, [string]>(
+          `SELECT s.revision,s.scene,s.pins FROM visual_images i
+         LEFT JOIN visual_scenes s ON s.photo_id=i.id WHERE i.id=?`,
+        )
+        .get(photoId);
+      if (!row) return undefined;
+      return row.revision === null
+        ? null
+        : { revision: row.revision, scene: row.scene, pinIds: JSON.parse(row.pins) };
+    },
+    async saveScene(photoId, { revision, scene, pinIds }) {
+      const pins = JSON.stringify(pinIds);
+      const result =
+        revision === 0
+          ? db
+              .query(
+                `INSERT INTO visual_scenes(photo_id,revision,scene,pins)
+            SELECT id,1,?,? FROM visual_images WHERE id=? ON CONFLICT(photo_id) DO NOTHING`,
+              )
+              .run(scene, pins, photoId)
+          : db
+              .query(
+                `UPDATE visual_scenes SET scene=?,pins=?,revision=revision+1
+            WHERE photo_id=? AND revision=?`,
+              )
+              .run(scene, pins, photoId, revision);
+      return result.changes ? revision + 1 : undefined;
+    },
     async list() {
       return list();
     },

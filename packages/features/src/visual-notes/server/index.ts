@@ -6,6 +6,7 @@ import { z } from "zod";
 
 export { createVisualReadHandler } from "./read";
 export { createPhotoAnalysis } from "./analysis";
+export { createSceneHandler } from "./scene";
 
 const analyseRequest = z.object({
   id: z.string().min(1),
@@ -82,7 +83,7 @@ export function createNoteHandlers(
           images.map((image) => image.id),
         )
       )
-        return json({ error: "Invalid photos, pins or review agenda." }, 400);
+        return json({ error: "Invalid photos or pins." }, 400);
       try {
         const result = await store.save(note, images);
         if (!result) return conflict();
@@ -91,6 +92,14 @@ export function createNoteHandlers(
           images.map((image) => image.id),
           parsed.data.account,
         );
+        if (
+          !images.length &&
+          parsed.data.account &&
+          result.pins.some(
+            (p) => p.origin === "model" && !prior?.pins.some((old) => old.id === p.id),
+          )
+        )
+          analysis.completed(result.id, parsed.data.account);
         return json(analysis.status(result), prior ? 200 : 201);
       } catch (error) {
         if (

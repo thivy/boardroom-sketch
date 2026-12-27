@@ -1,4 +1,4 @@
-import { NotePrototypes, openPoc } from "@app/features/pocs/client";
+import { openPoc } from "@app/features/pocs/client";
 import { returnToNotes } from "@app/features/shared/client";
 import { useLibrary } from "@app/features/sketchbook/client";
 import { NotePage } from "@app/features/visual-notes/client";
@@ -40,7 +40,6 @@ function VisualNoteRoute() {
           params: { meetingId: String(parent) },
         });
       }}
-      prototypes={(props) => <NotePrototypes {...props} />}
     />
   );
 }

@@ -94,9 +94,14 @@ function NoteLibrary({ notes, open }: { notes: VisualNote[]; open: OpenNote }) {
                 <span className="truncate text-xs text-muted-foreground">
                   {note.date} ·{" "}
                   {note.photos.some((p) => p.analysis === "running")
-                    ? "Detecting Post-its…"
+                    ? "Reading board…"
                     : note.photos.some((p) => p.detection) || note.pins.some((p) => p.paper)
-                      ? plural(note.pins.filter((p) => p.paper).length, "Post-it")
+                      ? [
+                          plural(note.pins.filter((p) => p.paper).length, "Post-it"),
+                          note.photos.some((p) => p.marks?.length) && "Board artwork",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
                       : note.category}
                 </span>
                 {!!note.tags.length && (

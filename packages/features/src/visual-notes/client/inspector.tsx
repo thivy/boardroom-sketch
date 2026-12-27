@@ -6,11 +6,11 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/compo
 import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
 import { toast } from "@app/ui/components/toast";
-import { ChevronDownIcon, ChevronUpIcon, MapPinIcon, MoveIcon } from "@app/ui/components/icons";
+import { MapPinIcon, MoveIcon } from "@app/ui/components/icons";
 import { editor, selectPin } from "./editor-store";
 import { NoteFields, tagsFrom } from "./fields";
 import type { SaveNote } from "./notes";
-import { advance, agendaFor, editPin, mergePins, newPin, removePin } from "./pin-actions";
+import { editPin, mergePins, newPin, removePin } from "./pin-actions";
 import { copyBoard } from "./workshop-model";
 import { updateWorkshop } from "./workshop-store";
 
@@ -292,125 +292,5 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
         </section>
       )}
     </div>
-  );
-}
-
-export function Review({ note, save, pin, select }: Panel) {
-  const agenda = note.agenda.length ? note.agenda : agendaFor(note);
-  const at = note.reviewing ? agenda.indexOf(note.reviewing) : -1;
-  const move = (from: number, to: number) => {
-    const next = [...agenda];
-    next.splice(to, 0, ...next.splice(from, 1));
-    return save({ agenda: next });
-  };
-  const go = (id: string) => save({ agenda, reviewing: id }).then(() => select(id));
-  const step = async (resolve: boolean) => {
-    const changes = advance(note, resolve);
-    await save(changes);
-    if (changes.reviewing) select(changes.reviewing);
-  };
-  return (
-    <section className="grid min-w-0 gap-3 text-sm">
-      <h3 className="font-semibold">
-        {at < 0 ? "Review agenda" : `Review ${at + 1} of ${agenda.length}`}
-      </h3>
-      {at >= 0 ? (
-        <>
-          <p className="rounded-xl bg-muted p-3 text-base font-medium wrap-anywhere">
-            {note.pins.find((p) => p.id === note.reviewing)?.text}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => step(false)}>
-              Skip
-            </Button>
-            <Button onClick={() => step(true)}>Resolve</Button>
-            <Button variant="ghost" onClick={() => save({ reviewing: null })}>
-              End review
-            </Button>
-          </div>
-          {pin?.id !== note.reviewing && (
-            <Button variant="secondary" onClick={() => select(note.reviewing!)}>
-              Return to current pin
-            </Button>
-          )}
-        </>
-      ) : (
-        <Button disabled={!agenda.length} onClick={() => go(agenda[0])}>
-          Start review
-        </Button>
-      )}
-      <p className="text-xs text-muted-foreground">
-        Skipped pins stay open. Leave the page to resume at the same pin.
-      </p>
-      {agenda.map((id, i) => (
-        <div key={id} className="flex min-w-0 items-center gap-1">
-          <Button
-            size="auto"
-            variant={at === i ? "secondary" : "ghost"}
-            className="min-w-0 flex-1 justify-start p-2"
-            onClick={() => go(id)}
-          >
-            <span className="truncate">
-              {i + 1}. {note.pins.find((p) => p.id === id)?.text}
-            </span>
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            disabled={!i}
-            aria-label={`Move item ${i + 1} up`}
-            onClick={() => move(i, i - 1)}
-          >
-            <ChevronUpIcon />
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            disabled={i === agenda.length - 1}
-            aria-label={`Move item ${i + 1} down`}
-            onClick={() => move(i, i + 1)}
-          >
-            <ChevronDownIcon />
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() =>
-              save({
-                agenda: agenda.filter((v) => v !== id),
-                reviewing: id === note.reviewing ? null : note.reviewing,
-                pins: note.pins.map((p) =>
-                  p.id === id ? { ...p, state: "parked", origin: "human" } : p,
-                ),
-              })
-            }
-          >
-            Park
-          </Button>
-        </div>
-      ))}
-      {note.pins
-        .filter((p) => !agenda.includes(p.id))
-        .map((p) => (
-          <Button
-            key={p.id}
-            size="sm"
-            variant="secondary"
-            className="min-w-0 justify-start"
-            onClick={() =>
-              save({
-                agenda: [...agenda, p.id],
-                pins: note.pins.map((item) =>
-                  item.id === p.id ? { ...item, state: "open", origin: "human" } : item,
-                ),
-              })
-            }
-          >
-            <span className="truncate">
-              Add · {p.text} ({p.state})
-            </span>
-          </Button>
-        ))}
-    </section>
   );
 }

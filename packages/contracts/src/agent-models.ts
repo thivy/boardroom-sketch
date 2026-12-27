@@ -22,7 +22,7 @@ export const AGENT_ROLES = {
   readPostIts: [
     "Read Post-its",
     "Visual notes",
-    "Reads physical sticky notes in photos. Requires vision.",
+    "Reads sticky notes, headings and drawings in board photos. Requires vision.",
   ],
   assessIdea: ["Assess idea", "Prototypes", "Identifies ideas worth trying as demos."],
   writeBrief: ["Write brief", "Prototypes", "Plans an interactive demo, not the meeting Brief."],

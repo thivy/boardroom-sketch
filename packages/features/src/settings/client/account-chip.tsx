@@ -33,7 +33,7 @@ function Preferences() {
         <span>
           <span className="block font-medium">Automatic prototypes</span>
           <span className="block text-xs text-muted-foreground">
-            Build up to three per meeting. You can still build one manually.
+            Build up to three per meeting from the conversation and extracted Post-its.
           </span>
         </span>
         <Switch

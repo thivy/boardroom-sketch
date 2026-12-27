@@ -2,6 +2,7 @@
 
 import {
   accountKey,
+  type BoardMark,
   type AccountRef,
   type NotePhoto,
   type NotePin,
@@ -41,7 +42,7 @@ import {
 } from "./read-store";
 
 type Props = { note: VisualNote; photo: NotePhoto; pin: NotePin | undefined; save: SaveNote };
-type Additions = Pick<VisualNote, "pins" | "insights">;
+type Additions = Pick<VisualNote, "pins" | "insights"> & { marks: BoardMark[] };
 
 async function readBatch(note: VisualNote, save: SaveNote, account: string, previews: Preview[]) {
   const results = await Promise.allSettled(
@@ -60,6 +61,7 @@ async function readBatch(note: VisualNote, save: SaveNote, account: string, prev
   );
   const pins = [...note.pins],
     insights = [...note.insights];
+  const photos = [...note.photos];
   const status: Record<string, { count?: number; error?: string }> = {};
   results.forEach((result, i) => {
     const id = previews[i].photoId;
@@ -71,10 +73,25 @@ async function readBatch(note: VisualNote, save: SaveNote, account: string, prev
     }
     pins.push(...result.value.pins);
     insights.push(...result.value.insights);
-    status[id] = { count: result.value.pins.length };
+    const marks = result.value.marks;
+    if (marks.length) {
+      const index = photos.findIndex((photo) => photo.id === id);
+      const photo = photos[index];
+      photos[index] = {
+        ...photo,
+        marks: [...(photo.marks ?? []), ...marks],
+        detection:
+          photo.detection === "post-its" || result.value.pins.length ? "post-its" : "drawing",
+      };
+    }
+    status[id] = { count: result.value.pins.length + marks.length };
   });
-  if (pins.length > note.pins.length || insights.length > note.insights.length)
-    await save({ pins, insights });
+  if (
+    pins.length > note.pins.length ||
+    insights.length > note.insights.length ||
+    photos.some((p, i) => p !== note.photos[i])
+  )
+    await save({ pins, insights, photos }, account);
   return status;
 }
 
@@ -122,7 +139,8 @@ function Approval({ note, photo, pin, save }: Props) {
     <>
       <DialogDescription className="text-muted-foreground">
         Only the previews below go to Copilot, without location details. Drag over private areas to
-        mask them or enter percentages. Originals stay unchanged.
+        mask them or enter percentages. Originals stay unchanged. With Automatic prototypes on,
+        eligible Post-it text can also generate a demo.
       </DialogDescription>
       <div className="grid gap-3">
         {note.photos.map(({ id, caption }, index) => {
@@ -175,8 +193,8 @@ function Approval({ note, photo, pin, save }: Props) {
               {result?.count !== undefined && (
                 <p role="status">
                   {result.count
-                    ? `Read complete · ${result.count} new Post-it${result.count === 1 ? "" : "s"}`
-                    : "No new Post-it notes found in this selection."}
+                    ? `Read complete · ${result.count} new board item${result.count === 1 ? "" : "s"}`
+                    : "No new items found in this selection."}
                 </p>
               )}
               {result?.error && (
@@ -335,8 +353,10 @@ function AnalysePhoto({ note, photo, busy }: Props & { busy: boolean }) {
         {working
           ? "Copilot is working in the background. You can leave this board."
           : again
-            ? "Re-detect Post-its from the full photo without masks. Your edits and working board are kept."
-            : "Send a full preview to Copilot to detect Post-it notes."}
+            ? "Read the full board again without masks. Your edits and working board are kept."
+            : "Send a full preview to Copilot to read Post-its, handwriting and drawings."}
+        {!working &&
+          " With Automatic prototypes on, eligible Post-it text can also generate a demo."}
       </p>
     </>
   );

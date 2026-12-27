@@ -12,7 +12,7 @@ import type { Database } from "bun:sqlite";
 import { migrate, type Migration } from "./database";
 import { graphMigration } from "./graph-schema";
 import { inTransaction } from "./graph-statements";
-import { notePocCommands, notePocSchema } from "./poc-notes";
+import { notePocSchema } from "./poc-notes";
 import { transcriptsMigration } from "./transcripts-schema";
 
 /** Append a step to change the schema; never edit one that has shipped. */
@@ -133,6 +133,8 @@ export function pocsSqlite(db: Database): PocStore {
   const insert = db.prepare(`
     INSERT INTO pocs (occurrence_id, title, why, origin, state, created_at, updated_at, draft)
     VALUES (?, ?, ?, ?, 'queued', ?, ?, ?) RETURNING id`);
+  const claim = db.prepare(`INSERT OR IGNORE INTO poc_note_builds
+    SELECT ?, ? WHERE (SELECT COUNT(*) FROM pocs WHERE occurrence_id=? AND origin='automatic') < ?`);
   const save = db.prepare(
     "UPDATE pocs SET title = ?, why = ?, state = ?, error = ?, moved = ?, updated_at = ? WHERE id = ?",
   );
@@ -217,7 +219,22 @@ export function pocsSqlite(db: Database): PocStore {
   };
 
   return {
-    ...notePocCommands(db),
+    async createNoteBuild({ occurrenceId, draft, fingerprint, limit }) {
+      return inTransaction(db, () => {
+        if (!claim.run(draft.pins[0].noteId, fingerprint, occurrenceId, limit).changes) return;
+        const now = Date.now();
+        const { id } = insert.get(
+          occurrenceId,
+          draft.brief.title,
+          "From a Post-it on a visual note",
+          "automatic",
+          now,
+          now,
+          JSON.stringify(draft),
+        ) as { id: number };
+        return find(id);
+      });
+    },
     async list({ occurrenceId } = {}) {
       const only = occurrenceId ?? null;
       return (selectAll.all(only, only) as PocRow[]).map(toPoc);

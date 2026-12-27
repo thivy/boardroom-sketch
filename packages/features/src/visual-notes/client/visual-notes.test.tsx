@@ -3,8 +3,44 @@ import type { VisualNote } from "@app/contracts";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { enterBrowser } from "../../shared/client/test-browser";
-import { advance, agendaFor, editPin, mergePins, newPin } from "./pin-actions";
+import { editPin, mergePins, newPin } from "./pin-actions";
 import { checkPhoto } from "./photo";
+import { vectorMark } from "./board-artwork";
+
+test("Excalidraw paths retain the direction and intermediate vertices of the original drawing", () => {
+  const mark = vectorMark(
+    {
+      id: "connector",
+      type: "arrow",
+      text: "",
+      stroke: "#20285b",
+      fill: "transparent",
+      angle: 0,
+      x: 0.25,
+      y: 0.5,
+      w: 0.5,
+      h: 0.25,
+      points: [
+        { x: 1, y: 0 },
+        { x: 0.5, y: 1 },
+        { x: 0, y: 0 },
+      ],
+    },
+    1000,
+    600,
+  );
+  expect(mark).toMatchObject({
+    type: "arrow",
+    strokeColor: "#20285b",
+    x: 750,
+    y: 300,
+    points: [
+      [0, 0],
+      [-250, 150],
+      [-500, 0],
+    ],
+  });
+});
 
 function board(): VisualNote {
   const pins = ["Mobile checkout", "Sign in", "Cash"].map((text, i) =>
@@ -23,8 +59,6 @@ function board(): VisualNote {
     insights: [{ text: "Test a new path", pinIds: [pins[0].id], stale: false }],
     retired: [],
     cards: [],
-    reviewing: pins[0].id,
-    agenda: pins.map((p) => p.id),
     confidential: false,
     links: [],
   };
@@ -77,7 +111,7 @@ test("the session panel shows each attached note once, excluding other sessions 
   }
 });
 
-test("a detected sticky opens as a digital note in photo coordinates; only a completed empty scan shows no notes", async () => {
+test("a selected source pin opens in photo coordinates; only a completed empty scan shows no notes", async () => {
   const leave = enterBrowser();
   const { PhotoCanvas } = await import("./canvas");
   const { createRoot } = await import("react-dom/client");
@@ -87,9 +121,16 @@ test("a detected sticky opens as a digital note in photo coordinates; only a com
   const pin = newPin(photo.id, { x: 0.25, y: 0.5, w: 0.25, h: 0.25 }, "Buy tickets");
   try {
     await act(() =>
-      root.render(<PhotoCanvas photo={{ ...photo, detection: "post-its" }} pins={[pin]} />),
+      root.render(
+        <PhotoCanvas photo={{ ...photo, detection: "post-its" }} pins={[pin]} pin={pin} />,
+      ),
     );
-    const sticky = box.querySelector("foreignObject");
+    expect(
+      Array.from(box.querySelectorAll('[aria-label="Board view"] [role="radio"]'), (item) =>
+        item.textContent?.trim(),
+      ),
+    ).toEqual(["Board", "Photo"]);
+    const sticky = box.querySelector("[data-pin]");
     expect(sticky?.textContent).toBe("Buy tickets");
     expect(["x", "y", "width", "height"].map((k) => sticky?.getAttribute(k))).toEqual([
       "160",
@@ -97,17 +138,13 @@ test("a detected sticky opens as a digital note in photo coordinates; only a com
       "160",
       "120",
     ]);
-    expect(box.querySelector("image")).toBeNull();
+    expect(box.querySelector("image")?.getAttribute("href")).toContain("id=photo");
     await act(() =>
       root.render(<PhotoCanvas photo={{ ...photo, analysis: "failed" }} pins={[]} />),
     );
     expect(box.textContent).not.toContain("No Post-it notes found");
     await act(() => root.render(<PhotoCanvas photo={{ ...photo, detection: "none" }} pins={[]} />));
     expect(box.textContent).toContain("No Post-it notes found");
-    const original = [...box.querySelectorAll("button")].find(
-      (b) => b.textContent === "View original photo",
-    );
-    await act(() => original!.click());
     expect(box.querySelector("image")?.getAttribute("href")).toContain("id=photo");
   } finally {
     await act(() => root.unmount());
@@ -138,46 +175,4 @@ test("a correction updates pin search and flags its interpretation; merging reta
   }));
   const merged = mergePins(corrected, corrected.pins[0], second);
   expect(merged.links?.map((l) => l.pinId)).toEqual([first.id, first.id]);
-  expect(merged.agenda).toEqual([first.id, note.pins[2].id]);
-});
-
-test("review skips without resolving and resumes at the next open pin", async () => {
-  const leave = enterBrowser();
-  const { createRoot } = await import("react-dom/client");
-  const { createAgent } = await import("@ui-sdk/react/agent");
-  const { Review } = await import("./inspector");
-  const root = createRoot(document.body.appendChild(document.createElement("div")));
-  const note = board();
-  let updated = note;
-  try {
-    await act(() =>
-      root.render(
-        <Review
-          note={note}
-          pin={note.pins[0]}
-          select={() => {}}
-          save={async (changes) => {
-            updated = { ...note, ...changes };
-          }}
-        />,
-      ),
-    );
-    await act(async () => {
-      const result = await createAgent().act({ steps: [{ ref: "Skip", action: "press" }] });
-      expect(result.ok, result.error?.message).toBe(true);
-    });
-    expect(updated.reviewing).toBe(note.pins[1].id);
-    const resolved = { ...updated, ...advance(updated, true) };
-    expect(resolved.reviewing).toBe(note.pins[2].id);
-    expect(agendaFor(resolved)).toEqual([note.pins[0].id, note.pins[2].id]);
-    await act(() =>
-      root.render(
-        <Review note={resolved} pin={resolved.pins[2]} select={() => {}} save={async () => {}} />,
-      ),
-    );
-    expect(document.querySelector("section > p")?.textContent).toBe("Cash");
-  } finally {
-    await act(() => root.unmount());
-    leave();
-  }
 });

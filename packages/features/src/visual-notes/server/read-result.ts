@@ -1,5 +1,5 @@
 import type { AgentResult } from "@app/agents";
-import type { NotePin, NoteRect, VisualNote } from "@app/contracts";
+import type { BoardMark, NotePin, NoteRect, VisualNote } from "@app/contracts";
 import { measurePaper, previewPixels } from "./paper";
 
 function overlaps(a: NoteRect, b: NoteRect) {
@@ -8,16 +8,54 @@ function overlaps(a: NoteRect, b: NoteRect) {
   return width * height >= 0.6 * Math.min(a.w * a.h, b.w * b.h);
 }
 
+function readMarks(
+  note: VisualNote,
+  photoId: string,
+  area: NoteRect,
+  result: AgentResult<"readPostIts">,
+  replace: boolean,
+) {
+  const previous = new Set(note.photos.find((p) => p.id === photoId)?.marks);
+  const marks: BoardMark[] = [];
+  for (const mark of result.marks) {
+    // A masked preview never grants permission to take a cutout from the original.
+    if (!replace && mark.type === "illustration") continue;
+    if (mark.type === "text" && !mark.text) continue;
+    if ((mark.type === "line" || mark.type === "arrow") && mark.points.length < 2) continue;
+    const rect = {
+      x: area.x + mark.x * area.w,
+      y: area.y + mark.y * area.h,
+      w: mark.w * area.w,
+      h: mark.h * area.h,
+    };
+    const prior = [...previous].find(
+      (p) =>
+        p.type === mark.type &&
+        overlaps(p, rect) &&
+        Math.min(p.w, rect.w) > 0.5 * Math.max(p.w, rect.w) &&
+        Math.min(p.h, rect.h) > 0.5 * Math.max(p.h, rect.h),
+    );
+    if (prior) {
+      previous.delete(prior);
+      if (!replace) continue;
+    }
+    marks.push({ ...mark, ...rect, id: prior?.id ?? crypto.randomUUID() });
+  }
+  return marks;
+}
+
 export function readResult(
   note: VisualNote,
   photoId: string,
   area: NoteRect,
   result: AgentResult<"readPostIts">,
   jpegBase64: string,
+  replace = false,
 ) {
+  const marks = readMarks(note, photoId, area, result, replace);
   const pins: NotePin[] = [];
   const insights: VisualNote["insights"] = [];
-  if (result.kind === "none" || !result.pins.length) return { pins, insights };
+  if (result.kind === "none" || !result.pins.length) return { pins, insights, marks };
   const pixels = previewPixels(jpegBase64);
   const known = note.pins.filter((pin) => pin.photoId === photoId);
   const retired = note.retired.filter((pin) => pin.photoId === photoId);
@@ -74,10 +112,10 @@ export function readResult(
     if (!pinIds.length || !pinIds.every((id): id is string => id !== undefined)) continue;
     suggest(text, pinIds);
   }
-  return { pins, insights };
+  return { pins, insights, marks };
 }
 
-/** Replace one full reading. Reuse region identities so links and review positions survive. */
+/** Replace one full reading. Reuse region identities so links survive. */
 export function replaceReading(
   note: VisualNote,
   photoId: string,
@@ -96,6 +134,7 @@ export function replaceReading(
     { x: 0, y: 0, w: 1, h: 1 },
     value,
     jpegBase64,
+    true,
   );
   const unused = new Set(old);
   const remap = new Map<string, string>();
@@ -111,11 +150,10 @@ export function replaceReading(
     pin.state = prior.state;
   }
   const mapped = (id: string) => remap.get(id) ?? id;
-  // A person may have linked, scheduled or used a region that the new reading missed.
+  // A person may have linked or used a region that the new reading missed.
   const referenced = new Set([
     ...note.links.map((l) => l.pinId),
     ...note.cards.map((c) => c.pinId),
-    ...note.agenda,
     ...keep.flatMap((p) => p.next),
   ]);
   const savedAnnotations = [...unused]
@@ -124,7 +162,7 @@ export function replaceReading(
   const pins = [...keep, ...savedAnnotations, ...fresh.pins];
   const remaining = new Set(pins.map((p) => p.id));
   const title =
-    note.autoTitle && fresh.pins.length
+    note.autoTitle && (fresh.pins.length || fresh.marks.length)
       ? value.title.replace(/\s+/g, " ").slice(0, 200).trim()
       : "";
   return {
@@ -136,7 +174,8 @@ export function replaceReading(
             ...p,
             analysedAt: Date.now(),
             model,
-            detection: fresh.pins.length ? "post-its" : "none",
+            marks: fresh.marks,
+            detection: fresh.pins.length ? "post-its" : fresh.marks.length ? "drawing" : "none",
           }
         : p,
     ),

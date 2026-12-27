@@ -40,14 +40,6 @@ type PinSource = {
   evidence: NoteLink["target"][];
 };
 
-type Comparison = {
-  noteId: string;
-  pinId: string;
-  versionId: number;
-  verdict: "works" | "missing" | "accepted" | "review";
-  discussion?: Extract<NoteLink["target"], { occurrenceId: number }>;
-};
-
 /**
  * Points a part of a prototype at a transcript line. The page only carries `ref`; the words are looked
  * up when they are shown, so a downloaded copy never says who said what.
@@ -143,16 +135,12 @@ export interface PocStore {
 
   suggestions(occurrenceId: number): Promise<PocSuggestion[]>;
   saveSuggestion(suggestion: PocSuggestion): Promise<void>;
-  noteOptions(noteId: string): Promise<{
-    automatic: boolean;
-    dismissed: { pinId: string; pocId: number }[];
-    comparisons: Comparison[];
-  }>;
-  setNoteAutomatic(on: boolean): Promise<void>;
-  automaticNotesSince(): Promise<number | null>;
-  claimNoteBuild(noteId: string, fingerprint: string): Promise<boolean>;
-  dismissMatch(noteId: string, pinId: string, pocId: number): Promise<void>;
-  saveComparison(result: Comparison): Promise<void>;
+  createNoteBuild(input: {
+    occurrenceId: number;
+    draft: NonNullable<Poc["draft"]>;
+    fingerprint: string;
+    limit: number;
+  }): Promise<Poc | undefined>;
 }
 
 /**

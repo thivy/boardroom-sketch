@@ -26,7 +26,6 @@ export function removePin(note: VisualNote, pin: NotePin, into?: NotePin): NoteC
   const replace = (ids: string[]) => [
     ...new Set(ids.flatMap((id) => (id !== pin.id ? [id] : into ? [into.id] : []))),
   ];
-  const agenda = replace(note.agenda);
   return {
     pins: remaining.map((p) => {
       const base = p.id === into?.id ? into : p;
@@ -36,8 +35,6 @@ export function removePin(note: VisualNote, pin: NotePin, into?: NotePin): NoteC
     links: note.links.flatMap((l) =>
       l.pinId !== pin.id ? [l] : into ? [{ ...l, pinId: into.id }] : [],
     ),
-    agenda,
-    reviewing: note.reviewing === pin.id ? (into?.id ?? agenda[0] ?? null) : note.reviewing,
     insights: note.insights
       .filter((i) => into || !i.pinIds.includes(pin.id))
       .map((i) =>
@@ -63,23 +60,4 @@ export function mergePins(note: VisualNote, a: NotePin, b: NotePin) {
     origin: "human",
     next: [...a.next, ...b.next],
   });
-}
-
-export function agendaFor(note: VisualNote) {
-  const pending = note.pins.filter((p) => p.state === "open").map((p) => p.id);
-  return [...new Set([...note.agenda.filter((id) => pending.includes(id)), ...pending])];
-}
-
-export function advance(note: VisualNote, resolve: boolean): NoteChanges {
-  const current = note.reviewing;
-  const index = note.agenda.indexOf(current ?? "");
-  return {
-    reviewing: note.agenda[index + 1] ?? null,
-    ...(resolve && {
-      agenda: note.agenda.filter((id) => id !== current),
-      pins: note.pins.map((p) =>
-        p.id === current ? { ...p, state: "resolved", origin: "human" } : p,
-      ),
-    }),
-  };
 }

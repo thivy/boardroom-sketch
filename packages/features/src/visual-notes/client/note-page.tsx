@@ -1,4 +1,4 @@
-import { noteSessions, type NotePin, type LibraryEntry, type VisualNote } from "@app/contracts";
+import { noteSessions, type LibraryEntry, type VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import {
   Dialog,
@@ -16,16 +16,14 @@ import {
   LoaderCircleIcon,
   LayersIcon,
   PencilIcon,
-  PresentationIcon,
   Trash2Icon,
 } from "@app/ui/components/icons";
-import type { ReactNode } from "react";
 import { createStore } from "../../shared/client/create-store";
 import { PhotoCanvas } from "./canvas";
 import { startCapture } from "./capture";
 import { Connections, type OpenMeeting } from "./connections";
 import { editor, selectPhoto, selectPin } from "./editor-store";
-import { EditDetails, Pins, Review } from "./inspector";
+import { EditDetails, Pins } from "./inspector";
 import {
   imageUrl,
   type OpenNote,
@@ -48,7 +46,6 @@ type Props = {
   openNote: OpenNote;
   from?: number;
   home: (occurrenceId?: number) => void;
-  prototypes: (props: { note: VisualNote; pin: NotePin | undefined; save: SaveNote }) => ReactNode;
 };
 
 export function NotePage(props: Props) {
@@ -76,26 +73,24 @@ function Editor({
   openPoc,
   openNote,
   pages,
-  prototypes,
 }: Props & { note: VisualNote; notes: VisualNote[] }) {
   const write = useWriteNote();
   const remove = useDeleteNote();
   const editing = details.useStore((s) => s.open);
   const photoId = editor.useStore((s) => s.photo) ?? initialPhoto;
-  const pinId =
-    editor.useStore((s) => s.pin) ?? initialPin ?? (!initialPhoto ? note.reviewing : null);
+  const pinId = editor.useStore((s) => s.pin) ?? initialPin;
   const pin = note.pins.find((p) => p.id === pinId);
   const photo = note.photos.find((p) => p.id === (pin?.photoId ?? photoId)) ?? note.photos[0];
   const tab = editor.useStore((s) => s.tab);
   const workshop = editor.useStore((s) => s.workshop);
-  const save: SaveNote = async (changes) => {
-    await write.mutateAsync({ note: { ...note, ...changes } });
+  const save: SaveNote = async (changes, account) => {
+    await write.mutateAsync({ note: { ...note, ...changes }, account });
   };
   const select = (id: string) => {
     const target = note.pins.find((p) => p.id === id);
     if (target) selectPin(id, target.photoId, target);
   };
-  const tabs = ["Notes", "Connections", "Review", "Prototype"] as const;
+  const tabs = ["Notes", "Connections"] as const;
   const panel = { note, pin, save, select };
   const warning = write.error ?? remove.error;
   const sessions = noteSessions(note);
@@ -142,16 +137,6 @@ function Editor({
             Workshop
           </Button>
         )}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            editor.set({ tab: "Review", workshop: false });
-            if (note.reviewing) select(note.reviewing);
-          }}
-        >
-          <PresentationIcon />
-          {note.reviewing ? "Resume review" : "Review"}
-        </Button>
         <Dialog>
           <DialogTrigger
             render={
@@ -163,7 +148,7 @@ function Editor({
           <DialogContent>
             <DialogTitle className="font-semibold">Delete this visual note?</DialogTitle>
             <p className="text-sm">
-              This removes the photos, thumbnails, pins, working board, review and source links.
+              This removes the photos, thumbnails, pins, drawings, working board and source links.
               Meetings and thoughts are kept.
             </p>
             <div className="flex justify-end gap-2">
@@ -286,9 +271,6 @@ function Editor({
                   openNote={openNote}
                 />
               )}
-              {tab === "Review" && <Review {...panel} />}
-              {(tab === "Prototype" || (tab === "Review" && note.reviewing)) &&
-                prototypes({ note, pin, save })}
             </div>
           </aside>
         </div>

@@ -1,6 +1,12 @@
-import { createNoteHandlers, createPhotoAnalysis } from "@app/features/visual-notes/server";
+import {
+  createNoteHandlers,
+  createPhotoAnalysis,
+  createSceneHandler,
+} from "@app/features/visual-notes/server";
 import { activeAccount, agentsFor } from "./settings-handlers";
 import { visualNoteStore } from "./storage";
+import { prototypeFromNote } from "./poc-handlers";
 
-const analysis = createPhotoAnalysis(visualNoteStore, activeAccount, agentsFor);
+const analysis = createPhotoAnalysis(visualNoteStore, activeAccount, agentsFor, prototypeFromNote);
 export const noteHandlers = createNoteHandlers(visualNoteStore, analysis);
+export const sceneHandler = createSceneHandler(visualNoteStore);

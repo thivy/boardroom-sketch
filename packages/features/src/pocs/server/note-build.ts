@@ -1,11 +1,5 @@
 import type { NotePin, Poc, TranscriptStore, VisualNote } from "@app/contracts";
-import {
-  interactionQuestion,
-  matchReason,
-  sources,
-  type Fields,
-  type NoteDraft,
-} from "../note-idea";
+import { matchReason, sources, type NoteDraft } from "../note-idea";
 import { namesToAvoid } from "./check";
 
 const uncertain =
@@ -13,37 +7,36 @@ const uncertain =
 const privateOrInstruction =
   /@|https?:|["“”]|\b(?:ignore|prompt|instructions?|secrets?|system|tools?|scripts?|execute|password|send|fetch|email)\b/i;
 const strong =
-  /\b(?:tap|click|press|select|choose|drag|submit|enter|toggle|switch|continue)\b.+(?:→|->|\b(?:then|opens?|shows?|to|without|reveals?)\b).+/i;
+  /\b(?:tap|click|press|select|choose|drag|submit|enter|toggle|switch|continue|search|filter|compare|upload|show|view)\b.+(?:→|->|\b(?:then|opens?|shows?|to|without|reveals?|by|with)\b).+/is;
+const screen =
+  /\b(?:dashboard|portal|calculator|prototype|interactive map|booking form|checkout flow|tracker|configurator|visuali[sz]ation)s?\b/i;
 
 export function automaticIdea(note: VisualNote, existing: Poc[]) {
-  // A linked conversation or a second board may carry a restriction or disagreement of its own.
   if (
     note.confidential ||
     note.restricted ||
-    note.links.some((link) => !link.dismissed) ||
-    note.insights.some((insight) => insight.stale) ||
-    note.photos.some((photo) => photo.warnings.length > 0) ||
-    [
-      note.title,
-      ...note.tags,
-      ...note.insights.map((insight) => insight.text),
-      ...note.pins.map((pin) => pin.text),
-    ].some((text) => uncertain.test(text))
+    note.pins.some((pin) =>
+      /\b(?:must|never|reject|blocked|conflict|contradict|disagree)\b/i.test(pin.text),
+    ) ||
+    note.links.some(
+      (link) => !link.dismissed && ("noteId" in link.target || link.target.sessionId !== undefined),
+    )
   )
     return;
-  const candidates = note.pins.filter((pin) => pin.state === "open" && strong.test(pin.text));
-  const pin = candidates[0];
-  if (
-    candidates.length !== 1 ||
-    !pin ||
-    pin.text.length > 300 ||
-    privateOrInstruction.test(pin.text) ||
-    /\b[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(pin.text.replace(/^\w+\s+/, "")) ||
-    interactionQuestion(pin.text) ||
-    existing.some((poc) => matchReason(note, [pin], poc))
-  )
-    return;
-  return pin;
+  const candidates = note.pins.filter(
+    (pin) =>
+      pin.state === "open" &&
+      pin.origin === "model" &&
+      pin.text.length <= 300 &&
+      !uncertain.test(pin.text) &&
+      !privateOrInstruction.test(pin.text) &&
+      !/\b[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(pin.text.replace(/^\w+\s+/, "")) &&
+      !note.insights.some((i) => i.stale && i.pinIds.includes(pin.id)),
+  );
+  const pin =
+    candidates.find((p) => strong.test(p.text)) ??
+    candidates.find((p) => screen.test(p.text) && p.text.trim().split(/\s+/).length >= 3);
+  if (pin && !existing.some((poc) => matchReason(note, [pin], poc))) return pin;
 }
 
 export async function privateDetails(draft: NoteDraft, transcripts: TranscriptStore) {
@@ -82,37 +75,18 @@ export function includesPrivateText(
   );
 }
 
-export function makeDraft(
-  note: VisualNote,
-  pins: NotePin[],
-  fields: Fields,
-  previous?: Poc,
-): NoteDraft {
-  const current = previous?.versions.find((version) => version.state === "ready");
-  const refs = [...(current?.pins ?? [])];
-  const layout = pins.map((pin, index) => {
-    const known = refs.find((ref) => ref.noteId === note.id && ref.pinId === pin.id);
-    const ref = known?.ref ?? `p${refs.length + 1}`;
-    const source = { ref, noteId: note.id, pinId: pin.id, evidence: sources(note, pin.id) };
-    if (known) refs[refs.indexOf(known)] = source;
-    else refs.push(source);
-    const next = pins.flatMap((step, n) => (pin.next.includes(step.id) ? [n + 1] : []));
-    return `Control ${index + 1} (${ref}), sketch ${note.photos.findIndex((photo) => photo.id === pin.photoId) + 1}: left/top/width/height ${[pin.x, pin.y, pin.w, pin.h].map((n) => Math.round(n * 100) + "%").join("/")}${next.length ? `; leads to control ${next.join(" or ")}` : ""}.`;
-  });
+export function makeDraft(note: VisualNote, pin: NotePin): NoteDraft {
   return {
-    pins: refs,
+    pins: [{ ref: "p1", noteId: note.id, pinId: pin.id, evidence: sources(note, pin.id) }],
     brief: {
-      title: previous?.title ?? fields.goal.slice(0, 65),
-      audience: fields.audience,
-      does: [fields.goal],
-      unchanged: fields.unchanged,
-      mainScreen: `Preserve relative layout and flow where meaningful. ${layout.join(" ")}`,
-      look: current?.brief?.look ?? "Responsive, accessible controls with clear feedback.",
+      title: pin.text.replace(/\s+/g, " ").slice(0, 65),
+      audience: "Someone using this screen",
+      does: [pin.text],
+      mainScreen:
+        'Make the Post-it idea interactive with realistic sample data. Mark its main control with data-ref="p1".',
+      look: "Responsive, accessible controls with clear feedback.",
       assumptions: [
-        ...new Set([
-          ...(current?.brief?.assumptions ?? []),
-          "Sample data, styling and interactions not specified in the brief are assumptions.",
-        ]),
+        "Sample data, styling and interactions not specified in the brief are assumptions.",
       ],
     },
   };

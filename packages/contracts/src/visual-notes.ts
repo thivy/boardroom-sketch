@@ -3,6 +3,26 @@ export const NOTE_CATEGORIES = ["Whiteboard", "Sticky notes", "Sketch", "Other"]
 /** Fractions of the original, upright image, before any view transform. */
 export type NoteRect = { x: number; y: number; w: number; h: number };
 
+export const BOARD_MARKS = [
+  "text",
+  "rectangle",
+  "ellipse",
+  "diamond",
+  "line",
+  "arrow",
+  "illustration",
+] as const;
+export type BoardMark = NoteRect & {
+  id: string;
+  type: (typeof BOARD_MARKS)[number];
+  text: string;
+  stroke: string;
+  fill: string;
+  angle: number;
+  /** Path vertices relative to this mark, not to the whole photo. */
+  points: { x: number; y: number }[];
+};
+
 export type NotePhoto = {
   id: string;
   caption: string;
@@ -11,7 +31,8 @@ export type NotePhoto = {
   warnings: (NoteRect & { message: string })[];
   analysedAt?: number;
   model?: string;
-  detection?: "post-its" | "none";
+  detection?: "post-its" | "drawing" | "none";
+  marks?: BoardMark[];
   analysis?: "running" | "account" | "model" | "schema" | "failed";
 };
 
@@ -63,13 +84,23 @@ export type VisualNote = {
   links: NoteLink[];
   insights: { text: string; pinIds: string[]; stale: boolean }[];
   cards: BoardCard[];
-  agenda: string[];
-  reviewing: string | null;
   retired: (NoteRect & { photoId: string })[];
 };
 
 export type NoteChanges = Partial<Omit<VisualNote, "id" | "createdAt" | "revision">>;
 export type NoteImage = { id: string; data: string; thumbnail: string };
+
+export type VisualScene = {
+  revision: number;
+  scene: string;
+  /** Source pin and mark IDs, including shapes deleted on the drawing. */
+  pinIds: string[];
+};
+
+export interface VisualSceneStore {
+  scene(photoId: string): Promise<VisualScene | null | undefined>;
+  saveScene(photoId: string, change: VisualScene): Promise<number | undefined>;
+}
 
 export function noteSessions(note: Pick<VisualNote, "links">) {
   return new Set(

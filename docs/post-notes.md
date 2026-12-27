@@ -1,7 +1,7 @@
 # Visual notes in Workspace
 
 > **Product brief.** For the implemented workflow, see [Visual notes](../README.md#visual-notes).
-> Detection is limited to physical Post-it notes. Comparisons use pins and positions, not
+> Only physical Post-its become pins. Comparisons use pins and positions, not
 > automatic image registration. The editable board lives on this device.
 
 Photograph a workshop wall once. Later, find the exact sticky note, read what people
@@ -24,26 +24,9 @@ visible to read **Later**. Beside it, a suggested link says:
 >
 > "Let's test guest checkout on mobile first. Desktop can wait."
 
-I can jump to that line and read what came before it. I confirm the link, select the screen sketch
-and choose **Try in prototype**. The proposed change is "Add a guest path on mobile. Leave desktop
-unchanged." I can edit that brief before building. The current prototype stays available.
-
-Now someone looking at the new version can choose **Why this change?** and get back to both the
-yellow sticky and the exact conversation.
-
-## Pick up where we left off
-
-Two weeks later, I open the same wall to start our next meeting. Of 24 stickies, three still need
-a decision, one conflicts with a later conversation and two have prototypes ready to try.
-**Start review** turns those six pins into an agenda I can reorder before sharing.
-
-We step through one pin at a time. The board zooms to "Guest checkout?" and I can open the mobile
-demo without losing our place. We agree to test
-the mobile version but leave desktop open. I link the outcome to today's transcript and carry
-the desktop question forward. Next time, we start with that question, not all 24 stickies.
-
-Let people add or skip any pin. Skipping doesn't resolve it, and showing a prototype doesn't
-mean the group approved it. Save the review position so the meeting can end mid-board.
+I can jump to that line and read what came before it. A question alone doesn't start a build.
+When a later capture says "Click guest checkout to open payment", the session can automatically
+gain a clickable demo linked back to that Post-it. A demo does not mean the group approved it.
 
 ## One place to capture and find things
 
@@ -67,13 +50,25 @@ mean the group approved it. Save the review position so the meeting can end mid-
 
 ## Reading a board
 
-Only extract physical sticky notes. Ignore bare whiteboard writing, diagram nodes and headings
-outside the paper. A successful scan with none shows **No Post-it notes found**, not a fabricated
-board or a generic summary. Keep analysis failures distinct from empty results.
+Read the whole board. Only physical sticky notes become pins. Capture headings, handwriting,
+symbols, diagram shapes, arrows and paths separately and keep their positions and colours.
+If there is artwork but no sticky paper, open the drawing anyway. Use **Analyse again** for
+photos read before whole-board extraction was available.
 
-Open the digital **Board** with the original relative positions, sizes, tilt and colours. Never
-sort stickies into a grid. Use **Photo** to compare with the original and **Organise a copy** to
-rearrange the notes separately. Keep zoom, pan and **Fit board** close at hand.
+Full-photo analysis may identify a detailed illustration to preserve as a movable image.
+The browser crops it locally and embeds it when saving the scene. Masked and cropped reads
+only add text and vectors from the approved preview, never cutouts from the original.
+
+**Board** opens Excalidraw with the detected papers as movable shapes with bound labels and
+connectors. The initial drawing uses their relative positions, sizes, tilt and colours. Use
+**Photo** to inspect the original, **Notes** to correct the extracted evidence and
+**Organise a copy** for Workshop. Changes in Excalidraw do not change pins or Workshop cards.
+
+Edits autosave after 750 ms of inactivity or on switching away. **Save board** writes immediately.
+Each photo's drawing and embedded files live in SQLite, separate from the capture revision.
+Deleting the photo deletes its drawing. Concurrent edits cannot overwrite a newer saved scene.
+When a drawing reopens, newly detected pin IDs are added without resurrecting deleted shapes
+or replacing annotations. Editing a source pin does not rewrite a saved drawing.
 Use one side panel for **Notes** and **Connections**. Selecting a pin highlights its row and vice
 versa. Hide the overlays to see the unmarked photo. The list is also a keyboard-accessible way to
 explore the board without aiming at tiny targets.
@@ -119,7 +114,7 @@ to send every meeting to a model.
 - **Find the ideas we lost.** Compare workshop priorities with later decisions, actions and
   prototypes in the selected sources. "Eight votes for saved carts. No follow-up found in the
   three linked meetings." Show the vote dots and where the app looked. Votes signal interest,
-  not agreement. Add the idea to the next review, link a missed follow-up or leave it parked.
+  not agreement. Link a missed follow-up or leave the idea as a note.
 
 ## Keep working after the workshop
 
@@ -142,38 +137,16 @@ after it moves. New cards are clearly marked as additions, not things seen in th
 
 Select a hand-drawn flow and try a scenario: "What if the customer has no receipt?" Follow the
 arrows one step at a time, highlighting the route on the photo. Where the returns flow offers
-only **Receipt verified**, stop. Pin "How do we handle a missing receipt?" at that branch and
-add it to the next review. Let the team sketch a proposed path on the working board and replay
+only **Receipt verified**, stop. Pin "How do we handle a missing receipt?" at that branch.
+Let the team sketch a proposed path on the working board and replay
 the scenario without changing the original drawing.
 
 ## From a note to something clickable
 
-Select one or more pins and choose **Try in prototype**. Show a short editable brief: who it's for,
-what they should be able to do, what should stay unchanged and which sources support it.
-
-1. **An existing prototype fits.** Explain the match and propose a specific change. Let the person
-   queue it for the next version, choose another prototype or dismiss it. Never replace a working
-   version automatically.
-2. **It's a new idea.** Offer **Build a prototype** directly from the note, even without a meeting.
-   For a sketch, preserve meaningful layout and flow. Label invented details as assumptions.
-3. **The idea isn't ready.** If a key interaction is missing, ask one useful question, such as
-   "What happens after the customer taps Continue?" Keep the idea as a note if there's no answer.
-
-Later, offer an explicit **Auto-build from visual notes** preference, off by default. For a clear,
-new interaction, build at most one draft per import. Skip duplicates, confidential sources and
-unresolved conflicts. Existing prototypes still get suggestions only. Reuse the
-[prototype checks and version history](prototypes.md). Keep source references in the app, not raw
-photos, names or transcript quotes in the generated prototype.
-
-### Check the prototype against the sketch
-
-Put a chosen prototype version beside the drawing. Select a control on the sketch to highlight
-its counterpart in the demo. Compare behaviour as well as appearance: a **Continue as guest**
-button that still leads to sign-in doesn't satisfy the brief.
-
-Show what works, what changed deliberately and what may be missing. Cite the discussion behind
-an intentional change. If there's no explanation, ask rather than inventing one. Let the person
-accept a difference, queue a revision or send it to **Start review** with both views attached.
+With **Automatic prototypes** enabled, the app looks for a clear interaction or screen in
+the extracted Post-it text. It can build one draft per note, without a manual brief or review.
+Open **Prototypes** in the linked meeting or thought. The usual [prototype checks](prototypes.md)
+apply. Photos, names and meeting transcripts are not part of the brief.
 
 ## Privacy and removal
 
@@ -191,10 +164,9 @@ that lost their evidence; don't silently attach them to similar-looking content.
 | Release                  | What someone can do                                                                                      | Test that proves it                                                                                                                                                                                          |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways.                                                       |
-| 2. Start review          | Build an agenda from open pins and linked prototypes. Resume where the team stopped.                     | Review six of 24 pins. Skip one, resolve one and stop midway. Reopen at the right pin with the skipped item still open.                                                                                      |
-| 3. Read and connect      | Review extracted pins, get a cited summary, compare wall photos and find overlooked ideas.               | Correct a misread sticky and dismiss a false link. Both choices survive a reread. A moved sticky stays unconfirmed, a cropped one isn't marked removed and an overlooked idea can join the agenda.           |
-| 4. Continue the workshop | Create a working board and rehearse a process.                                                           | Move a card, add a missing branch and replay the no-receipt scenario. The imported card still opens its original pin and the source photo is unchanged.                                                      |
-| 5. Try and compare       | Build from a note, suggest a revision and compare a version with the sketch. Add opt-in automation last. | Build without a meeting. Catch a guest path that requires sign-in and trace the revision to its sources. A failed revision leaves the previous version usable. A confidential import never triggers a build. |
+| 2. Read and connect | Correct extracted pins and compare wall photos. | A corrected sticky and a dismissed link survive a reread. |
+| 3. Continue the workshop | Create a working board and rehearse a process. | Move a card, add a missing branch and replay the no-receipt scenario. The original photo stays unchanged. |
+| 4. Automatic prototype | Try a demo generated from a Post-it. | Confirm a clear idea builds once in the parent session and a confidential import never triggers a build. |
 
 Use synthetic boards and conversations for these tests. Include glare, overlapping photos,
 illegible handwriting, two meetings with the same title and a board with no actionable idea.

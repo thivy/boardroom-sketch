@@ -8,7 +8,7 @@ export type OpenNote = (
   pin?: string,
   photo?: string,
 ) => ReactElement<Record<string, unknown>>;
-export type SaveNote = (changes: NoteChanges) => Promise<void>;
+export type SaveNote = (changes: NoteChanges, account?: string) => Promise<void>;
 export const imageUrl = (id: string, thumb = false) =>
   `/api/visual-notes/image?id=${encodeURIComponent(id)}${thumb ? "&thumb=1" : ""}`;
 const key = ["visual-notes"];

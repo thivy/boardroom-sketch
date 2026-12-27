@@ -425,17 +425,6 @@ export function Connections({
                     .join(", ")}
                   . Votes show interest, not agreement.
                 </span>
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    save({
-                      agenda: [...new Set([...note.agenda, pin.id])],
-                      pins: note.pins.map((p) => (p.id === pin.id ? { ...p, state: "open" } : p)),
-                    })
-                  }
-                >
-                  {note.agenda.includes(pin.id) ? "On agenda" : "Add to review"}
-                </Button>
               </div>
             )}
         </>

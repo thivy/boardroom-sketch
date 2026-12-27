@@ -33,8 +33,6 @@ test("visual notes retain sources across splits and lose only references when ev
       insights: [],
       retired: [],
       cards: [],
-      reviewing: null,
-      agenda: [],
       confidential: false,
       links: [
         {
@@ -46,6 +44,35 @@ test("visual notes retain sources across splits and lose only references when ev
     };
     const saved = await notes.save(capture, [{ id: "photo", data: "AQID", thumbnail: "BA==" }]);
     expect(saved?.revision).toBe(1);
+    const drawing = {
+      revision: 0,
+      pinIds: ["sticky"],
+      scene: JSON.stringify({
+        type: "excalidraw",
+        elements: [
+          {
+            type: "freedraw",
+            points: [
+              [0, 0],
+              [3, 5],
+            ],
+          },
+        ],
+      }),
+    };
+    expect(await notes.scene("photo")).toBeNull();
+    expect(await notes.saveScene("photo", drawing)).toBe(1);
+    expect(await notes.saveScene("photo", drawing)).toBeUndefined();
+    expect(await visualNotesSqlite(db).scene("photo")).toEqual({ ...drawing, revision: 1 });
+    const cleared = {
+      ...drawing,
+      revision: 1,
+      scene: JSON.stringify({ type: "excalidraw", elements: [] }),
+    };
+    expect(await notes.saveScene("photo", cleared)).toBe(2);
+    expect(await notes.saveScene("photo", { ...drawing, revision: 1 })).toBeUndefined();
+    expect(await notes.scene("photo")).toEqual({ ...cleared, revision: 2 });
+    expect((await notes.get("board"))?.revision).toBe(1);
     expect(await notes.save(capture, [])).toBeUndefined();
     const split = await housekeeping.split(second.id);
     db.prepare("UPDATE occurrences SET confidential = 1 WHERE id = ?").run(split);
@@ -77,6 +104,8 @@ test("visual notes retain sources across splits and lose only references when ev
     expect(attached?.links[0].target).toEqual({ occurrenceId: first.occurrenceId });
     expect(Array.from((await notes.image("photo", false)) ?? [])).toEqual([1, 2, 3]);
     await notes.remove("board");
+    expect(await notes.scene("photo")).toBeUndefined();
+    expect(await notes.saveScene("photo", drawing)).toBeUndefined();
     expect(await notes.image("photo", true)).toBeUndefined();
     expect(await notes.image("photo", false)).toBeUndefined();
     expect(await notes.list()).toEqual([]);

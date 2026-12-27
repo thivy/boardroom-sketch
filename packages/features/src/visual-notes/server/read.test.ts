@@ -31,8 +31,6 @@ const note: VisualNote = {
   createdAt: 1,
   confidential: false,
   tags: ["secret"],
-  agenda: [],
-  reviewing: null,
   cards: [],
   photos: [{ id: "board", caption: "Private filename.jpg", width: 100, height: 100, warnings: [] }],
   pins: [
@@ -310,7 +308,75 @@ test("paper edges correct an imprecise model box and ink does not change the sam
   expect(measured).toEqual({ x: 0.2, y: 0.2, w: 0.35, h: 0.5, paper: "#ffc95e" });
 });
 
-test("a diagram produces an explicit empty reading even if Copilot also describes a diagram node", async () => {
+const heading = {
+  type: "text",
+  x: 0.1,
+  y: 0.05,
+  w: 0.2,
+  h: 0.04,
+  angle: 0,
+  stroke: "#20285b",
+  fill: "transparent",
+  points: [],
+  text: "Customer Experience",
+};
+const smile = { ...heading, type: "illustration", x: 0.04, w: 0.05, h: 0.06, text: "" };
+
+test("board headings, sketches and illustrations survive reading and re-analysis separately from pins", async () => {
+  const jobs = background(async () => ({
+    kind: "post-its",
+    title: "Call Center Improvement",
+    marks: [
+      heading,
+      smile,
+      {
+        ...heading,
+        type: "line",
+        text: "",
+        points: [
+          { x: 0, y: 0 },
+          { x: 0.5, y: 1 },
+          { x: 1, y: 0 },
+        ],
+      },
+    ],
+    pins: [
+      { x: 0.1, y: 0.2, w: 0.1, h: 0.1, text: "Reduce wait time", votes: 0, angle: 0, next: [] },
+    ],
+    insights: [],
+  }));
+  await jobs.upload(false, ["board"]);
+  const first = await jobs.finished();
+  expect(first.photos[0].marks).toMatchObject([heading, smile, { type: "line" }]);
+  expect(first.pins.filter((p) => p.origin === "model").map((p) => p.text)).toEqual([
+    "Reduce wait time",
+  ]);
+  await jobs.again("board");
+  expect((await jobs.finished()).photos[0].marks).toEqual(first.photos[0].marks);
+});
+
+test("drawing-only photos keep artwork without creating fake Post-its", async () => {
+  const jobs = background(async () => ({
+    kind: "none",
+    title: "Customer Experience",
+    marks: [heading, smile],
+    pins: [],
+    insights: [],
+  }));
+  await jobs.upload(false, ["board"], { autoTitle: true });
+  const saved = await jobs.finished();
+  expect(saved.photos[0]).toMatchObject({ detection: "drawing", marks: [heading, smile] });
+  expect(saved.title).toBe("Customer Experience");
+  expect(saved.pins).toEqual(note.pins);
+});
+
+test("masked readings map artwork to the approved area and cannot embed original image cutouts", async () => {
+  const { send } = setup({ kind: "none", marks: [heading, smile], pins: [], insights: [] });
+  const result = await (await send()).json();
+  expect(result.marks).toMatchObject([{ type: "text", x: 0.55, y: 0.025, w: 0.1, h: 0.02 }]);
+});
+
+test("diagram nodes returned as sticky pins alone do not create false evidence", async () => {
   const jobs = background(async () => ({
     kind: "none",
     pins: [{ x: 0.2, y: 0.3, w: 0.1, h: 0.1, text: "API", votes: 0, angle: 0, next: [] }],
@@ -408,13 +474,14 @@ test("a cropped reread returns only additions and only cites surviving evidence"
     pins: [...note.pins, ...pins],
     insights: [...note.insights, ...insights],
   });
-  expect(await (await again.send()).json()).toEqual({ pins: [], insights: [] });
+  expect(await (await again.send()).json()).toEqual({ pins: [], insights: [], marks: [] });
 });
 
 test("blank boards need no actions; malformed readings are retriable, not partial writes", async () => {
   expect(await (await setup({ kind: "none", pins: [], insights: [] }).send()).json()).toEqual({
     pins: [],
     insights: [],
+    marks: [],
   });
   const invalid = setup({
     kind: "post-its",

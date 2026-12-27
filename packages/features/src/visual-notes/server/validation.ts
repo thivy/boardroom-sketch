@@ -1,4 +1,5 @@
 import { NOTE_CATEGORIES, type VisualNote } from "@app/contracts";
+import { boardMark } from "@app/agents";
 import { z } from "zod";
 
 const key = z.string().regex(/^[\w-]{1,100}$/);
@@ -41,7 +42,15 @@ const capture = z.object({
         height: id,
         analysedAt: z.int().positive().optional(),
         model: z.string().max(256).optional(),
-        detection: z.enum(["post-its", "none"]).optional(),
+        detection: z.enum(["post-its", "drawing", "none"]).optional(),
+        marks: z
+          .array(
+            boardMark
+              .safeExtend({ id: key })
+              .refine((m) => (m.type !== "line" && m.type !== "arrow") || m.points.length >= 2),
+          )
+          .max(1000)
+          .optional(),
         caption: text,
         warnings: z.array(z.object({ ...rect, message: text })).max(50),
       }),
@@ -68,8 +77,6 @@ const capture = z.object({
     z.object({ ...placed, ...paper, id: key, pinId: key.nullable(), text, next: z.array(key) }),
   ),
   retired: z.array(z.object(placed)),
-  agenda: z.array(key),
-  reviewing: key.nullable(),
 });
 const original = z
   .base64()
@@ -104,9 +111,6 @@ export function consistent(note: VisualNote, prior: VisualNote | undefined, uplo
     incoming.size === uploads.length &&
     uploads.every((id) => photos.has(id) && !before.has(id)) &&
     note.photos.every((p) => before.has(p.id) || incoming.has(p.id)) &&
-    new Set(note.agenda).size === note.agenda.length &&
-    note.agenda.every((id) => pins.has(id)) &&
-    (!note.reviewing || note.agenda.includes(note.reviewing)) &&
     note.links.every((link) => !link.pinId || pins.has(link.pinId)) &&
     [...note.pins, ...note.retired].every(
       (p) => photos.has(p.photoId) && p.x + p.w <= 1.00001 && p.y + p.h <= 1.00001,

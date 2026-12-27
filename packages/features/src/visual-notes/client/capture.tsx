@@ -119,8 +119,6 @@ export function CaptureDialog({
           photos,
           confidential: disabled,
           pins: [],
-          agenda: [],
-          reviewing: null,
           cards: [],
           insights: [],
           retired: [],
@@ -148,8 +146,8 @@ export function CaptureDialog({
           {origin?.note ? "Add photos" : "Capture a Post-it board"}
         </DialogTitle>
         <p className="text-sm text-muted-foreground">
-          Use a photo of physical sticky notes. The digital board keeps their colours and positions.
-          Whiteboard diagrams and loose writing are ignored.
+          Capture the whole board. Post-its, headings and drawings keep their positions in
+          Excalidraw. Detailed artwork may appear as a movable image.
         </p>
         {origin?.label && <p className="text-sm text-muted-foreground">Link to {origin.label}</p>}
         <FileInput
@@ -252,7 +250,7 @@ export function CaptureDialog({
             <p className="ps-6 text-xs text-muted-foreground">
               {disabled
                 ? "Photos stay on this device. Nothing is sent to Copilot."
-                : `Saving sends a full preview of each new photo to GitHub Copilot${selected ? ` as ${selected}` : " using your chosen account"} for background analysis. Originals stay on this device.`}
+                : `Saving sends a full preview of each new photo to GitHub Copilot${selected ? ` as ${selected}` : " using your chosen account"} for background analysis. With Automatic prototypes on, eligible Post-it text can also generate a demo. Originals stay on this device.`}
             </p>
           </div>
           {(error || write.error) && (

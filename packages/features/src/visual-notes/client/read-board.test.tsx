@@ -42,8 +42,6 @@ test("review local crops and masks before consent, save successes and retry only
     createdAt: 1,
     confidential: false,
     tags: [],
-    agenda: [],
-    reviewing: null,
     cards: [],
     retired: [],
     photos,
@@ -69,6 +67,7 @@ test("review local crops and masks before consent, save successes and retry only
       return Response.json({ error: "Try again" }, { status: 502 });
     return Response.json({
       pins: [{ ...pin, id: body.photoId, photoId: body.photoId, origin: "model" }],
+      marks: [],
       insights: [],
     });
   });

@@ -20,7 +20,6 @@ import {
   type TranscriptStore,
   type VisualNoteStore,
 } from "@app/contracts";
-import type { NoteDraft } from "../note-idea";
 import { automaticIdea, includesPrivateText, makeDraft, privateDetails } from "./note-build";
 import { extractHtml, namesToAvoid, problemsWith, refsIn, withoutOwnPolicy } from "./check";
 import { finishPage, originalPage } from "./page";
@@ -58,7 +57,6 @@ type Job = {
   account: Approval;
   pocId: number;
   occurrenceId: number | null;
-  draft?: NoteDraft;
   /** What to change; undefined to build from the idea. */
   request?: string;
   /** Lines that asked for the change. */
@@ -161,15 +159,16 @@ export function createWorkshop(deps: WorkshopDeps) {
     if (poc.occurrenceId !== null && !transcript) throw new Error("The meeting is gone");
     const { signal } = job.stop;
     const latest = poc.versions.find((version) => version.state === "ready");
-    const basis = job.repair?.version ?? job.draft ?? latest ?? poc.draft;
+    const basis = job.repair?.version ?? latest ?? poc.draft;
     const pins = basis?.pins ?? [];
     const speakers = transcript?.occurrence.speakers.map((speaker) => speaker.name) ?? [];
     const names = namesToAvoid(speakers);
     const { lines, idea } =
-      transcript && !job.draft && !job.repair
+      transcript && !pins.length && !job.repair
         ? await sourceOf(poc, transcript, job)
         : { lines: [], idea: undefined };
-    const retained = job.repair?.version.references ?? (job.draft ? latest?.references : undefined);
+    const retained =
+      job.repair?.version.references ?? (pins.length ? latest?.references : undefined);
     const show = (doing: string) => progress.set(poc.id, { doing, written: 0 });
 
     let brief = basis?.brief;
@@ -186,8 +185,9 @@ export function createWorkshop(deps: WorkshopDeps) {
     }
 
     const first = pins[0];
+    const { occurrenceId } = poc;
     const sensitive = first ? await privateDetails({ pins, brief }, transcripts) : undefined;
-    const automatic = first && poc.origin === "automatic" && !latest && poc.occurrenceId === null;
+    const automatic = first && poc.origin === "automatic" && !latest;
 
     async function write(doing: string, task: BuildTask) {
       signal.throwIfAborted();
@@ -195,9 +195,15 @@ export function createWorkshop(deps: WorkshopDeps) {
         const note = await deps.notes.get(first.noteId);
         if (
           !note ||
-          !(await pocs.automaticNotesSince()) ||
+          !(await settings.get()).autoPocs ||
+          occurrenceId === null ||
+          noteSessions(note).size !== 1 ||
+          !noteSessions(note).has(occurrenceId) ||
+          (await transcripts.hasLegacyRestriction({ occurrenceId })) ||
           automaticIdea(note, [])?.id !== first.pinId ||
-          note.pins.find((pin) => pin.id === first.pinId)?.text !== brief?.does[0]
+          !brief ||
+          note.pins.find((pin) => pin.id === first.pinId)?.text !== brief.does[0] ||
+          (sensitive && includesPrivateText(brief.does.join(" "), sensitive))
         )
           throw new Error("This source is no longer eligible");
       }
@@ -233,14 +239,14 @@ export function createWorkshop(deps: WorkshopDeps) {
         kind: "revise",
         brief,
         lines,
-        names: job.draft ? [] : names,
+        names: pins.length ? [] : names,
         html: originalPage(html),
         request: job.request,
       };
     } else {
       await pocs.update(poc.id, { state: "building", error: null, moved: false });
       doing = "Drawing the first version";
-      task = { kind: "build", brief, lines, names };
+      task = { kind: "build", brief, lines, names: pins.length ? [] : names };
     }
 
     const rules = { refs: [...(retained ?? lines), ...pins].map((line) => line.ref), speakers };
@@ -394,37 +400,6 @@ export function createWorkshop(deps: WorkshopDeps) {
     enqueue({ pocId, occurrenceId: poc.occurrenceId, account });
   }
 
-  async function fromNote(
-    draft: NoteDraft,
-    base?: Poc,
-    origin: Poc["origin"] = "asked",
-    expected?: Approval,
-  ) {
-    const account = expected ?? (await approval(base?.occurrenceId ?? null, draft.pins[0]?.noteId));
-    if (base && (isBusy(base.id) || base.state !== "ready"))
-      throw new WorkshopError(409, "Wait for the current build first.");
-    if (base && origin !== "asked") throw new WorkshopError(409, "A revision needs your approval.");
-    const poc =
-      base ??
-      (await pocs.create({
-        occurrenceId: null,
-        draft,
-        title: draft.brief.title,
-        ideas: [],
-        origin,
-        why: `From ${draft.pins.length === 1 ? "a pin" : `${draft.pins.length} pins`} on a visual note`,
-      }));
-    enqueue({
-      account,
-      pocId: poc.id,
-      occurrenceId: poc.occurrenceId,
-      draft,
-      request: base ? draft.brief.does[0] : undefined,
-    });
-    if (base) await pocs.update(base.id, { state: "queued", error: null });
-    return poc;
-  }
-
   // ---- building on its own ----
 
   async function mayBuildAlone(occurrenceId: number) {
@@ -524,36 +499,32 @@ export function createWorkshop(deps: WorkshopDeps) {
     );
   setInterval(() => settling.size > 0 && quietly(buildSettled()), SWEEP_MS).unref?.();
 
-  async function considerNotes() {
-    const since = await pocs.automaticNotesSince();
-    if (since === null) return;
-    const notes = (await deps.notes.list()).filter((note) => note.createdAt >= since);
-    if (!notes.length) return;
-    const existing = await pocs.list();
-    for (const note of notes) {
-      const pin = automaticIdea(note, existing);
-      if (!pin) continue;
-      const fingerprint = new Bun.CryptoHasher("sha256")
-        .update(pin.text.toLowerCase().replace(/\W+/g, " "))
-        .digest("hex");
-      const account = await approval(null, note.id);
-      if (!(await pocs.claimNoteBuild(note.id, fingerprint))) continue;
-      existing.push(
-        await fromNote(
-          makeDraft(note, [pin], {
-            goal: pin.text,
-            audience: "Someone using this screen",
-            unchanged: "The sketched layout and flow",
-          }),
-          undefined,
-          "automatic",
-          account,
-        ),
-      );
-    }
+  async function considerNote(noteId: string, expectedAccount: string) {
+    if (!(await settings.get()).autoPocs) return;
+    const note = await deps.notes.get(noteId);
+    if (!note) return;
+    const parents = noteSessions(note);
+    const [occurrenceId] = parents;
+    if (parents.size !== 1 || (await transcripts.hasLegacyRestriction({ occurrenceId }))) return;
+    const existing = await pocs.list({ occurrenceId });
+    if (existing.filter((poc) => poc.origin === "automatic").length >= MAX_AUTOMATIC) return;
+    const pin = automaticIdea(note, existing);
+    if (!pin) return;
+    const draft = makeDraft(note, pin);
+    if (includesPrivateText(pin.text, await privateDetails(draft, transcripts))) return;
+    const account = await approval(occurrenceId);
+    if (account.key !== expectedAccount) return;
+    const fingerprint = new Bun.CryptoHasher("sha256")
+      .update(`${occurrenceId}:${pin.text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")}`)
+      .digest("hex");
+    const poc = await pocs.createNoteBuild({
+      occurrenceId,
+      draft,
+      fingerprint,
+      limit: MAX_AUTOMATIC,
+    });
+    if (poc) enqueue({ account, pocId: poc.id, occurrenceId });
   }
-  const noteSweep = setInterval(() => quietly(considerNotes()), SWEEP_MS);
-  noteSweep.unref?.();
 
   const observer: IdeaObserver = {
     changed({ occurrenceId }) {
@@ -578,9 +549,7 @@ export function createWorkshop(deps: WorkshopDeps) {
   return {
     observer,
     build,
-    fromNote,
-    considerNotes,
-    stopNoteSweep: () => clearInterval(noteSweep),
+    considerNote,
     again,
     progress: (pocId: number) => progress.get(pocId),
 

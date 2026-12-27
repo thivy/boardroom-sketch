@@ -1,4 +1,4 @@
-export { region } from "./read-post-its/schema";
+export { boardMark, region } from "./read-post-its/schema";
 export type { BuildTask } from "./build-demo/prompt";
 export type { Labels, LabelledLine } from "./shared/labels";
 export type { Aliases } from "./shared/context";

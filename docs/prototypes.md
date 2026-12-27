@@ -30,20 +30,14 @@ graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build
 
 ## From a visual note
 
-A prototype can also start from one or more pins without creating a meeting. A version stores
-references to pins and discussions, not a copy of the photos. The author reviews the audience,
-goal and constraints before building. Copilot receives the brief, relative positions and flow,
-and the existing demo for a revision. Remove names and quotes from the brief before sending.
-The same checks and version history apply. Missing evidence is marked unavailable.
+After photo analysis, **Automatic prototypes** can build one draft per visual note in its
+linked meeting or thought. A concrete interaction takes priority over a named screen such as a
+dashboard. The code model gets the selected Post-it text as a brief, not the image or meeting
+transcript. The version links back to the Post-it. Find it in the session's **Prototypes** panel.
 
-**Compare with sketch** places a ready version beside the source. Select a pin and test the
-corresponding control. The app can point out a possible mismatch, but a person verifies behaviour,
-accepts a difference, proposes a revision or sends the pin to review.
-
-**Auto-build from visual notes** is separate from automatic meeting prototypes. Turning it on
-allows Copilot to use text from future notes with one clear interaction. At most one automatic
-draft is claimed per import. Linked, confidential, ambiguous and duplicate ideas are skipped.
-Revisions always require an explicit request.
+This uses the same three-per-session allowance as automatic meeting prototypes. Private,
+ambiguous and duplicate sources are skipped. Opening an old note does not start a build.
+The usual locked-frame tests and version history apply.
 
 ## Safety
 

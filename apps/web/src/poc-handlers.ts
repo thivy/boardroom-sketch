@@ -17,3 +17,4 @@ export const pocHandlers = createPocHandlers({ ...shared, workshop });
 
 // The graph tells it about new ideas; see graph-handlers.ts.
 export const pocIdeas = workshop.observer;
+export const prototypeFromNote = workshop.considerNote;

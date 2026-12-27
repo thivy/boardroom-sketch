@@ -13,7 +13,7 @@ import {
 } from "@app/ui/components/icons";
 import type { WorkshopProps } from "./workshop";
 import { Inspector, Picker } from "./workshop-layout";
-import { originalPin, reviewQuestion, type Step } from "./workshop-model";
+import { originalPin, pinQuestion, type Step } from "./workshop-model";
 import { Scene } from "./workshop-scene";
 import { chooseStep, persist, updateWorkshop, useWorkshop } from "./workshop-store";
 
@@ -177,19 +177,19 @@ export function Rehearse({ note, photo, pin, save, close }: WorkshopProps) {
             <Button
               disabled={!question.trim() || busy}
               onClick={() =>
-                persist(save, reviewQuestion(note, branch, question), {
+                persist(save, pinQuestion(note, branch, question), {
                   question: null,
-                  status: "Question pinned and added to the next review.",
+                  status: "Question pinned.",
                 })
               }
             >
-              Pin and add to next review
+              Pin question
             </Button>
           </div>
         ) : null}
         {!branch ? (
           <p className="text-xs text-muted-foreground">
-            This step has no original pin. Go back to an imported step to pin a review question on
+            This step has no original pin. Go back to an imported step to pin a question on
             the photo.
           </p>
         ) : null}

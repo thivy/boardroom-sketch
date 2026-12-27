@@ -1,12 +1,4 @@
-import type {
-  Poc,
-  PocBrief,
-  PocReference,
-  PocSuggestion,
-  PocVersion,
-  VisualNote,
-} from "@app/contracts";
-import type { Comparison, Fields, NoteOptions } from "../note-idea";
+import type { Poc, PocBrief, PocReference, PocSuggestion, PocVersion } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
 import { askForAccount } from "../../shared/client/account-need";
@@ -24,29 +16,6 @@ export type BehindPoc = {
   pins: (PocVersion["pins"][number] & { label: string | null; lost: boolean })[];
   quotes: (PocReference & { speakerId: string; speaker: string; text: string; saidAt: number })[];
 };
-
-type NoteAction =
-  | { action: "automatic"; on: boolean }
-  | { action: "dismiss"; pinId: string; pocId: number }
-  | ({ action: "compare"; pocId: number } & Omit<Comparison, "noteId">)
-  | ({ action: "build"; pinIds: string[]; pocId?: number; baseId?: number } & Fields);
-
-export function useNotePocs(note: VisualNote) {
-  const client = useQueryClient();
-  const options = useQuery({
-    queryKey: ["pocs", "notes", note.id],
-    queryFn: () => request<NoteOptions>(`/api/pocs/notes?noteId=${encodeURIComponent(note.id)}`),
-  });
-  const submit = useMutation({
-    mutationFn: (action: NoteAction) =>
-      request(
-        "/api/pocs/notes",
-        jsonRequest("POST", { noteId: note.id, revision: note.revision, ...action }),
-      ),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["pocs"] }),
-  });
-  return { options, submit };
-}
 
 export function hasNote(poc: Poc) {
   return !!poc.draft || poc.versions.some((version) => version.pins.length > 0);
