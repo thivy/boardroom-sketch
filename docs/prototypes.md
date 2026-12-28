@@ -4,17 +4,30 @@ How an idea from a meeting becomes a small app people can click, and what keeps 
 `packages/features/src/pocs`, stored by `packages/storage-sqlite/src/pocs.ts` and wired in
 `apps/web/src/poc-handlers.ts`.
 
+[Follow prototype discovery in the interactive agent guide](meeting-graph-flow.html#prototype-discovery).
+
 ```
 graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build ─▶ server check ─▶ opened unseen ─▶ ready
                                                              ▲            │                │
                                                              └────────── one repair ◀──────┘
 ```
 
-- **Worth it?** A small call judges new and changed proposals, and actions such as "let's mock that up", from the
-  conversation around them. `strong` ones are built by themselves, up to three a meeting. `possible` ones get a
-  button. Automatic building needs the live graph's consent and the automatic building setting.
-  Items restricted in earlier versions remain excluded.
-- **The same idea again** becomes part of the prototype there is, which then says the idea has moved on.
+- **Candidate selection.** With Automatic prototypes enabled and live analysis consent recorded, the app
+  reviews the current graph four seconds after the last accepted live change. Older restricted meetings
+  are excluded. New or changed proposals qualify. An action qualifies only if its title contains `mock`,
+  `prototype`, `wireframe`, `sketch`, `demo`, `proof of concept` or `poc` (whole words, case-insensitive).
+  Dropped items and ideas already linked to a prototype are excluded.
+- **Assessment.** One Assess idea call receives the candidates together. For each, it gets the title,
+  status and up to the first 14 caption lines from the combined windows around its quotes (three lines
+  before through fourteen after). It also gets existing prototype titles and IDs. The server remembers
+  the item revision it assessed in memory; more captions alone do not change that revision.
+- **Result.** A concrete interaction with enough detail and either a request to see it or follow-up from
+  others can earn `strong`. A thinner screen idea earns `possible` and can be built manually. `no` stays
+  out of the suggestions list. A `strong` or `possible` match to an existing prototype links the idea
+  there instead and marks it as changed.
+- **Queue.** Every 15 seconds the app checks for strong ideas unchanged for at least 45 seconds.
+  Successful Wrap up or a completed saved build triggers assessment and skips the wait. At most three
+  prototypes per meeting are built automatically, including those from visual notes.
 - **Built one at a time,** with its own limit of 60 model calls a meeting, so it never slows down a recording or
   uses up the graph's share.
 - **One approved account per job.** The queue keeps the account identity, not its token. Before each brief,

@@ -9,7 +9,8 @@ caption lines → turns → Triage → known topic or theme discovery → select
                  checked graph changes → periodic Connect → final Wrap up and summary
 ```
 
-The [Agent Board](agent-board.md) schedules live work and tracks saved builds. The
+The [Agent Board](agent-board.md) schedules live work and tracks saved builds. See the
+[agent flow diagram](meeting-graph-flow.html#agent-flow) and [parallel timing example](meeting-graph-flow.html#schedule). The
 [Agent activity dropdown](agent-island.md) counts running agents by role without making extra model calls.
 `GET /api/agent-board?occurrence=<id>` returns the active snapshot. `POST` to that same URL
 with JSON `{ "id": <assignment id> }` retries one failed assignment after account and consent checks.
@@ -42,8 +43,9 @@ seconds or 1,200 characters. Only finished turns go on, and a line that has been
 ## Shared meeting context
 
 Features supply approved turns and graph records, not formatted prompts. Each agent builds its request
-and returns local labels for verification. The same request timeout applies to cancellation and the SDK:
-30 seconds for Triage, 120 for Extract and 180 for Connect and Wrap up.
+and returns local labels for verification. The SDK timeouts are 30 seconds for Triage, 120 for Extract
+and 180 for Connect and Wrap up. The live board gives Triage a shorter 12-second deadline before
+falling back to general Extract. This is not a timer to collect a batch.
 
 Triage, Extract, Connect and Wrap up use fresh Copilot sessions. Each call looks up the current graph
 version for this sitting, not other meetings or chat history. Words in recent turns are matched against
@@ -57,14 +59,15 @@ where available. Connect and Wrap up also consider the remaining items within th
 
 ## Triage
 
-Runs on every finished turn, beside everything else, and **only advises**. Input: the turn, the two before
+Normally runs once per finished turn. Its checked verdict routes that turn, not the entire queue. Input: the turn, the two before
 it, up to 1,500 characters of background without item IDs, and one line for each open thread (open questions, tentative or challenged decisions, pending actions,
 contested claims). Output: `route` (`extract_now` | `batch` | `skip`), `expects`, `touches` (only threads it
 was shown) and `wakeConnect`.
 
 - Code holds it to rules: a reply to a question, or a turn touching an open thread, is never skipped.
-- It fails open: a failed, late or malformed verdict means the turn goes to Extract like any other.
-- At most 2 calls run at once and at most 6 wait; the rest go on without a verdict.
+- A timeout or malformed verdict falls back to general Extract. An account failure does not authorise another call.
+- Two Triage slots are shared across the board. When a graph already has eight queued or running
+  Triage assignments, its next turn goes directly to general Extract.
 - Every verdict is logged with the model and the time it took.
 - Both `extract_now` and `batch` can start immediately; `skip` removes the turn from Extract (it stays in the
   transcript); `wakeConnect` brings the next Connect forward.
@@ -106,7 +109,9 @@ Transient extraction failures get two attempts; failed assignments remain on the
 
 ## Connect
 
-Looks across the conversation followed so far and the whole graph after four extracted turns or a Triage request, for
+Once a turn's jobs settle, Connect can run after four turns with work beyond Triage or on an early Triage request.
+Two specialists on one turn count once. Only one Connect runs per recording at a time, while other turns
+can continue. It looks across the conversation followed so far and the whole graph for
 what each part missed by itself: answers to earlier questions, objections, changes of mind, owners named
 later, duplicates and items without a topic. It proposes the same kinds of change through the same checks.
 What it works out by itself is
@@ -134,10 +139,10 @@ analysis switch or waiting for playback. **Import only** makes no model calls.
 run only when pressed.
 
 - Every recording in the occurrence is read in order, and lines Teams repeated after a restart are dropped.
-- Turns go through the same Extract in batches of up to 8 turns or 6,000 characters, with Connect after every
-  sixth and Wrap up at the end. There is no Triage: with nobody waiting it would cost more than it saves.
-- The version before stays in use until the new one is complete. Stopping, or a build that fails, leaves it as
-  it was.
+- Turns go through general Extract one batch at a time (up to 8 turns, targeting 6,000 characters).
+  Connect runs after every sixth batch if at least two batches remain. Wrap up runs last. There is no Triage.
+- The previous version stays in use during the build. A stopped or failed build preserves a populated
+  previous graph; otherwise the app can keep partial results.
 - What a person changed, confirmed or removed goes into the new version first. The model sees those items as
   already there, and nothing it does can change them.
 - `POST /api/graph/build { occurrenceId }` starts one, `DELETE ?occurrence=<id>` stops it, `PUT /api/graph

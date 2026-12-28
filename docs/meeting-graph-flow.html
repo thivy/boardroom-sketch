@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>From transcript to meeting map · Boardroom Sketch</title>
+  <title>Meeting graph flow · How agents work together · Boardroom Sketch</title>
   <script>
     (() => {
       const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
@@ -88,15 +88,60 @@
     section { margin-top:44px; scroll-margin-top:16px }
     .map, article, details { border:1px solid var(--cp-border); border-radius:16px; background:var(--cp-surface) }
     .map { margin:28px 0 0; padding:24px; background:var(--cp-bg-elevated) }
-    .rail { display:grid; grid-template-columns:repeat(6,1fr); gap:24px; list-style:none; margin:0; padding:0 }
-    .rail li { position:relative }
-    .rail li:not(:last-child)::after { content:"→"; position:absolute; left:100%;width:24px;top:calc(50% - 14px);text-align:center;color:var(--cp-text-soft) }
-    .rail a { display:block; border:1px solid var(--cp-border); border-radius:10px; background:var(--cp-surface); color:var(--cp-text); text-decoration:none; padding:12px 14px; height:100% }
-    .rail small {display:block;margin-bottom:4px}
-    .rail a:hover { background:var(--cp-accent-soft); border-color:var(--cp-accent) }
-    .rail a:hover {text-decoration:underline}
-    .map p {margin-top:16px; font-size:.92rem}
-    .map p+p {margin-top:6px}
+    #agent-flow {margin-top:28px}
+    .board {margin:0;padding:clamp(14px,2.5vw,28px);font-size:.94rem}
+    .board figcaption,.board-key,.capacity {display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+    .board figcaption {justify-content:space-between}
+    .board h2 {margin:0;font-size:1.4rem}
+    .board-key {font-size:.83rem}
+    .board-key span::before {content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--cp-border-strong)}
+    .board-key .ai::before {background:var(--cp-link)}
+    .board-key .serial::before {background:var(--cp-accent)}
+    .capacity {margin:16px 0 24px;gap:8px}
+    .capacity span {display:flex;align-items:center;gap:10px;flex:1 1 180px;padding:8px 14px;background:var(--cp-surface);border-radius:10px}
+    .capacity b {font:500 1.55rem/1.2 Georgia,serif;color:var(--cp-accent)}
+    .sequence,.split,.reviews {display:grid;align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+    .node {position:relative;display:grid;place-content:center;gap:3px;padding:11px 12px;border-radius:10px;background:var(--cp-surface);box-shadow:inset 0 0 0 1px var(--cp-border);text-align:center;line-height:1.35}
+    .node.ai {background:color-mix(in srgb,var(--cp-link) 9%,var(--cp-surface));box-shadow:inset 0 3px var(--cp-link)}
+    .node.serial {background:var(--cp-accent-soft);box-shadow:inset 0 3px var(--cp-accent)}
+    .node a {color:var(--cp-text);text-decoration:none}
+    .node a:hover {text-decoration:underline}
+    .node span,.split p,.reviews p,.board-note {font-size:.87rem;color:color-mix(in srgb,var(--cp-text) 80%,var(--cp-bg))}
+    .sequence > .node:not(:last-child)::after {content:"→";position:absolute;left:100%;width:32px;top:50%;transform:translateY(-50%);color:var(--cp-text-soft);font-size:1.25rem}
+    .fork-label {margin:16px 0 0;text-align:center}
+    .split {position:relative;gap:16px;padding:22px 0;margin:0}
+    .split::before,.split::after {content:"";position:absolute;left:calc(100% / 6 - 5px);right:calc(100% / 6 - 5px);border:solid var(--cp-border-strong);height:10px}
+    .split::before {top:7px;border-width:1px 1px 0;border-radius:7px 7px 0 0}
+    .split::after {bottom:7px;border-width:0 1px 1px;border-radius:0 0 7px 7px}
+    .lane {display:flex;flex-direction:column;gap:8px;position:relative;text-align:center;padding:14px;background:var(--cp-surface-soft);border-radius:12px}
+    .lane:nth-child(2)::before,.lane:nth-child(2)::after {content:"";position:absolute;left:50%;height:22px;border-left:1px solid var(--cp-border-strong)}
+    .lane:nth-child(2)::before {bottom:100%}
+    .lane:nth-child(2)::after {top:100%}
+    .verdicts::after,.verdicts .lane:nth-child(2)::after {display:none}
+    .verdicts {padding-bottom:0}
+    #prototype-discovery .board,#prototype-discovery .sequence {margin-top:18px}
+    .lane h3 {font-size:1.05rem;margin:0}
+    .lane h3 + p {margin-top:6px}
+    .lane .steps {display:grid;gap:8px;margin-top:auto}
+    .lane p {line-height:1.4}
+    .lane blockquote {margin:auto;padding:14px 8px;font:italic 1.05rem/1.42 Georgia,serif;text-wrap:balance}
+    .lane .together {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+    .together .node {height:100%;padding-inline:4px}
+    .together b {color:var(--cp-text-soft)}
+    .reviews {grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+    .reviews > div {display:grid;align-content:start;gap:8px}
+    .reviews small {text-align:center}
+    .board-note {margin-top:14px}
+    .schedule {display:grid;grid-template-columns:7rem repeat(10,minmax(0,1fr));gap:5px 3px;margin:16px 0;font-size:.86rem;line-height:1.25}
+    .schedule > b {align-self:center;font-weight:600}
+    .bar {padding:9px 3px;border-radius:6px;text-align:center;background:color-mix(in srgb,var(--cp-link) 13%,var(--cp-surface));font-weight:600}
+    .bar.write {background:var(--cp-accent-soft);color:var(--cp-accent)}
+    .schedule-scroll {overflow-x:auto;scrollbar-width:thin}
+    .schedule-scroll:focus-visible {outline-offset:-3px}
+    #schedule .schedule {min-width:770px}
+    #schedule {margin-top:24px}
+    #schedule h3 {margin:0 0 4px}
+    #schedule p {font-size:.93rem}
     .rows { list-style:none; margin:0; padding:0 }
     .rows li {display:grid; grid-template-columns:40px minmax(0,1.15fr) minmax(0,1fr); gap:20px; padding:24px 12px; border-top:1px solid var(--cp-border-strong); scroll-margin-top:12px}
     .rows li:target {background:var(--cp-accent-soft);border-color:var(--cp-accent)}
@@ -132,7 +177,7 @@
     .trace-title strong {font-size:1.05rem}
     .trace-layout {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr)}
     .diagram {display:flex;flex-direction:column;background:var(--cp-bg-elevated);padding:20px;gap:16px}
-    #states {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-content:start;margin:auto 0;padding:0;list-style:none}
+    #states {--columns:3;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:28px;align-content:start;margin:auto 0;padding:0;list-style:none}
     #states li {position:relative;min-width:0}
     [data-agent] {--cp-role:var(--cp-text-soft);--cp-role-ink:color-mix(in srgb,var(--cp-role) 54%,var(--cp-text))}
     [data-agent="Triage"] {--cp-role:var(--cp-accent)}
@@ -145,11 +190,10 @@
     [data-agent="Write brief"] {--cp-role:oklch(from var(--cp-accent) l c 335)}
     [data-agent="Build demo"] {--cp-role:oklch(from var(--cp-accent) l c 215)}
     [data-agent="Ask"] {--cp-role:var(--cp-success)}
-    .state {width:100%;height:100%;display:grid;gap:4px;align-content:center;text-align:left;padding:10px 12px;border-color:var(--cp-border);font-size:.97rem;box-shadow:inset 4px 0 var(--cp-role);background:color-mix(in srgb,var(--cp-role) 7%,var(--cp-surface))}
+    .state {width:100%;height:100%;display:grid;gap:4px;align-content:center;text-align:left;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border-color:var(--cp-border);font-size:.97rem;box-shadow:inset 4px 0 var(--cp-role);background:color-mix(in srgb,var(--cp-role) 7%,var(--cp-surface))}
     .state span {font-size:.78rem;font-weight:500;color:color-mix(in srgb,var(--cp-text) 79%,var(--cp-bg))}
     .state b {font:600 .73rem Consolas,"Courier New",Courier,monospace;letter-spacing:.04em;color:var(--cp-text-soft)}
-    .state b,#stepLabel,#inspect dt,.rail small,.rows li>small {color:var(--cp-role-ink)}
-    .rail [data-agent] a {border-top:3px solid var(--cp-role)}
+    .state b,#stepLabel,#inspect dt,.rows li>small {color:var(--cp-role-ink)}
     .rows li:target {background:color-mix(in srgb,var(--cp-role) 8%,var(--cp-bg));border-color:var(--cp-role)}
     .state:hover:not(:disabled) {border-color:var(--cp-role);background:color-mix(in srgb,var(--cp-role) 13%,var(--cp-surface))}
     .state.done {border-color:var(--cp-border-strong)}
@@ -177,7 +221,7 @@
     .transport output {font:600 .85rem Consolas,monospace;min-width:65px;text-align:center}
     .transport label {margin-left:auto}
     .hint {padding:12px 20px;font-size:.85rem}
-    .fork {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 16px 16px;background:var(--cp-bg-elevated)}
+    .fork {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 16px 16px;background:var(--cp-bg-elevated)}
     .fork button {display:grid;text-align:left;gap:4px;align-content:start;border-color:var(--cp-border)}
     .fork button[aria-pressed=true] {border-color:var(--cp-accent);background:var(--cp-accent-soft)}
     .fork span {font-weight:400;font-size:.85rem}
@@ -196,39 +240,48 @@
       .diagram,.toolbar,.transport,#inspect {padding:12px}
       .toolbar label,.toolbar select {width:100%}
       .state {padding:8px;font-size:.88rem}
-      #states {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+      #states {--columns:2;gap:22px 28px}
       .down .wire {height:22px}
       .transport button {padding:8px}
       .transport input {order:5;flex-basis:100%}
       .hint {padding:0 12px 12px}
       .trace-title {padding:12px}
-      .fork {grid-template-columns:1fr}
       .transport {position:sticky;top:0;z-index:1;background:var(--cp-surface)}
       #simulator {overflow:clip}
     }
     @media(prefers-reduced-motion:reduce){.wire.pulse::after {display:none}}
     @media(max-width:880px){
-      .rail {grid-template-columns:repeat(3,1fr); gap:16px 24px}
-      .rail li:nth-child(3)::after {display:none}
+      .split {grid-template-columns:1fr;gap:8px;padding:14px 0}
+      .split::before,.split::after,.lane:nth-child(2)::before,.lane:nth-child(2)::after {display:none}
+      .lane {display:grid;grid-template-columns:1fr 1fr;text-align:left;align-items:center;gap:4px 14px}
+      .lane .steps {margin:0;text-align:center}
+      .lane blockquote {padding:10px 0 0}
+      .fork {grid-template-columns:repeat(2,minmax(0,1fr))}
       .series {grid-template-columns:1fr 1fr}
       .result {grid-column:1/-1}
     }
     @media(max-width:640px){
-      .pair,.series,.rail {grid-template-columns:1fr;gap:12px}
+      .pair,.series,.reviews,.sequence,.fork {grid-template-columns:1fr;gap:12px}
       .map,article {padding:16px}
-      .rail a {display:flex;align-items:center;gap:16px;padding:8px 12px}
-      .rail small {margin:0}
-      .rail li::after {display:none}
+      .sequence {gap:26px}
+      .sequence > .node:not(:last-child)::after {content:"↓";left:50%;top:100%;transform:translateX(-50%);line-height:26px}
+      .lane {display:flex;text-align:center;align-items:stretch;gap:8px}
+      .capacity {display:grid;align-items:stretch;grid-template-columns:repeat(3,1fr);margin:12px 0 18px;gap:4px}
+      .capacity span {display:grid;align-content:start;gap:2px;padding:8px 4px;text-align:center;font-size:.8rem}
       .rows li {grid-template-columns:24px minmax(0,1fr);gap:12px;padding:20px 0}
       .example {grid-column:2}
       nav {gap:12px}
+    }
+    @media(max-width:380px){
+      #states {--columns:1}
     }
     @media print {
       #simulator {display:none}
       nav,footer a {display:none}
       main {width:100%;padding:0}
       body {font-size:10pt}
-      .rows li,article,.map,.series {break-inside:avoid}
+      .rows li,article,.map,.series,#schedule {break-inside:avoid}
+      #schedule .schedule {min-width:0;font-size:8pt}
       .rows li {padding:12px 0}
       section {margin-top:20px}
       h2 {break-after:avoid}
@@ -253,10 +306,115 @@
     </nav>
   </header>
   <nav aria-label="Guide sections" style="margin-top:20px;font-size:.875rem">
-      <a href="#simulator">State diagram</a><a href="#memory">Session memory</a><a href="#live">Live flow</a><a href="#parallel">Parallel work</a><a href="#themes">Themes</a>
+      <a href="#agent-flow">Agent flow</a><a href="#schedule">Parallel timing</a><a href="#saved">Saved builds</a><a href="#simulator">Simulator</a><a href="#memory">Session memory</a><a href="#live">Walkthrough</a><a href="#parallel">Other agents</a><a href="#prototype-discovery">Prototype discovery</a><a href="#themes">Themes</a>
   </nav>
-  <h1>From transcript to meeting map</h1>
-  <p class="intro"><strong>Topics come before themes.</strong> The app finds topics and the ideas discussed under them in the same pass. Later, it looks for patterns across meetings in a recurring series.</p>
+  <h1>How the agents work together</h1>
+  <p class="intro">The app saves each caption first. While people keep talking, agents can read different turns at once or work on the same topic together. Only the final checks and writes take turns.</p>
+
+  <section id="agent-flow" aria-labelledby="agent-flow-title">
+    <figure class="map board">
+      <figcaption>
+        <h2 id="agent-flow-title">Live Agent Board</h2>
+        <div class="board-key"><span class="ai">Model call</span><span>Local step</span><span class="serial">One at a time</span></div>
+      </figcaption>
+      <div class="capacity" aria-label="Default capacity across the whole board">
+        <span><b>2</b> Triage slots</span><span><b>4</b> Shared workers</span><span><b>1</b> Commit at a time</span>
+      </div>
+      <div class="sequence">
+        <div class="node"><a href="#save">Save &amp; group</a><span>Captions → finished turns</span></div>
+        <div class="node ai"><a href="#triage">Triage each turn</a><span>Signals + open threads</span></div>
+        <div class="node"><strong>Choose a route</strong><span>Skip? Keep the words and stop here.</span></div>
+      </div>
+      <p class="fork-label"><strong>Otherwise, follow one path per turn</strong> ↓</p>
+      <div class="split">
+        <div class="lane">
+          <div>
+            <h3>One known topic</h3>
+            <p>All named threads point to one topic. Start one or two specialists directly.</p>
+            <blockquote>“We’ve decided on mobile, but coverage is unreliable.”</blockquote>
+          </div>
+          <div class="steps">
+            <div class="together">
+              <div class="node ai"><strong>Decision</strong></div><b>+</b><div class="node ai"><strong>Risk</strong></div>
+            </div>
+            <p>Example: two calls in parallel</p>
+          </div>
+        </div>
+        <div class="lane">
+          <div>
+            <h3>No linked thread</h3>
+            <p>Clear signals, but no topic yet.</p>
+          </div>
+          <div class="steps">
+            <div class="node ai"><strong>Theme discovery</strong><span>Extract proposes a topic</span></div>
+            <div class="node"><strong>↓ Reuse or create topic</strong><span>Local check · no AI call</span></div>
+            <div class="node ai"><strong>↓ Selected specialists</strong><span>One or two calls per turn</span></div>
+          </div>
+        </div>
+        <div class="lane">
+          <div>
+            <h3>Unclear or mixed</h3>
+            <p>Conflicting topics, unsupported signals or more than two roles.</p>
+            <blockquote>“Correction: I meant desktop, not mobile.”</blockquote>
+          </div>
+          <div class="steps">
+            <div class="node ai"><a href="#extract">General Extract</a><span>One call for topics and items</span></div>
+            <p>Also the fallback if discovery has no single usable candidate.</p>
+          </div>
+        </div>
+      </div>
+      <div class="node serial"><a href="#check">Verify &amp; commit each result separately</a>
+        <span>Re-read the latest graph → check quotes, references and human edits → save accepted changes and any next jobs together.</span>
+      </div>
+      <div class="reviews">
+        <div>
+          <small>While recording ↻</small>
+          <div class="node ai"><a href="#connect">Connect</a><span>After four turns with follow-up work, or an early request from Triage.</span></div>
+          <p>One Connect at a time per recording. New turns can still run. Its proposals go back through the same checks.</p>
+        </div>
+        <div>
+          <small>When recording ends ↓</small>
+          <div class="node ai"><a href="#wrap">Wrap up</a><span>Finish the last turn and wait for outstanding board work for this recording first.</span></div>
+          <p>Review the saved transcript and graph. The app checks the proposals and shows the summary alongside the graph’s outcomes.</p>
+        </div>
+      </div>
+      <p class="board-note"><strong>What shares the four workers?</strong> Discovery, local topic matching, specialists, general extraction, Connect, Wrap up and saved builds. The two Triage slots are separate. With live analysis off, recording stays local and none of these live jobs start.</p>
+    </figure>
+
+    <div id="schedule">
+      <h3>Two turns in flight</h3>
+      <p>Read left to right. Overlapping bars can run together. This is one possible order, not measured latency.</p>
+      <div class="schedule-scroll" tabindex="0" role="region" aria-label="Parallel example, scroll horizontally on smaller screens">
+        <div class="schedule" role="img" aria-label="Turn A starts Triage, then Decision and Risk run together. Turn B overlaps with A, discovers a topic, then starts Action before Risk finishes. The app commits Decision, Topic, Risk and Action separately.">
+          <b style="grid-area:1/1/3">A · Known</b>
+          <span class="bar" style="grid-area:1/2/3/4;align-content:center">Triage</span>
+          <span class="bar" style="grid-area:1/4/2/6">Decision</span>
+          <span class="bar" style="grid-area:2/4/3/10">Risk</span>
+          <b style="grid-area:3/1">B · New</b>
+          <span class="bar" style="grid-area:3/3/4/5">Triage</span>
+          <span class="bar" style="grid-area:3/5/4/7">Discovery</span>
+          <span class="bar" style="grid-area:3/8/4/11">Action</span>
+          <b style="grid-area:4/1">Graph writes</b>
+          <span class="bar write" style="grid-area:4/6/5/7">Decision</span>
+          <span class="bar write" style="grid-area:4/7/5/8">Topic</span>
+          <span class="bar write" style="grid-area:4/10/5/11">Risk</span>
+          <span class="bar write" style="grid-area:4/11/5/12">Action</span>
+        </div>
+      </div>
+      <p><strong>B waits for its own topic, not for A’s Risk result.</strong> Workers claim assignments, not entire cards. If 20 discovery jobs are ready and all four workers are free, four can start and 16 wait. A ready specialist can start before the remaining discoveries.</p>
+    </div>
+  </section>
+
+  <section id="saved">
+    <small>Saved transcript · One batch at a time</small>
+    <h2>Rebuilds run in order</h2>
+    <div class="sequence">
+      <div class="node"><strong>New graph version</strong><span>Group the saved turns. Skip Triage.</span></div>
+      <div class="node ai"><strong>Extract → check → repeat</strong><span>Each batch sees the previous writes. Connect after every sixth batch if at least two remain.</span></div>
+      <div class="node ai"><strong>Wrap up → check → publish</strong><span>A completed build becomes current. Then notify the other agents.</span></div>
+    </div>
+    <p class="board-note"><strong>Example:</strong> nine short turns → Extract turns 1–8 → Extract turn 9 → Wrap up. Three calls before retries or follow-up work. Each batch holds up to eight turns and targets 6,000 characters. Other meetings can use free workers at the same time.</p>
+  </section>
 
   <section id="simulator" aria-label="Interactive state diagram" hidden>
     <div class="toolbar">
@@ -278,7 +436,7 @@
         <ol id="states" aria-label="Select a state to inspect it"></ol>
         <div class="legend" id="agents" role="group" aria-label="Agents in this scenario"></div>
       </div>
-      <div id="inspect" aria-live="polite" aria-atomic="true">
+      <div id="inspect" tabindex="-1" aria-live="polite" aria-atomic="true">
         <small id="stepLabel"></small>
         <h3 id="stage"></h3>
         <p id="why"></p>
@@ -290,13 +448,14 @@
         </dl>
       </div>
     </div>
-    <p class="fork-title">Explore a Triage branch · select an example to start at the verdict</p>
+    <p class="fork-title">Choose a live route to start at the Triage verdict</p>
     <div class="fork">
-      <button type="button" data-route="extract_now"><b>Extract now →</b><span>Decision, commitment, correction or reversal</span></button>
-      <button type="button" data-route="batch"><b>Batch →</b><span>Agreement, objection, fact, question, answer, risk or intention</span></button>
-      <button type="button" data-route="skip"><b>Skip →</b><span>Greeting, small talk, filler or call setup</span></button>
+      <button type="button" data-route="known"><b>Known topic →</b><span>Decision and Risk together</span></button>
+      <button type="button" data-route="discover"><b>Discover topic →</b><span>Find a topic before Question</span></button>
+      <button type="button" data-route="general"><b>General Extract →</b><span>A correction needs a broader read</span></button>
+      <button type="button" data-route="skip"><b>Skip →</b><span>Keep the transcript only</span></button>
     </div>
-    <p class="hint">Colour identifies the agent, not the session. Grey steps run in the app. Each AI number is a fresh session; Chat A is persistent. This offline simulation shows parallel work one event at a time.</p>
+    <p class="hint">Each AI number is a fresh session. Two numbers on one step mean parallel calls. Grey steps run locally; Chat A can resume. This offline simulation illustrates possible results, not live agent activity.</p>
   </section>
 
   <section id="memory">
@@ -310,19 +469,6 @@
     </div>
     <p class="hint" style="padding:12px 0 0">“Not reused” describes how the app handles a session. Disconnecting is not a guarantee that a provider or runtime deletes all data.</p>
   </section>
-
-  <div class="map">
-    <ol class="rail" aria-label="Select a step to see the example">
-      <li data-agent="App"><a href="#save"><small>01</small>Save &amp; group</a></li>
-      <li data-agent="Triage"><a href="#triage"><small>02</small>Triage</a></li>
-      <li data-agent="Extract"><a href="#extract"><small>03</small>Extract</a></li>
-      <li data-agent="App"><a href="#check"><small>04</small>Verify &amp; apply</a></li>
-      <li data-agent="Connect"><a href="#connect"><small>05</small>Connect</a></li>
-      <li data-agent="Wrap up"><a href="#wrap"><small>06</small>Wrap up</a></li>
-    </ol>
-    <p><strong>During the meeting:</strong> new turns keep entering the flow. Triage advises in parallel. Extract and Verify repeat for each batch. Connect periodically revisits the map.</p>
-    <p><strong>When the meeting ends:</strong> Wrap up reviews the result. <a href="#themes">Theme detection</a> is a separate step for recurring meetings.</p>
-  </div>
 
   <section id="live">
     <small>One meeting · Illustrative transcript</small>
@@ -343,7 +489,8 @@
       <li id="triage" data-agent="Triage">
         <small>02</small>
         <div><h3>Decide what needs attention</h3>
-          <p>Triage looks at the turn, recent context and open items. It recommends <strong>extract now</strong>, <strong>batch</strong> or <strong>skip</strong>. Extraction doesn’t wait for a late recommendation. A skipped turn stays in the transcript.</p>
+          <p>Triage sees the turn, up to two previous turns and open threads. The board checks its verdict. A reply to a question or a turn touching an open thread cannot be skipped. Both <strong>extract_now</strong> and <strong>batch</strong> can dispatch immediately. Neither waits for other turns.</p>
+          <p>At eight queued or running Triage jobs on this graph, the next turn bypasses Triage for general Extract. A timeout or malformed response also falls back to Extract. Account and consent checks still apply.</p>
         </div>
         <div class="example"><small>Possible routing</small>
           <p>“Thanks, everyone” can be skipped. Sam’s question goes forward. A short reply like “I will” can matter because it answers that question.</p>
@@ -351,9 +498,9 @@
       </li>
       <li id="extract" data-agent="Extract">
         <small>03</small>
-        <div><h3>Extract topics and items together</h3>
-          <p>Copilot reads up to <strong>8 turns</strong> at a time. The app normally waits up to <strong>12 seconds</strong> to fill a batch. It supplies existing topics, relevant items and previous turns so the model can reuse what is already on the map.</p>
-          <p>Items can be proposals, decisions, actions, questions, risks, claims, constraints or named entities.</p>
+        <div><h3>Choose the smallest useful set of calls</h3>
+          <p>Triage’s signals select at most two distinct roles: <strong>Action</strong> for commitments or intentions, <strong>Decision</strong> for decisions, <strong>Question</strong> for questions or answers, <strong>Risk</strong> for risks and <strong>Idea</strong> for facts. Repeated signals for the same role need only one call.</p>
+          <p>These are focused <strong>Extract</strong> calls, not five extra models. Risk also covers constraints; Idea covers proposals, claims and entities. The live <strong>Theme</strong> job uses Extract to propose a topic. The <strong>Topic</strong> job matches its title locally and keeps the evidence. Neither runs the cross-meeting Find themes agent.</p>
         </div>
         <div class="example"><small>Proposed map</small>
           <p><strong>Topic:</strong> Guest checkout</p>
@@ -365,7 +512,7 @@
       <li id="check" data-agent="App">
         <small>04</small>
         <div><h3>Check the evidence and update the map</h3>
-          <p>Copilot proposes changes. The app checks the quoted words against the transcript, validates references and enforces status rules before saving changes. The map is a graph: items are <strong>nodes</strong> and their relationships are <strong>edges</strong>.</p>
+          <p>Model calls run outside the database transaction. Before writing, the app checks the account, graph version, assignment, quotes, references and status rules. It rejects stale edits and can requeue work for a revised topic. An eligible transient failure gets one retry without rerunning successful siblings.</p>
         </div>
         <div class="example"><small>Why the distinction matters</small>
           <p>“Could we” is not an agreement. “Who will test” does not name an owner. The app won’t turn an unowned task into a commitment.</p>
@@ -374,7 +521,7 @@
       <li id="connect" data-agent="Connect">
         <small>05</small>
         <div><h3>Connect later answers to earlier questions</h3>
-          <p>Normally after every <strong>four live extractions</strong>, or sooner at Triage’s request, Copilot reviews the conversation so far against the graph. It looks for answers, owners, dependencies, objections, reversals and duplicates. The app checks those changes too.</p>
+          <p>After a turn’s jobs settle, the app checks whether Connect is due. Four turns with work beyond Triage, or a Triage request, can trigger it. Two specialists on one turn count as one turn. Connect looks for answers, owners, dependencies, objections, reversals and duplicates.</p>
         </div>
         <div class="example">
           <time>09:14 · Jo</time><blockquote>“I’ll test guest checkout on mobile by Friday.”</blockquote>
@@ -385,7 +532,7 @@
       <li id="wrap" data-agent="Wrap up">
         <small>06</small>
         <div><h3>Review the final outcome</h3>
-          <p>After recording ends, Wrap up checks what was settled, fills important gaps, merges duplicates and writes a short summary. The decision, action and open-item lists come from the graph. People’s corrections take priority over AI suggestions.</p>
+          <p>Once the recording’s queued and running assignments finish, Wrap up reviews the transcript, including skipped turns, within its context limit. It proposes corrections and a short summary. The lists come from the checked graph. A failed job can leave incomplete coverage; people’s corrections take priority.</p>
         </div>
         <div class="example">
           <time>09:22 · Maya</time><blockquote>“We’ve decided to pilot guest checkout on mobile. Desktop is still open.”</blockquote>
@@ -396,16 +543,76 @@
   </section>
 
   <section id="parallel">
-    <small>Branches from the live map</small>
-    <h2>What else happens as the graph changes?</h2>
+    <small>Outside the four-worker pool</small>
+    <h2>Which agents run independently?</h2>
+    <p>Accepted live changes notify two independent services. Both also hear when Wrap up succeeds or a saved build finishes. The board does not wait for either service. <strong>Agent activity</strong> counts running board assignments for the displayed graph version, not every Copilot call in the app.</p>
     <div class="pair">
-      <article><small>Earlier meetings</small><h3>Match a returning topic</h3>
-        <p>When a topic appears, the app checks earlier meetings in the same series. A match can bring an earlier decision back into view. This is called an <strong>echo</strong>. It doesn’t require a theme.</p>
+      <article><small>Recurring meetings · One queue per series</small><h3>Compare topics → Find themes</h3>
+        <p>Matching titles link locally. <strong>Compare topics</strong> checks possible matches with different names. A link can surface an earlier decision as an echo. After the meeting settles, matching runs before the optional <a href="#themes">Find themes</a> call.</p>
       </article>
-      <article><small>Prototypes</small><h3>Try a promising idea</h3>
-        <p>A proposal like guest checkout can prompt a clickable demo. With automatic builds enabled, a strong idea can start building after it settles. Other ideas can be built on request. Neither path waits for theme detection.</p>
+      <article><small>Prototypes · One build job at a time</small><h3>Assess idea → Write brief → Build demo</h3>
+        <p>The <a href="#prototype-discovery">prototype discovery flow</a> selects ideas independently of recording. A queued job uses <strong>Write brief</strong> only if it needs a plan, then <strong>Build demo</strong>. Checks and a sandbox test follow. Repairs can call Build demo again.</p>
+      </article>
+      <article><small>Visual notes · In upload order</small><h3>Read Post-its → optional demo</h3>
+        <p><strong>Read Post-its</strong> processes one photo at a time within an upload. When the note’s reads finish successfully, an eligible linked sticky can supply a local draft to the prototype queue. It does not need live Triage, Assess idea or a new Write brief call.</p>
+      </article>
+      <article><small>Separate triggers · No graph dependency</small><h3>Ask · Nudge · Listen</h3>
+        <p><strong>Ask</strong> answers a person’s question from the transcript. <strong>Nudge</strong> can suggest a question during a pause in Think aloud. <strong>Listen</strong> checks new captions during a prototype presentation for requested changes. Suggestions do not edit the demo by themselves.</p>
       </article>
     </div>
+  </section>
+
+  <section id="prototype-discovery" aria-labelledby="prototype-title">
+    <small>Prototype discovery · Spoken ideas</small>
+    <h2 id="prototype-title">Which ideas become prototypes?</h2>
+    <p>The <strong>Idea</strong> specialist can capture a proposal, but it doesn’t decide what to build. The app first filters the checked meeting graph. A separate agent, <strong>Assess idea</strong>, reads the discussion around each candidate, not the whole transcript.</p>
+    <figure class="map board">
+      <figcaption>
+        <strong>From discussion to a build decision</strong>
+        <button type="button" id="prototype-trace" hidden>Follow the guest checkout example →</button>
+      </figcaption>
+      <div class="sequence">
+        <div class="node"><strong>Graph changes</strong><span>Wait for 4 seconds without another update. Review immediately after successful Wrap up or a saved build.</span></div>
+        <div class="node"><strong>Filter locally</strong><span>New or updated proposals and actions whose titles ask for a demo. Skip dropped items and ideas already linked to a prototype.</span></div>
+        <div class="node ai"><strong>Assess idea</strong><span>One call for the candidates together. Each gets a verdict, a short reason and an optional match to an existing prototype.</span></div>
+      </div>
+      <p class="fork-label"><strong>Already covered?</strong> A strong or possible match links to the existing prototype instead of starting a second one.</p>
+      <p class="fork-label"><strong>New ideas · Three example verdicts ↓</strong></p>
+      <div class="split verdicts">
+        <div class="lane">
+          <div>
+            <h3>Strong</h3>
+            <blockquote>“Can we mock up a guest checkout button that opens payment without signing in?”</blockquote>
+            <p>There’s a clear interaction, enough detail to try it, and someone asked to see it or others expanded on it.</p>
+          </div>
+          <div class="steps"><div class="node serial"><strong>Eligible for the build queue</strong><span>Wait for the idea to settle and check the automatic limit.</span></div></div>
+        </div>
+        <div class="lane">
+          <div>
+            <h3>Possible</h3>
+            <blockquote>“We could show a progress bar with the checkout steps.”</blockquote>
+            <p>It could work on screen, but detail or follow-up from the group is missing.</p>
+          </div>
+          <div class="steps"><div class="node"><strong>Offer a manual build</strong><span>Show the reason and “Build a POC” in Prototypes.</span></div></div>
+        </div>
+        <div class="lane">
+          <div>
+            <h3>No</h3>
+            <blockquote>“Let’s move the checkout launch to next Friday.”</blockquote>
+            <p>Even as a proposal, a date change has nothing to try. Policy changes, jokes and vague ideas can also get this verdict.</p>
+          </div>
+          <div class="steps"><div class="node"><strong>No suggestion</strong><span>Keep the meeting item. Don’t queue a build.</span></div></div>
+        </div>
+      </div>
+      <p class="board-note"><strong>When does a strong idea start?</strong> The app checks every 15 seconds for ideas unchanged for at least 45 seconds. Successful Wrap up or a completed saved build skips the wait. The limit is three automatic prototypes per meeting, including visual notes. Builds run one at a time.</p>
+    </figure>
+    <details>
+      <summary>Why might an idea I mentioned be missing?</summary>
+      <p><strong>Before assessment:</strong> Automatic prototypes and prior live analysis consent are required. Older restricted meetings are excluded. A topic, claim, decision or question alone doesn’t qualify. Proposals need no keyword, but an action’s <strong>graph title</strong> must contain a whole word or phrase: mock, prototype, wireframe, sketch, demo, proof of concept or POC.</p>
+      <p><strong>Example:</strong> “Build an interactive checkout” as an action misses that filter. “Mock up an interactive checkout” passes it. The second still needs a verdict.</p>
+      <p><strong>What the agent sees:</strong> each title and status, up to 14 transcript lines around its supporting quotes, and existing prototype titles and IDs. Later comments can fall outside that window. During the same server run, new captions alone don’t trigger another assessment of an unchanged item.</p>
+    </details>
+    <p><strong>In the meeting:</strong> open <strong>Prototypes → Could be shown on a screen</strong> for unbuilt suggestions and their reasons. The toolbar count tracks created prototypes, not suggestions. You can also open a proposal that hasn’t been dropped and choose <strong>Build a POC</strong> yourself.</p>
   </section>
 
   <section id="themes">
@@ -421,8 +628,8 @@
   </section>
 
   <details>
-    <summary>What changes when I analyse a saved meeting?</summary>
-    <p><strong>Understand it</strong> builds a graph from a saved transcript. <strong>Read it again</strong> builds a new version without replacing the current one until it succeeds. Both skip Triage and process batches of up to eight turns or 6,000 characters. Connect runs every sixth extraction if at least two batches remain. Wrap up handles the final review.</p>
+    <summary>Where are the scheduling rules documented?</summary>
+    <p>See the <a href="agent-board.md">Agent Board</a> for claims, retries and the 400-call live recording budget, the <a href="graph-pipeline.md">graph pipeline</a> for live and saved processing, and <a href="prototypes.md">prototypes</a> for the separate build queue.</p>
   </details>
   <footer><span>Boardroom Sketch · Meeting graph guide</span><a href="#top">Back to the flow ↑</a></footer>
 </main>
@@ -440,24 +647,30 @@
       "The transcript is saved locally before analysis starts.");
     const turn = state("Finish turn", "A speaker change or four seconds of silence ends a turn. Long monologues also split at a line break after 45 seconds or 1,200 characters.",
       "Saved caption lines from the same speaker.",
-      "Add the turn to the pending batch and start Triage alongside the batch timer.",
-      "The caption lines stay in SQLite. The live queues are in memory.");
+      "Dispatch this turn independently. The next turn need not wait for this one.",
+      "Both the original caption lines and board assignments are stored in SQLite.");
     const triage = (route, expects, touches, wake = false) => ai("Triage",
-      "Advise how soon to read this turn. Triage cannot write to the meeting graph.",
+      "Suggest a route and likely roles. The app checks the verdict. Triage cannot write to the meeting graph.",
       "The new turn, up to two previous turns, open threads and a short list of relevant items from this meeting. Only open threads have IDs for Triage.",
       `Route: ${route}. Likely content: ${expects}. Open items touched: ${touches}. Request early Connect: ${wake ? "yes" : "no"}.`,
-      "The app logs the verdict. The next turn gets its own Triage call.");
-    const batch = state("Wait for batch", "Questions, answers, risks, facts, intentions, agreements and objections usually wait for nearby turns.",
-      "Pending turns that have not been skipped.",
-      "Flush when the oldest has waited 12 seconds, eight turns are queued, an urgent verdict arrives or recording ends.",
-      "Pending turns wait in memory. The original words remain saved.");
-    const urgent = state("Extract now", "A commitment, decision, correction or reversal can bring extraction forward.",
-      "The urgent verdict and the current queue.",
-      "Schedule a flush now. An extraction already running finishes first.",
-      "This only changes scheduling. No decision or action has been saved yet.");
-    const extract = result => ai("Extract", "Identify topics and items in the same call. Reuse known topics where possible.",
-      "Up to eight new turns, the preceding two, speaker labels, topics and current items prioritised by Triage, matching words in titles or quotes, and human edits.",
+      "The app logs the verdict and queues any follow-up assignments.");
+    const known = state("Reuse topic", "Every touched thread resolves to Guest checkout.",
+      "The checked verdict and the latest graph.", "Queue only the selected roles. No discovery call is needed.",
+      "Each assignment has the topic, source evidence and its own role.");
+    const discover = ai("Theme discovery", "A clear signal has no linked thread.",
+      "The turn and meeting context, with Extract restricted to topics.",
+      "Propose Guest checkout with a supporting quote. Zero or multiple usable topics would mean general Extract.",
+      "A candidate on the board, not a series theme.", "Extract");
+    const topic = state("Resolve topic", "The app checks a single usable candidate against the latest graph.",
+      "Normalised title and evidence.", "Reuse a matching topic or create it if it was not removed by a person.",
+      "Commit the topic and enqueue the selected specialists in the same transaction.");
+    const extract = result => ai("General Extract", "Identify topics and items together rather than guessing which specialists to run.",
+      "The source turn or saved batch, relevant graph items, evidence and human edits.",
       result, "Proposals are not graph facts yet. They must pass the app’s checks.");
+    const decisionRisk = state("Decision + Risk", "Two independent Extract calls can read the same topic at once.",
+      "Both get the same turn and topic. Decision looks for a choice. Risk looks for risks and constraints.",
+      "Decision proposes a mobile pilot. Risk flags unreliable coverage. Either may return first.",
+      "Separate results. The app checks each as it arrives, without waiting for the other.", "parallel", "Extract");
     const verify = result => state("Verify & apply", "Check evidence against the quoted transcript lines, validate IDs and statuses, and protect human edits.",
       "Proposed changes, the current graph and transcript references.",
       result, "Valid changes, evidence and an operation history in SQLite. Rejections are logged.");
@@ -465,11 +678,11 @@
       "The saved meeting graph and recent speaking turns.",
       "New captions can extend existing topics or introduce new ones.",
       "The app carries the context forward. No analysis chat is kept open.");
-    const connect = ai("Connect", "Usually due after four successful extractions. A possible reversal can trigger it sooner. It can be deferred if the queue is busy.",
+    const connect = ai("Connect", "Due after four turns with work beyond Triage or an early request. Only one Connect runs per recording at a time.",
       "The conversation so far, the current graph, its links and items removed by people. For long transcripts, quoted and recent turns take priority.",
       "Propose links, status changes, missing items or merges. Inferred links include a reason.",
       "The proposal goes through validation before the graph changes.");
-    const end = state("Finish recording", "Flush the unfinished turn and drain pending batches before the final review.",
+    const end = state("Finish recording", "Finish the last turn. Wait for this recording’s outstanding jobs, including any Connect already running.",
       "Saved captions and any remaining live work.",
       "Finish the last extractions. Wrap up takes the place of a final Connect.",
       "The transcript is still available even if a model call fails.");
@@ -481,32 +694,40 @@
       "Accepted decisions, actions, risks and open questions, plus the summary.",
       "The meeting brief and map show the same underlying information.",
       "The graph, evidence and summary remain available when the meeting is reopened.");
-    const question = extract("Reuse Guest checkout. Add an open question: Who will test the mobile flow?");
+    const question = ai("Question", "Use Extract with a question focus.", "Sam’s turn and the resolved Guest checkout topic.",
+      "Propose an open question: Who will test the mobile flow?", "The proposal still needs verification.", "Extract");
     const questionSaved = verify("Save the question. Nobody has accepted responsibility yet.");
-    const commitment = extract("Propose an action: test guest checkout on mobile. Owner: Jo. Due Friday.");
+    const commitment = ai("Action", "A commitment needs one focused Extract call.", "Jo’s turn and the existing topic.",
+      "Propose an action: test guest checkout on mobile. Owner: Jo. Due Friday.", "Check the quote and the owner before committing.", "Extract");
     const committed = verify("Jo’s quoted promise supports a committed action. It is not marked done.");
     const examples = [
       {
         name:"Two turns · see context carry over", speaker:"Sam → Jo", quote:"“Who will test guest checkout?” → “I’ll test it on mobile by Friday.”",
-        steps:[saved,turn,triage("batch","question","none"),batch,question,questionSaved,
+        steps:[saved,turn,triage("batch","question","none"),discover,topic,question,questionSaved,
           state("Jo replies", "A later turn starts a new cycle, not a continuation of the previous model session.",
             "Jo: “I’ll test it on mobile by Friday.”", "Save Jo’s words and queue her finished turn. Sam’s question is now in the graph.",
             "Both speakers’ lines and the open question."),
-          triage("extract_now","commitment and answer","Sam’s testing question"),urgent,commitment,committed,nextTurn]
+          triage("extract_now","commitment","Sam’s testing question"),known,commitment,committed,nextTurn]
       },
       {
-        route:"extract_now",name:"Extract now · commitment", speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
-        steps:[saved,turn,triage("extract_now","commitment","mobile testing"),urgent,commitment,committed,nextTurn]
+        route:"known",name:"Two specialists · one topic",speaker:"Maya",quote:"“We’ve decided to pilot guest checkout on mobile, but coverage is unreliable.”",
+        steps:[saved,turn,triage("extract_now","decision and risk","existing checkout thread"),known,decisionRisk,
+          verify("Decision finishes first in this example. Save the supported decision."),
+          verify("Risk checks the latest graph, including the decision, and adds the coverage risk."),nextTurn]
       },
       {
-        route:"batch",name:"Batch · question",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
-        steps:[saved,turn,triage("batch","question","none"),batch,question,questionSaved,nextTurn]
+        name:"Known topic · commitment", speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
+        steps:[saved,turn,triage("extract_now","commitment","mobile testing"),known,commitment,committed,nextTurn]
+      },
+      {
+        route:"discover",name:"New topic · question",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
+        steps:[saved,turn,triage("batch","question","none"),discover,topic,question,questionSaved,nextTurn]
       },
       {
         route:"skip",name:"Skip · meeting logistics",speaker:"Jo",quote:"“I’m just adjusting my microphone.”",
-        steps:[saved,turn,triage("skip","meeting logistics","none"),
-          state("Skip extraction","This verdict arrived before the batch was taken. The turn is not an answer and touches no open thread.",
-            "A skip recommendation checked by the app.","Remove this turn from the pending batch. No Extract call is needed for it alone.",
+        steps:[saved,turn,triage("skip","other","none"),
+          state("Skip extraction","The turn does not follow a question or touch an open thread.",
+            "A skip recommendation checked by the app.","Complete Triage without creating an Extract assignment.",
             "The words stay in the transcript and can still be read at wrap-up."),nextTurn]
       },
       {
@@ -515,46 +736,46 @@
           state("Override → batch","The model misclassified a short reply. Code checks whether the preceding turn ends in a question mark or the verdict touches an open item.",
             "Sam’s question, Jo’s reply and the proposed skip.","Change skip to batch. A short answer can change the meaning of the meeting.",
             "The log records the original recommendation and why the app overrode it."),
-          batch,extract("Read “Yes” alongside Sam’s question. Propose Jo as owner only if the evidence supports that reading."),
+          extract("The signal is ‘other’, so read “Yes” alongside Sam’s question. Propose Jo as owner only if the evidence supports that reading."),
           verify("Accept only supported links and statuses. Without an owner the action cannot be committed."),nextTurn]
       },
       {
-        name:"Early Connect · reversal",speaker:"Maya",quote:"“We’ve decided to postpone the mobile pilot after all.”",
-        steps:[saved,turn,triage("extract_now","decision and correction","the earlier pilot decision",true),urgent,
+        route:"general",name:"General Extract · early Connect",speaker:"Maya",quote:"“We’ve decided to postpone the mobile pilot after all.”",
+        steps:[saved,turn,triage("extract_now","decision and correction","the earlier pilot decision",true),
+          state("Choose general Extract","Correction has no dedicated specialist.","The decision and correction signals.",
+            "Schedule one broad read, not a partial set of specialists.","Keep the request for early Connect."),
           extract("Propose the new decision and identify the earlier choice it may change."),
           verify("Save only supported changes. The early Connect request is pending."),connect,
           verify("If the evidence supports a reversal, update the earlier decision and link the new one. Keep the history."),nextTurn]
       },
       {
-        name:"Triage late · extraction continues",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
-        steps:[saved,turn,ai("Triage starts","The timer runs independently. Triage can have two requests in flight and six waiting.",
-          "Sam’s turn, recent turns and open threads.","No verdict is available when the batch is ready.",
-          "The turn is still queued for extraction. A failed verdict is logged.", "Triage"),
-          state("Timer expires","A missing, late or malformed verdict is not treated as a skip.",
-            "The batch has reached its wait limit.","Proceed to Extract without waiting for Triage.","The original transcript is unchanged."),
-          question,questionSaved,nextTurn]
+        name:"Triage backlog · direct fallback",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
+        steps:[saved,turn,state("Bypass Triage","Eight Triage assignments are already queued or running on this graph.",
+          "Sam’s turn and the two preceding turns.","Queue general Extract directly. This turn makes no Triage call.",
+          "The original transcript is unchanged."),
+          extract("Propose the Guest checkout topic and Sam’s testing question together."),questionSaved,nextTurn]
       },
       {
-        name:"Fourth batch · connect an answer",speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
-        steps:[saved,turn,triage("extract_now","commitment","testing question"),urgent,commitment,committed,
-          state("Connect due","Three extractions have already succeeded. Jo’s batch is the fourth.",
-            "The live counter, pending turns and remaining call budget.","The recording is still live and the queue is clear, so run Connect.",
-            "The batch counter resets. The saved map is unchanged until the review is checked."),
+        name:"Fourth turn · connect an answer",speaker:"Jo",quote:"“I’ll test guest checkout on mobile by Friday.”",
+        steps:[saved,turn,triage("extract_now","commitment","testing question"),known,commitment,committed,
+          state("Connect due","Three turns with downstream work have settled. Jo’s turn is the fourth.",
+            "The recording’s counter and early review requests.","The recording is live with no Connect in flight, so schedule one.",
+            "The turn counter resets. The saved map is unchanged until the review is checked."),
           connect,verify("Link Jo’s commitment to the earlier question. Mark the question answered, but leave the task open."),nextTurn]
       },
       {
         name:"Extract fails · retry once",speaker:"Sam",quote:"“Who will test guest checkout on mobile?”",
-        steps:[saved,turn,triage("batch","question","none"),batch,
-          ai("Extract fails","The model request fails before a result can be checked.","The pending turns and relevant graph context.",
-            "No changes are applied. Keep the batch for a second attempt.","The failure is logged, and the transcript is unaffected.", "Extract"),
-          ai("Retry Extract","The retry is a new call, not a follow-up chat.","The queued words and current graph, supplied again by the app.",
-            "In this example the retry fails too. After two failed attempts the turn leaves the live queue.",
+        steps:[saved,turn,triage("batch","question","none"),discover,topic,
+          ai("Question fails","A transient failure interrupts a specialist call.","Sam’s question and the resolved topic.",
+            "Retry only Question. The app does not repeat discovery.","The failure is logged, and the transcript is unaffected.", "Extract"),
+          ai("Retry Question","The retry is a new call, not a follow-up chat.","The queued words and current graph, supplied again by the app.",
+            "In this example the retry fails too. The assignment remains marked failed.",
             "The words are still saved and can be considered at wrap-up.", "Extract"),
           end,wrap,brief]
       },
       {
         name:"Parallel branch · topic echo",speaker:"Next week",quote:"“Can we revisit the mobile purchase flow?”",
-        steps:[saved,turn,triage("batch","question","none"),batch,
+        steps:[saved,turn,triage("batch","other","none"),
           extract("Propose a topic called Mobile purchase flow and the question under it."),verify("Save the topic and notify the series feature."),
           state("Match titles","Compare the new topic against earlier meetings in this series.",
             "Mobile purchase flow versus last week’s Guest checkout.","An exact match can be linked locally. These titles differ, so ask for a comparison.",
@@ -565,8 +786,8 @@
       },
       {
         name:"End meeting · wrap up and themes",speaker:"Recurring meeting",quote:"“We’ve decided to pilot guest checkout on mobile.”",
-        steps:[saved,turn,triage("extract_now","decision","guest checkout"),urgent,
-          extract("Propose a decision to pilot guest checkout on mobile."),verify("Save the mobile decision. Desktop support is still open."),
+        steps:[saved,turn,triage("extract_now","decision","guest checkout"),known,
+          ai("Decision","Run Extract with a decision focus.","Maya’s turn and Guest checkout.","Propose a mobile pilot decision.","The quote is checked before saving.", "Extract"),verify("Save the mobile decision. Desktop support is still open."),
           end,wrap,brief,
           state("Series check","Series analysis runs separately from the meeting graph.",
             "Compare topics with earlier sittings. Exact wording can match locally; other matches can need a fresh model call.",
@@ -577,15 +798,21 @@
             "The app saves themes with a reason and at least two topic references. None is a valid result.")]
       },
       {
-        name:"Parallel branch · prototype",speaker:"Maya",quote:"“Let’s mock up a button to continue as a guest.”",
-        steps:[saved,turn,triage("batch","intention","guest checkout"),batch,
-          extract("Propose a guest checkout button and a request for a mock-up."),verify("An accepted change notifies the prototype feature. Recording continues independently."),
-          ai("Assess idea","Check whether the proposal is concrete enough for a clickable demo.",
-            "The changed idea and relevant conversation.","Example: strong candidate. A weaker one can be offered as a manual build instead.",
-            "The verdict is saved. Approval is not inferred from enthusiasm."),
-          state("Build gate","Automatic meeting builds require consent, a non-confidential meeting, the setting enabled and remaining budget.",
-            "Eligibility, existing prototypes and time since the idea changed.","In this live example, wait for 45 seconds without a change before building.",
-            "The build is queued separately. A repeated idea can be associated with an existing prototype."),
+        route:"prototype",name:"Prototype discovery · guest checkout",speaker:"Maya",quote:"“Can we mock up a guest checkout button that opens payment without signing in?”",
+        steps:[saved,turn,triage("batch","other","guest checkout"),
+          extract("Propose a guest checkout button that takes the shopper straight to payment."),verify("The app saves the proposal and notifies the prototype service. Recording continues."),
+          state("Filter candidates","Automatic prototypes is on, consent is recorded and the meeting is eligible.",
+            "After four quiet seconds, read the current graph and existing prototypes.",
+            "This is a new proposal. It hasn’t been dropped or linked to a prototype, so it qualifies without a keyword.",
+            "A candidate for assessment, not yet a build."),
+          ai("Assess idea","Is there enough detail to try something on screen?",
+            "Proposal title, status, up to 14 nearby transcript lines and existing prototype titles and IDs.",
+            "Strong. Maya asked for a mock-up, specified the button and described what clicking it should do. No existing prototype matches.",
+            "The verdict and reason. A matching prototype would get the new idea instead."),
+          state("Build gate","Strong is not a command to build immediately.",
+            "This proposal hasn’t changed for 45 seconds. There are fewer than three automatic prototypes in this meeting.",
+            "The next 15-second check finds the proposal still eligible. Meeting settlement could have skipped the wait.",
+            "The job joins the separate prototype queue. Only one build runs at a time."),
           ai("Write brief","Describe the intended interaction before generating code.","Relevant ideas and their evidence.",
             "Define audience, screen, behaviour and assumptions.","The brief is passed to the next step, not remembered through a shared chat."),
           ai("Build demo","A separate code-writing session produces the demo.","The brief and relevant constraints.",
@@ -600,7 +827,7 @@
           "Look up the conversation using both identifiers.","Chat messages are stored locally per occurrence and account."),
           chat("First question","Start a conversation if this key has not been used before.","The transcript, meeting instructions and “Who owns testing?”",
             "Example answer: Jo volunteered to test the mobile flow.","The app saves the question and answer. The SDK conversation has a stable identity."),
-          chat("Follow-up","With the same account, sitting and caption count, the app reuses the open chat.",
+          chat("Follow-up","With the same account, sitting, thread, model, effort and caption count, the app can reuse the open chat.",
             "“When is it due?” plus the earlier chat turns.","The assistant understands that “it” refers to the test and answers “Friday.”",
             "Both exchanges are part of the same conversation. They are not sent to Triage."),
           state("More captions","Another caption arrives before the next question.","The app compares the current caption count with the count supplied to Ask.",
@@ -631,8 +858,8 @@
           state("Repeat batches","Each further Extract gets its own fresh session.","The next batch and the updated graph.",
             "After each sixth batch, run Connect if at least two batches remain. Repeat until all batches are processed.",
             "The old version remains current during the build."),
-          wrap,state("Switch versions","Only a successful rebuild replaces the displayed version.",
-            "Checked changes and the new summary.","Show the new version. A stop or failure keeps the previous one.",
+          wrap,state("Switch versions","The completed build becomes current.",
+            "Checked changes and the new summary.","A stop or failure preserves a populated previous version. With no populated version, partial results can be kept.",
             "Versions and human edits remain in local storage.")]
       }
     ];
@@ -642,7 +869,6 @@
     const seek = byId("seek");
     const play = byId("play");
     const branches = document.querySelectorAll(".fork button");
-    const narrow = matchMedia("(max-width:580px)");
     const reduced = matchMedia("(prefers-reduced-motion:reduce)");
     let steps, index = 0, timer;
     examples.forEach((example, i) => picker.add(new Option(example.name, i)));
@@ -661,7 +887,8 @@
       const step = steps[index];
       const fresh = step.kind === "fresh";
       const persistent = step.kind === "chat";
-      const session = persistent ? "Chat A · Persistent for this meeting and account." :
+      const session = step.kind === "parallel" ? `${step.code} · Two fresh sessions. Neither depends on the other.` :
+        persistent ? "Chat A · Persistent for this meeting and account." :
         fresh ? `${step.code} · Fresh session. The next call does not reuse its chat history.` :
         "No model call. This step runs in the app.";
       [...states.children].forEach((node, i) => {
@@ -695,7 +922,7 @@
 
     function jump(i) { pause(); show(i); }
     function layout() {
-      const width = narrow.matches ? 2 : 3;
+      const width = Number(getComputedStyle(states).getPropertyValue("--columns"));
       [...states.children].forEach((node,i) => {
         const row = Math.floor(i / width);
         const col = i % width;
@@ -708,8 +935,9 @@
       const example = examples[picker.selectedIndex];
       branches.forEach(button=>button.setAttribute("aria-pressed", String(example.route===button.dataset.route)));
       let calls = 0;
-      steps = example.steps.map(step => ({...step, code:step.kind === "fresh"
-        ? `AI ${String(++calls).padStart(2,"0")}` : step.kind === "chat" ? "Chat A" : "App"}));
+      const nextCall = () => `AI ${String(++calls).padStart(2,"0")}`;
+      steps = example.steps.map(step => ({...step, code:step.kind === "parallel"
+        ? `${nextCall()} + ${nextCall()}` : step.kind === "fresh" ? nextCall() : step.kind === "chat" ? "Chat A" : "App"}));
       byId("speaker").textContent = example.speaker;
       byId("quote").textContent = example.quote;
       seek.max = steps.length;
@@ -730,7 +958,7 @@
         const tag = document.createElement("b");
         tag.textContent = `${String(i + 1).padStart(2,"0")} / ${step.code}`;
         const memory = document.createElement("span");
-        memory.textContent = step.kind === "fresh" ? "Not reused" : step.kind === "chat" ? "Persistent" : "No AI session";
+        memory.textContent = step.kind === "parallel" ? "Parallel calls" : step.kind === "fresh" ? "Not reused" : step.kind === "chat" ? "Persistent" : "No AI session";
         button.append(tag, document.createTextNode(step.name), memory);
         button.onclick = () => jump(i);
         node.append(button);
@@ -753,10 +981,25 @@
       timer = setInterval(() => show(index + 1), Number(byId("speed").value));
     }
     picker.onchange = load;
-    branches.forEach(button=>button.onclick=()=>{
-      picker.selectedIndex=examples.findIndex(example=>example.route===button.dataset.route);
+    function follow(route, stage) {
+      picker.selectedIndex = examples.findIndex(example => example.route === route);
       load();
-      jump(steps.findIndex(step=>step.name==="Triage"));
+      jump(steps.findIndex(step => step.name === stage));
+    }
+    const trace = byId("prototype-trace");
+    trace.hidden = false;
+    trace.onclick = () => {
+      follow("prototype", "Assess idea");
+      if (matchMedia("(max-width:880px)").matches) {
+        byId("inspect").focus({preventScroll:true});
+        byId("inspect").scrollIntoView({block:"center"});
+        return;
+      }
+      byId("play").focus({preventScroll:true});
+      byId("simulator").scrollIntoView({block:"start"});
+    };
+    branches.forEach(button=>button.onclick=()=>{
+      follow(button.dataset.route, "Triage");
       byId("simulator").scrollIntoView({block:"start"});
     });
     play.onclick = () => timer ? pause() : run();
@@ -765,10 +1008,11 @@
     byId("next").onclick = () => jump(index + 1);
     byId("reset").onclick = () => jump(0);
     seek.oninput = () => jump(Number(seek.value) - 1);
-    narrow.addEventListener("change",layout);
+    matchMedia("(max-width:580px)").addEventListener("change", layout);
+    matchMedia("(max-width:380px)").addEventListener("change", layout);
     document.addEventListener("visibilitychange", () => { if(document.hidden) pause(); });
-    load();
     byId("simulator").hidden = false;
+    load();
   })();
 </script>
 </body>
