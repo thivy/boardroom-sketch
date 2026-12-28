@@ -66,10 +66,10 @@ async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: numbe
   });
   const scope = { graphId, occurrenceId, account: await board.account(), sessionId: session.id };
   const entries = () => store.list(graphId);
-  const api = (id?: number) =>
+  const api = (id?: number, activity = false) =>
     board.handle(
       new Request(
-        `http://localhost/api/agent-board?occurrence=${occurrenceId}`,
+        `http://localhost/api/agent-board?occurrence=${occurrenceId}${activity ? "&view=activity" : ""}`,
         id
           ? {
               method: "POST",
@@ -173,6 +173,9 @@ test("live thought -> concurrent subscribers -> board -> isolated retry -> check
   pipeline.observer.ended(recording);
   await until(() => entries().filter((j) => j.state === "running").length === 2);
   const snapshot: BoardSnapshot = await (await f.api()).json();
+  const activity = await (await f.api(undefined, true)).json();
+  expect(activity).toMatchObject({ active: { decision: 1, risk: 1 }, pending: true });
+  expect(activity).not.toHaveProperty("entries");
   expect(
     snapshot.entries
       .filter((j) => j.state === "running")

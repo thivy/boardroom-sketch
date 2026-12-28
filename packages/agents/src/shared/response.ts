@@ -5,8 +5,14 @@ export function responseSchema(output: z.ZodType) {
   return z.toJSONSchema(output, {
     target: "draft-7",
     override({ jsonSchema }) {
-      // Defaults are for parsing sparse replies, not part of Copilot's strict schema.
+      // Claude rejects collection and numeric bounds in structured output requests.
+      // Keep these checks and defaults in the original Zod schema used by validate().
       delete jsonSchema.default;
+      delete jsonSchema.maxItems;
+      delete jsonSchema.minimum;
+      delete jsonSchema.maximum;
+      delete jsonSchema.exclusiveMinimum;
+      delete jsonSchema.exclusiveMaximum;
     },
   });
 }

@@ -1,8 +1,7 @@
 # Agent Board: multiplayer meeting agents
 
-Open **Agent activity** at the top of a meeting or thought, then **Open Agent Board**.
-The [island](agent-island.md) and board read the same [graph pipeline](graph-pipeline.md)
-assignments. The board follows the current version, or the new version during a saved rebuild.
+The board schedules [graph pipeline](graph-pipeline.md) assignments in the background.
+[Agent activity](agent-island.md) shows running counts for the current version, or the new version during a saved rebuild.
 
 During a meeting, agents should start work as soon as the information they need is available.
 Each finished turn is an item on the recording card. Twenty turns needing theme discovery create twenty
@@ -13,22 +12,15 @@ the other 19 items are still waiting.
 **Agents claim work, not cards.** A card stays available to every interested agent. An agent
 publishes what it discovered rather than calling the next agent directly.
 
-## What someone sees
+## How assignments are organized
 
-Open **Agent Board** alongside the meeting graph to see which discoveries are ready, which agents
-are working and where something failed. Each lane holds a kind of information, not a queue that
-only one agent can consume.
+Each lane holds a kind of information, not a queue that only one agent can consume.
 
 | Triaged items | Theme candidates | Topics | Discoveries | Outputs |
 | --- | --- | --- | --- | --- |
 | Turn 42: move to Azure | Cloud migration | Hosting the application | Decision: use Container Apps | Meeting review |
 | Turn 43: private networking required | Security | Network access | Constraint: private networking | Updated connections |
 | Turn 44: John will investigate | | Network access, revised | Action: John to investigate | |
-
-Selecting **Network access** shows the source turns, the revision each agent read, elapsed time,
-proposals, accepted changes and rejection reasons. Follow a result back to its evidence or forward
-to the cards it produced. If Risk fails, retry that assignment without rerunning Action or Decision.
-Show queued, running, completed and failed counts separately from the number of cards.
 
 ## How work spreads
 

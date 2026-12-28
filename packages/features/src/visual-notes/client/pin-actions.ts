@@ -42,7 +42,6 @@ export function removePin(note: VisualNote, pin: NotePin, into?: NotePin): NoteC
           ? { ...i, stale: true, pinIds: replace(i.pinIds) }
           : i,
       ),
-    cards: note.cards.map((c) => (c.pinId === pin.id ? { ...c, pinId: into?.id ?? null } : c)),
   };
 }
 

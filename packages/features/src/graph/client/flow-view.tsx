@@ -29,7 +29,6 @@ import {
   goToLine,
   useMeetingFocus,
 } from "@app/features/shared/client/meeting-focus";
-import { openPanel } from "@app/features/shared/client/meeting-panel";
 import { usePlayback } from "@app/features/shared/client/playback-store";
 import { buildFlow, type FlowItem } from "@app/features/shared/flow/flow-model";
 import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
@@ -175,7 +174,6 @@ function EchoLine({
   );
 }
 
-/** "7 in ink, 3 still in pencil", and for a moment what has just changed. */
 function Headline({
   nodes,
   lines,
@@ -191,22 +189,7 @@ function Headline({
   const things = nodes.filter((node) => node.type !== "topic" && node.type !== "entity").length;
   return (
     <div className="min-w-0">
-      {ink + pencil === 0 ? (
-        <p className="text-lg font-medium">{plural(things, "item")}</p>
-      ) : (
-        <p className="flex items-baseline gap-2.5 leading-none whitespace-nowrap">
-          <span className="text-base font-semibold text-ok">{ink} confirmed</span>
-          <button
-            type="button"
-            onClick={() => openPanel("pencil")}
-            disabled={pencil === 0}
-            title="Show what is unfinished"
-            className="text-sm font-medium text-amber underline-offset-4 enabled:hover:underline"
-          >
-            {pencil} open
-          </button>
-        </p>
-      )}
+      {ink + pencil === 0 && <p className="text-lg font-medium">{plural(things, "item")}</p>}
       <p
         aria-live="polite"
         className="truncate pt-1 text-[13px] leading-5 text-muted-foreground empty:hidden"
@@ -437,7 +420,7 @@ export function FlowView({
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-3">
         {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
-          {!live && !replaying && series && series.occurrences.length > 1 && (
+          {!live && series && series.occurrences.length > 1 && (
             <ThemeReview key={occurrenceId} occurrenceId={occurrenceId} />
           )}
           {themes && <ThemeSwitch themes={themes} shown={topicRoots} />}
@@ -464,7 +447,7 @@ export function FlowView({
         ref={(element) => (grows && !replaying ? noticeHeight(element) : undefined)}
         style={vars({ "--replay-height": `${tall}px` })}
         className={cn(
-          "ruled relative",
+          "relative",
           grows && replaying && "min-h-(--replay-height)",
           grows ? look === "graph" && "h-[68vh]" : "min-h-32 flex-1",
         )}

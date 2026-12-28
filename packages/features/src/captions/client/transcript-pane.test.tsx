@@ -25,6 +25,6 @@ test("transcript lines keep their text and existing note links without action me
     );
     expect(html).toContain(caption.text);
     expect(html).toContain('href="/notes/checkout"');
-    expect(html).not.toContain("<button");
+    expect(html.split("</ol>")[0]).not.toContain("<button");
   }
 });

@@ -71,7 +71,7 @@ export function visualNotesSqlite(db: Database): VisualNoteStore & VisualSceneSt
   });
 
   const rows = db.query<{ body: string }, []>(
-    "SELECT json_remove(body, '$.folderIds') AS body FROM visual_notes ORDER BY created_at DESC",
+    "SELECT json_remove(body, '$.folderIds', '$.cards') AS body FROM visual_notes ORDER BY created_at DESC",
   );
   // Resolve the sitting through the saved line: splitting or joining sessions can change it.
   const links = db.query<
@@ -153,9 +153,13 @@ export function visualNotesSqlite(db: Database): VisualNoteStore & VisualSceneSt
       links: [],
       restricted: false,
     });
+    // Keep legacy Workshop edits on disk without exposing them in the note editor.
     db.query(
       `INSERT INTO visual_notes VALUES (?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET revision=excluded.revision, body=excluded.body`,
+      ON CONFLICT(id) DO UPDATE SET revision=excluded.revision, body=CASE
+        WHEN json_array_length(visual_notes.body, '$.cards') > 0
+        THEN json_set(excluded.body, '$.cards', json_extract(visual_notes.body, '$.cards'))
+        ELSE excluded.body END`,
     ).run(id, revision + 1, createdAt, body);
     const keep = new Set(input.photos.map((photo) => photo.id));
     for (const photo of existing?.photos ?? [])

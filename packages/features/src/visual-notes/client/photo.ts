@@ -13,8 +13,7 @@ export function checkPhoto({ data, width, height }: Pick<ImageData, "data" | "wi
     let pixels = 0,
       white = 0,
       edges = 0,
-      texture = 0,
-      border = 0;
+      texture = 0;
     for (let j = Math.floor((height * y) / 3); j < Math.floor((height * (y + 1)) / 3); j++) {
       for (let k = Math.floor((width * x) / 3); k < Math.floor((width * (x + 1)) / 3); k++) {
         const at = j * width + k;
@@ -26,7 +25,6 @@ export function checkPhoto({ data, width, height }: Pick<ImageData, "data" | "wi
         );
         if (contrast > 35) edges++;
         if (contrast > 4) texture++;
-        if ((j === 0 || j === height - 1 || k === 0 || k === width - 1) && contrast > 35) border++;
       }
     }
     return {
@@ -35,7 +33,6 @@ export function checkPhoto({ data, width, height }: Pick<ImageData, "data" | "wi
       white: white / pixels,
       sharp: edges / Math.max(1, texture),
       texture: texture / pixels,
-      border,
     };
   });
   const average = patches.reduce((n, p) => n + p.white, 0) / 9;
@@ -43,11 +40,9 @@ export function checkPhoto({ data, width, height }: Pick<ImageData, "data" | "wi
     const issue =
       p.white > 0.4 && p.white > average + 0.24
         ? "possible glare"
-        : p.border >= 4
-          ? "check for cut-off writing"
-          : p.texture > 0.05 && p.sharp < 0.035
-            ? "possibly blurred"
-            : "";
+        : p.texture > 0.05 && p.sharp < 0.035
+          ? "possibly blurred"
+          : "";
     const label = [
       "Top left",
       "Top",

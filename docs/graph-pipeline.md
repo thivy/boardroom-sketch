@@ -10,7 +10,7 @@ caption lines → turns → Triage → known topic or theme discovery → select
 ```
 
 The [Agent Board](agent-board.md) schedules live work and tracks saved builds. The
-[Agent Island](agent-island.md) shows these assignments without making extra model calls.
+[Agent activity dropdown](agent-island.md) counts running agents by role without making extra model calls.
 `GET /api/agent-board?occurrence=<id>` returns the active snapshot. `POST` to that same URL
 with JSON `{ "id": <assignment id> }` retries one failed assignment after account and consent checks.
 

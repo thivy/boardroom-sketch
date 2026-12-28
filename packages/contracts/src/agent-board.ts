@@ -40,6 +40,12 @@ export type Assignment = BoardInput & {
 };
 export type BoardEntry = Omit<Assignment, "account" | "payload"> & { lines?: string[] };
 export type BoardSnapshot = { graphId: number; entries: BoardEntry[]; now: number };
+export type BoardActivity = {
+  graphId: number;
+  active: Partial<Record<BoardRole, number>>;
+  pending: boolean;
+  accepted: number;
+};
 export type BoardOutput = Pick<Assignment, "result" | "model" | "rejected"> & { summary?: string };
 export interface AgentBoard {
   enqueue(inputs: BoardInput[]): Assignment[];

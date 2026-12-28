@@ -3,15 +3,20 @@ import type { ReactNode } from "react";
 
 export type AppHeaderProps = {
   title?: ReactNode;
+  center?: ReactNode;
   children?: ReactNode;
 };
 
-export function AppHeader({ title, children }: AppHeaderProps) {
+export function AppHeader({ title, center, children }: AppHeaderProps) {
   return (
     <header
       className={cn(
-        "flex shrink-0 flex-wrap items-center gap-2",
+        "shrink-0 items-center gap-2",
+        center
+          ? "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] @2xl/pane:grid-cols-[1fr_fit-content(33%)_1fr]"
+          : "flex flex-wrap",
         typeof title === "string" ? "workspace pt-7 pb-5" : "border-b px-4 py-2.5",
+        center && "py-2",
       )}
     >
       <div className="flex min-w-0 flex-1 basis-32 items-center gap-3">
@@ -23,8 +28,18 @@ export function AppHeader({ title, children }: AppHeaderProps) {
           title
         )}
       </div>
+      {center && (
+        <div className="col-span-full row-start-2 flex min-w-0 justify-center @2xl/pane:col-span-1 @2xl/pane:col-start-2 @2xl/pane:row-start-1">
+          {center}
+        </div>
+      )}
       {children && (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 p-1 max-sm:gap-1">
+        <div
+          className={cn(
+            "flex min-w-0 max-w-full flex-wrap items-center gap-2 p-1 max-sm:gap-1",
+            center && "justify-end py-0",
+          )}
+        >
           {children}
         </div>
       )}

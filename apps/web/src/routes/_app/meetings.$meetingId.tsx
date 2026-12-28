@@ -79,15 +79,13 @@ function Meeting({ id }: { id: number }) {
       series={series.data?.occurrences ?? []}
       recordingBar={recording && <RecordingBar recording={recording} />}
       agentModels={<AgentModels occurrenceId={id} />}
-      agentActivity={(showLine) => (
+      agentActivity={
         <AgentIsland
-          showLine={showLine}
           occurrenceId={id}
           graphId={graph.data?.version?.id}
           live={recorded || graph.data?.build.state === "running"}
-          captions={captions}
         />
-      )}
+      }
       transcript={
         <TranscriptPane
           links={(line) => backlinks(notes.data ?? [], id, openHere, line)}

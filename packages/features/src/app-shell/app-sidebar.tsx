@@ -65,7 +65,7 @@ export function AppSidebar({
   const { isMobile, setOpenMobile } = useSidebar();
   return (
     <Sidebar className="h-dvh border-none">
-      <SidebarHeader className="h-14 flex-row items-center px-4 [-webkit-app-region:drag]">
+      <SidebarHeader className="h-14 flex-row items-center pr-4 pl-[calc(1rem+env(titlebar-area-x,0px))] [-webkit-app-region:drag]">
         {cloneElement(
           home,
           {

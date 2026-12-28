@@ -12,12 +12,10 @@ import {
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
-import { Button } from "@app/ui/components/button";
 import { toast } from "@app/ui/components/toast";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
-import { createStore } from "@app/features/shared/client/create-store";
 import { imageUrl } from "@app/features/visual-notes/client/notes";
 import { cutout, vectorMark } from "@app/features/visual-notes/client/board-artwork";
 
@@ -135,27 +133,16 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
   let api: ExcalidrawImperativeAPI | undefined;
   const fit = () =>
     api?.scrollToContent(undefined, { fitToContent: true, viewportZoomFactor: 0.75 });
-  const status = createStore(
-    { message: revision ? "Saved" : "", error: "" },
-    {
-      onUnused: () => {
-        if (dirty) void flush();
-      },
-    },
-  );
   async function flush() {
     clearTimeout(timer);
     if (!snapshot || saving) return;
     saving = true;
     dirty = false;
-    status.set({ message: "Saving…", error: "" });
     try {
       const scene = snapshot();
       revision = await write({ scene, pinIds: initial.pinIds, revision });
-      status.set({ message: "Saved" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not save this drawing.";
-      status.set({ error: message, message: "" });
       toast("Board not saved", { description: message });
       saving = false;
       dirty = true;
@@ -165,9 +152,12 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
     if (dirty) void flush();
   }
   return {
-    status,
-    flush,
-    fit,
+    mount(element: HTMLDivElement | null) {
+      if (!element) return;
+      return () => {
+        if (dirty) void flush();
+      };
+    },
     attach(instance: ExcalidrawImperativeAPI) {
       api = instance;
     },
@@ -189,7 +179,6 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
       version = next;
       dirty = true;
       clearTimeout(timer);
-      status.set({ message: "Unsaved changes" });
       timer = setTimeout(() => void flush(), 750);
     },
   };
@@ -201,41 +190,27 @@ export function ExcalidrawBoard({ url, initial }: { url: string; initial: Initia
       (await request<{ revision: number }>(url, jsonRequest("PUT", change))).revision,
     gcTime: 0,
   });
-  const writer = useMemo(() => createWriter(initial, mutateAsync), [initial, mutateAsync]);
-  const message = writer.status.useStore((s) => s.message);
-  const error = writer.status.useStore((s) => s.error);
+  const { mount, attach, changed } = useMemo(
+    () => createWriter(initial, mutateAsync),
+    [initial, mutateAsync],
+  );
   return (
-    <>
-      <div className="relative min-h-0 min-w-0 flex-1" role="region" aria-label="Excalidraw board">
-        <Excalidraw
-          initialData={initial.data}
-          excalidrawAPI={writer.attach}
-          handleKeyboardGlobally={false}
-          theme="light"
-          aiEnabled={false}
-          validateEmbeddable={false}
-          UIOptions={{ canvasActions: { saveToActiveFile: false, toggleTheme: false } }}
-          onChange={writer.changed}
-        />
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-background px-3 py-2 text-xs">
-        <span className="me-auto text-muted-foreground">
-          Edits stay on this board. Source pins are unchanged.
-        </span>
-        {error ? (
-          <span role="alert" className="text-destructive">
-            {error}
-          </span>
-        ) : (
-          <span role="status">{message}</span>
-        )}
-        <Button variant="ghost" size="xs" onClick={writer.fit}>
-          Fit board
-        </Button>
-        <Button size="xs" onClick={() => void writer.flush()} disabled={message === "Saving…"}>
-          Save board
-        </Button>
-      </div>
-    </>
+    <div
+      ref={mount}
+      className="relative min-h-0 min-w-0 flex-1"
+      role="region"
+      aria-label="Excalidraw board"
+    >
+      <Excalidraw
+        initialData={initial.data}
+        excalidrawAPI={attach}
+        handleKeyboardGlobally={false}
+        theme="light"
+        aiEnabled={false}
+        validateEmbeddable={false}
+        UIOptions={{ canvasActions: { saveToActiveFile: false, toggleTheme: false } }}
+        onChange={changed}
+      />
+    </div>
   );
 }

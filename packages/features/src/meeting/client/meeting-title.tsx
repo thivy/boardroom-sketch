@@ -25,7 +25,7 @@ export function MeetingTitle({ occurrence }: { occurrence: Occurrence }) {
           if (title && title !== occurrence.title) update.mutate({ title });
           else event.currentTarget.value = occurrence.title;
         }}
-        className="field-sizing-content max-w-full min-w-0 truncate rounded-lg px-2 text-[15px] leading-8 font-semibold tracking-tight transition-colors hover:bg-muted focus-visible:bg-well focus-visible:ring-2 focus-visible:ring-ring"
+        className="field-sizing-content max-w-full min-w-0 truncate rounded-lg px-2 leading-8 transition-colors hover:bg-muted focus-visible:bg-well focus-visible:ring-2 focus-visible:ring-ring"
       />
     </h1>
   );

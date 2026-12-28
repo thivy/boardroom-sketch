@@ -37,7 +37,6 @@ test("visual notes retain sources across splits and lose only references when ev
       pins: [],
       insights: [],
       retired: [],
-      cards: [],
       confidential: false,
       links: [
         {
@@ -79,6 +78,15 @@ test("visual notes retain sources across splits and lose only references when ev
     expect(await notes.scene("photo")).toEqual({ ...cleared, revision: 2 });
     expect((await notes.get("board"))?.revision).toBe(1);
     expect(await notes.save(capture, [])).toBeUndefined();
+    db.exec(
+      `UPDATE visual_notes SET body=json_set(body, '$.cards', json('[{"text":"Old draft"}]'))`,
+    );
+    const legacy = await notes.get("board");
+    expect(legacy).not.toHaveProperty("cards");
+    await notes.save({ ...legacy!, title: "Updated checkout" }, []);
+    expect(
+      db.query("SELECT json_extract(body, '$.cards[0].text') AS draft FROM visual_notes").get(),
+    ).toEqual({ draft: "Old draft" });
     const split = await housekeeping.split(second.id);
     db.prepare("UPDATE occurrences SET confidential = 1 WHERE id = ?").run(split);
     const reopened = await visualNotesSqlite(db).get("board");

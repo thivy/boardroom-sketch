@@ -42,7 +42,6 @@ test("review local crops and masks before consent, save successes and retry only
     createdAt: 1,
     confidential: false,
     tags: [],
-    cards: [],
     retired: [],
     photos,
     pins: [pin],

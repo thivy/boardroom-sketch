@@ -31,7 +31,7 @@ const SAYING_MS = 2_600;
 const PARAGRAPH_CHARS = 420;
 const SILENCE_MS = 45_000;
 
-type Turn = {
+export type Turn = {
   key: string;
   speaker: string;
   name: string;
@@ -184,14 +184,16 @@ const TurnBlock = memo(function TurnBlock({
   turn,
   colour,
   solo,
+  preview = false,
 }: {
   turn: Turn;
   colour: number;
   solo: boolean;
+  preview?: boolean;
 }) {
   const unsaved = useLiveStore((state) => state.unsaved);
   return (
-    <li className="grid grid-cols-[7px_1fr] gap-x-2.5 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto]">
+    <div className="grid grid-cols-[7px_1fr] gap-x-2.5">
       <span
         aria-hidden="true"
         className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
@@ -205,17 +207,23 @@ const TurnBlock = memo(function TurnBlock({
           </time>
         </p>
         <div className="text-[13.5px] leading-[1.6] text-pretty break-words">
-          {turn.lines.map((caption) => (
-            <Line
-              key={keyOf(caption)}
-              caption={caption}
-              saved={!unsaved.has(keyOf(caption))}
-              apart={solo}
-            />
-          ))}
+          {preview ? (
+            <span className="text-muted-foreground">
+              {turn.lines.map((line) => line.text).join(" ")}
+            </span>
+          ) : (
+            turn.lines.map((caption) => (
+              <Line
+                key={keyOf(caption)}
+                caption={caption}
+                saved={!unsaved.has(keyOf(caption))}
+                apart={solo}
+              />
+            ))
+          )}
         </div>
       </div>
-    </li>
+    </div>
   );
 });
 
@@ -293,12 +301,17 @@ export function TranscriptPane({
           ),
     [captions, mode, at, from],
   );
+  const allEntries = useMemo(
+    () => entriesOf(captions, gaps, { joinedAfter, understoodFrom }),
+    [captions, gaps, joinedAfter, understoodFrom],
+  );
+  const turns = useMemo(
+    () => allEntries.flatMap((entry) => (entry.kind === "turn" ? [entry.turn] : [])),
+    [allEntries],
+  );
   const entries = useMemo(
-    () =>
-      mode === "off"
-        ? entriesOf(shown, gaps, { joinedAfter, understoodFrom })
-        : entriesOf(shown, []),
-    [shown, gaps, joinedAfter, understoodFrom, mode],
+    () => (mode === "off" ? allEntries : entriesOf(shown, [])),
+    [shown, allEntries, mode],
   );
   const colours = useMemo(() => coloursOf(speakers), [speakers]);
   noteLines(captions.length);
@@ -327,12 +340,17 @@ export function TranscriptPane({
             {entries.map((entry) => {
               if (entry.kind === "turn") {
                 return (
-                  <TurnBlock
+                  <li
                     key={entry.key}
-                    turn={entry.turn}
-                    colour={colours.get(entry.turn.speaker) ?? 0}
-                    solo={solo}
-                  />
+                    data-turn={entry.key}
+                    className="rounded-md transition-colors duration-300 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto] data-jump:bg-highlight/20 data-jump:duration-0"
+                  >
+                    <TurnBlock
+                      turn={entry.turn}
+                      colour={colours.get(entry.turn.speaker) ?? 0}
+                      solo={solo}
+                    />
+                  </li>
                 );
               }
               if (entry.kind === "joined") {
@@ -371,8 +389,15 @@ export function TranscriptPane({
         <div ref={(end) => (pinned ? end?.scrollIntoView({ block: "end" }) : undefined)} />
       </div>
 
-      {captions.length > 90 && mode === "off" && (
-        <Minimap captions={captions} colours={colours} scroller={scroller} />
+      {turns.length > 0 && mode !== "drift" && (
+        <Minimap
+          turns={turns}
+          current={mode === "play" ? turns.findLastIndex((turn) => turn.at <= at) : -1}
+          colours={colours}
+          scroller={scroller}
+        >
+          {(turn, colour) => <TurnBlock turn={turn} colour={colour} solo={solo} preview />}
+        </Minimap>
       )}
 
       {live && !following && mode === "off" && (

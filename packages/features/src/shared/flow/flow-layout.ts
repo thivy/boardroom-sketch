@@ -47,7 +47,6 @@ export type LayoutOptions = {
   expanded?: ReadonlySet<Outcome>;
 };
 
-const TOP = 58;
 const BOTTOM = 28;
 const HEADING = 30;
 const GROUP_SPACE = 16;
@@ -61,12 +60,13 @@ function spread<T extends object>(
   gates: (T & { height: number })[],
   height: number,
   least: number,
+  labelSpace = 0,
 ) {
   const used = gates.reduce((sum, gate) => sum + gate.height, 0);
-  const free = height - TOP - BOTTOM - used;
+  const free = height - labelSpace - BOTTOM - used;
   const space = gates.length > 1 ? Math.max(least, Math.min(free / (gates.length - 1), 110)) : 0;
   const total = used + space * (gates.length - 1);
-  let y = TOP + Math.max(0, (height - TOP - BOTTOM - total) / 2);
+  let y = labelSpace + Math.max(0, (height - labelSpace - BOTTOM - total) / 2);
   return gates.map((gate): T & Gate => {
     const placed = { ...gate, y };
     y += gate.height + space;
@@ -84,7 +84,7 @@ export function layoutFlow(
 ): FlowLayout {
   const { speakers, topics, items, strokes } = flow;
   const strokesOf = Map.groupBy(strokes, (stroke) => stroke.itemId);
-  const gap = clamp(((room - TOP - BOTTOM) * 0.5) / Math.max(1, strokes.length), 2.4, 7);
+  const gap = clamp(((room - BOTTOM) * 0.5) / Math.max(1, strokes.length), 2.4, 7);
   const thickness = (count: number, least: number) => Math.max(least, count * gap);
 
   // ---- where things landed: this column decides how tall the page is ----
@@ -94,10 +94,10 @@ export function layoutFlow(
     return { outcome, items: cut ? all.slice(-LIMIT) : all, hidden: cut ? all.length - LIMIT : 0 };
   }).filter((group) => group.items.length > 0);
   const rows = groups.reduce((sum, group) => sum + group.items.length + (group.hidden ? 1 : 0), 0);
-  const fixed = TOP + BOTTOM + groups.length * HEADING + (groups.length - 1) * GROUP_SPACE;
+  const fixed = BOTTOM + groups.length * HEADING + (groups.length - 1) * GROUP_SPACE;
   const row = clamp((room - fixed) / Math.max(1, rows), 27, 46);
 
-  let y = TOP;
+  let y = 0;
   const outcomes = groups.map((group): PlacedOutcome => {
     const start = y;
     y += HEADING;
@@ -124,7 +124,7 @@ export function layoutFlow(
   const visible = new Map(outcomes.flatMap((group) => group.items.map((item) => [item.id, item])));
   const drawn = strokes.filter((stroke) => visible.has(stroke.itemId));
   const count = (test: (stroke: FlowStroke) => boolean) => drawn.filter(test).length;
-  const seat = clamp((height - TOP - BOTTOM) / Math.max(1, speakers.length) - 26, 26, 54);
+  const seat = clamp((height - BOTTOM) / Math.max(1, speakers.length) - 26, 26, 54);
 
   const placedSpeakers = spread(
     speakers.map((speaker) => ({ ...speaker, height: seat })),
@@ -141,6 +141,7 @@ export function layoutFlow(
     })),
     height,
     BAR_LABEL + 10,
+    BAR_LABEL * 2 + 10,
   );
   const placedTypes = spread(
     FLOW_TYPES.filter((type) => items.some((item) => item.type === type)).map((type) => ({
@@ -152,6 +153,7 @@ export function layoutFlow(
     })),
     height,
     BAR_LABEL + 10,
+    BAR_LABEL + 7,
   );
 
   // ---- lanes ----

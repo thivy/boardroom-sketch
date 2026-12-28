@@ -14,7 +14,6 @@ import {
   AlertCircleIcon,
   ImagesIcon,
   LoaderCircleIcon,
-  LayersIcon,
   PencilIcon,
   Trash2Icon,
 } from "@app/ui/components/icons";
@@ -34,7 +33,6 @@ import {
   useDeleteNote,
 } from "@app/features/visual-notes/client/notes";
 import { ReadBoard } from "@app/features/visual-notes/client/read-board";
-import { Workshop } from "@app/features/visual-notes/client/workshop";
 
 const details = createStore({ open: false });
 type Props = {
@@ -83,7 +81,6 @@ function Editor({
   const pin = note.pins.find((p) => p.id === pinId);
   const photo = note.photos.find((p) => p.id === (pin?.photoId ?? photoId)) ?? note.photos[0];
   const tab = editor.useStore((s) => s.tab);
-  const workshop = editor.useStore((s) => s.workshop);
   const save: SaveNote = async (changes, account) => {
     await write.mutateAsync({ note: { ...note, ...changes }, account });
   };
@@ -132,12 +129,6 @@ function Editor({
             {warning && <p role="alert">{warning.message}</p>}
           </DialogContent>
         </Dialog>
-        {!workshop && (
-          <Button variant="secondary" onClick={() => editor.set({ workshop: true })}>
-            <LayersIcon />
-            Workshop
-          </Button>
-        )}
         <Dialog>
           <DialogTrigger
             render={
@@ -149,8 +140,8 @@ function Editor({
           <DialogContent>
             <DialogTitle className="font-semibold">Delete this visual note?</DialogTitle>
             <p className="text-sm">
-              This removes the photos, thumbnails, pins, drawings, working board and source links.
-              Meetings and thoughts are kept.
+              This removes the photos, thumbnails, pins, drawings and source links. Meetings and
+              thoughts are kept.
             </p>
             <div className="flex justify-end gap-2">
               <DialogClose render={<Button variant="ghost">Cancel</Button>} />
@@ -175,116 +166,99 @@ function Editor({
           {warning.message}
         </p>
       )}
-      {workshop ? (
-        <ErrorBoundary label="Workshop" onClose={() => editor.set({ workshop: false })}>
-          <Workshop
-            note={note}
-            photo={photo}
-            pin={pin}
-            save={save}
-            select={(id) => {
-              select(id);
-              editor.set({ workshop: false, tab: "Notes" });
-            }}
-            close={() => editor.set({ workshop: false })}
-          />
-        </ErrorBoundary>
-      ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(18rem,48%)_minmax(0,1fr)] overflow-auto @3xl/note:grid-cols-[minmax(0,1fr)_22rem] @3xl/note:grid-rows-[minmax(0,1fr)]">
-          <div className="flex min-h-0 flex-col gap-2 p-3">
-            <ErrorBoundary key={photo.id} label="Photo canvas">
-              <PhotoCanvas
-                photo={photo}
-                pin={pin}
-                pins={note.pins.filter((p) => p.photoId === photo.id)}
-              />
-            </ErrorBoundary>
-            <div className="flex shrink-0 items-center gap-2 overflow-x-auto p-1">
-              {note.photos.map((p, i) => (
-                <Button
-                  key={p.id}
-                  size="auto"
-                  variant="bare"
-                  aria-pressed={photo.id === p.id}
-                  aria-label={`Photo ${i + 1}: ${p.caption}`}
-                  onClick={() => {
-                    selectPhoto(p.id);
-                    editor.set({ tab: "Notes" });
-                  }}
-                  className={cn(
-                    "relative h-12 w-16 overflow-hidden rounded-lg",
-                    photo.id === p.id &&
-                      "ring-2 ring-highlight ring-offset-2 ring-offset-background",
-                  )}
-                >
-                  <img alt="" className="size-full object-cover" src={imageUrl(p.id, true)} />
-                  {p.analysis && (
-                    <span className="absolute start-1 top-1 rounded bg-black/75 p-1 text-white">
-                      {p.analysis === "running" ? (
-                        <LoaderCircleIcon aria-label="Analysing" className="size-3 animate-spin" />
-                      ) : (
-                        <AlertCircleIcon
-                          aria-label="Analysis needs attention"
-                          className="size-3 text-amber-300"
-                        />
-                      )}
-                    </span>
-                  )}
-                  <span className="absolute end-1 bottom-1 rounded bg-black/70 px-1 text-xs text-white">
-                    {i + 1}
-                  </span>
-                </Button>
-              ))}
-              <Button variant="secondary" size="sm" onClick={() => startCapture({ note })}>
-                <ImagesIcon />
-                Add photos
-              </Button>
-            </div>
-          </div>
-          <aside className="min-h-0 min-w-0 overflow-y-auto border-t @3xl/note:border-t-0 @3xl/note:border-s">
-            <div className="sticky top-0 z-10 overflow-x-auto border-b bg-background p-3 @max-sm/note:px-1">
-              <SegmentedControl
-                aria-label="Visual note panel"
-                value={tab}
-                onValueChange={(v) => {
-                  const tab = tabs.find((t) => t === v);
-                  if (tab) editor.set({ tab });
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(18rem,48%)_minmax(0,1fr)] overflow-auto @3xl/note:grid-cols-[minmax(0,1fr)_22rem] @3xl/note:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-col gap-2 p-3">
+          <ErrorBoundary key={photo.id} label="Photo canvas">
+            <PhotoCanvas
+              photo={photo}
+              pin={pin}
+              pins={note.pins.filter((p) => p.photoId === photo.id)}
+            />
+          </ErrorBoundary>
+          <div className="flex shrink-0 items-center gap-2 overflow-x-auto p-1">
+            {note.photos.map((p, i) => (
+              <Button
+                key={p.id}
+                size="auto"
+                variant="bare"
+                aria-pressed={photo.id === p.id}
+                aria-label={`Photo ${i + 1}: ${p.caption}`}
+                onClick={() => {
+                  selectPhoto(p.id);
+                  editor.set({ tab: "Notes" });
                 }}
+                className={cn(
+                  "relative h-12 w-16 overflow-hidden rounded-lg",
+                  photo.id === p.id && "ring-2 ring-highlight ring-offset-2 ring-offset-background",
+                )}
               >
-                {tabs.map((t) => (
-                  <SegmentedControlItem value={t} key={t} className="px-2 text-xs">
-                    {t}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4" key={tab}>
-              {tab === "Notes" && (
-                <>
-                  <ErrorBoundary key={`read:${photo.id}`} label="Photo analysis">
-                    <ReadBoard note={note} photo={photo} pin={pin} save={save} />
-                  </ErrorBoundary>
-                  <ErrorBoundary key={`pins:${pin?.id ?? photo.id}`} label="Post-its">
-                    <Pins {...panel} photo={photo} />
-                  </ErrorBoundary>
-                </>
-              )}
-              {tab === "Connections" && (
-                <ErrorBoundary key={pin?.id ?? photo.id} label="Connections">
-                  <Connections
-                    {...panel}
-                    notes={notes}
-                    pages={pages}
-                    openMeeting={openMeeting}
-                    openPoc={openPoc}
-                    openNote={openNote}
-                  />
-                </ErrorBoundary>
-              )}
-            </div>
-          </aside>
+                <img alt="" className="size-full object-cover" src={imageUrl(p.id, true)} />
+                {p.analysis && (
+                  <span className="absolute start-1 top-1 rounded bg-black/75 p-1 text-white">
+                    {p.analysis === "running" ? (
+                      <LoaderCircleIcon aria-label="Analysing" className="size-3 animate-spin" />
+                    ) : (
+                      <AlertCircleIcon
+                        aria-label="Analysis needs attention"
+                        className="size-3 text-amber-300"
+                      />
+                    )}
+                  </span>
+                )}
+                <span className="absolute end-1 bottom-1 rounded bg-black/70 px-1 text-xs text-white">
+                  {i + 1}
+                </span>
+              </Button>
+            ))}
+            <Button variant="secondary" size="sm" onClick={() => startCapture({ note })}>
+              <ImagesIcon />
+              Add photos
+            </Button>
+          </div>
         </div>
-      )}
+        <aside className="min-h-0 min-w-0 overflow-y-auto border-t @3xl/note:border-t-0 @3xl/note:border-s">
+          <div className="sticky top-0 z-10 overflow-x-auto border-b bg-background p-3 @max-sm/note:px-1">
+            <SegmentedControl
+              aria-label="Visual note panel"
+              value={tab}
+              onValueChange={(v) => {
+                const tab = tabs.find((t) => t === v);
+                if (tab) editor.set({ tab });
+              }}
+            >
+              {tabs.map((t) => (
+                <SegmentedControlItem value={t} key={t} className="px-2 text-xs">
+                  {t}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4" key={tab}>
+            {tab === "Notes" && (
+              <>
+                <ErrorBoundary key={`read:${photo.id}`} label="Photo analysis">
+                  <ReadBoard note={note} photo={photo} pin={pin} save={save} />
+                </ErrorBoundary>
+                <ErrorBoundary key={`pins:${pin?.id ?? photo.id}`} label="Post-its">
+                  <Pins {...panel} photo={photo} />
+                </ErrorBoundary>
+              </>
+            )}
+            {tab === "Connections" && (
+              <ErrorBoundary key={pin?.id ?? photo.id} label="Connections">
+                <Connections
+                  {...panel}
+                  notes={notes}
+                  pages={pages}
+                  openMeeting={openMeeting}
+                  openPoc={openPoc}
+                  openNote={openNote}
+                />
+              </ErrorBoundary>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -11,6 +11,11 @@ const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const appIdentifier = "dev.thivy.boardroomsketch";
 const devUrl = process.env.BOARDROOM_SKETCH_DEV_URL;
 const preload = path.join(appDirectory, "src", "preload.cjs");
+const titleBarOverlay = (light) => ({
+  color: "#00000000",
+  symbolColor: light ? "#18191c" : "#f4f4f6",
+  height: 44,
+});
 /** What the pages may ask of the computer. A prototype in its frame gets nothing else either. */
 const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write", "fullscreen"]);
 
@@ -89,12 +94,17 @@ function registerIpc() {
       return action();
     });
 
-  handle("window:minimize", fromMain, () => mainWindow.minimize());
-  handle("window:toggle-maximize", fromMain, () =>
-    mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize(),
-  );
-  handle("window:close", fromMain, () => mainWindow.close());
   handle("window:show", fromEither, showMain);
+  ipcMain.on("window:theme", (event, light) => {
+    if (
+      process.platform !== "darwin" &&
+      event.sender === mainWindow?.webContents &&
+      event.senderFrame === event.sender.mainFrame &&
+      typeof light === "boolean"
+    ) {
+      mainWindow.setTitleBarOverlay(titleBarOverlay(light));
+    }
+  });
   handle("strip:hide", fromEither, () => recordings.hideStrip());
   ipcMain.on("dictation:start", (event, id) => {
     const sender = event.sender;
@@ -184,7 +194,9 @@ async function createWindow() {
     minHeight: 520,
     show: false,
     title: "Boardroom Sketch",
-    frame: false,
+    titleBarStyle: "hidden",
+    titleBarOverlay: process.platform === "darwin" ? true : titleBarOverlay(false),
+    autoHideMenuBar: true,
     backgroundColor: "#18191c",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload },
   });

@@ -33,7 +33,7 @@ gain a clickable demo linked back to that Post-it. A demo does not mean the grou
 - **Add visual note** lives in the **Visual notes** panel of a meeting or thought.
   Drop, paste or choose one or several images. Link them to the current session or selected
   transcript passage. There is no standalone capture or note card on the Workspace home screen.
-- **Before you erase.** Check each photo locally for glare, blur, writing cut off at the edges
+- **Before you erase.** Check each photo locally for glare, blur
   and areas that may be hard to read. Highlight the problem on the photo: "The top-right corner
   is washed out." Let me add a close-up of just that corner or keep the shot as it is. Never
   block saving or require a Copilot account while the room is packing up.
@@ -61,10 +61,10 @@ only add text and vectors from the approved preview, never cutouts from the orig
 
 **Board** opens Excalidraw with the detected papers as movable shapes with bound labels and
 connectors. The initial drawing uses their relative positions, sizes, tilt and colours. Use
-**Photo** to inspect the original, **Notes** to correct the extracted evidence and
-**Organise a copy** for Workshop. Changes in Excalidraw do not change pins or Workshop cards.
+**Photo** to inspect the original and **Notes** to correct the extracted evidence.
+Changes in Excalidraw do not change pins.
 
-Edits autosave after 750 ms of inactivity or on switching away. **Save board** writes immediately.
+Edits autosave after 750 ms of inactivity or on switching away.
 Each photo's drawing and embedded files live in SQLite, separate from the capture revision.
 Deleting the photo deletes its drawing. Concurrent edits cannot overwrite a newer saved scene.
 When a drawing reopens, newly detected pin IDs are added without resurrecting deleted shapes
@@ -116,31 +116,6 @@ to send every meeting to a model.
   three linked meetings." Show the vote dots and where the app looked. Votes signal interest,
   not agreement. Link a missed follow-up or leave the idea as a note.
 
-## Keep working after the workshop
-
-### What changed on the wall?
-
-Choose a before and after photo and slide between them. Highlight notes that moved, changed
-wording, appeared or disappeared. Select a change to see both crops side by side. If "Guest
-checkout?" moved from **Later** to **Now**, ask what changed and offer to link the discussion.
-A move doesn't mean approval. If the second photo cuts off a corner, mark its notes as **Out of
-view**, not **Removed**.
-
-### Turn the wall into a working board
-
-Choose **Continue on a board** to make an editable copy with the same columns, clusters, arrows
-and sticky positions. A remote team can pick up the workshop by moving, rewriting or adding cards.
-Flip back to the photo at any time. Each imported card keeps a link to its original pin, even
-after it moves. New cards are clearly marked as additions, not things seen in the room.
-
-### Rehearse a process
-
-Select a hand-drawn flow and try a scenario: "What if the customer has no receipt?" Follow the
-arrows one step at a time, highlighting the route on the photo. Where the returns flow offers
-only **Receipt verified**, stop. Pin "How do we handle a missing receipt?" at that branch.
-Let the team sketch a proposed path on the working board and replay
-the scenario without changing the original drawing.
-
 ## From a note to something clickable
 
 With **Automatic prototypes** enabled, the app looks for a clear interaction or screen in
@@ -164,8 +139,8 @@ that lost their evidence; don't silently attach them to similar-looking content.
 | Release                  | What someone can do                                                                                      | Test that proves it                                                                                                                                                                                          |
 | ------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways.                                                       |
-| 2. Read and connect | Correct extracted pins and compare wall photos. | A corrected sticky and a dismissed link survive a reread. |
-| 3. Continue the workshop | Create a working board and rehearse a process. | Move a card, add a missing branch and replay the no-receipt scenario. The original photo stays unchanged. |
+| 2. Read and connect | Correct extracted pins and link evidence. | A corrected sticky and a dismissed link survive a reread. |
+| 3. Edit the board | Annotate a drawing in Excalidraw. | Reopen the drawing after moving a sticky. The original photo stays unchanged. |
 | 4. Automatic prototype | Try a demo generated from a Post-it. | Confirm a clear idea builds once in the parent session and a confidential import never triggers a build. |
 
 Use synthetic boards and conversations for these tests. Include glare, overlapping photos,

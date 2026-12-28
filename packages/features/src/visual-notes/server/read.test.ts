@@ -31,7 +31,6 @@ const note: VisualNote = {
   createdAt: 1,
   confidential: false,
   tags: ["secret"],
-  cards: [],
   photos: [{ id: "board", caption: "Private filename.jpg", width: 100, height: 100, warnings: [] }],
   pins: [
     {
@@ -286,9 +285,12 @@ test("never send unapproved, stale, private or metadata-bearing images or switch
   expect(confidential.open).not.toHaveBeenCalled();
 });
 
-test("a rejected response schema is not reported as an account problem", async () => {
+test.each([
+  "400 Invalid schema for response_format 'response': Missing 'next'.",
+  "Execution failed: 400 output_config.format.schema: For 'array' type, property 'maxItems' is not supported",
+])("a rejected response schema is reported as a format issue: %s", async (message) => {
   const jobs = background(async () => {
-    throw new Error("400 Invalid schema for response_format 'response': Missing 'next'.");
+    throw new Error(message);
   });
   await jobs.upload(false, ["board"]);
   expect((await jobs.finished()).photos[0].analysis).toBe("schema");

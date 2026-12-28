@@ -86,7 +86,6 @@ async function setup(beforeWrite?: () => Promise<void>) {
     ],
     pins: [],
     links: [{ pinId: null, dismissed: false, target: { occurrenceId } }],
-    cards: [],
     insights: [],
     retired: [],
   };

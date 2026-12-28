@@ -6,7 +6,6 @@ import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { createStore } from "@app/features/shared/client/create-store";
 import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 import { AppSidebar } from "@app/features/app-shell/app-sidebar";
-import { WindowControls } from "@app/features/app-header/window-controls";
 
 export type NavItem = {
   label: string;
@@ -56,13 +55,18 @@ export function AppShell({
     <SidebarProvider
       open={open}
       onOpenChange={(open) => sidebar.set(wide ? { openOnWide: open } : { open })}
-      className="h-dvh min-h-0 bg-sidebar py-1.5 pe-1.5 [--ui-radius:0.5rem] max-md:ps-1.5"
+      className="h-dvh min-h-0 bg-sidebar pb-1.5 pe-1.5 [--ui-radius:0.5rem] max-md:ps-1.5"
     >
       <ErrorBoundary label="Sidebar">
         <AppSidebar home={home} navItems={navItems} live={live} recent={recent} account={account} />
       </ErrorBoundary>
-      <SidebarInset className="min-w-0 overflow-hidden rounded-[10px] border bg-background [--bg:light-dark(#fafafa,#1c1c1f)] [--surface:var(--bg)] md:peer-data-[state=collapsed]:ms-1.5">
-        <header className="flex h-11 shrink-0 items-center gap-1.5 border-b px-2 [-webkit-app-region:drag]">
+      <div className="flex min-w-0 flex-1 flex-col md:peer-data-[state=collapsed]:ms-1.5">
+        <header
+          className={cn(
+            "flex h-14 min-h-[env(titlebar-area-height,0px)] shrink-0 items-center gap-1.5 pl-[calc(0.5rem+env(titlebar-area-x,0px))] pr-[calc(0.5rem+100vw-env(titlebar-area-width,100vw)-env(titlebar-area-x,0px))] [-webkit-app-region:drag]",
+            open && "md:pl-2",
+          )}
+        >
           {cloneElement(
             home,
             {
@@ -75,17 +79,14 @@ export function AppShell({
             <Mark />,
           )}
           <SidebarTrigger className="text-muted-foreground [-webkit-app-region:no-drag]" />
-          <div className="min-w-0 max-w-md flex-1 [-webkit-app-region:no-drag]">
+          <div className="mr-[env(titlebar-area-height,0px)] min-w-0 max-w-md flex-1 [-webkit-app-region:no-drag]">
             <ErrorBoundary label="Search">{search}</ErrorBoundary>
           </div>
-          <div className="ms-auto flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
-            <ErrorBoundary label="Window controls">
-              <WindowControls />
-            </ErrorBoundary>
-          </div>
         </header>
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-      </SidebarInset>
+        <SidebarInset className="workspace-pane has-data-[slot=workspace-panes]:border-0 has-data-[slot=workspace-panes]:bg-sidebar [--bg:light-dark(#fafafa,#1c1c1f)] [--surface:var(--bg)]">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+        </SidebarInset>
+      </div>
     </SidebarProvider>
   );
 }

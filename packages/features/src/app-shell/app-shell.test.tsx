@@ -26,14 +26,18 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
       ),
     );
     const frame = box.querySelector("main")!;
-    const toggle = frame.querySelector<HTMLButtonElement>('[data-sidebar="trigger"]')!;
+    const toolbar = frame.previousElementSibling!;
+    const toggle = toolbar.querySelector<HTMLButtonElement>('[data-sidebar="trigger"]')!;
     const sidebar = box.querySelector('[data-slot="sidebar-container"]')!;
     expect(sidebar.querySelector('[data-sidebar="footer"]')?.textContent).toBe("Settings");
-    expect(frame.querySelector("header")?.textContent).not.toContain("Settings");
+    expect(toolbar.textContent).toContain("Search");
+    expect(toolbar.textContent).not.toContain("Settings");
+    expect(frame.textContent).not.toContain("Search");
     const page = frame.querySelector("h1");
     expect(page?.textContent).toBe("Workspace");
     await act(() => toggle.click());
     expect(sidebar.hasAttribute("inert")).toBe(true);
+    expect(frame.previousElementSibling).toBe(toolbar);
     expect(frame.querySelector("h1")).toBe(page);
     await act(() => toggle.click());
     expect(sidebar.hasAttribute("inert")).toBe(false);

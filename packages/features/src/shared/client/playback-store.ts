@@ -85,16 +85,14 @@ export function pausePlay() {
 }
 
 /** Jumps to a point in the meeting and stays there. */
-export function seekPlay(starts: readonly number[], progress: number) {
+export function seekPlay(time: number) {
+  if (playback.get().mode !== "play") return;
   cancelAnimationFrame(frame);
-  if (playback.get().mode !== "play") timeline = timelineOf(starts, 4_000);
-  played = timeline.length * progress;
+  played = timeline.positionOf(time);
   playback.set({
-    mode: "play",
     playing: false,
-    from: Math.min(...starts),
     at: timeline.timeAt(played),
-    progress,
+    progress: timeline.length > 0 ? played / timeline.length : 1,
   });
 }
 

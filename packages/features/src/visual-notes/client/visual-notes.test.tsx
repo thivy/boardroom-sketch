@@ -58,7 +58,6 @@ function board(): VisualNote {
     pins,
     insights: [{ text: "Test a new path", pinIds: [pins[0].id], stale: false }],
     retired: [],
-    cards: [],
     confidential: false,
     links: [],
   };
@@ -150,6 +149,12 @@ test("a selected source pin opens in photo coordinates; only a completed empty s
     await act(() => root.unmount());
     leave();
   }
+});
+
+test("high contrast along the photo edge does not trigger a writing warning", () => {
+  const data = new Uint8ClampedArray(90 * 90 * 4).fill(150);
+  for (let x = 0; x < 90; x += 2) data.fill(0, x * 4, (x + 1) * 4);
+  expect(checkPhoto({ data, width: 90, height: 90 })).toEqual([]);
 });
 
 test("glare highlights only the affected board corner", () => {

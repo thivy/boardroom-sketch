@@ -4,6 +4,27 @@ import { agentsFor } from "@app/agents/copilot/index";
 import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 afterEach(restoreCopilot);
 
+test("photo requests omit unsupported Claude bounds but enforce them on replies", async () => {
+  const pin = { x: 0, y: 0, w: 0.2, h: 0.2, angle: 0, text: "Demo", votes: 0, next: [] };
+  let pins = [pin];
+  const schemas: unknown[] = [];
+  fakeCopilot(({ responseSchema }) => {
+    schemas.push(responseSchema);
+    return { title: "Board", kind: "post-its", marks: [], pins, insights: [] };
+  });
+  const agents = agentsFor({ host: "example.invalid", login: "demo" });
+  const read = () => agents.readPostIts({ jpegBase64: "synthetic" });
+  expect((await read()).value.pins).toEqual([pin]);
+  expect(schemas[0]).toHaveProperty("properties.marks.items.properties.points");
+  expect(JSON.stringify(schemas[0])).not.toMatch(
+    /"(maxItems|minimum|maximum|exclusiveMinimum|exclusiveMaximum)":/,
+  );
+  pins = Array(201).fill(pin);
+  await expect(read()).rejects.toThrow("Invalid Copilot response at pins: too_big");
+  pins = [{ ...pin, votes: -1 }];
+  await expect(read()).rejects.toThrow("Invalid Copilot response at pins.0.votes: too_small");
+});
+
 test("all agents use the bound identity and restricted settings; only Ask resumes", async () => {
   let response: unknown;
   const cancel = new AbortController();

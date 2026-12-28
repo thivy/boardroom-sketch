@@ -6,7 +6,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/compo
 import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
 import { toast } from "@app/ui/components/toast";
-import { MapPinIcon, MoveIcon } from "@app/ui/components/icons";
+import { MapPinIcon } from "@app/ui/components/icons";
 import { editor, selectPin } from "@app/features/visual-notes/client/editor-store";
 import { NoteFields, tagsFrom } from "@app/features/visual-notes/client/fields";
 import type { SaveNote } from "@app/features/visual-notes/client/notes";
@@ -16,8 +16,6 @@ import {
   newPin,
   removePin,
 } from "@app/features/visual-notes/client/pin-actions";
-import { copyBoard } from "@app/features/visual-notes/client/workshop-model";
-import { updateWorkshop } from "@app/features/visual-notes/client/workshop-store";
 
 type Panel = { note: VisualNote; save: SaveNote; pin?: NotePin; select: (id: string) => void };
 export function EditDetails({
@@ -72,12 +70,6 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
   const mode = editor.useStore((s) => s.mode);
   const here = note.pins.filter((p) => p.photoId === photo.id);
   const stickies = here.filter((p) => p.paper);
-  const hasCopy = note.cards.some((c) => c.photoId === photo.id);
-  const organise = async () => {
-    if (!hasCopy) await save({ cards: [...note.cards, ...copyBoard(stickies)] });
-    updateWorkshop({ mode: "board" });
-    editor.set({ workshop: true });
-  };
   const insights = note.insights.filter((i) => here.some((p) => i.pinIds.includes(p.id)));
   const current = mode === "pin" ? undefined : pin;
   const region = draft ?? current;
@@ -229,12 +221,6 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
             </Collapsible>
           )}
         </form>
-      )}
-      {stickies.length > 0 && (
-        <Button variant="secondary" onClick={organise}>
-          <MoveIcon />
-          {hasCopy ? "Open working board" : "Organise a copy"}
-        </Button>
       )}
       {here.length > 0 && (
         <h3 className="font-semibold">

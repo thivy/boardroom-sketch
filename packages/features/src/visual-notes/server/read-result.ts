@@ -151,11 +151,7 @@ export function replaceReading(
   }
   const mapped = (id: string) => remap.get(id) ?? id;
   // A person may have linked or used a region that the new reading missed.
-  const referenced = new Set([
-    ...note.links.map((l) => l.pinId),
-    ...note.cards.map((c) => c.pinId),
-    ...keep.flatMap((p) => p.next),
-  ]);
+  const referenced = new Set([...note.links.map((l) => l.pinId), ...keep.flatMap((p) => p.next)]);
   const savedAnnotations = [...unused]
     .filter((p) => referenced.has(p.id))
     .map((p) => ({ ...p, paper: undefined, angle: undefined }));

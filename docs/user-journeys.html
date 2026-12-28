@@ -201,7 +201,7 @@
   <nav id="journeys" aria-label="Journey index">
     <a href="#map">Overview</a><a href="#start">01 Capture</a><a href="#live">02 Live</a>
     <a href="#review">03 Review</a><a href="#library">04 Library</a><a href="#boards">05 Boards</a>
-    <a href="#workshop">06 Workshop</a><a href="#demos">07 Prototypes</a><a href="#settings">08 App &amp; desktop</a>
+    <a href="#workshop">06 Connections</a><a href="#demos">07 Prototypes</a><a href="#settings">08 App &amp; desktop</a>
   </nav>
 
   <div class="map" id="map">
@@ -212,7 +212,7 @@
     <div class="route"><a href="#thought">Think aloud</a><a href="#thought">Speak or type</a><a href="#finish">Finish the page</a><a href="#confirm">Confirm a priority</a></div>
     <div class="route review"><a href="#find">Search workspace</a><a href="#item">Check the evidence</a><a href="#confirm">Assign an owner</a><a href="#actions">Complete an action</a></div>
     <div class="route boards"><a href="#library">Open a session</a><a href="#boards">Capture a board</a><a href="#pins">Mark Post-its</a><a href="#agenda">Review pins</a></div>
-    <div class="route boards"><a href="#boards">Visual notes</a><a href="#evidence">Link evidence</a><a href="#rehearse">Rehearse a path</a><a href="#agenda">Queue a question</a></div>
+    <div class="route boards"><a href="#boards">Visual notes</a><a href="#evidence">Link evidence</a><a href="#drawing-board">Edit the board</a></div>
     <div class="route demos"><a href="#demos">Meeting idea</a><a href="#build">Build a POC</a><a href="#present">Present it live</a><a href="#viewer">Make a new version</a></div>
     <div class="route demos"><a href="#brief">Selected pins</a><a href="#brief">Try in prototype</a><a href="#compare">Compare with sketch</a><a href="#brief">Queue a revision</a></div>
     <p class="key"><b>Control</b> = app label or icon name &nbsp; → next step &nbsp; / alternative &nbsp; <b class="danger">Destructive action</b> &nbsp; · &nbsp; Underlined links stay in this guide. Use Ctrl/⌘ F to find a label.</p>
@@ -405,24 +405,23 @@
       </article>
       <article>
         <h3>Repair the board</h3>
-        <p>Select a pin → expand <b>Arrows to other notes</b> → check or uncheck destinations to define the path for <a href="#rehearse">rehearsal</a>.</p>
+        <p>Select a pin → expand <b>Arrows to other notes</b> → check or uncheck destinations.</p>
         <p><b>Adjust, split or merge</b> → <b>Redraw region</b> and drag a replacement, <b>Split into two notes</b> and edit the halves, or <b>Merge with …</b> to combine pins.</p>
-        <p><b class="danger">Remove note and links</b> removes the selected pin and its links. To experiment without changing the source, choose <a href="#working">Organise a copy</a>.</p>
+        <p><b class="danger">Remove note and links</b> removes the selected pin and its links. To experiment without changing the source, use <a href="#drawing-board">Board</a>.</p>
       </article>
       <article id="details">
         <h3>File, return or delete</h3>
         <p>Click the board title or pencil → edit <b>Title</b>, <b>Date</b>, <b>Tags</b>, each photo caption and Copilot preference → <b>Save details</b> / <b>Cancel</b>.</p>
         <p><b>Back to …</b> returns to session notes or Workspace. <b>Close visual notes</b> leaves the session panel.</p>
-        <p><b>Delete visual note</b> → <b>Cancel</b> / <b class="danger">Delete permanently</b>. This removes photos, pins, working board, review and links everywhere, but keeps meetings.</p>
+        <p><b>Delete visual note</b> → <b>Cancel</b> / <b class="danger">Delete permanently</b>. This removes photos, pins, drawings and links everywhere, but keeps meetings.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>
   </section>
 
   <section id="workshop" class="boards">
-    <small>06 &nbsp; / &nbsp; Connections · Review · Workshop</small>
+    <small>06 &nbsp; / &nbsp; Connections</small>
     <h2>Check the story behind the wall</h2>
-    <p>Work from original pins or experiment on a copy. Workshop opens Compare for multiple photos and Working board for a single photo.</p>
     <p>Concept proposal: <a href="workshop-crew.html">Workshop Crew</a> explores how background agents could research questions and prototype ideas while the group talks.</p>
     <div class="grid">
       <article id="evidence">
@@ -437,29 +436,9 @@
         <p><b>Start review</b> → <b>Resolve</b> or <b>Skip</b> to advance. Skipped pins stay open. <b>Return to current pin</b> after exploring elsewhere.</p>
         <p>Leave and choose <b>Resume review</b> to continue, or <b>End review</b> to stop.</p>
       </article>
-      <article>
-        <h3>Compare two photos</h3>
-        <p><b>Workshop</b> → <b>Compare</b> → select <b>Before</b> and <b>After</b>. If a second image is missing, <b>Return to notes</b> → <b>Add photos</b>.</p>
-        <p>Toggle <b>Both photos show the whole wall</b> only if true. Drag <b>Photo split</b> and select a reported change. Compare labels and positions; movement alone does not imply approval.</p>
-        <p><b>Open pin to link discussion</b> → Connections. <b>Back to capture</b> exits Workshop.</p>
-      </article>
-      <article id="working">
-        <h3>Rearrange a copy</h3>
-        <p><b>Organise a copy</b> / <b>Open working board</b> or <b>Workshop</b> → <b>Working board</b>. <b>Continue on a board</b> copies notes and arrows. No pins? <b>Return to photo</b> to mark some.</p>
-        <p>Click a card or use <b>Selected card</b>. Drag or use arrow keys to move. Edit <b>Card text</b> → <b>Save text</b>. <b>Open original Post-it</b> returns to the source.</p>
-        <p><b>New card</b> → <b>Add card</b> or <b>Add branch</b> from the selection. <b>Connect</b> / <b>Disconnect</b> toggles an arrow → <b>Rehearse this board</b>.</p>
-      </article>
-      <article id="rehearse">
-        <h3>Walk a scenario</h3>
-        <p><b>Workshop</b> → <b>Rehearse</b> → <b>Photo</b> / <b>Working board</b>. Without steps, <b>Return to notes</b> or <b>Use working board</b> when offered.</p>
-        <p>Enter <b>Scenario</b> → pick <b>Starting step</b> → choose each fitting arrow destination. <b>Step back</b> reverses one step. <b>Replay</b> restarts the path.</p>
-        <p><b>No matching branch</b> → edit <b>Question at this branch</b> → <b>Pin and add to next review</b>. Use an imported step for a source pin.</p>
-      </article>
-      <article>
-        <h3>Try an alternative</h3>
-        <p><b>Sketch a proposed path</b> takes the scenario to the working board. Select the branch point → enter the missing step → <b>Add branch</b> → <b>Rehearse this board</b>.</p>
-        <p>To review the question with others, return to the capture → <a href="#agenda">Review</a>. To test the interaction in a demo, use the original pins → <a href="#brief">Prototype</a>.</p>
-        <p>The working copy and the imported photo are separate. Moving a card does not move a source pin.</p>
+      <article id="drawing-board">
+        <h3>Edit the board</h3>
+        <p>Choose <b>Board</b> to move Post-its and annotate the drawing in Excalidraw. Edits save automatically. <b>Photo</b> shows the unchanged original.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>

@@ -14,6 +14,8 @@ Choose **New item** to save a blank page without starting a recording. Select it
 Reopen it from **Library** whenever you're ready, then choose **Record a meeting** to select a Teams
 meeting or **Think aloud** to type or dictate. The first recording keeps the same page and custom title.
 
+Open **Map** to show or hide the transcript. Hover over a speaker dot or focus it with the keyboard to preview a turn. Use the arrow keys to move between dots and Enter to jump to the matching words. Longer transcripts show a selection of turns from start to finish.
+
 **Import transcript** is available in Workspace and on empty pages. Download a Microsoft Teams
 transcript as `.vtt` (preferred for precise timings) or `.docx` with timestamped speaker headings.
 Choose **Import only** for local storage or **Import and analyse** to start a batched GitHub Copilot
@@ -24,7 +26,7 @@ timestamps are preserved, with the end of the transcript anchored to the time of
 Switch between document previews and a compact list, or filter by session type in the library. The newest 12 saved sessions appear first; scroll down to load older ones. Search and filters cover the entire library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
 1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
-2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. **Brief** opens as soon as the first results arrive and updates as analysis continues. Choose **Map** for Flow and Graph without the written brief below them. Later updates respect your choice. **Replay** follows the conversation and **Done** returns to your previous view.
+2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. **Brief** opens as soon as the first results arrive and updates as analysis continues. Choose **Map** for Flow and Graph without the written brief below them. Later updates respect your choice. In a saved Map, **Play** beside the transcript toggle enlarges the current speaker dot as the conversation unfolds. Select a dot to pause there, or **Stop playback** to return to the full meeting.
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
    The analysis steps share this meeting’s saved context, not a chat. If someone calls mobile checkout “the pilot”, later mentions of “pilot” can bring back the current item through its earlier quotes, even after you rename it.
 4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
@@ -41,13 +43,12 @@ Teams recording runs on the server, not in the page, so closing the page never s
 
 Open a meeting or thought and choose **Visual notes → Add visual note**. Notes stay inside sessions, not in the top-level library. Choose **Attach unfiled note** to bring an older board without a linked session into the current one.
 
-Visual notes recognise **Post-its, headings, handwriting, diagrams and sketches**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and clipped writing. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
+Visual notes recognise **Post-its, headings, handwriting, diagrams and sketches**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and low detail. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
 
-- **Board** opens detected Post-its in Excalidraw. Move or resize a sticky, double-click its text to edit, or add arrows, shapes, labels and freehand annotations. Each photo has its own drawing. Changes autosave locally after a short pause. Choose **Save board** and wait for **Saved** before closing the app.
-- **Photo** shows the original. Selecting a Post-it in **Notes** highlights it on the photo. Drawing edits never change the source. **Organise a copy** opens the separate Workshop layout. Choose **Analyse again** to detect Post-its on an older photo.
+- **Board** opens detected Post-its in Excalidraw. Move or resize a sticky, double-click its text to edit, or add arrows, shapes, labels and freehand annotations. Each photo has its own drawing. Changes autosave locally after a short pause or when switching away.
+- **Photo** shows the original. Selecting a Post-it in **Notes** highlights it on the photo. Drawing edits never change the source. Choose **Analyse again** to detect Post-its on an older photo.
 - **Board** can also show a drawing without any Post-its. Headings, shapes and strokes are editable. Intricate artwork may be preserved as a movable image cut from the original photo. Only physical stickies become pins. If the detector missed a sticky, use **Photo → Mark Post-it** to outline it and enter its text. You can also work manually with Copilot disabled. **Ctrl+K** finds notes by their text.
 - **Connections** links a pin or the whole note to another board, a meeting or a transcript line. Suggestions compare wording locally, not intent. Widen the scope with **Look across Workspace**. A missing match is a prompt to check, not proof that nothing happened.
-- **Workshop** compares pinned regions across two photos, copies a photo’s pins and arrows into an editable board and lets you rehearse a scenario. Pin a question at a missing branch or try a new path on the copy. Board edits are local, not shared live with other devices.
 - **Disable Copilot for this note** keeps the note local. Leave it unchecked and saving starts background analysis of each new photo with the chosen GitHub account. Copilot gets a re-encoded preview of the whole image, not the original file or its location metadata. Choosing files alone sends nothing. Confidential sources block analysis.
 - To refresh a board, select a photo and choose **Analyse again** in **Notes**. This sends the full image preview without previous masks. A successful read replaces that photo’s generated pins and interpretations, preserving your edits, linked evidence and other photos. A failed read leaves the previous content intact. **Choose regions and mask** is a separate, additive read for selected areas. If no account is available, the note remains saved and you can choose an account and retry.
 - **Automatic prototypes** in Account and preferences lets an eligible Post-it generate a demo after extraction. Open **Prototypes** in the linked meeting or thought to see it. No manual review is needed. See [Prototypes](docs/prototypes.md).
@@ -89,7 +90,7 @@ packages/features        One folder per feature, with a client and a server:
   chat                   Questions about a meeting
   design-system          Interactive component previews with local sample data
   sketchbook             Home, the sample, search, my actions
-  visual-notes           Photo capture, pins, evidence, reviews and editable workshop boards
+  visual-notes           Photo capture, pins, evidence and editable Excalidraw boards
   meeting                The page that brings those together
   settings               The GitHub account and preferences
   updates                The desktop app's updates
@@ -106,7 +107,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 - [Documentation home](https://thivy.github.io/boardroom-sketch/): user journeys, the interactive meeting graph and Workshop Crew. [Open locally](docs/index.html).
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
-- [Agent Island](docs/agent-island.md) and [Agent Board](docs/agent-board.md): follow live graph agents, inspect evidence and retry individual assignments.
+- [Agent activity](docs/agent-island.md) shows the number of running agents by role. The [Agent Board](docs/agent-board.md) schedules their work in the background.
 - [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
 - [Workshop Crew](https://thivy.github.io/boardroom-sketch/workshop-crew.html): a [concept proposal](docs/workshop-crew.html) for background agents that help during workshops.
 

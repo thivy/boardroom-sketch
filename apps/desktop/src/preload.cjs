@@ -2,6 +2,15 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { contextBridge, ipcRenderer } = require("electron");
 
+if (process.isMainFrame && process.platform !== "darwin") {
+  window.addEventListener("DOMContentLoaded", () => {
+    const root = document.documentElement;
+    const sync = () => ipcRenderer.send("window:theme", root.dataset.theme === "light");
+    sync();
+    new MutationObserver(sync).observe(root, { attributeFilter: ["data-theme"] });
+  });
+}
+
 contextBridge.exposeInMainWorld("boardroomSketch", {
   dictation:
     process.platform === "win32"
@@ -30,9 +39,6 @@ contextBridge.exposeInMainWorld("boardroomSketch", {
         }
       : undefined,
   window: {
-    minimize: () => ipcRenderer.invoke("window:minimize"),
-    toggleMaximize: () => ipcRenderer.invoke("window:toggle-maximize"),
-    close: () => ipcRenderer.invoke("window:close"),
     show: () => ipcRenderer.invoke("window:show"),
   },
   strip: { hide: () => ipcRenderer.invoke("strip:hide") },

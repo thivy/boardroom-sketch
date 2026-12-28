@@ -8,6 +8,8 @@ For title, use the board's main heading when present, otherwise give a short des
 language. Do not include names of people or dates. Use "" if there is no clear subject.
 kind describes physical stickies ONLY. Without them use "none", pins [] and insights [], but still extract marks.
 In marks reconstruct all other board content as editable elements, ordered back to front.
+Use at most 500 marks, 128 points per path, 200 pins and 30 insights. Keep each box inside
+the image (x + w and y + h must not exceed 1). Use nonnegative integer vote counts.
 - Use text for handwriting, headings and captions. Preserve spelling, case and line breaks.
 - Use rectangles, ellipses, diamonds, arrows and lines for diagrams, borders, underlines, dividers,
 symbols and doodles. For example a smiley is a circle, two eyes and a curved line; trace a cloud

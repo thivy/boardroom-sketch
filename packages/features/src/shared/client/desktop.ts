@@ -9,9 +9,6 @@ export type SpeechInput = {
 export type DesktopApi = {
   dictation?: { start(callback: (event: SpeechEvent) => void): SpeechInput };
   window: {
-    minimize(): Promise<void>;
-    toggleMaximize(): Promise<void>;
-    close(): Promise<void>;
     /** Brings the app's own window to the front, from the strip that stays above Teams. */
     show(): Promise<void>;
   };

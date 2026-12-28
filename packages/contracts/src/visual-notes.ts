@@ -58,15 +58,6 @@ export type NoteLink = {
   dismissed: boolean;
 };
 
-export type BoardCard = NoteRect &
-  StickyPaper & {
-    id: string;
-    photoId: string;
-    pinId: string | null;
-    text: string;
-    next: string[];
-  };
-
 export type VisualNote = {
   id: string;
   revision: number;
@@ -83,7 +74,6 @@ export type VisualNote = {
   pins: NotePin[];
   links: NoteLink[];
   insights: { text: string; pinIds: string[]; stale: boolean }[];
-  cards: BoardCard[];
   retired: (NoteRect & { photoId: string })[];
 };
 

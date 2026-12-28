@@ -9,6 +9,7 @@ import {
   type BoardInput,
   type BoardRole,
   type BoardSnapshot,
+  type BoardActivity,
   type Turn,
 } from "@app/contracts";
 import { accountProblem } from "@app/features/shared/server/account-problem";
@@ -16,6 +17,7 @@ import {
   errorMessage,
   idParam,
   json,
+  queryParam,
   readJson,
   rejectNonJson,
 } from "@app/features/shared/server/http";
@@ -250,6 +252,20 @@ export function createAgentBoard(options: Options) {
       if (!board.retry(job.id)) return json({ error: "This assignment has already changed." }, 409);
       pump();
       return json({ ok: true }, 202);
+    }
+    if (queryParam(request, "view") === "activity") {
+      const active: BoardActivity["active"] = {};
+      let accepted = 0;
+      for (const entry of entries) {
+        if (entry.state === "running") active[entry.role] = (active[entry.role] ?? 0) + 1;
+        accepted += entry.accepted;
+      }
+      return json({
+        graphId,
+        active,
+        pending: entries.some(busy),
+        accepted,
+      } satisfies BoardActivity);
     }
     return json({
       graphId,

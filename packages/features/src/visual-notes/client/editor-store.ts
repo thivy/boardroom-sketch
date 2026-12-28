@@ -6,7 +6,6 @@ type Editor = {
   pin?: string;
   photo?: string;
   tab: "Notes" | "Connections";
-  workshop: boolean;
   mode: "move" | "pin" | "adjust" | "crop";
   hidden: boolean;
   surface?: "draw" | "photo";
@@ -20,7 +19,6 @@ export const editor = createStore<Editor>({
   mode: "move",
   hidden: false,
   surface: undefined,
-  workshop: false,
   pin: undefined,
   photo: undefined,
   view: undefined,

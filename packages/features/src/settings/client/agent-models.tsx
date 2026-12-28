@@ -71,7 +71,7 @@ function Picker({
   }
   return (
     <div className="grid min-w-0 gap-1.5">
-      <div className="grid min-w-0 items-start gap-2 @lg/models:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-2">
         <div className="grid min-w-0 gap-1">
           <span className="text-xs font-medium">Model</span>
           <Select

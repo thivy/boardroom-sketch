@@ -73,9 +73,6 @@ const capture = z.object({
     .max(2000),
   links: z.array(z.object({ pinId: key.nullable(), target, dismissed: z.boolean() })),
   insights: z.array(z.object({ text, pinIds: z.array(key), stale: z.boolean() })),
-  cards: z.array(
-    z.object({ ...placed, ...paper, id: key, pinId: key.nullable(), text, next: z.array(key) }),
-  ),
   retired: z.array(z.object(placed)),
 });
 const original = z
@@ -99,13 +96,11 @@ export const submission = z.object({
 export function consistent(note: VisualNote, prior: VisualNote | undefined, uploads: string[]) {
   const photos = new Set(note.photos.map((p) => p.id));
   const pins = new Set(note.pins.map((p) => p.id));
-  const cards = new Set(note.cards.map((c) => c.id));
   const incoming = new Set(uploads);
   const before = new Set(prior?.photos.map((p) => p.id));
   return (
     photos.size === note.photos.length &&
     pins.size === note.pins.length &&
-    cards.size === note.cards.length &&
     note.pins.every((p) => p.next.every((id) => pins.has(id))) &&
     note.insights.every((i) => i.pinIds.length > 0 && i.pinIds.every((id) => pins.has(id))) &&
     incoming.size === uploads.length &&
@@ -114,12 +109,6 @@ export function consistent(note: VisualNote, prior: VisualNote | undefined, uplo
     note.links.every((link) => !link.pinId || pins.has(link.pinId)) &&
     [...note.pins, ...note.retired].every(
       (p) => photos.has(p.photoId) && p.x + p.w <= 1.00001 && p.y + p.h <= 1.00001,
-    ) &&
-    note.cards.every(
-      (c) =>
-        photos.has(c.photoId) &&
-        (!c.pinId || pins.has(c.pinId)) &&
-        c.next.every((id) => cards.has(id)),
     )
   );
 }

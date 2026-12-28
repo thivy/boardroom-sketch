@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { returnToNotes } from "@app/features/shared/client/meeting-focus";
+import { goToLine, returnToNotes } from "@app/features/shared/client/meeting-focus";
 import { enterBrowser } from "@app/features/shared/client/test-browser";
 import type { MeetingScreenProps } from "@app/features/meeting/client/meeting-screen";
 
@@ -181,6 +181,8 @@ test.each(["live", "building"])(
       await show({ ...meeting, hasBrief: true, outcomes: "First decision" });
       const brief = box.querySelector('[aria-label="Meeting brief"]');
       expect(brief?.textContent).toContain("First decision");
+      expect(box.querySelector('[aria-label="What was said"]')).toBeNull();
+      expect(box.querySelector('[title="Hide what was said"]')).toBeNull();
       await show({ ...meeting, hasBrief: true, outcomes: "Updated decision" });
       expect(brief?.textContent).toContain("Updated decision");
       await act(async () => {
@@ -198,11 +200,50 @@ test.each(["live", "building"])(
       });
       expect(box.textContent).toContain("Drawing");
       expect(box.textContent).not.toContain("Final decision");
+      expect(box.querySelector('[aria-label="What was said"]')).not.toBeNull();
+      expect(box.querySelector('[title="Hide what was said"]')).not.toBeNull();
     } finally {
       await close();
     }
   },
 );
+
+test("saved Map places Play beside the transcript toggle without a replay slider", async () => {
+  const { box, show, captions, occurrence, agent, close } = await setup();
+  try {
+    const meeting = {
+      occurrence: { ...occurrence, kind: "meeting" as const, endedAt: 5000 },
+      recording: undefined,
+      captions: [...captions, { ...captions[0], id: "next", startedAt: 2000, at: 2000 }],
+    };
+    await show(meeting);
+    const toggle = box.querySelector('[title="Hide what was said"]')!;
+    expect(toggle.nextElementSibling?.getAttribute("aria-label")).toBe("Play");
+    expect(box.querySelector('[role="slider"]')).toBeNull();
+    await show({ ...meeting, hasBrief: true });
+    expect(box.querySelector('[aria-label="Play"]')).toBeNull();
+    const select = async (view: string) => {
+      await act(async () => {
+        const result = await agent.act({
+          steps: [{ ref: "Meeting view", action: "setValue", args: [view] }],
+        });
+        expect(result.ok, result.error?.message).toBe(true);
+      });
+    };
+    await select("map");
+    await act(() => box.querySelector<HTMLButtonElement>('[aria-label="Play"]')!.click());
+    expect(box.querySelector('[aria-label="Pause"]')).not.toBeNull();
+    const views = box.querySelector('[aria-label="Meeting view"]');
+    expect(views?.textContent).toContain("Brief");
+    expect(views?.textContent).toContain("Visual notes");
+    await select("brief");
+    expect(box.querySelector('[aria-label="Meeting brief"]')).not.toBeNull();
+    await select("map");
+    expect(box.querySelector('[aria-label="Play"]')).not.toBeNull();
+  } finally {
+    await close();
+  }
+});
 
 test("Agent models opens beside the map and retains drafts across closing and switching panels", async () => {
   const { box, show, captions, close } = await setup();
@@ -265,6 +306,8 @@ test("returning from a note opens the main visual view and closing restores the 
     await show({ captions });
     const notes = box.querySelector('section[aria-label="Visual notes"]')!;
     expect(notes.textContent).toContain("Close visual notes");
+    expect(box.querySelector('[aria-label="What was said"]')).toBeNull();
+    expect(box.querySelector('[title="Hide what was said"]')).toBeNull();
     expect(box.textContent).not.toContain("Drawing");
     expect(box.querySelector('aside[aria-label="Details"]')).toBeNull();
     await act(() =>
@@ -272,6 +315,19 @@ test("returning from a note opens the main visual view and closing restores the 
         .find((b) => b.textContent === "Close visual notes")!
         .click(),
     );
+    expect(box.textContent).toContain("Drawing");
+  } finally {
+    await close();
+  }
+});
+
+test("requesting a source line from Brief reveals the Map transcript", async () => {
+  const { box, show, captions, close } = await setup();
+  try {
+    await show({ captions, hasBrief: true, transcript: "Source line" });
+    expect(box.textContent).not.toContain("Source line");
+    await act(() => goToLine("1:line"));
+    expect(box.textContent).toContain("Source line");
     expect(box.textContent).toContain("Drawing");
   } finally {
     await close();

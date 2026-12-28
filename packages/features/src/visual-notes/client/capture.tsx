@@ -119,7 +119,6 @@ export function CaptureDialog({
           photos,
           confidential: disabled,
           pins: [],
-          cards: [],
           insights: [],
           retired: [],
           links: [{ target, pinId: null, dismissed: false }],

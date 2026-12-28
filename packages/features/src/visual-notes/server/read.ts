@@ -36,7 +36,10 @@ export async function validPreview(base64: string) {
 }
 
 export function rejectedBoardSchema(error: unknown) {
-  return error instanceof Error && /invalid schema for response_format/i.test(error.message);
+  return (
+    error instanceof Error &&
+    /invalid schema for response_format|output_config\.format\.schema/i.test(error.message)
+  );
 }
 
 export function createVisualReadHandler(

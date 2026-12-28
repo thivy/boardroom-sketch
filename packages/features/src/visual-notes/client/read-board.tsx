@@ -357,7 +357,7 @@ function AnalysePhoto({ note, photo, busy }: Props & { busy: boolean }) {
         {working
           ? "Copilot is working in the background. You can leave this board."
           : again
-            ? "Read the full board again without masks. Your edits and working board are kept."
+            ? "Read the full board again without masks. Your edits and drawings are kept."
             : "Send a full preview to Copilot to read Post-its, handwriting and drawings."}
         {!working &&
           " With Automatic prototypes on, eligible Post-it text can also generate a demo."}
