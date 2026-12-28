@@ -3,6 +3,7 @@ import { Button } from "@app/ui/components/button";
 import { useEntrance } from "@app/ui/components/motion";
 import { ScrollArea } from "@app/ui/components/scroll-area";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
+import { IconTooltip } from "@app/ui/components/tooltip";
 import {
   Sheet,
   SheetContent,
@@ -129,6 +130,25 @@ const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
   { id: "ask", label: "Ask", icon: <AskIcon /> },
 ];
 
+function ViewItem({
+  value,
+  label,
+  children,
+}: {
+  value: "brief" | "map" | "visual";
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <IconTooltip label={label}>
+      <SegmentedControlItem value={value} className="size-9 flex-none px-0">
+        {children}
+        <span className="sr-only">{label}</span>
+      </SegmentedControlItem>
+    </IconTooltip>
+  );
+}
+
 function Brief({
   occurrence,
   summary,
@@ -142,7 +162,7 @@ function Brief({
   return (
     <article className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-7 px-5 pt-5 pb-16 @lg/meeting:px-8 @4xl/meeting:px-12 @4xl/meeting:pt-8">
       <header className="grid min-w-0 gap-3">
-        <h2 className="text-balance text-2xl leading-tight font-semibold tracking-[-0.035em] wrap-anywhere @lg/meeting:text-[32px]">
+        <h2 className="text-balance font-serif text-2xl leading-tight font-semibold tracking-tight wrap-anywhere @lg/meeting:text-[32px]">
           {occurrence.title}
         </h2>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
@@ -220,7 +240,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
           role="alert"
           className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center"
         >
-          <p className="font-pencil text-4xl">This page is not here</p>
+          <p className="font-serif text-4xl tracking-tight">This page is not here</p>
           <p className="text-sm text-muted-foreground">{props.error.message}</p>
         </div>
       </div>
@@ -384,13 +404,15 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   open={mobileTranscript}
                   onOpenChange={(mobileTranscript) => layout.set({ mobileTranscript })}
                 >
-                  <SheetTrigger
-                    render={
-                      <Button size="icon-sm" variant="ghost" aria-label="Show transcript">
-                        <TranscriptIcon />
-                      </Button>
-                    }
-                  />
+                  <IconTooltip label="Show transcript">
+                    <SheetTrigger
+                      render={
+                        <Button size="icon" variant="ghost">
+                          <TranscriptIcon />
+                        </Button>
+                      }
+                    />
+                  </IconTooltip>
                   <SheetContent side="left" className="data-[side=left]:w-[min(90vw,24rem)]">
                     <SheetHeader className="px-5 py-4">
                       <SheetTitle>Transcript</SheetTitle>
@@ -400,17 +422,17 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 </Sheet>
               )}
               {map && !mobile && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-pressed={showTranscript}
-                  title={showTranscript ? "Hide what was said" : "Show what was said"}
-                  aria-label={showTranscript ? "Hide what was said" : "Show what was said"}
-                  className="aria-pressed:bg-muted aria-pressed:text-highlight"
-                  onClick={() => layout.set({ transcript: !showTranscript })}
-                >
-                  <TranscriptIcon />
-                </Button>
+                <IconTooltip label={showTranscript ? "Hide transcript" : "Show transcript"}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-pressed={showTranscript}
+                    className="aria-pressed:bg-muted aria-pressed:text-highlight"
+                    onClick={() => layout.set({ transcript: !showTranscript })}
+                  >
+                    <TranscriptIcon />
+                  </Button>
+                </IconTooltip>
               )}
               {map && !live && !silent && (
                 <ErrorBoundary label="Replay">
@@ -438,49 +460,50 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   }}
                 >
                   {canRead && (
-                    <SegmentedControlItem value="brief">
-                      <BriefIcon className="@max-md/meeting:hidden" />
-                      Brief
-                    </SegmentedControlItem>
+                    <ViewItem value="brief" label="Brief">
+                      <BriefIcon />
+                    </ViewItem>
                   )}
-                  <SegmentedControlItem value="map">
-                    <MapIcon className="@max-md/meeting:hidden" />
-                    Map
-                  </SegmentedControlItem>
-                  <SegmentedControlItem value="visual">
-                    <VisualNoteIcon className="@max-md/meeting:hidden" />
-                    Visual notes
-                  </SegmentedControlItem>
+                  <ViewItem value="map" label="Map">
+                    <MapIcon />
+                  </ViewItem>
+                  <ViewItem value="visual" label="Visual notes">
+                    <VisualNoteIcon />
+                  </ViewItem>
                 </SegmentedControl>
               )}
               <span className="ml-auto flex flex-wrap items-center gap-1">
                 {live && !silent && occurrence.kind === "meeting" && (
                   <DriftButton starts={() => captions.map((caption) => caption.startedAt)} />
                 )}
-                {PANELS.map(({ id, label, icon }) => (
-                  <Button
-                    key={id}
-                    ref={id === "models" ? modelsTrigger : undefined}
-                    title={label}
-                    className="@max-2xl/meeting:px-2"
-                    size="sm"
-                    variant={panel === id && !props.item ? "secondary" : "ghost"}
-                    aria-pressed={panel === id && !props.item}
-                    onClick={() => {
-                      clearFocus();
-                      if (wrappingUp && open === undefined && id === "pencil") openPanel(undefined);
-                      else togglePanel(id);
-                    }}
-                  >
-                    {icon}
-                    <span className="@max-2xl/meeting:sr-only">{label}</span>
-                    {(counts[id] ?? 0) > 0 && (
-                      <span className="rounded-md bg-highlight/15 px-1.5 text-xs text-highlight">
-                        {counts[id]}
-                      </span>
-                    )}
-                  </Button>
-                ))}
+                {PANELS.map(({ id, label, icon }) => {
+                  const count = counts[id] ?? 0;
+                  const pressed = panel === id && !props.item;
+                  return (
+                    <IconTooltip key={id} label={count > 0 ? `${label} (${count})` : label}>
+                      <Button
+                        ref={id === "models" ? modelsTrigger : undefined}
+                        size="icon"
+                        className={count > 0 ? "w-auto gap-1.5 px-2" : undefined}
+                        variant={pressed ? "secondary" : "ghost"}
+                        aria-pressed={pressed}
+                        onClick={() => {
+                          clearFocus();
+                          if (wrappingUp && open === undefined && id === "pencil")
+                            openPanel(undefined);
+                          else togglePanel(id);
+                        }}
+                      >
+                        {icon}
+                        {count > 0 && (
+                          <span className="rounded-md bg-highlight/15 px-1.5 text-xs text-highlight tabular-nums">
+                            {count}
+                          </span>
+                        )}
+                      </Button>
+                    </IconTooltip>
+                  );
+                })}
               </span>
             </div>
 

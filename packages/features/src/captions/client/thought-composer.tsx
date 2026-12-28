@@ -167,7 +167,7 @@ export function ThoughtComposer({
     >
       {empty && (
         <div className="grid gap-2 pb-2">
-          <PanelTitle className="text-2xl">What’s on your mind?</PanelTitle>
+          <PanelTitle className="font-serif text-2xl">What’s on your mind?</PanelTitle>
           <p className="text-[13px] text-muted-foreground">
             Speak or type your thoughts. Only the text is saved.
           </p>

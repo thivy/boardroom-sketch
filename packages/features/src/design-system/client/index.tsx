@@ -305,7 +305,7 @@ export function DesignSystem() {
             <Mark />
             <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
             <span className="hidden text-muted-foreground sm:inline">/</span>
-            <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
+            <h1 className="font-serif text-base font-semibold whitespace-nowrap">Design system</h1>
             <Button
               className="ms-auto max-sm:px-1"
               variant="ghost"

@@ -112,7 +112,7 @@ export function SampleMeeting({
       <AppHeader
         title={
           <h1 className="flex min-w-0 items-center gap-3">
-            <span className="truncate text-base font-semibold">Spring launch</span>
+            <span className="truncate font-serif text-base font-semibold">Spring launch</span>
             <span className="rounded-full bg-highlight/15 px-2.5 py-1 text-xs font-medium text-highlight">
               Sample
             </span>

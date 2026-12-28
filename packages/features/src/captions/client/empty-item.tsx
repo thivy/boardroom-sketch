@@ -109,7 +109,9 @@ export function EmptyItem({
       contentClassName="grid min-h-full content-center-safe justify-items-center gap-3 p-6 text-center"
       aria-label="Start a workspace item"
     >
-      <h2 className="text-xl font-semibold tracking-tight">Start now or come back later</h2>
+      <h2 className="font-serif text-xl font-semibold tracking-tight">
+        Start now or come back later
+      </h2>
       <p className="max-w-sm text-sm text-muted-foreground">
         This item is saved in your workspace. Give it a name above, then choose how to begin.
       </p>

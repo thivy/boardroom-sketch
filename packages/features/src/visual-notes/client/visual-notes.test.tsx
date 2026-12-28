@@ -6,6 +6,18 @@ import { enterBrowser } from "@app/features/shared/client/test-browser";
 import { editPin, mergePins, newPin } from "@app/features/visual-notes/client/pin-actions";
 import { checkPhoto } from "@app/features/visual-notes/client/photo";
 import { vectorMark } from "@app/features/visual-notes/client/board-artwork";
+import { fit } from "@app/features/visual-notes/client/editor-store";
+import { zoomView } from "@app/features/visual-notes/client/photo-gestures";
+
+test("photo zoom holds the pointed spot in place and follows the midpoint of a pinch", () => {
+  const anchor = { x: 0.75, y: 0.25 };
+  const zoomed = zoomView(fit, 2, anchor);
+  expect(zoomed).toMatchObject({ cx: 0.625, cy: 0.375, zoom: 2 });
+  expect(zoomView(zoomed, 0.5, anchor)).toEqual(fit);
+  const shifted = zoomView(fit, 2, anchor, { x: 0.5, y: 0.75 });
+  expect(shifted).toMatchObject({ cx: 0.75, cy: 0.125, zoom: 2 });
+  expect(zoomView(fit, 100, anchor)).toEqual(zoomView(fit, 12, anchor));
+});
 
 test("Excalidraw paths retain the direction and intermediate vertices of the original drawing", () => {
   const mark = vectorMark(
@@ -112,6 +124,7 @@ test("the session panel shows each attached note once, excluding other sessions 
 
 test("selecting a Post-it in Notes switches from Photo and targets its Excalidraw element", async () => {
   const leave = enterBrowser();
+  const { createAgent } = await import("@ui-sdk/react/agent");
   const { NotePage } = await import("@app/features/visual-notes/client/note-page");
   const { createRoot } = await import("react-dom/client");
   const box = document.body.appendChild(document.createElement("div"));
@@ -157,6 +170,24 @@ test("selecting a Post-it in Notes switches from Photo and targets its Excalidra
     expect(box.querySelector("[data-board-target]")?.getAttribute("data-board-target")).toBe(
       note.pins[1].id,
     );
+    await click("Photo");
+    const photoTransform = () =>
+      box.querySelector("svg[aria-label='Wall'] > g")?.getAttribute("transform");
+    const original = photoTransform();
+    const agent = createAgent();
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: "Photo zoom", action: "press", args: ["Fit photo"] }],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    expect(photoTransform()).not.toBe(original);
+    await click("Board");
+    expect(box.querySelector("[data-board-target]")?.getAttribute("data-board-target")).toBe(
+      note.pins[1].id,
+    );
+    await click("Photo");
+    expect(photoTransform()).toBe(original);
   } finally {
     await act(() => root.unmount());
     client.clear();

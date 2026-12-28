@@ -161,14 +161,16 @@ test("a broken map and a throwing panel callback leave recording and transcript 
       },
     });
     expect(box.textContent).toContain("Map unavailable");
-    await act(() => box.querySelector<HTMLButtonElement>('button[title="Ask"]')!.click());
+    await act(() => box.querySelector<HTMLButtonElement>('button[aria-label="Ask"]')!.click());
     const details = box.querySelector('[aria-label="Details"]')!;
     expect(details.textContent).toContain("Ask unavailable");
     expect(box.textContent).toContain("Recording controls");
     expect(box.textContent).toContain("Saved transcript");
     await act(() => details.querySelectorAll("button")[1].click());
     expect(box.querySelector('[aria-label="Details"]')).toBeNull();
-    await act(() => box.querySelector<HTMLButtonElement>('button[title="Prototypes"]')!.click());
+    await act(() =>
+      box.querySelector<HTMLButtonElement>('button[aria-label="Prototypes"]')!.click(),
+    );
     expect(box.querySelector('[aria-label="Details"]')?.textContent).toContain(
       "Available prototypes",
     );
@@ -178,15 +180,50 @@ test("a broken map and a throwing panel callback leave recording and transcript 
   }
 });
 
+test("meeting view icons keep keyboard selection and accessible tooltip labels", async () => {
+  const { box, show, occurrence, captions, close } = await setup();
+  try {
+    await show({
+      occurrence: { ...occurrence, kind: "meeting" },
+      recording: undefined,
+      captions,
+      hasBrief: true,
+    });
+    const views = box.querySelectorAll<HTMLButtonElement>(
+      '[aria-label="Meeting view"] button[role="radio"]',
+    );
+    expect(Array.from(views, (view) => view.getAttribute("aria-label"))).toEqual([
+      "Brief",
+      "Map",
+      "Visual notes",
+    ]);
+    const map = views[1];
+    expect(map.hasAttribute("title")).toBe(false);
+    await act(async () => {
+      views[0].focus();
+      views[0].dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(map);
+    expect(map.getAttribute("aria-checked")).toBe("true");
+    const tip = document.getElementById(map.getAttribute("aria-labelledby")!);
+    expect(tip?.getAttribute("role")).toBe("tooltip");
+    expect(tip?.textContent).toBe("Map");
+  } finally {
+    await close();
+  }
+});
+
 test("the Prototypes badge updates independently of open items while the panel is closed", async () => {
   const { box, show, close } = await setup();
-  const badge = () => box.querySelector('button[title="Prototypes"]')?.textContent;
+  const badge = () => box.querySelector('button[aria-label^="Prototypes"]')?.textContent;
   try {
     await show({ prototypeCount: 0 });
-    expect(badge()).toBe("Prototypes");
+    expect(badge()).toBe("");
     await show({ prototypeCount: 2, inPencil: 3 });
-    expect(badge()).toBe("Prototypes2");
-    expect(box.querySelector('button[title="Open items"]')?.textContent).toBe("Open items3");
+    expect(badge()).toBe("2");
+    expect(box.querySelector('button[aria-label="Open items (3)"]')?.textContent).toBe("3");
   } finally {
     await close();
   }
@@ -211,7 +248,7 @@ test.each(["live", "building"])(
       const brief = box.querySelector('[aria-label="Meeting brief"]');
       expect(brief?.textContent).toContain("First decision");
       expect(box.querySelector('[aria-label="What was said"]')).toBeNull();
-      expect(box.querySelector('[title="Hide what was said"]')).toBeNull();
+      expect(box.querySelector('button[aria-label="Hide transcript"]')).toBeNull();
       await show({ ...meeting, hasBrief: true, outcomes: "Updated decision" });
       expect(brief?.textContent).toContain("Updated decision");
       await act(async () => {
@@ -230,7 +267,7 @@ test.each(["live", "building"])(
       expect(box.textContent).toContain("Drawing");
       expect(box.textContent).not.toContain("Final decision");
       expect(box.querySelector('[aria-label="What was said"]')).not.toBeNull();
-      expect(box.querySelector('[title="Hide what was said"]')).not.toBeNull();
+      expect(box.querySelector('button[aria-label="Hide transcript"]')).not.toBeNull();
     } finally {
       await close();
     }
@@ -246,8 +283,10 @@ test("saved Map places Play beside the transcript toggle without a replay slider
       captions: [...captions, { ...captions[0], id: "next", startedAt: 2000, at: 2000 }],
     };
     await show(meeting);
-    const toggle = box.querySelector('[title="Hide what was said"]')!;
-    expect(toggle.nextElementSibling?.getAttribute("aria-label")).toBe("Play");
+    const toggle = box.querySelector('button[aria-label="Hide transcript"]')!;
+    expect(toggle.parentElement?.querySelectorAll("button")[1]?.getAttribute("aria-label")).toBe(
+      "Play",
+    );
     expect(box.querySelector('[role="slider"]')).toBeNull();
     await show({ ...meeting, hasBrief: true });
     expect(box.querySelector('[aria-label="Play"]')).toBeNull();
@@ -276,7 +315,7 @@ test("saved Map places Play beside the transcript toggle without a replay slider
 
 test("Agent models opens beside the map and retains drafts across closing and switching panels", async () => {
   const { box, show, captions, close } = await setup();
-  const models = () => box.querySelector<HTMLButtonElement>('button[title="Agent models"]')!;
+  const models = () => box.querySelector<HTMLButtonElement>('button[aria-label="Agent models"]')!;
   try {
     await show({ captions });
     expect(box.querySelector("[data-editor]")).toBeNull();
@@ -292,7 +331,7 @@ test("Agent models opens beside the map and retains drafts across closing and sw
     expect(document.activeElement).toBe(models());
     expect(editor.closest("[hidden]")).not.toBeNull();
     await act(() => models().click());
-    await act(() => box.querySelector<HTMLButtonElement>('button[title="Ask"]')!.click());
+    await act(() => box.querySelector<HTMLButtonElement>('button[aria-label="Ask"]')!.click());
     expect(editor.closest("[hidden]")).not.toBeNull();
     await act(() => models().click());
     expect(box.querySelector("[data-editor]")).toBe(editor);
@@ -315,7 +354,9 @@ test("a failed visual view and model panel can each close without losing the mee
     expect(alert.textContent).toContain("Visual notes unavailable");
     await act(() => alert.querySelectorAll("button")[1].click());
     expect(box.textContent).toContain("Drawing");
-    await act(() => box.querySelector<HTMLButtonElement>('button[title="Agent models"]')!.click());
+    await act(() =>
+      box.querySelector<HTMLButtonElement>('button[aria-label="Agent models"]')!.click(),
+    );
     expect(box.querySelector('[role="alert"]')?.textContent).toContain("Agent models unavailable");
     await act(() =>
       box.querySelector<HTMLButtonElement>('button[aria-label="Close agent models"]')!.click(),
@@ -344,7 +385,7 @@ test("a linked note opens inside the meeting and Map leaves the editor", async (
     expect(notes.textContent).toContain("Board editor");
     expect(box.textContent).toContain("Recording controls");
     expect(box.querySelector('[aria-label="What was said"]')).toBeNull();
-    expect(box.querySelector('[title="Hide what was said"]')).toBeNull();
+    expect(box.querySelector('button[aria-label="Hide transcript"]')).toBeNull();
     expect(box.textContent).not.toContain("Drawing");
     expect(box.querySelector('aside[aria-label="Details"]')).toBeNull();
     await act(async () => {

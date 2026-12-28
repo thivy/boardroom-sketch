@@ -16,7 +16,7 @@ export function WaitingForWords({ recording }: { recording: ActiveRecording }) {
       {!thought && <RestingLine lifted={off} />}
       {off ? (
         <div role="status" className="grid max-w-sm gap-2">
-          <p className="font-pencil text-3xl leading-tight">Captions are off</p>
+          <p className="font-serif text-3xl leading-tight tracking-tight">Captions are off</p>
           <p className="text-sm text-muted-foreground">
             In Teams, choose <b>More</b>, then <b>Language and speech</b>, then{" "}
             <b>Turn on live captions</b>. This picks up by itself.
@@ -24,7 +24,7 @@ export function WaitingForWords({ recording }: { recording: ActiveRecording }) {
         </div>
       ) : (
         <div role="status" className="grid max-w-sm gap-2">
-          <p className="font-pencil text-3xl leading-tight">
+          <p className="font-serif text-3xl leading-tight tracking-tight wrap-anywhere">
             {thought ? "What are you thinking about?" : `Listening to ${recording.title}`}
           </p>
           <p className="text-sm text-muted-foreground">

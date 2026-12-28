@@ -205,7 +205,7 @@ function ForceGraph({
                       textAnchor="middle"
                       fill="var(--ink)"
                       fontSize="12"
-                      fontWeight={selected ? 700 : 500}
+                      className={selected ? "font-semibold" : "font-medium"}
                       paintOrder="stroke"
                       stroke="var(--bg)"
                       strokeWidth="4"

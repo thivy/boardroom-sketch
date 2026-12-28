@@ -409,7 +409,7 @@ export function PocViewer({
               )}
             >
               <div className="mr-auto min-w-0 flex-1 max-md:basis-full">
-                <DialogTitle className="truncate text-base font-semibold tracking-tight">
+                <DialogTitle className="truncate font-serif text-base font-semibold tracking-tight">
                   {poc.title}
                 </DialogTitle>
                 <p className="truncate text-[13px] text-muted-foreground">

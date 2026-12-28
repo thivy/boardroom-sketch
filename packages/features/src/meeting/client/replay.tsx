@@ -1,6 +1,7 @@
 import { vars } from "@app/ui/lib/utils";
 import type { OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { IconTooltip } from "@app/ui/components/tooltip";
 import { PauseIcon, PlayIcon, RewindIcon, StopIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
 import { clockTime } from "@app/features/shared/client/format";
@@ -59,27 +60,29 @@ export function listenForDrift({
 
 export function DriftButton({ starts }: { starts: () => number[] }) {
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      title="Hold this, or the D key, to see the last five minutes again"
-      className="touch-none"
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        startDrift(starts());
-      }}
-      onPointerUp={stopPlayback}
-      onPointerCancel={stopPlayback}
-      onKeyDown={(event) => {
-        if ((event.key === " " || event.key === "Enter") && !event.repeat) startDrift(starts());
-      }}
-      onKeyUp={(event) => {
-        if (event.key === " " || event.key === "Enter") stopPlayback();
-      }}
-      onBlur={stopPlayback}
-    >
-      <RewindIcon />I drifted off
-    </Button>
+    <IconTooltip label="Hold to replay the last five minutes (D)">
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-keyshortcuts="D"
+        className="touch-none"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          startDrift(starts());
+        }}
+        onPointerUp={stopPlayback}
+        onPointerCancel={stopPlayback}
+        onKeyDown={(event) => {
+          if ((event.key === " " || event.key === "Enter") && !event.repeat) startDrift(starts());
+        }}
+        onKeyUp={(event) => {
+          if (event.key === " " || event.key === "Enter") stopPlayback();
+        }}
+        onBlur={stopPlayback}
+      >
+        <RewindIcon />
+      </Button>
+    </IconTooltip>
   );
 }
 
@@ -126,29 +129,25 @@ export function ReplayButton({
   const label = playing ? "Pause" : on && !finished ? "Resume" : "Play";
   return (
     <>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label={label}
-        title={label}
-        onClick={() => {
-          if (playing) return pausePlay();
-          onStart();
-          startPlay(starts);
-        }}
-      >
-        {playing ? <PauseIcon /> : <PlayIcon />}
-      </Button>
-      {on && (
+      <IconTooltip label={label}>
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
-          aria-label="Stop playback"
-          title="Stop playback"
-          onClick={stopPlayback}
+          onClick={() => {
+            if (playing) return pausePlay();
+            onStart();
+            startPlay(starts);
+          }}
         >
-          <StopIcon />
+          {playing ? <PauseIcon /> : <PlayIcon />}
         </Button>
+      </IconTooltip>
+      {on && (
+        <IconTooltip label="Stop playback">
+          <Button size="icon" variant="ghost" onClick={stopPlayback}>
+            <StopIcon />
+          </Button>
+        </IconTooltip>
       )}
     </>
   );

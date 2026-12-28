@@ -1,29 +1,26 @@
 import type { NotePhoto, NotePin, NoteRect } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Toolbar, ToolbarButton } from "@app/ui/components/toolbar";
 import {
   CropIcon,
   EyeIcon,
   EyeOffIcon,
+  HandIcon,
   MaximizeIcon,
   RotateCwIcon,
   ScanIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "@app/ui/components/icons";
-import { useRef, type PointerEvent } from "react";
-import { editor, fit, focusRect, selectPin } from "@app/features/visual-notes/client/editor-store";
+import { useCallback } from "react";
+import { editor, fit, focusRect } from "@app/features/visual-notes/client/editor-store";
 import { imageUrl } from "@app/features/visual-notes/client/notes";
+import {
+  bindPhotoGestures,
+  fitPhoto,
+  zoomView,
+} from "@app/features/visual-notes/client/photo-gestures";
 
-const clamp = (n: number) => Math.max(0, Math.min(1, n));
-type Point = { x: number; y: number };
-function region(a: Point, b: Point): NoteRect {
-  return {
-    x: Math.min(a.x, b.x),
-    y: Math.min(a.y, b.y),
-    w: Math.abs(a.x - b.x),
-    h: Math.abs(a.y - b.y),
-  };
-}
 export function PhotoCanvas({
   photo,
   pins,
@@ -42,49 +39,33 @@ export function PhotoCanvas({
   const moving = editor.useStore((s) => s.moving);
   const crop = editor.useStore((s) => s.crop);
   const draft = editor.useStore((s) => s.draft);
-  const group = useRef<SVGGElement>(null);
-  const drag = useRef<{
-    inverse: DOMMatrix;
-    start: Point;
-    view: typeof view;
-    target?: string;
-  } | null>(null);
-  function point(e: PointerEvent, inverse: DOMMatrix) {
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
-    return { x: p.x / w, y: p.y / h };
-  }
-  const zoom = (by: number) =>
-    editor.set({ view: { ...view, zoom: Math.max(0.5, Math.min(12, view.zoom * by)) } });
+  const gestures = useCallback(
+    (group: SVGGElement | null) => (group ? bindPhotoGestures(group, photo, pins, pin) : undefined),
+    [photo, pins, pin],
+  );
   const odd = view.turn % 180 !== 0;
   function box(r: NoteRect) {
     return { x: r.x * w, y: r.y * h, width: r.w * w, height: r.h * h };
   }
-  function finish(event: PointerEvent) {
-    const current = drag.current;
-    if (!current) return;
-    drag.current = null;
-    const end = point(event, current.inverse);
-    const selected = pins.find((p) => p.id === current.target);
-    const rect = region(current.start, { x: clamp(end.x), y: clamp(end.y) });
-    if (mode === "move") {
-      if (selected && rect.w + rect.h < 0.012) selectPin(selected, "photo");
-    } else if (rect.w > 0.005 && rect.h > 0.005) {
-      if (mode === "crop") editor.set({ crop: rect, view: focusRect(rect), mode: "move" });
-      else editor.set({ draft: rect, tab: "Notes" });
-    }
-    editor.set({ moving: undefined });
-  }
   return (
     <>
-      <div className="flex flex-wrap items-center justify-center gap-2 p-2">
-        <Button
-          size="sm"
-          variant={mode === "pin" ? "default" : "secondary"}
+      <Toolbar
+        aria-label="Photo tools"
+        className="absolute top-3 left-1/2 z-10 -translate-x-1/2 flex-nowrap"
+      >
+        <ToolbarButton
+          title="Pan"
+          aria-pressed={mode === "move"}
+          onClick={() => editor.set({ surface: "photo", mode: "move", draft: undefined })}
+        >
+          <HandIcon />
+        </ToolbarButton>
+        <ToolbarButton
           title="Mark Post-it"
-          className="@max-xs/photo:size-8 @max-xs/photo:p-0"
           aria-pressed={mode === "pin"}
           onClick={() =>
             editor.set({
+              surface: "photo",
               mode: mode === "pin" ? "move" : "pin",
               draft: undefined,
               hidden: false,
@@ -93,101 +74,52 @@ export function PhotoCanvas({
           }
         >
           <ScanIcon />
-          <span className="@max-xs/photo:sr-only">Mark Post-it</span>
-        </Button>
-        <div className="flex items-center gap-1">
-          <Button size="icon-sm" variant="ghost" aria-label="Zoom out" onClick={() => zoom(0.8)}>
-            <ZoomOutIcon />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            title="Fit board"
-            className="@max-2xl/photo:size-8 @max-2xl/photo:p-0"
-            onClick={() =>
-              editor.set({ view: fit, crop: undefined, mode: "move", draft: undefined })
-            }
-          >
-            <MaximizeIcon />
-            <span className="@max-2xl/photo:sr-only">Fit board</span>
-          </Button>
-          <Button size="icon-sm" variant="ghost" aria-label="Zoom in" onClick={() => zoom(1.25)}>
-            <ZoomInIcon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Rotate view"
-            onClick={() => editor.set({ view: { ...view, turn: (view.turn + 90) % 360 } })}
-          >
-            <RotateCwIcon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant={mode === "crop" ? "secondary" : "ghost"}
-            aria-label="Crop view"
-            aria-pressed={mode === "crop"}
-            onClick={() =>
-              editor.set({ mode: mode === "crop" ? "move" : "crop", draft: undefined })
-            }
-          >
-            <CropIcon />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={hidden ? "Show outlines" : "Hide outlines"}
-            onClick={() => editor.set({ hidden: !hidden })}
-          >
-            {hidden ? <EyeIcon /> : <EyeOffIcon />}
-          </Button>
-        </div>
-      </div>
-      {!hasContent && photo.detection && !photo.analysis && (
-        <p role="status" className="px-3 py-2 text-center text-sm text-muted-foreground">
+        </ToolbarButton>
+        <ToolbarButton
+          title="Crop view"
+          aria-pressed={mode === "crop"}
+          onClick={() =>
+            editor.set({
+              surface: "photo",
+              mode: mode === "crop" ? "move" : "crop",
+              draft: undefined,
+            })
+          }
+        >
+          <CropIcon />
+        </ToolbarButton>
+        <ToolbarButton
+          title="Rotate view"
+          onClick={() => editor.set({ view: { ...view, turn: (view.turn + 90) % 360 } })}
+        >
+          <RotateCwIcon />
+        </ToolbarButton>
+        <ToolbarButton
+          title={hidden ? "Show outlines" : "Hide outlines"}
+          onClick={() => editor.set({ hidden: !hidden })}
+        >
+          {hidden ? <EyeIcon /> : <EyeOffIcon />}
+        </ToolbarButton>
+      </Toolbar>
+      {!hasContent && photo.detection && !photo.analysis && mode === "move" && (
+        <p
+          role="status"
+          className="floating-surface pointer-events-none absolute inset-x-3 top-15 z-10 mx-auto w-fit max-w-[calc(100%-1.5rem)] px-3 py-2 text-center text-xs"
+        >
           {photo.detection === "none" ? "No Post-it notes found" : "No Post-it notes left"}. Use
           Mark Post-it to add one on the photo.
         </p>
       )}
       <svg
-        className={`min-h-0 w-full flex-1 touch-none select-none ${mode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
+        className={`min-h-0 w-full flex-1 touch-none select-none focus-visible:-outline-offset-2 ${mode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
+        role="group"
+        tabIndex={0}
         aria-label={photo.caption}
+        aria-description="Drag or scroll to pan. Pinch or use Ctrl or Command and scroll to zoom. Use plus, minus or 0 to zoom or fit."
         viewBox={odd ? `${-h / 2} ${-w / 2} ${h} ${w}` : `${-w / 2} ${-h / 2} ${w} ${h}`}
-        onPointerDown={(e) => {
-          const inverse = group.current?.getScreenCTM()?.inverse();
-          if (!inverse || !e.isPrimary || e.button !== 0) return;
-          const start = point(e, inverse);
-          if (mode !== "move" && (start.x < 0 || start.x > 1 || start.y < 0 || start.y > 1)) return;
-          drag.current = {
-            inverse,
-            start,
-            view,
-            target: e.target instanceof SVGElement ? e.target.dataset.pin : undefined,
-          };
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current;
-          if (!d || !e.isPrimary) return;
-          const end = point(e, d.inverse);
-          if (mode === "move")
-            editor.set({
-              view: {
-                ...d.view,
-                cx: clamp(d.view.cx + d.start.x - end.x),
-                cy: clamp(d.view.cy + d.start.y - end.y),
-              },
-            });
-          else editor.set({ moving: region(d.start, { x: clamp(end.x), y: clamp(end.y) }) });
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-          editor.set({ moving: undefined });
-        }}
-        onPointerUp={finish}
       >
         <g
-          ref={group}
+          ref={gestures}
           transform={`rotate(${view.turn}) scale(${view.zoom}) translate(${-view.cx * w} ${-view.cy * h})`}
         >
           <defs>
@@ -242,9 +174,11 @@ export function PhotoCanvas({
                     vectorEffect="non-scaling-stroke"
                     strokeWidth={pin?.id === p.id ? 3 : 2}
                     className={
-                      pin?.id === p.id
-                        ? "cursor-pointer fill-blue-500/10 stroke-blue-600"
-                        : "cursor-pointer fill-transparent stroke-sky-600/70 hover:fill-blue-500/15"
+                      mode !== "move"
+                        ? "pointer-events-none fill-transparent stroke-sky-600/70"
+                        : pin?.id === p.id
+                          ? "cursor-pointer fill-blue-500/10 stroke-blue-600"
+                          : "cursor-pointer fill-transparent stroke-sky-600/70 hover:fill-blue-500/15"
                     }
                   >
                     <title>{p.text}</title>
@@ -262,32 +196,60 @@ export function PhotoCanvas({
           )}
         </g>
       </svg>
-      <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground">
-        {mode === "move" ? (
-          <span className="truncate">{photo.caption} · Drag to pan</span>
-        ) : (
-          <span>Drag a box to {mode === "crop" ? "crop the view" : "mark one Post-it"}</span>
-        )}
-        {mode === "pin" && !draft && (
-          <Button
-            size="xs"
-            variant="secondary"
-            onClick={() =>
-              editor.set({
-                draft: {
-                  x: Math.min(0.8, Math.max(0, view.cx - 0.1)),
-                  y: Math.min(0.9, Math.max(0, view.cy - 0.05)),
-                  w: 0.2,
-                  h: 0.1,
-                },
-              })
-            }
-          >
-            Mark centre
-          </Button>
-        )}
-        <span className="tabular-nums">{Math.round(view.zoom * 100)}%</span>
-      </div>
+      <Toolbar aria-label="Photo zoom" className="absolute bottom-3 left-3 z-10 flex-nowrap gap-0">
+        <ToolbarButton
+          title="Zoom out"
+          disabled={view.zoom <= 0.5}
+          onClick={() => editor.set({ view: zoomView(view, 0.8) })}
+        >
+          <ZoomOutIcon />
+        </ToolbarButton>
+        <ToolbarButton
+          title="Fit photo"
+          className="w-auto gap-1.5 px-2 text-xs tabular-nums"
+          onClick={fitPhoto}
+        >
+          <MaximizeIcon />
+          {Math.round(view.zoom * 100)}%
+        </ToolbarButton>
+        <ToolbarButton
+          title="Zoom in"
+          disabled={view.zoom >= 12}
+          onClick={() => editor.set({ view: zoomView(view, 1.25) })}
+        >
+          <ZoomInIcon />
+        </ToolbarButton>
+      </Toolbar>
+      {mode !== "move" && !draft && (
+        <div className="floating-surface pointer-events-none absolute right-3 bottom-3 z-10 flex min-h-10 items-center gap-2 p-1 text-xs @max-sm/photo:bottom-15">
+          <span className="px-2">
+            {mode === "crop"
+              ? "Drag to crop"
+              : mode === "adjust"
+                ? "Drag to redraw"
+                : "Drag to mark"}
+          </span>
+          {mode === "pin" && (
+            <Button
+              size="xs"
+              variant="secondary"
+              className="pointer-events-auto"
+              onClick={() =>
+                editor.set({
+                  draft: {
+                    x: Math.min(0.8, Math.max(0, view.cx - 0.1)),
+                    y: Math.min(0.9, Math.max(0, view.cy - 0.05)),
+                    w: 0.2,
+                    h: 0.1,
+                  },
+                })
+              }
+            >
+              Mark centre
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }

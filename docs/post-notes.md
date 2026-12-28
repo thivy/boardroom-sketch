@@ -65,6 +65,13 @@ connectors. The initial drawing uses their relative positions, sizes, tilt and c
 **Photo** to inspect the original and **Notes** to correct the extracted evidence.
 Changes in Excalidraw do not change pins.
 
+Select a Post-it on the board or in Notes, then switch to Photo to see its original location.
+Switch back to Board to find it where it is now. Drag or scroll to pan the photo, pinch to zoom,
+or hold Ctrl (Command on Mac) and scroll over a detail. The floating tools mark Post-its, crop
+the view, rotate and toggle outlines. Select the zoom percentage to fit the whole photo again.
+With the photo focused, `+`, `-` and `0` zoom in, zoom out and fit. None of these edits change
+the source image.
+
 Edits autosave after 750 ms of inactivity or on switching away.
 Each photo's drawing and embedded files live in SQLite, separate from the capture revision.
 Deleting the photo deletes its drawing. Concurrent edits cannot overwrite a newer saved scene.

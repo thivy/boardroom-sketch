@@ -227,7 +227,11 @@ export function RecordPage({
           <div className="grid gap-3">
             <div className="flex flex-col gap-2 px-1 pb-3">
               <p className="text-xs font-medium text-muted-foreground">Microsoft Teams</p>
-              <p key={likely?.id} ref={title} className="text-2xl font-semibold tracking-tight">
+              <p
+                key={likely?.id}
+                ref={title}
+                className="font-serif text-2xl font-semibold tracking-tight wrap-anywhere"
+              >
                 {likely?.title ?? "Set up recording"}
               </p>
             </div>

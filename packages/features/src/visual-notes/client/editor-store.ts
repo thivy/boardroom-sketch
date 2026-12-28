@@ -1,7 +1,7 @@
 import type { NotePin, NoteRect } from "@app/contracts";
 import { createStore } from "@app/features/shared/client/create-store";
 
-type View = { zoom: number; cx: number; cy: number; turn: number };
+export type PhotoView = { zoom: number; cx: number; cy: number; turn: number };
 type Editor = {
   pin?: string;
   photo?: string;
@@ -10,7 +10,8 @@ type Editor = {
   hidden: boolean;
   surface?: "draw" | "photo";
   boardFocus?: { id: string };
-  view?: View;
+  boardSelection?: string;
+  view?: PhotoView;
   draft?: NoteRect;
   crop?: NoteRect;
   moving?: NoteRect;
@@ -21,6 +22,7 @@ export const editor = createStore<Editor>({
   hidden: false,
   surface: undefined,
   boardFocus: undefined,
+  boardSelection: undefined,
   pin: undefined,
   photo: undefined,
   view: undefined,
@@ -40,25 +42,42 @@ export function selectPin(pin: NotePin, surface: "draw" | "photo" = pin.paper ? 
   editor.set({
     surface,
     boardFocus: surface === "draw" ? { id: pin.id } : undefined,
+    boardSelection: undefined,
     pin: pin.id,
     photo: pin.photoId,
     mode: "move",
+    moving: undefined,
     draft: undefined,
     crop: undefined,
     hidden: false,
     view: focusRect(pin),
   });
 }
+
+export function switchSurface(surface: "draw" | "photo", pin?: NotePin) {
+  if (pin?.paper) return selectPin(pin, surface);
+  editor.set({
+    surface,
+    mode: "move",
+    moving: undefined,
+    draft: undefined,
+    hidden: false,
+    boardSelection: undefined,
+  });
+}
+
 export function selectPhoto(photo: string) {
   editor.set({
     pin: "",
     photo,
     mode: "move",
+    moving: undefined,
     draft: undefined,
     crop: undefined,
     view: fit,
     surface: undefined,
     boardFocus: undefined,
+    boardSelection: undefined,
     hidden: false,
   });
 }

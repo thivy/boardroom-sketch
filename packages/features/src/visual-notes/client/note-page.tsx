@@ -11,6 +11,7 @@ import {
 } from "@app/ui/components/dialog";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { cn } from "@app/ui/lib/utils";
+import { useMemo } from "react";
 import {
   ChevronLeftIcon,
   AlertCircleIcon,
@@ -27,7 +28,12 @@ import { PhotoCanvas } from "@app/features/visual-notes/client/canvas";
 import { startCapture } from "@app/features/visual-notes/client/capture";
 import { Connections, type OpenMeeting } from "@app/features/visual-notes/client/connections";
 import { Drawing } from "@app/features/visual-notes/client/drawing";
-import { editor, selectPhoto, selectPin } from "@app/features/visual-notes/client/editor-store";
+import {
+  editor,
+  selectPhoto,
+  selectPin,
+  switchSurface,
+} from "@app/features/visual-notes/client/editor-store";
 import { EditDetails, Pins } from "@app/features/visual-notes/client/inspector";
 import {
   imageUrl,
@@ -85,7 +91,10 @@ function Editor({
   const pinId = editor.useStore((s) => s.pin) ?? initialPin;
   const pin = note.pins.find((p) => p.id === pinId);
   const photo = note.photos.find((p) => p.id === (pin?.photoId ?? photoId)) ?? note.photos[0];
-  const pins = note.pins.filter((p) => p.photoId === photo.id);
+  const pins = useMemo(
+    () => note.pins.filter((p) => p.photoId === photo.id),
+    [note.pins, photo.id],
+  );
   const stickies = pins.filter((p) => p.paper);
   const hasContent = stickies.length > 0 || !!photo.marks?.length;
   const canShowBoard = !!photo.detection || hasContent;
@@ -127,7 +136,7 @@ function Editor({
           <DialogTrigger
             render={
               <Button variant="ghost" size="auto" className="min-w-0 flex-1 justify-start p-2">
-                <span className="truncate text-sm font-medium">{note.title}</span>
+                <span className="truncate font-serif text-sm font-medium">{note.title}</span>
                 <PencilIcon className="ms-2 size-3 text-muted-foreground" />
               </Button>
             }
@@ -143,8 +152,9 @@ function Editor({
             aria-label="Board view"
             value={draw ? "draw" : "photo"}
             onValueChange={(value) => {
-              if (value === "draw" || value === "photo")
-                editor.set({ surface: value, mode: "move", draft: undefined, hidden: false });
+              if (value !== "draw" && value !== "photo") return;
+              const selected = editor.get().boardSelection;
+              switchSurface(value, stickies.find((p) => p.id === selected) ?? pin);
             }}
           >
             <SegmentedControlItem value="draw" title="Board" className="px-2 text-xs">

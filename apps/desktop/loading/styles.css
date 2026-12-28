@@ -1,7 +1,19 @@
 @import "tailwindcss" source(none);
 @source "./index.html";
 
+@font-face {
+  font-family: "Segoe UI Variable";
+  src: local("Segoe UI Variable Text"), local("Segoe UI Variable");
+  font-weight: 100 700;
+}
+
 @theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe Sans", "Segoe UI Variable", "Segoe UI",
+    "Segoe UI Web (West European)", Roboto, "Helvetica Neue", system-ui, "Noto Sans", sans-serif;
+  --font-serif: "Segoe Serif", "Georgia Pro", ui-serif, "New York", "Iowan Old Style",
+    Georgia, "Times New Roman", "Noto Serif", "Droid Serif", serif;
+  --font-weight-medium: 450;
+  --font-weight-semibold: 500;
   --animate-draw: draw 1.6s cubic-bezier(0.25, 0.5, 0.3, 1) infinite alternate;
   --animate-appear: appear 300ms 250ms forwards;
   @keyframes draw {

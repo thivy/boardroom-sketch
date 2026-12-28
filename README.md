@@ -16,6 +16,8 @@ Choose **New item** to save a blank page without starting a recording. Select it
 Reopen it from **Library** whenever you're ready, then choose **Record a meeting** to select a Teams
 meeting or **Think aloud** to type or dictate. The first recording keeps the same page and custom title.
 
+Hover over a meeting toolbar icon or focus it with the keyboard to see its label. The numbers beside **Open items** and **Prototypes** stay visible.
+
 In **Brief**, select the speaker count to see names. Use the overview counts to jump to decisions, assigned actions or items still open. Open items are grouped by what needs attention. Select an item to see its source.
 
 Open **Map** to show or hide the transcript. Hover over a speaker dot or focus it with the keyboard to preview a turn. Use the arrow keys to move between dots and Enter to jump to the matching words. Longer transcripts show a selection of turns from start to finish.
@@ -50,7 +52,7 @@ Open a meeting or thought and choose **Visual notes → Add visual note**. Notes
 Visual notes recognise **Post-its, headings, handwriting, diagrams and sketches**. Drop, paste or choose JPEG, PNG or WebP photos. **Before you erase** checks the images locally for possible glare, blur and low detail. Add a close-up if needed. Save up to 40 photos as one capture; for a large wall, add photos in batches (100 MB encoded per save).
 
 - **Board** opens detected Post-its in Excalidraw. Move or resize a sticky, double-click its text to edit, or add arrows, shapes, labels and freehand annotations. Each photo has its own drawing. Changes autosave locally after a short pause or when switching away.
-- Open a visual note inside the meeting or thought, alongside **Brief** and **Map**. Selecting a Post-it in **Notes** zooms to its current position on the Excalidraw board. Choose **Photo** to inspect the unchanged original, or **Analyse again** to detect Post-its on an older photo.
+- Open a visual note inside the meeting or thought, alongside **Brief** and **Map**. Select a Post-it in **Notes** or on the board, then switch between **Board** and **Photo** to compare its current and original positions. Drag or scroll to pan the photo, pinch or Ctrl/⌘-scroll to zoom, and click the zoom percentage to fit. Choose **Analyse again** to detect Post-its on an older photo.
 - **Board** can also show a drawing without any Post-its. Headings, shapes and strokes are editable. Intricate artwork may be preserved as a movable image cut from the original photo. Only physical stickies become pins. If the detector missed a sticky, use **Photo → Mark Post-it** to outline it and enter its text. You can also work manually with Copilot disabled. **Ctrl+K** finds notes by their text.
 - **Connections** links a pin or the whole note to another board, a meeting or a transcript line. Suggestions compare wording locally, not intent. Widen the scope with **Look across Workspace**. A missing match is a prompt to check, not proof that nothing happened.
 - **Disable Copilot for this note** keeps the note local. Leave it unchecked and saving starts background analysis of each new photo with the chosen GitHub account. Copilot gets a re-encoded preview of the whole image, not the original file or its location metadata. Choosing files alone sends nothing. Confidential sources block analysis.
@@ -75,6 +77,8 @@ Open `/design-system` for interactive examples of every shared component. Jump t
 The app defaults to dark and remembers the light or dark choice in the sidebar. The [shared stylesheet](packages/ui/src/styles.css) themes ui-sdk in Tailwind’s components layer. Use [ui-sdk wrappers](packages/ui/src/components) and the `workspace-pane`, `panel-surface` and `field-surface` utilities for borderless layers. Reserve `floating-surface` and `sticky-surface` for overlays and pinned controls. Keep focus outlines and meaningful status marks. Use 8 px between related controls, 16–24 px inside panels and 24–32 px between sections. Only runtime values such as board geometry and sampled colours use typed custom properties. Electron startup and the prototype frame compile separate Tailwind entries so they work offline.
 
 Use [Panel](packages/ui/src/components/panel.tsx) for raised, shelf and sticky panels. Compose its header, title, body and footer as needed. Use `render` to retain a form, list or aside instead of adding another wrapper. Keep page-specific grid layouts and breakpoints in the feature.
+
+Use `font-serif` for page and document titles. Body copy, controls and section labels use the native sans stack. Both stacks use installed fonts only: Segoe UI Variable and Georgia on Windows, the system sans and New York on Apple devices, and Roboto and Noto Serif on Android where available. Use regular (400), `font-medium` (450) and `font-semibold` (500) for subtle emphasis. Static fonts use the closest available weight.
 
 Use the shared [icon catalogue](packages/ui/src/components/icons.tsx) for controls. Reuse the same named icon for each feature across navigation, menus and pages. Toolbar icons default to 16 px with a 1.75 stroke. Label icon-only controls on the button; icons next to text are decorative.
 

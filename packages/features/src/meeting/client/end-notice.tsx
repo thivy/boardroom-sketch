@@ -67,7 +67,7 @@ export function EndNotice({
     return (
       <div className="grid flex-1 place-content-center justify-items-center gap-5 p-8 text-center">
         <RestingLine lifted />
-        <p className="font-pencil text-4xl leading-none">Nothing was captured</p>
+        <p className="font-serif text-4xl leading-none tracking-tight">Nothing was captured</p>
         <p className="max-w-md text-sm text-muted-foreground">
           {recorded < 60_000
             ? "It was only recorded for a moment, and nobody spoke."

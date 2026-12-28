@@ -38,7 +38,7 @@ export function Workspace({
   return (
     <ScrollArea className="@container/home h-full" aria-label="Workspace">
       <header className="workspace pt-6 pb-4 sm:pt-8 sm:pb-5">
-        <h1 className="text-2xl leading-tight font-semibold tracking-[-0.035em] sm:text-[28px]">
+        <h1 className="font-serif text-2xl leading-tight font-semibold tracking-tight sm:text-[28px]">
           Workspace
         </h1>
       </header>

@@ -134,6 +134,7 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
   let api: ExcalidrawImperativeAPI | undefined;
   let frame: number | undefined;
   let target: string | undefined;
+  let selection: string | undefined;
   function focus(pinId?: string) {
     target = pinId;
     if (!api || version === undefined) return;
@@ -190,6 +191,18 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
     },
     changed(...[elements, state, files]: Parameters<NonNullable<ExcalidrawProps["onChange"]>>) {
       if (state.isLoading) return;
+      // Remember a single selection for Photo without re-centring the board mid-drag.
+      const selected = Object.keys(state.selectedElementIds);
+      const id = selected.length === 1 ? selected[0] : undefined;
+      if (selection !== id) {
+        selection = id;
+        const element = id && elements.find((item) => item.id === id);
+        const pinId = element && element.customData?.pinId;
+        editor.set({
+          boardSelection:
+            typeof pinId === "string" ? pinId : id?.startsWith("pin-") ? id.slice(4) : undefined,
+        });
+      }
       const next = `${hashElementsVersion(elements)}:${state.viewBackgroundColor}:${Object.keys(files).length}`;
       if (version === next) return;
       // Excalidraw clears its scene on unmount, before the pending write is flushed.

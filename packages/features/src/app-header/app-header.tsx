@@ -21,7 +21,7 @@ export function AppHeader({ title, center, children }: AppHeaderProps) {
     >
       <div className="flex min-w-0 flex-1 basis-32 items-center gap-3">
         {typeof title === "string" ? (
-          <h1 className="truncate text-[25px] leading-tight font-semibold tracking-[-0.035em]">
+          <h1 className="truncate font-serif text-[25px] leading-tight font-semibold tracking-tight">
             {title}
           </h1>
         ) : (

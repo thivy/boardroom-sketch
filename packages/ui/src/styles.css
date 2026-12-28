@@ -3,6 +3,13 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @source "./";
 
+/* Declare the range so Windows browsers can interpolate between named weights. */
+@font-face {
+  font-family: "Segoe UI Variable";
+  src: local("Segoe UI Variable Text"), local("Segoe UI Variable");
+  font-weight: 100 700;
+}
+
 @utility field-surface {
   @apply min-w-0 rounded-control border-0 bg-well text-foreground transition-colors hover:bg-control-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring;
 }
@@ -78,7 +85,6 @@
   --color-graphite: var(--graphite);
   --color-red-pencil: var(--red);
   --color-amber: var(--amber);
-  --font-sans: var(--ui-font-sans);
   --font-mono: var(--ui-font-mono);
   --radius-control: var(--ui-radius);
   --radius-panel: 0.43rem;
@@ -89,6 +95,12 @@
 }
 
 @theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe Sans", "Segoe UI Variable", "Segoe UI",
+    "Segoe UI Web (West European)", Roboto, "Helvetica Neue", system-ui, "Noto Sans", sans-serif;
+  --font-serif: "Segoe Serif", "Georgia Pro", ui-serif, "New York", "Iowan Old Style",
+    Georgia, "Times New Roman", "Noto Serif", "Droid Serif", serif;
+  --font-weight-medium: 450;
+  --font-weight-semibold: 500;
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.38, 1);
   --animate-check: check 180ms var(--ease-spring);
@@ -217,6 +229,10 @@
     @apply [scrollbar-width:thin] [scrollbar-gutter:stable];
   }
 
+  b, strong {
+    @apply font-semibold;
+  }
+
   button:not(:disabled) {
     @apply cursor-pointer;
   }
@@ -247,6 +263,7 @@
 
 @layer components {
   :root {
+    --ui-font-sans: var(--font-sans);
     --ui-background: light-dark(#fff, #343434);
     --ui-foreground: light-dark(#20201f, #f6f6f5);
     --ui-muted: light-dark(rgb(22 22 20 / 0.065), rgb(255 255 255 / 0.085));
@@ -271,6 +288,11 @@
   :root[data-theme="light"],
   :root:has(main[data-theme="light"]) {
     @apply scheme-light;
+  }
+
+  :is([data-slot="field-legend"], [data-slot="popover-title"], [data-slot="dialog-title"],
+    [data-slot="alert-dialog-title"], [data-slot="toast-title"]) {
+    @apply font-semibold;
   }
 
   /* ui-sdk's pending filter delay must not delay colour feedback. */
