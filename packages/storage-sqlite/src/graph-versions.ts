@@ -8,9 +8,15 @@ import type {
 } from "@app/contracts";
 import { orientEdge, speakerKey } from "@app/contracts";
 import { randomUUID } from "node:crypto";
-import type { GraphCommands } from "./graph-commands";
-import { fail, toPerson, type EdgeRow, type NodeRow, type PersonRow } from "./graph-rules";
-import type { GraphStatements } from "./graph-statements";
+import type { GraphCommands } from "@app/storage-sqlite/graph-commands";
+import {
+  fail,
+  toPerson,
+  type EdgeRow,
+  type NodeRow,
+  type PersonRow,
+} from "@app/storage-sqlite/graph-rules";
+import type { GraphStatements } from "@app/storage-sqlite/graph-statements";
 
 type VersionRow = {
   id: number;

@@ -1,7 +1,7 @@
 import type { Poc, PocBrief, PocReference, PocSuggestion, PocVersion } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
-import { askForAccount } from "../../shared/client/account-need";
+import { ApiError, jsonRequest, request } from "@app/features/shared/client/api-request";
+import { askForAccount } from "@app/features/shared/client/account-need";
 
 export type PocView = Poc & { progress: { doing: string; written: number } | null };
 

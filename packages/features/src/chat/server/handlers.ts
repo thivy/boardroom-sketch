@@ -1,5 +1,12 @@
-import { createConversations, type ConversationDeps } from "./conversations";
-import { clearMessages, listMessages, sendMessage } from "./message-handlers";
+import {
+  createConversations,
+  type ConversationDeps,
+} from "@app/features/chat/server/conversations";
+import {
+  clearMessages,
+  listMessages,
+  sendMessage,
+} from "@app/features/chat/server/message-handlers";
 
 /** Composes the chat endpoint groups into plain `(Request) => Response` handlers. */
 export function createChatHandlers(deps: ConversationDeps) {

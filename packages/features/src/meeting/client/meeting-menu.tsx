@@ -13,10 +13,10 @@ import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { EllipsisIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, friendlyDay, plural } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
-import { useMeetingActions } from "./use-meeting-actions";
+import { createStore } from "@app/features/shared/client/create-store";
+import { clockTime, friendlyDay, plural } from "@app/features/shared/client/format";
+import { LinkButton } from "@app/features/shared/client/link-button";
+import { useMeetingActions } from "@app/features/meeting/client/use-meeting-actions";
 
 const menu = createStore({ deleting: false, more: false });
 

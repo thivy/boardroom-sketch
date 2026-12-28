@@ -1,6 +1,6 @@
 import type { Poc } from "@app/contracts";
 import { cn } from "@app/ui/lib/utils";
-import { isWorking } from "./use-pocs";
+import { isWorking } from "@app/features/pocs/client/use-pocs";
 
 const FRAME =
   "M6 7.5c14-1.2 33-.9 44.5-.2 1 9 .8 18-.2 26.7-14 1.1-30 .9-44.3.1C5 25 5.2 16 6 7.500z";

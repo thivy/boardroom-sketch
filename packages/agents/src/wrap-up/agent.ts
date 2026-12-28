@@ -1,11 +1,11 @@
 import type { AccountRef } from "@app/contracts";
-import { structuredTurn } from "../copilot/model";
-import { copilotClient, modelsOf } from "../copilot/runtime";
-import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
-import { reviewContext } from "../shared/review-context";
-import { deadline, responseSchema, validate } from "../shared/response";
-import { instructions } from "./instructions";
-import { schema } from "./schema";
+import { structuredTurn } from "@app/agents/copilot/model";
+import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
+import { reviewContext } from "@app/agents/shared/review-context";
+import { deadline, responseSchema, validate } from "@app/agents/shared/response";
+import { instructions } from "@app/agents/wrap-up/instructions";
+import { schema } from "@app/agents/wrap-up/schema";
 
 const response = responseSchema(schema);
 const timeoutMs = 180_000;

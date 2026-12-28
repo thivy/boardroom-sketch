@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { graphHandlers, reviewThemes } from "../../graph-handlers";
+import { graphHandlers, reviewThemes } from "@app/web/graph-handlers";
 
 export const Route = createFileRoute("/api/graph/series")({
   server: {

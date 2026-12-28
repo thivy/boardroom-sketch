@@ -1,6 +1,6 @@
 import type { Occurrence } from "@app/contracts";
 import { Input } from "@app/ui/components/input";
-import { useMeetingActions } from "./use-meeting-actions";
+import { useMeetingActions } from "@app/features/meeting/client/use-meeting-actions";
 
 /** The meeting's name is its own field: select it, type, and it keeps the new one. */
 export function MeetingTitle({ occurrence }: { occurrence: Occurrence }) {

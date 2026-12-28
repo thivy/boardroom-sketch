@@ -1,7 +1,7 @@
 import type { OpenAgents } from "@app/agents";
 import type { GraphStore, TranscriptStore } from "@app/contracts";
-import { accountProblem } from "../../shared/server/account-problem";
-import { errorMessage, json, readJson, rejectNonJson } from "../../shared/server/http";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import { errorMessage, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
 
 /** `POST { occurrenceId, asked? }`: one useful question for somebody thinking aloud. It is never saved. */
 export async function nudgeThought(

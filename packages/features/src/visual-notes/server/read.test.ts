@@ -1,9 +1,9 @@
 import { fakeCopilot, restoreCopilot, type FakeRequest } from "@app/agents/testing";
 import { expect, test, mock, afterEach } from "bun:test";
 import type { VisualNote, VisualNoteStore } from "@app/contracts";
-import { createVisualReadHandler } from "./read";
-import { measurePaper } from "./paper";
-import { createNoteHandlers, createPhotoAnalysis } from "./index";
+import { createVisualReadHandler } from "@app/features/visual-notes/server/read";
+import { measurePaper } from "@app/features/visual-notes/server/paper";
+import { createNoteHandlers, createPhotoAnalysis } from "@app/features/visual-notes/server/index";
 
 afterEach(restoreCopilot);
 const png = Buffer.from(

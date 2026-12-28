@@ -1,4 +1,4 @@
-import type { CommandResult, GraphCommand } from "./graph";
+import type { CommandResult, GraphCommand } from "@app/contracts/graph";
 
 export type BoardRole =
   | "triage"

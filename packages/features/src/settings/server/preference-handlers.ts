@@ -1,5 +1,5 @@
 import { SETTING_CHECKS, type AppSettings, type SettingsStore } from "@app/contracts";
-import { json, readJson, rejectNonJson } from "../../shared/server/http";
+import { json, readJson, rejectNonJson } from "@app/features/shared/server/http";
 
 /** What the page may change here. The account and the live graph have endpoints of their own. */
 const OPEN = ["autoPocs", "me", "signature"] as const satisfies (keyof AppSettings)[];

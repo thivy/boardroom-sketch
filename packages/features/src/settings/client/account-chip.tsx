@@ -11,10 +11,13 @@ import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
 import { Settings2Icon, CircleUserRoundIcon, XIcon } from "@app/ui/components/icons";
-import { AccountPicker, Avatar } from "./account-picker";
-import { ThemeMenu } from "./theme-menu";
-import { useAccountActions, useAccounts } from "./use-accounts";
-import { usePreferences, useUpdatePreferences } from "./use-preferences";
+import { AccountPicker, Avatar } from "@app/features/settings/client/account-picker";
+import { ThemeMenu } from "@app/features/settings/client/theme-menu";
+import { useAccountActions, useAccounts } from "@app/features/settings/client/use-accounts";
+import {
+  usePreferences,
+  useUpdatePreferences,
+} from "@app/features/settings/client/use-preferences";
 
 function Preferences() {
   const preferences = usePreferences();

@@ -2,9 +2,9 @@ import type { NoteLink, OccurrenceTranscript } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
-import { request } from "../../shared/client/api-request";
-import { clockTime } from "../../shared/client/format";
-import { notePath } from "../note-idea";
+import { request } from "@app/features/shared/client/api-request";
+import { clockTime } from "@app/features/shared/client/format";
+import { notePath } from "@app/features/pocs/note-idea";
 
 function Passage({ target }: { target: Extract<NoteLink["target"], { occurrenceId: number }> }) {
   const transcript = useQuery({

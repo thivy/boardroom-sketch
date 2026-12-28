@@ -7,8 +7,8 @@ import {
   createSeriesKeeper,
   createThemeReview,
 } from "@app/features/graph/server";
-import { pocIdeas } from "./poc-handlers";
-import { activeAccount, agentsFor, openAgents } from "./settings-handlers";
+import { pocIdeas } from "@app/web/poc-handlers";
+import { activeAccount, agentsFor, openAgents } from "@app/web/settings-handlers";
 import {
   graphStore,
   boardStore,
@@ -17,7 +17,7 @@ import {
   seriesStore,
   settingsStore,
   transcriptStore,
-} from "./storage";
+} from "@app/web/storage";
 
 const shared = {
   graph: graphStore,

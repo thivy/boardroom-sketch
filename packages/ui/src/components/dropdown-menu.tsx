@@ -12,7 +12,7 @@ import {
   MenuItemIndicator,
 } from "@ui-sdk/react/menu";
 import { cn } from "@app/ui/lib/utils";
-import { CheckIcon } from "./icons";
+import { CheckIcon } from "@app/ui/components/icons";
 
 function DropdownMenuContent({
   className,

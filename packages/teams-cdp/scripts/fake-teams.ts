@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { PEOPLE, SCRIPT } from "./sample-script";
+import { PEOPLE, SCRIPT } from "@app/teams-cdp/scripts/sample-script";
 
 const { values } = parseArgs({
   options: {

@@ -8,8 +8,8 @@ import {
   DialogTrigger,
 } from "@app/ui/components/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { shortDay } from "../../shared/client/format";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { shortDay } from "@app/features/shared/client/format";
 
 type Preview = {
   token: string;

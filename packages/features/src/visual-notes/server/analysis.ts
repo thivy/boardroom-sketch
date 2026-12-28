@@ -10,9 +10,9 @@ import {
   type VisualNote,
   type VisualNoteStore,
 } from "@app/contracts";
-import { replaceReading } from "./read-result";
-import { rejectedBoardSchema, validPreview } from "./read";
-import { consistent } from "./validation";
+import { replaceReading } from "@app/features/visual-notes/server/read-result";
+import { rejectedBoardSchema, validPreview } from "@app/features/visual-notes/server/read";
+import { consistent } from "@app/features/visual-notes/server/validation";
 
 type Job = {
   noteId: string;

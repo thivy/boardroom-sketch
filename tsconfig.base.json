@@ -8,6 +8,15 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "paths": {
+      "@app/web/*": ["./apps/web/src/*"],
+      "@app/agents/*": ["./packages/agents/src/*"],
+      "@app/contracts/*": ["./packages/contracts/src/*"],
+      "@app/features/*": ["./packages/features/src/*"],
+      "@app/storage-sqlite/*": ["./packages/storage-sqlite/src/*"],
+      "@app/teams-cdp/scripts/*": ["./packages/teams-cdp/scripts/*"],
+      "@app/teams-cdp/*": ["./packages/teams-cdp/src/*"]
+    },
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,

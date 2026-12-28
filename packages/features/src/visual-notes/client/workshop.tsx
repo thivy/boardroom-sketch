@@ -9,10 +9,10 @@ import {
   PanelsTopLeftIcon,
   RouteIcon,
 } from "@app/ui/components/icons";
-import { Compare } from "./workshop-compare";
-import { WorkingBoard } from "./workshop-board";
-import { Rehearse } from "./workshop-rehearse";
-import { updateWorkshop, useWorkshop } from "./workshop-store";
+import { Compare } from "@app/features/visual-notes/client/workshop-compare";
+import { WorkingBoard } from "@app/features/visual-notes/client/workshop-board";
+import { Rehearse } from "@app/features/visual-notes/client/workshop-rehearse";
+import { updateWorkshop, useWorkshop } from "@app/features/visual-notes/client/workshop-store";
 
 export interface WorkshopProps {
   note: VisualNote;

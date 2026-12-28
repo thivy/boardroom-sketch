@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseHosts } from "./gh";
+import { parseHosts } from "@app/agents/copilot/gh";
 
 const states = (entry: object) =>
   parseHosts(

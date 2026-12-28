@@ -3,9 +3,9 @@ import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { useQuery } from "@tanstack/react-query";
 import { EarIcon, LoaderCircleIcon, Minimize2Icon } from "@app/ui/components/icons";
-import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
-import { plural } from "../../shared/client/format";
-import { isWorking, usePocActions, type PocView } from "./use-pocs";
+import { ApiError, jsonRequest, request } from "@app/features/shared/client/api-request";
+import { plural } from "@app/features/shared/client/format";
+import { isWorking, usePocActions, type PocView } from "@app/features/pocs/client/use-pocs";
 import {
   addWishes,
   chooseWish,
@@ -15,7 +15,7 @@ import {
   useViewer,
   viewerState,
   type Wish,
-} from "./viewer-store";
+} from "@app/features/pocs/client/viewer-store";
 
 const LISTEN_MS = 9_000;
 

@@ -1,6 +1,6 @@
 import type { ChatEvent } from "@app/contracts";
-import { SSE_HEADERS, sseFrame } from "../../shared/server/http";
-import type { Conversation } from "./conversations";
+import { SSE_HEADERS, sseFrame } from "@app/features/shared/server/http";
+import type { Conversation } from "@app/features/chat/server/conversations";
 
 /**
  * Sends `message` to the conversation and streams the answer as server-sent events: `delta`s, then

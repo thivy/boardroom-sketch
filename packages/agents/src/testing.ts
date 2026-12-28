@@ -1,12 +1,12 @@
 import { mock } from "bun:test";
 import type { AccountRef, ModelOption } from "@app/contracts";
-import { agentsFor } from "./copilot";
-import * as runtime from "./copilot/runtime";
-import type { sessionSettings } from "./copilot/session-settings";
-export { prepare as extractPrompt } from "./extract/prompt";
-export { prepare as triagePrompt } from "./triage/prompt";
-export { reviewContext } from "./shared/review-context";
-export { schema as extractSchema } from "./extract/schema";
+import { agentsFor } from "@app/agents/copilot";
+import * as runtime from "@app/agents/copilot/runtime";
+import type { sessionSettings } from "@app/agents/copilot/session-settings";
+export { prepare as extractPrompt } from "@app/agents/extract/prompt";
+export { prepare as triagePrompt } from "@app/agents/triage/prompt";
+export { reviewContext } from "@app/agents/shared/review-context";
+export { schema as extractSchema } from "@app/agents/extract/schema";
 type Options = Omit<Awaited<ReturnType<typeof sessionSettings>>, "github"> & {
   github: { login: string };
   sessionId?: string;
@@ -17,7 +17,7 @@ type Options = Omit<Awaited<ReturnType<typeof sessionSettings>>, "github"> & {
 
 const original = { ...runtime };
 export function restoreCopilot() {
-  mock.module("./copilot/runtime", () => original);
+  mock.module("@app/agents/copilot/runtime", () => original);
 }
 
 export type FakeRequest = {
@@ -77,7 +77,7 @@ export function fakeCopilot(
       return open(options);
     },
   };
-  mock.module("./copilot/runtime", () => ({
+  mock.module("@app/agents/copilot/runtime", () => ({
     ...original,
     copilotClient: async () => client,
     modelsOf: async () => models,

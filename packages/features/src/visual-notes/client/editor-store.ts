@@ -1,5 +1,5 @@
 import type { NoteRect } from "@app/contracts";
-import { createStore } from "../../shared/client/create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 type View = { zoom: number; cx: number; cy: number; turn: number };
 type Editor = {

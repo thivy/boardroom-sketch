@@ -26,11 +26,15 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { LoaderCircleIcon, SparklesIcon } from "@app/ui/components/icons";
-import { askForAccount } from "../../shared/client/account-need";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import type { SaveNote } from "./notes";
-import { MaskPhoto } from "./read-mask";
-import { preparePreview, whole, type Preview } from "./read-preview";
+import { askForAccount } from "@app/features/shared/client/account-need";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import type { SaveNote } from "@app/features/visual-notes/client/notes";
+import { MaskPhoto } from "@app/features/visual-notes/client/read-mask";
+import {
+  preparePreview,
+  whole,
+  type Preview,
+} from "@app/features/visual-notes/client/read-preview";
 import {
   changeMask,
   closeRead,
@@ -39,7 +43,7 @@ import {
   startRead,
   togglePhoto,
   useRead,
-} from "./read-store";
+} from "@app/features/visual-notes/client/read-store";
 
 type Props = { note: VisualNote; photo: NotePhoto; pin: NotePin | undefined; save: SaveNote };
 type Additions = Pick<VisualNote, "pins" | "insights"> & { marks: BoardMark[] };

@@ -21,11 +21,11 @@ import {
   XIcon,
 } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, friendlyDay } from "../../shared/client/format";
-import { notePath } from "../note-idea";
-import { EvidenceLink } from "./note-evidence";
-import { DOING } from "./poc-mark";
+import { createStore } from "@app/features/shared/client/create-store";
+import { clockTime, friendlyDay } from "@app/features/shared/client/format";
+import { notePath } from "@app/features/pocs/note-idea";
+import { EvidenceLink } from "@app/features/pocs/client/note-evidence";
+import { DOING } from "@app/features/pocs/client/poc-mark";
 import {
   isWorking,
   readyVersions,
@@ -33,7 +33,7 @@ import {
   useBehind,
   usePocActions,
   type PocView,
-} from "./use-pocs";
+} from "@app/features/pocs/client/use-pocs";
 import {
   attachFrame,
   closePoc,
@@ -46,8 +46,8 @@ import {
   togglePanel,
   useViewer,
   type ViewerPanel,
-} from "./viewer-store";
-import { Wishes } from "./wishes";
+} from "@app/features/pocs/client/viewer-store";
+import { Wishes } from "@app/features/pocs/client/wishes";
 
 const draft = createStore({ text: "" });
 

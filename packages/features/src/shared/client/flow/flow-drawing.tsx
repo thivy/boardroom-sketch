@@ -2,7 +2,11 @@ import type { Outcome } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
 import { memo, useCallback, useMemo, useRef, type ReactNode } from "react";
-import { layoutFlow, type FlowLayout, type PlacedItem } from "../../flow/flow-layout";
+import {
+  layoutFlow,
+  type FlowLayout,
+  type PlacedItem,
+} from "@app/features/shared/flow/flow-layout";
 import {
   OUTCOME_LABELS,
   TYPE_LABELS,
@@ -11,12 +15,12 @@ import {
   type FlowStroke,
   type FlowTopic,
   type LooseLine,
-} from "../../flow/flow-model";
-import { Scratch } from "../sketch/scribble";
-import { pencilVar, usePalette } from "../theme";
-import { useSize } from "../use-size";
-import { FlowStreams } from "./flow-streams";
-import { TYPE_ICONS } from "./icons";
+} from "@app/features/shared/flow/flow-model";
+import { Scratch } from "@app/features/shared/client/sketch/scribble";
+import { pencilVar, usePalette } from "@app/features/shared/client/theme";
+import { useSize } from "@app/features/shared/client/use-size";
+import { FlowStreams } from "@app/features/shared/client/flow/flow-streams";
+import { TYPE_ICONS } from "@app/features/shared/client/flow/icons";
 
 export type FlowPath = { kind: "speaker" | "topic" | "type"; id: string };
 

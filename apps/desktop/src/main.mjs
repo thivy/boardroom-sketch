@@ -2,9 +2,9 @@ import electronUpdater from "electron-updater";
 import { app, BrowserWindow, ipcMain, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { startDictation } from "./dictation.mjs";
-import { createRecordingWatch } from "./recordings.mjs";
-import { startServer, stopServer } from "./server.mjs";
+import { startDictation } from "@app/desktop/dictation.mjs";
+import { createRecordingWatch } from "@app/desktop/recordings.mjs";
+import { startServer, stopServer } from "@app/desktop/server.mjs";
 
 const { autoUpdater } = electronUpdater;
 const appDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

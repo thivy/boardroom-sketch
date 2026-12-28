@@ -20,8 +20,8 @@ import {
   fail,
   toPerson,
   toEdge,
-} from "./graph-rules";
-import type { GraphStatements } from "./graph-statements";
+} from "@app/storage-sqlite/graph-rules";
+import type { GraphStatements } from "@app/storage-sqlite/graph-statements";
 
 /** How the graph is read: rows turned into nodes and edges, and the log turned into history. */
 export function createGraphQueries(statements: GraphStatements) {

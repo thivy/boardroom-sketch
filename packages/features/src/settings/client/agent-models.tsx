@@ -13,10 +13,10 @@ import { Input } from "@app/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { askForAccount } from "../../shared/client/account-need";
-import { request, jsonRequest } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { useAccounts } from "./use-accounts";
+import { askForAccount } from "@app/features/shared/client/account-need";
+import { request, jsonRequest } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { useAccounts } from "@app/features/settings/client/use-accounts";
 
 const groups = [...new Set(agentRoles.map((role) => AGENT_ROLES[role][1]))];
 type Edit = {

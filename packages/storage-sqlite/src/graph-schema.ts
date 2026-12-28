@@ -8,7 +8,7 @@ import {
   PERSON_ROLE_NAMES,
   SYMMETRIC_EDGE_TYPES,
 } from "@app/contracts";
-import type { Migration } from "./database";
+import type { Migration } from "@app/storage-sqlite/database";
 
 const list = (values: readonly string[]) => values.map((value) => `'${value}'`).join(", ");
 

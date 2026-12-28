@@ -1,9 +1,9 @@
 import type { AccountRef } from "@app/contracts";
-import { selectedModel } from "../copilot/model";
-import { copilotClient, modelsOf } from "../copilot/runtime";
-import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
-import { instructions, visualBrief } from "./instructions";
-import { demoPrompt, type BuildTask, type Libraries } from "./prompt";
+import { selectedModel } from "@app/agents/copilot/model";
+import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
+import { instructions, visualBrief } from "@app/agents/build-demo/instructions";
+import { demoPrompt, type BuildTask, type Libraries } from "@app/agents/build-demo/prompt";
 
 type Input = {
   task: BuildTask;

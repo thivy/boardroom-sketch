@@ -29,6 +29,8 @@ Run from the repo root (Bun is pinned in `packageManager`).
 
 ## Rules that apply everywhere
 
+- Use `@app/<workspace>/...` imports even within a workspace. Use public package entry points across workspaces. This includes re-exports, type imports, lazy imports, and test mocks.
+
 - Use Hugeicons from `@app/ui/components/icons` for interface icons. Keep native scrollbars thin and reserve stable gutters on vertical scrolling regions; do not hide scrollbars.
 
 - Tailwind only for app-owned styling. No new handwritten CSS selectors, JSX `<style>` tags, inline style declarations or DOM style mutations. Use the existing Tailwind theme, utilities and ui-sdk defaults. Pass runtime values only as custom properties with `vars()` or `bounds()` and consume them in static Tailwind classes. Standalone HTML must bundle its own compiled Tailwind.

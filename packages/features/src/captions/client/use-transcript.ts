@@ -9,8 +9,12 @@ import type {
 import { speakerKey } from "@app/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { request } from "../../shared/client/api-request";
-import { followRecording, useLiveStore, type Connection } from "./live-store";
+import { request } from "@app/features/shared/client/api-request";
+import {
+  followRecording,
+  useLiveStore,
+  type Connection,
+} from "@app/features/captions/client/live-store";
 
 const EMPTY_CAPTIONS: OccurrenceCaption[] = [];
 const EMPTY_GAPS: Gap[] = [];

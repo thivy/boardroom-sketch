@@ -3,8 +3,11 @@ import {
   chooseAccount,
   getAccounts,
   type AccountServices,
-} from "./account-handlers";
-import { getPreferences, updatePreferences } from "./preference-handlers";
+} from "@app/features/settings/server/account-handlers";
+import {
+  getPreferences,
+  updatePreferences,
+} from "@app/features/settings/server/preference-handlers";
 
 /** Composes the settings endpoint groups into plain `(Request) => Response` handlers. */
 export function createSettingsHandlers(services: AccountServices) {

@@ -7,8 +7,8 @@ import {
   queryParam,
   readJson,
   rejectNonJson,
-} from "../../shared/server/http";
-import type { Recorder } from "./recorder";
+} from "@app/features/shared/server/http";
+import type { Recorder } from "@app/features/captions/server/recorder";
 
 /** How long a deleted meeting can be brought back. */
 export const UNDO_MS = 60 * 60 * 1000;

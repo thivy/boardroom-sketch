@@ -3,10 +3,10 @@ import { Button } from "@app/ui/components/button";
 import { MicIcon, PlusIcon } from "@app/ui/components/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { LinkButton } from "../../shared/client/link-button";
-import { useSay } from "./thought-composer";
-import { ImportTranscript } from "./import-transcript";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { LinkButton } from "@app/features/shared/client/link-button";
+import { useSay } from "@app/features/captions/client/thought-composer";
+import { ImportTranscript } from "@app/features/captions/client/import-transcript";
 
 export function NewItem({ open }: { open: (id: number) => void }) {
   const client = useQueryClient();

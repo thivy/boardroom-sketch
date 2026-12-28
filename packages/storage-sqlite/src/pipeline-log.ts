@@ -1,8 +1,8 @@
 import { PIPELINE_EVENT_KINDS } from "@app/contracts";
 import type { PipelineEvent, PipelineEventKind, PipelineLog } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 const KINDS: PipelineEventKind[] = ["triage", "extract", "rejection", "error"];
 

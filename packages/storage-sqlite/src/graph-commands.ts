@@ -54,9 +54,9 @@ import {
   checkConfidence,
   checkSource,
   outranked,
-} from "./graph-rules";
-import type { GraphQueries } from "./graph-queries";
-import { inTransaction, type GraphStatements } from "./graph-statements";
+} from "@app/storage-sqlite/graph-rules";
+import type { GraphQueries } from "@app/storage-sqlite/graph-queries";
+import { inTransaction, type GraphStatements } from "@app/storage-sqlite/graph-statements";
 
 /**
  * How the graph is changed. Every change runs in one transaction and is written to `graph_ops` with

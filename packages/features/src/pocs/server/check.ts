@@ -1,4 +1,4 @@
-import { APPROVED } from "./policy";
+import { APPROVED } from "@app/features/pocs/server/policy";
 
 const MIN_CHARS = 1_500;
 const MAX_CHARS = 400_000;

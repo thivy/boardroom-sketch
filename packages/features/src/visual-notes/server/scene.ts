@@ -1,6 +1,6 @@
 import type { VisualSceneStore } from "@app/contracts";
 import { z } from "zod";
-import { json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
+import { json, queryParam, readJson, rejectNonJson } from "@app/features/shared/server/http";
 
 const key = z.string().regex(/^[\w-]{1,100}$/);
 const drawing = z.object({

@@ -2,7 +2,7 @@
 
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { MoonIcon, SunIcon } from "@app/ui/components/icons";
-import { useTheme } from "../../shared/client/theme";
+import { useTheme } from "@app/features/shared/client/theme";
 
 export function ThemeMenu() {
   const theme = useTheme();

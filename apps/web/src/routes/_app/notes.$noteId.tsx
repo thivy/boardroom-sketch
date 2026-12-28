@@ -3,7 +3,7 @@ import { returnToNotes } from "@app/features/shared/client";
 import { useLibrary } from "@app/features/sketchbook/client";
 import { NotePage } from "@app/features/visual-notes/client";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { openNote } from "../_app";
+import { openNote } from "@app/web/routes/_app";
 
 export const Route = createFileRoute("/_app/notes/$noteId")({
   validateSearch: (

@@ -1,4 +1,4 @@
-import { changesSchema } from "../shared/changes-schema";
+import { changesSchema } from "@app/agents/shared/changes-schema";
 
 export const schema = changesSchema([
   "add_node",

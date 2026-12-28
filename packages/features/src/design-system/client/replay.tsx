@@ -4,8 +4,8 @@ import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/
 import { Slider } from "@app/ui/components/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@app/ui/components/tooltip";
 import { PauseIcon, PlayIcon, RotateCcwIcon, RotateCwIcon } from "@app/ui/components/icons";
-import { createStore } from "../../shared/client/create-store";
-import { elapsed } from "../../shared/client/format";
+import { createStore } from "@app/features/shared/client/create-store";
+import { elapsed } from "@app/features/shared/client/format";
 
 const lines = [
   { name: "Leo Kim", initials: "LK", text: "Let’s look at the new dashboard." },

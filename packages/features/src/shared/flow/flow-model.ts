@@ -7,7 +7,7 @@ import {
   type NodeType,
   type Outcome,
 } from "@app/contracts";
-import { coloursOf } from "./palette";
+import { coloursOf } from "@app/features/shared/flow/palette";
 
 /** What can be said about a topic, in the order the flow lists it. People mention systems and vendors, but those have no outcome. */
 export const FLOW_TYPES = [

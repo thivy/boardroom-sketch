@@ -1,8 +1,8 @@
 import { accountKey } from "@app/contracts";
-import { accountProblem } from "../../shared/server/account-problem";
-import { idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
-import { answerStream } from "./answer-stream";
-import type { ConversationDeps, Conversations } from "./conversations";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import { idParam, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import { answerStream } from "@app/features/chat/server/answer-stream";
+import type { ConversationDeps, Conversations } from "@app/features/chat/server/conversations";
 
 const MAX_MESSAGE = 20_000;
 

@@ -12,13 +12,18 @@ import { Progress } from "@app/ui/components/progress";
 import { cn } from "@app/ui/lib/utils";
 import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { ApiError, request } from "../../shared/client/api-request";
-import { askForAccount } from "../../shared/client/account-need";
-import { useNow } from "../../shared/client/clock-store";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, friendlyDay, plural } from "../../shared/client/format";
-import { looksEnglish } from "./language";
-import { useBuild, useLiveChoice, useSetLive, type GraphView } from "./use-graph";
+import { ApiError, request } from "@app/features/shared/client/api-request";
+import { askForAccount } from "@app/features/shared/client/account-need";
+import { useNow } from "@app/features/shared/client/clock-store";
+import { createStore } from "@app/features/shared/client/create-store";
+import { clockTime, friendlyDay, plural } from "@app/features/shared/client/format";
+import { looksEnglish } from "@app/features/graph/client/language";
+import {
+  useBuild,
+  useLiveChoice,
+  useSetLive,
+  type GraphView,
+} from "@app/features/graph/client/use-graph";
 
 /** "Not now" is kept for as long as the app is open, so nothing nags. */
 const asked = createStore(

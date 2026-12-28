@@ -12,11 +12,11 @@ import { cn } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { FileTextIcon, SearchIcon, XIcon } from "@app/ui/components/icons";
 import { cloneElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { request } from "../../shared/client/api-request";
-import { friendlyDay, plural } from "../../shared/client/format";
-import { requestDestination } from "../../shared/client/meeting-focus";
-import { useLibrary, type OpenMeeting } from "./sketchbook";
+import { createStore } from "@app/features/shared/client/create-store";
+import { request } from "@app/features/shared/client/api-request";
+import { friendlyDay, plural } from "@app/features/shared/client/format";
+import { requestDestination } from "@app/features/shared/client/meeting-focus";
+import { useLibrary, type OpenMeeting } from "@app/features/sketchbook/client/sketchbook";
 
 const finder = createStore({ query: "", open: false });
 export const useLibrarySearchOpen = () => finder.useStore((state) => state.open);
@@ -130,10 +130,7 @@ export function LibrarySearch({
             value={query}
             onValueChange={(query) => finder.set({ query })}
           />
-          <DialogClose
-            aria-label="Close search"
-            className="size-8 shrink-0 p-0"
-          >
+          <DialogClose aria-label="Close search" className="size-8 shrink-0 p-0">
             <XIcon className="size-4" />
           </DialogClose>
         </div>

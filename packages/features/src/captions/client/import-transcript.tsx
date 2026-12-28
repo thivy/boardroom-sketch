@@ -12,7 +12,7 @@ import { Input } from "@app/ui/components/input";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { jsonRequest, request } from "../../shared/client/api-request";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
 
 export function ImportTranscript({
   emptyId,
@@ -27,7 +27,7 @@ export function ImportTranscript({
     mutationFn: async (analyse: boolean) => {
       const file = input.current?.files?.[0];
       if (!file) throw new Error("Choose a transcript first.");
-      const { parseTeamsFile } = await import("./teams-transcript");
+      const { parseTeamsFile } = await import("@app/features/captions/client/teams-transcript");
       const data = await parseTeamsFile(file);
       const { id } = await request<{ id: number }>(
         "/api/meetings/import",

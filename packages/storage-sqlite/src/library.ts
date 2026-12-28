@@ -15,10 +15,10 @@ import {
   type TranscriptStore,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate } from "./database";
-import { graphMigration } from "./graph-schema";
-import { pocsMigration } from "./pocs";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate } from "@app/storage-sqlite/database";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import { pocsMigration } from "@app/storage-sqlite/pocs";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 /** Strokes in a thumbnail. Past this they only darken the page. */
 const MAX_STROKES = 30;

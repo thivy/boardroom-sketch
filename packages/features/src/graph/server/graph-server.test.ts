@@ -7,12 +7,12 @@ import type {
   SettingsStore,
 } from "@app/contracts";
 import { DEFAULT_SETTINGS } from "@app/contracts";
-import { withoutRepeats } from "./build";
+import { withoutRepeats } from "@app/features/graph/server/build";
 import { extractPrompt, triagePrompt, reviewContext, extractSchema } from "@app/agents/testing";
-import { createLiveGraphSwitch } from "./live-graph-switch";
-import { planChanges } from "./plan";
-import { parseVerdict } from "./triage";
-import { createTurnBuilder, type Turn } from "./turns";
+import { createLiveGraphSwitch } from "@app/features/graph/server/live-graph-switch";
+import { planChanges } from "@app/features/graph/server/plan";
+import { parseVerdict } from "@app/features/graph/server/triage";
+import { createTurnBuilder, type Turn } from "@app/features/graph/server/turns";
 
 const turn = (speaker: string, text: string, id = text): Turn => ({
   id: `1:${id}`,

@@ -1,4 +1,4 @@
-import type { Gap, OccurrenceTranscript } from "./transcripts";
+import type { Gap, OccurrenceTranscript } from "@app/contracts/transcripts";
 
 const transcriptTime = (at: number) => new Date(at).toLocaleTimeString("en-GB");
 const stamp = (at: number) => new Date(at).toLocaleString("en-GB");

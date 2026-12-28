@@ -1,6 +1,6 @@
 "use client";
 
-import { bounds, regionClasses } from "../../shared/client/region";
+import { bounds, regionClasses } from "@app/features/shared/client/region";
 import type { NotePhoto, NotePin } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
@@ -8,12 +8,12 @@ import { Slider } from "@app/ui/components/slider";
 import { cn, vars } from "@app/ui/lib/utils";
 import { LinkIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
-import { editor } from "./editor-store";
-import { imageUrl } from "./notes";
-import type { WorkshopProps } from "./workshop";
-import { Inspector, PhotoLayer, Picker } from "./workshop-layout";
-import { type Difference, differences } from "./workshop-model";
-import { updateWorkshop, useWorkshop } from "./workshop-store";
+import { editor } from "@app/features/visual-notes/client/editor-store";
+import { imageUrl } from "@app/features/visual-notes/client/notes";
+import type { WorkshopProps } from "@app/features/visual-notes/client/workshop";
+import { Inspector, PhotoLayer, Picker } from "@app/features/visual-notes/client/workshop-layout";
+import { type Difference, differences } from "@app/features/visual-notes/client/workshop-model";
+import { updateWorkshop, useWorkshop } from "@app/features/visual-notes/client/workshop-store";
 
 const key = (d: Difference) => (d.after ?? d.before!).id;
 

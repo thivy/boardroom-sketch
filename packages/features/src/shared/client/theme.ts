@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { PALETTES, type Palette } from "../flow/palette";
+import { PALETTES, type Palette } from "@app/features/shared/flow/palette";
 
 export type Theme = "dark" | "light";
 

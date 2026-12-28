@@ -1,7 +1,7 @@
 import { expect, test, afterEach } from "bun:test";
 import type { OccurrenceTranscript, Turn } from "@app/contracts";
-import { agentsFor } from "./index";
-import { fakeCopilot, restoreCopilot } from "../testing";
+import { agentsFor } from "@app/agents/copilot/index";
+import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 afterEach(restoreCopilot);
 
 test("all agents use the bound identity and restricted settings; only Ask resumes", async () => {

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { libraryHandlers } from "../../library-handlers";
+import { libraryHandlers } from "@app/web/library-handlers";
 
 export const Route = createFileRoute("/api/library")({
   server: {

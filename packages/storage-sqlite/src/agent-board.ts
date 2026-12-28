@@ -1,8 +1,8 @@
 import type { AgentBoard, Assignment, BoardInput } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
-import { prepareGraph } from "./graph";
-import { inTransaction } from "./graph-statements";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
+import { prepareGraph } from "@app/storage-sqlite/graph";
+import { inTransaction } from "@app/storage-sqlite/graph-statements";
 
 const LEASE_MS = 5 * 60_000;
 

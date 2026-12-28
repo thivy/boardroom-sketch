@@ -1,6 +1,6 @@
 import { cn } from "@app/ui/lib/utils";
 import { AudioLinesIcon, MicOffIcon } from "@app/ui/components/icons";
-import { SAMPLES, byHand, streamThrough } from "../../flow/line";
+import { SAMPLES, byHand, streamThrough } from "@app/features/shared/flow/line";
 
 /** A line as an SVG path, for the small drawings that sit in the page. */
 export function handPath(from: [number, number], to: [number, number], key: string, wobble = 1.6) {

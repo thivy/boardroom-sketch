@@ -2,8 +2,8 @@ import type { BoardEntry } from "@app/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
-import { discoveries, summarize } from "./board-activity";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import { discoveries, summarize } from "@app/features/graph/client/board-activity";
 
 function job(id: number, role: BoardEntry["role"], state: BoardEntry["state"]): BoardEntry {
   return {
@@ -60,7 +60,7 @@ test("agent activity opens a failed assignment, exposes its source and follows w
   globalThis.AbortController = window.AbortController;
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { AgentIsland } = await import("./agent-island");
+  const { AgentIsland } = await import("@app/features/graph/client/agent-island");
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   const entries = [
     { ...job(1, "topic", "completed"), result: "Topic created" },

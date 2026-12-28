@@ -1,2 +1,2 @@
-export { AppHeader, type AppHeaderProps } from "./app-header";
-export { themeScript } from "./theme-script";
+export { AppHeader, type AppHeaderProps } from "@app/features/app-header/app-header";
+export { themeScript } from "@app/features/app-header/theme-script";

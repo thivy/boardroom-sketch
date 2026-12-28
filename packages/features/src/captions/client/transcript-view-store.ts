@@ -1,4 +1,4 @@
-import { createStore } from "../../shared/client/create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 const view = createStore({
   /** Whether the view stays with the newest line. Scrolling back to reread stops it. */

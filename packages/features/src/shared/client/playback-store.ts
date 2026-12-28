@@ -1,5 +1,5 @@
-import { timelineOf, type Timeline } from "../flow/timeline";
-import { createStore } from "./create-store";
+import { timelineOf, type Timeline } from "@app/features/shared/flow/timeline";
+import { createStore } from "@app/features/shared/client/create-store";
 
 /** `drift`: the last few minutes again, while a key is held. `play`: the whole meeting. */
 export type PlaybackMode = "off" | "drift" | "play";

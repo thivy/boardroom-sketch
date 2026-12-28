@@ -1,9 +1,13 @@
 import { Button } from "@app/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@app/ui/components/dialog";
 import { LoaderCircleIcon } from "@app/ui/components/icons";
-import { closeAccountQuestion, useAccountNeed } from "../../shared/client/account-need";
-import { AccountPicker, Avatar } from "./account-picker";
-import { useAccountActions, useAccounts, type AccountsView } from "./use-accounts";
+import { closeAccountQuestion, useAccountNeed } from "@app/features/shared/client/account-need";
+import { AccountPicker, Avatar } from "@app/features/settings/client/account-picker";
+import {
+  useAccountActions,
+  useAccounts,
+  type AccountsView,
+} from "@app/features/settings/client/use-accounts";
 
 const TITLES: Partial<Record<NonNullable<AccountsView["problem"]>["code"], string>> = {
   changed: "Your GitHub CLI uses another account now",

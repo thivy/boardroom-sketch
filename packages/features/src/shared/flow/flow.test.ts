@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { GraphNode, GraphQuote } from "@app/contracts";
-import { layoutFlow } from "./flow-layout";
-import { OTHERS, UNSORTED, buildFlow } from "./flow-model";
+import { layoutFlow } from "@app/features/shared/flow/flow-layout";
+import { OTHERS, UNSORTED, buildFlow } from "@app/features/shared/flow/flow-model";
 
 const node = (id: string, changes: Partial<GraphNode> = {}): GraphNode =>
   ({

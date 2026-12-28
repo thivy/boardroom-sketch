@@ -20,10 +20,10 @@ import {
   SunIcon,
   VideoIcon,
 } from "@app/ui/components/icons";
-import { createStore } from "../../shared/client/create-store";
-import { Actions, NewAction } from "./actions";
-import { Replay } from "./replay";
-import { Catalogue, sections } from "./catalogue";
+import { createStore } from "@app/features/shared/client/create-store";
+import { Actions, NewAction } from "@app/features/design-system/client/actions";
+import { Replay } from "@app/features/design-system/client/replay";
+import { Catalogue, sections } from "@app/features/design-system/client/catalogue";
 
 const accents = [
   {

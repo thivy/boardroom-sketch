@@ -1,5 +1,5 @@
-import { createStore } from "../../shared/client/create-store";
-import { desktop } from "../../shared/client/desktop";
+import { createStore } from "@app/features/shared/client/create-store";
+import { desktop } from "@app/features/shared/client/desktop";
 
 export type UpdateState =
   | { status: "none" }

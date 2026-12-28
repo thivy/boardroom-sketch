@@ -11,10 +11,16 @@ import {
   type PipelineEventKind,
   type PipelineLog,
 } from "@app/contracts";
-import { idParam, json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
-import type { GraphBuilder } from "./build";
-import type { LiveGraphSwitch } from "./live-graph-switch";
-import type { GraphPipeline } from "./pipeline";
+import {
+  idParam,
+  json,
+  queryParam,
+  readJson,
+  rejectNonJson,
+} from "@app/features/shared/server/http";
+import type { GraphBuilder } from "@app/features/graph/server/build";
+import type { LiveGraphSwitch } from "@app/features/graph/server/live-graph-switch";
+import type { GraphPipeline } from "@app/features/graph/server/pipeline";
 
 /** Everything the meeting screen draws from, in one answer, so no part of it is ahead of another. */
 export type GraphView = {

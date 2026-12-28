@@ -1,8 +1,8 @@
 import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 import { expect, test, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
-import { finishPage, originalPage } from "./page";
-import { listenForChanges, type PocHandlerDeps } from "./poc-handlers";
+import { finishPage, originalPage } from "@app/features/pocs/server/page";
+import { listenForChanges, type PocHandlerDeps } from "@app/features/pocs/server/poc-handlers";
 
 afterEach(restoreCopilot);
 const line = (id: string, speaker: string, text: string, startedAt: number) => ({

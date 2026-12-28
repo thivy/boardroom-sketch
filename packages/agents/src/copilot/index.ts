@@ -11,27 +11,27 @@ import {
   type ModelUse,
   type ModelView,
 } from "@app/contracts";
-import { firstOf, PREFERRED, type AgentAccount } from "./model";
-import { modelsOf } from "./runtime";
-import { assessIdea } from "../assess-idea/agent";
-import { compareTopics } from "../compare-topics/agent";
-import { connect } from "../connect/agent";
-import { extract } from "../extract/agent";
-import { findThemes } from "../find-themes/agent";
-import { listen } from "../listen/agent";
-import { nudge } from "../nudge/agent";
-import { readPostIts } from "../read-post-its/agent";
-import { triage } from "../triage/agent";
-import { wrapUp } from "../wrap-up/agent";
-import { writeBrief } from "../write-brief/agent";
-import { ask } from "../ask/agent";
-import { buildDemo, PREFERRED_FOR_CODE } from "../build-demo/agent";
+import { firstOf, PREFERRED, type AgentAccount } from "@app/agents/copilot/model";
+import { modelsOf } from "@app/agents/copilot/runtime";
+import { assessIdea } from "@app/agents/assess-idea/agent";
+import { compareTopics } from "@app/agents/compare-topics/agent";
+import { connect } from "@app/agents/connect/agent";
+import { extract } from "@app/agents/extract/agent";
+import { findThemes } from "@app/agents/find-themes/agent";
+import { listen } from "@app/agents/listen/agent";
+import { nudge } from "@app/agents/nudge/agent";
+import { readPostIts } from "@app/agents/read-post-its/agent";
+import { triage } from "@app/agents/triage/agent";
+import { wrapUp } from "@app/agents/wrap-up/agent";
+import { writeBrief } from "@app/agents/write-brief/agent";
+import { ask } from "@app/agents/ask/agent";
+import { buildDemo, PREFERRED_FOR_CODE } from "@app/agents/build-demo/agent";
 
-export { gitHubAccounts, copilotClient, modelsOf } from "./runtime";
-export { forgetCopilotSession as forgetAsk } from "../ask/session";
-export { firstOf, PREFERRED, parseJson } from "./model";
-export { PREFERRED_FOR_CODE } from "../build-demo/agent";
-export { sessionSettings, abortOnSignal } from "./session-settings";
+export { gitHubAccounts, copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+export { forgetCopilotSession as forgetAsk } from "@app/agents/ask/session";
+export { firstOf, PREFERRED, parseJson } from "@app/agents/copilot/model";
+export { PREFERRED_FOR_CODE } from "@app/agents/build-demo/agent";
+export { sessionSettings, abortOnSignal } from "@app/agents/copilot/session-settings";
 
 export async function modelCatalog(account: AccountRef, fresh: boolean) {
   const options = await modelsOf(account, fresh);

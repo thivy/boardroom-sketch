@@ -11,8 +11,8 @@ import {
   type TranscriptStore,
   type VisualNoteStore,
 } from "@app/contracts";
-import { sameTarget, sources } from "../note-idea";
-import { accountProblem } from "../../shared/server/account-problem";
+import { sameTarget, sources } from "@app/features/pocs/note-idea";
+import { accountProblem } from "@app/features/shared/server/account-problem";
 import {
   errorMessage,
   idParam,
@@ -20,16 +20,16 @@ import {
   queryParam,
   readJson,
   rejectNonJson,
-} from "../../shared/server/http";
-import { exportFileName } from "./export-file-name";
-import { VIEW_HEADERS } from "./policy";
+} from "@app/features/shared/server/http";
+import { exportFileName } from "@app/features/pocs/server/export-file-name";
+import { VIEW_HEADERS } from "@app/features/pocs/server/policy";
 import {
   MAX_AUTOMATIC,
   WorkshopError,
   type Progress,
   type TestResult,
   type Workshop,
-} from "./workshop";
+} from "@app/features/pocs/server/workshop";
 
 const MAX_REQUEST = 1_000;
 

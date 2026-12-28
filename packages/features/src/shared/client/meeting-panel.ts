@@ -1,4 +1,4 @@
-import { createStore } from "./create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 export type MeetingPanel = "pencil" | "ask" | "ideas" | "visual";
 

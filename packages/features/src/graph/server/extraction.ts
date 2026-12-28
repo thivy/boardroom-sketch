@@ -7,8 +7,8 @@ import type {
   RemovedNode,
 } from "@app/contracts";
 
-import { planChanges, type PlanOptions, type Rejection } from "./plan";
-import type { Turn } from "./turns";
+import { planChanges, type PlanOptions, type Rejection } from "@app/features/graph/server/plan";
+import type { Turn } from "@app/features/graph/server/turns";
 
 /** The most turns read in one extraction call. */
 export const EXTRACT_MAX_TURNS = 8;

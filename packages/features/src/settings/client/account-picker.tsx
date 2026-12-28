@@ -5,8 +5,8 @@ import { RadioGroup, RadioRow } from "@app/ui/components/radio";
 import { cn } from "@app/ui/lib/utils";
 import { CopyIcon, LoaderCircleIcon, RefreshCwIcon } from "@app/ui/components/icons";
 import { toast } from "@app/ui/components/toast";
-import { initials } from "../../shared/client/format";
-import { useAccountActions, type AccountsView } from "./use-accounts";
+import { initials } from "@app/features/shared/client/format";
+import { useAccountActions, type AccountsView } from "@app/features/settings/client/use-accounts";
 
 export function Avatar({
   login,

@@ -1,4 +1,4 @@
-import { hash, wander } from "./hand";
+import { hash, wander } from "@app/features/shared/flow/hand";
 
 /** Every line has this many points, so any line can be pulled into the shape of any other. */
 export const SAMPLES = 72;

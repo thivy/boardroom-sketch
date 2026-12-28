@@ -15,8 +15,8 @@ import type {
   StoredSession,
   TranscriptStore,
 } from "@app/contracts";
-import { createCaptionSaver } from "./caption-saver";
-import { createHeardLines, type HeardLines } from "./heard-lines";
+import { createCaptionSaver } from "@app/features/captions/server/caption-saver";
+import { createHeardLines, type HeardLines } from "@app/features/captions/server/heard-lines";
 
 type Listener = (event: RecordingEvent) => void;
 

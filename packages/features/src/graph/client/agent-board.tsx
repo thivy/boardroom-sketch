@@ -10,8 +10,8 @@ import { Button } from "@app/ui/components/button";
 import { ArrowRightIcon, RefreshCwIcon } from "@app/ui/components/icons";
 import { PopoverClose } from "@app/ui/components/popover";
 import { cn } from "@app/ui/lib/utils";
-import { plural } from "../../shared/client/format";
-import { lanes, roles, useRetry } from "./board-activity";
+import { plural } from "@app/features/shared/client/format";
+import { lanes, roles, useRetry } from "@app/features/graph/client/board-activity";
 
 export type BoardView = { role?: BoardRole; selected?: number };
 type Navigate = (view: BoardView) => void;

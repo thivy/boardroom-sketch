@@ -1,2 +1,3 @@
-export { AppShell, type AppShellProps, type NavItem } from "./app-shell";
-export { TroublePage } from "./trouble-page";
+export { AppShell, type AppShellProps, type NavItem } from "@app/features/app-shell/app-shell";
+export { TroublePage } from "@app/features/app-shell/trouble-page";
+export { Navigation } from "@app/features/app-shell/app-sidebar";

@@ -2,27 +2,27 @@ import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
 import { RotateCcwIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement } from "react";
-import { AppHeader } from "../../app-header";
-import { createStore } from "../../shared/client/create-store";
-import { FlowDrawing, strokesOnPath } from "../../shared/client/flow/flow-drawing";
-import { elapsed } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
+import { AppHeader } from "@app/features/app-header";
+import { createStore } from "@app/features/shared/client/create-store";
+import { FlowDrawing, strokesOnPath } from "@app/features/shared/client/flow/flow-drawing";
+import { elapsed } from "@app/features/shared/client/format";
+import { LinkButton } from "@app/features/shared/client/link-button";
 import {
   clearFocus,
   focusNode,
   focusPath,
   useMeetingFocus,
-} from "../../shared/client/meeting-focus";
-import { startPlay, stopPlayback, usePlayback } from "../../shared/client/playback-store";
-import { pencilVar } from "../../shared/client/theme";
-import { buildFlow, type LooseLine } from "../../shared/flow/flow-model";
+} from "@app/features/shared/client/meeting-focus";
+import { startPlay, stopPlayback, usePlayback } from "@app/features/shared/client/playback-store";
+import { pencilVar } from "@app/features/shared/client/theme";
+import { buildFlow, type LooseLine } from "@app/features/shared/flow/flow-model";
 import {
   SAMPLE_LINES,
   SAMPLE_MOMENTS,
   SAMPLE_NODES,
   SAMPLE_QUOTES,
   SAMPLE_SPEAKERS,
-} from "./sample";
+} from "@app/features/sketchbook/client/sample";
 
 const STARTS = SAMPLE_LINES.map((line) => line.at);
 /** Lines that are still loose while it plays, so the pencil is seen before it settles. */

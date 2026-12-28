@@ -8,7 +8,7 @@ import type {
   Origin,
   PersonRole,
   StatusOf,
-} from "./graph-vocabulary";
+} from "@app/contracts/graph-vocabulary";
 
 /** A participant, identified the way captions identify speakers (a name-only speaker has no `speakerId`). */
 export type PersonRef = { speakerId: string; speaker: string };

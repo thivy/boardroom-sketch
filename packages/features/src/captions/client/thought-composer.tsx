@@ -9,11 +9,15 @@ import {
   MicIcon,
   MicOffIcon,
 } from "@app/ui/components/icons";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { startSpeech, stopSpeech, useDictation } from "./dictation-store";
-import { speechSupport } from "./speech";
-import { RECORDINGS_KEY, occurrenceKey } from "./use-transcript";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import {
+  startSpeech,
+  stopSpeech,
+  useDictation,
+} from "@app/features/captions/client/dictation-store";
+import { speechSupport } from "@app/features/captions/client/speech";
+import { RECORDINGS_KEY, occurrenceKey } from "@app/features/captions/client/use-transcript";
 
 const draft = createStore({ text: "" });
 

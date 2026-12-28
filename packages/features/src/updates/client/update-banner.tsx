@@ -1,6 +1,6 @@
 import { Button } from "@app/ui/components/button";
 import { DownloadIcon, LoaderCircleIcon } from "@app/ui/components/icons";
-import { installUpdate, useUpdateStore } from "./update-store";
+import { installUpdate, useUpdateStore } from "@app/features/updates/client/update-store";
 
 /**
  * A card in the corner that appears when a newer version of the desktop app has been released. The

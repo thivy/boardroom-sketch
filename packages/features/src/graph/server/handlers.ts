@@ -1,11 +1,17 @@
 import type { OpenAgents } from "@app/agents";
 import type { SeriesStore, TranscriptStore } from "@app/contracts";
-import { buildCancel, buildStart, buildStatus } from "./build-handlers";
-import { editGraph } from "./edit-handlers";
-import { getGraph, getHistory, listEvents, useVersion, type GraphReads } from "./graph-handlers";
-import { liveStatus, liveUpdate } from "./live-handlers";
-import { getSeries, markUnrelated } from "./series-handlers";
-import { nudgeThought } from "./thought-handlers";
+import { buildCancel, buildStart, buildStatus } from "@app/features/graph/server/build-handlers";
+import { editGraph } from "@app/features/graph/server/edit-handlers";
+import {
+  getGraph,
+  getHistory,
+  listEvents,
+  useVersion,
+  type GraphReads,
+} from "@app/features/graph/server/graph-handlers";
+import { liveStatus, liveUpdate } from "@app/features/graph/server/live-handlers";
+import { getSeries, markUnrelated } from "@app/features/graph/server/series-handlers";
+import { nudgeThought } from "@app/features/graph/server/thought-handlers";
 
 export type GraphHandlerDeps = GraphReads & {
   transcripts: TranscriptStore;

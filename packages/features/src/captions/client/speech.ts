@@ -1,4 +1,4 @@
-import { desktop, type SpeechEvent, type SpeechInput } from "../../shared/client/desktop";
+import { desktop, type SpeechEvent, type SpeechInput } from "@app/features/shared/client/desktop";
 
 type Result = { isFinal: boolean; 0: { transcript: string } };
 

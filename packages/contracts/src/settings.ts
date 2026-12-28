@@ -1,4 +1,4 @@
-import type { AccountChoice, AccountRef } from "./accounts";
+import type { AccountChoice, AccountRef } from "@app/contracts/accounts";
 
 /** What the person using the app has chosen. */
 export type AppSettings = {

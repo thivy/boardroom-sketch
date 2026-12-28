@@ -1,7 +1,7 @@
 import type { CaptionSource } from "@app/contracts";
-import { restartTeamsWithDebugging } from "./launch-teams";
-import { listMeetings, listWindowLabels } from "./list-meetings";
-import { watchMeeting } from "./watch-meeting";
+import { restartTeamsWithDebugging } from "@app/teams-cdp/launch-teams";
+import { listMeetings, listWindowLabels } from "@app/teams-cdp/list-meetings";
+import { watchMeeting } from "@app/teams-cdp/watch-meeting";
 
 export type TeamsCdpOptions = {
   /** The DevTools port of the Teams WebView2 or browser. Defaults to `TEAMS_CDP_PORT`, then 9222. */

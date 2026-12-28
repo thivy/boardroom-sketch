@@ -20,12 +20,23 @@ import {
   type TranscriptStore,
   type VisualNoteStore,
 } from "@app/contracts";
-import { automaticIdea, includesPrivateText, makeDraft, privateDetails } from "./note-build";
-import { extractHtml, namesToAvoid, problemsWith, refsIn, withoutOwnPolicy } from "./check";
-import { finishPage, originalPage } from "./page";
+import {
+  automaticIdea,
+  includesPrivateText,
+  makeDraft,
+  privateDetails,
+} from "@app/features/pocs/server/note-build";
+import {
+  extractHtml,
+  namesToAvoid,
+  problemsWith,
+  refsIn,
+  withoutOwnPolicy,
+} from "@app/features/pocs/server/check";
+import { finishPage, originalPage } from "@app/features/pocs/server/page";
 
-import { LIBRARIES } from "./policy";
-import { linesAround, numberLines } from "./source-lines";
+import { LIBRARIES } from "@app/features/pocs/server/policy";
+import { linesAround, numberLines } from "@app/features/pocs/server/source-lines";
 
 export const MAX_AUTOMATIC = 3;
 /** Prototypes have an allowance of their own, so they never use up the graph's. */

@@ -9,7 +9,7 @@ import {
   reportTest,
   viewPoc,
   type PocHandlerDeps,
-} from "./poc-handlers";
+} from "@app/features/pocs/server/poc-handlers";
 
 /** Composes the prototype endpoints into plain `(Request) => Response` handlers. */
 export function createPocHandlers(deps: PocHandlerDeps) {

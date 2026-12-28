@@ -1,6 +1,6 @@
 import { speakerKey, type OccurrenceCaption } from "@app/contracts";
 import { memo, type RefObject } from "react";
-import { pencilVar } from "../../shared/client/theme";
+import { pencilVar } from "@app/features/shared/client/theme";
 
 const BUCKETS = 160;
 

@@ -4,8 +4,8 @@ import { cn } from "@app/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpIcon, PlusIcon, SquareIcon, XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { askForAccount } from "../../shared/client/account-need";
-import { ApiError, request } from "../../shared/client/api-request";
+import { askForAccount } from "@app/features/shared/client/account-need";
+import { ApiError, request } from "@app/features/shared/client/api-request";
 import {
   ask,
   chatKeyOf,
@@ -14,8 +14,8 @@ import {
   stopChat,
   useChatStore,
   type ChatView,
-} from "./chat-store";
-import { Prose } from "./prose";
+} from "@app/features/chat/client/chat-store";
+import { Prose } from "@app/features/chat/client/prose";
 
 const QUESTIONS = [
   "What did I miss?",

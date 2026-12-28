@@ -1,9 +1,9 @@
-export { boardMark, region } from "./read-post-its/schema";
-export type { BuildTask } from "./build-demo/prompt";
-export type { Labels, LabelledLine } from "./shared/labels";
-export type { Aliases } from "./shared/context";
+export { boardMark, region } from "@app/agents/read-post-its/schema";
+export type { BuildTask } from "@app/agents/build-demo/prompt";
+export type { Labels, LabelledLine } from "@app/agents/shared/labels";
+export type { Aliases } from "@app/agents/shared/context";
 
-export type Agents = ReturnType<typeof import("./copilot").agentsFor>;
+export type Agents = ReturnType<typeof import("@app/agents/copilot").agentsFor>;
 export type OpenAgents<Name extends keyof Agents> = (
   occurrenceId?: number,
   live?: boolean,

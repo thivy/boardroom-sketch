@@ -5,10 +5,16 @@ import { Circle, Line } from "@visx/shape";
 import { Zoom } from "@visx/zoom";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "@app/ui/components/icons";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
-import { useSize } from "../../shared/client/use-size";
-import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
-import { createForceGraph } from "./force-graph";
-import { edgeLabel, FAMILY_VISUALS, NODE_VISUALS, OUTCOME_COLORS, outcomeOfNode } from "./visuals";
+import { useSize } from "@app/features/shared/client/use-size";
+import { OUTCOME_LABELS } from "@app/features/shared/flow/flow-model";
+import { createForceGraph } from "@app/features/graph/client/force-graph";
+import {
+  edgeLabel,
+  FAMILY_VISUALS,
+  NODE_VISUALS,
+  OUTCOME_COLORS,
+  outcomeOfNode,
+} from "@app/features/graph/client/visuals";
 
 export type GraphCanvasProps = {
   graph: MeetingGraph;

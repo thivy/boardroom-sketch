@@ -16,10 +16,17 @@ import {
   ShapesIcon,
 } from "@app/ui/components/icons";
 import { cloneElement, type ReactElement } from "react";
-import { request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, duration, friendlyDay, plural, shortDay } from "../../shared/client/format";
-import { PageDrawing } from "./page-drawing";
+import { request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import {
+  clockTime,
+  duration,
+  friendlyDay,
+  plural,
+  shortDay,
+} from "@app/features/shared/client/format";
+import { PageDrawing } from "@app/features/sketchbook/client/page-drawing";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 
 export type OpenMeeting = (occurrenceId: number) => ReactElement<Record<string, unknown>>;
 const book = createStore({ layout: "grid", filter: "all" });
@@ -236,7 +243,14 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
   );
   const card = (page: SketchPage, list: boolean) => (
     <li key={page.occurrence.id} className="min-w-0">
-      <PageCard page={page} openMeeting={openMeeting} list={list} />
+      <ErrorBoundary
+        key={layout}
+        label="Workspace item"
+        data={page}
+        refresh={() => void library.refetch()}
+      >
+        <PageCard page={page} openMeeting={openMeeting} list={list} />
+      </ErrorBoundary>
     </li>
   );
   return (

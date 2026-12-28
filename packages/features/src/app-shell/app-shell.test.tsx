@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { enterBrowser } from "../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 test("collapsing the sidebar keeps the toolbar and page together and removes hidden navigation from focus", async () => {
   const leave = enterBrowser();
@@ -8,7 +8,7 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
     value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   });
   const { createRoot } = await import("react-dom/client");
-  const { AppShell } = await import("./app-shell");
+  const { AppShell } = await import("@app/features/app-shell/app-shell");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   try {
@@ -17,7 +17,7 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
         <AppShell
           home={<a href="/" />}
           navItems={[]}
-          recent={[]}
+          recent={null}
           search="Search"
           account={<button>Settings</button>}
         >

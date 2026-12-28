@@ -8,9 +8,9 @@ import {
   type VisualNoteStore,
 } from "@app/contracts";
 import { z } from "zod";
-import { accountProblem } from "../../shared/server/account-problem";
-import { json, readJson, rejectNonJson } from "../../shared/server/http";
-import { readResult } from "./read-result";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import { json, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import { readResult } from "@app/features/visual-notes/server/read-result";
 
 const approval = z.object({
   approved: z.literal(true),

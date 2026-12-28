@@ -1,5 +1,5 @@
 import type { BoardCard, NotePin, NoteRect, VisualNote } from "@app/contracts";
-import { newPin } from "./pin-actions";
+import { newPin } from "@app/features/visual-notes/client/pin-actions";
 
 export type Step = NotePin | BoardCard;
 

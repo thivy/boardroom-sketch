@@ -15,13 +15,13 @@ import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, LoaderCircleIcon } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
-import { AppHeader } from "../../app-header";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { friendlyDay, plural } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
-import { RecordingMark } from "./recording-bar";
-import { RECORDINGS_KEY } from "./use-transcript";
+import { AppHeader } from "@app/features/app-header";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { friendlyDay, plural } from "@app/features/shared/client/format";
+import { LinkButton } from "@app/features/shared/client/link-button";
+import { RecordingMark } from "@app/features/captions/client/recording-bar";
+import { RECORDINGS_KEY } from "@app/features/captions/client/use-transcript";
 
 type FoundMeeting = Meeting & { recorded: number; lastRecordedAt: number | null };
 type Discovery = {

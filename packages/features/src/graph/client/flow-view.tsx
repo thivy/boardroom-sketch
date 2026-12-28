@@ -13,31 +13,36 @@ import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segme
 import { cn, vars } from "@app/ui/lib/utils";
 import { SpeechIcon, WaypointsIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement, type ReactNode } from "react";
-import { useRecently } from "../../shared/client/clock-store";
-import { createStore } from "../../shared/client/create-store";
-import { FlowDrawing, strokesOnPath, type FlowPath } from "../../shared/client/flow/flow-drawing";
-import { plural, shortDay } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
+import { useRecently } from "@app/features/shared/client/clock-store";
+import { createStore } from "@app/features/shared/client/create-store";
+import {
+  FlowDrawing,
+  strokesOnPath,
+  type FlowPath,
+} from "@app/features/shared/client/flow/flow-drawing";
+import { plural, shortDay } from "@app/features/shared/client/format";
+import { LinkButton } from "@app/features/shared/client/link-button";
 import {
   clearFocus,
   focusNode,
   focusPath,
   goToLine,
   useMeetingFocus,
-} from "../../shared/client/meeting-focus";
-import { openPanel } from "../../shared/client/meeting-panel";
-import { usePlayback } from "../../shared/client/playback-store";
-import { buildFlow, type FlowItem } from "../../shared/flow/flow-model";
-import { GraphCanvas } from "./graph-canvas";
-import { ThemeReview } from "./theme-review";
-import { looseLines } from "./loose-lines";
+} from "@app/features/shared/client/meeting-focus";
+import { openPanel } from "@app/features/shared/client/meeting-panel";
+import { usePlayback } from "@app/features/shared/client/playback-store";
+import { buildFlow, type FlowItem } from "@app/features/shared/flow/flow-model";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
+import { GraphCanvas } from "@app/features/graph/client/graph-canvas";
+import { ThemeReview } from "@app/features/graph/client/theme-review";
+import { looseLines } from "@app/features/graph/client/loose-lines";
 import {
   useGraph,
   useLatestNews,
   useUnrelated,
   type GraphView,
   type SeriesView,
-} from "./use-graph";
+} from "@app/features/graph/client/use-graph";
 
 const SAYING_MS = 2_600;
 /** In a replay the last lines stay loose for a moment, as they did when they were said. */
@@ -424,7 +429,11 @@ export function FlowView({
       aria-label="Flow"
       className={cn("relative flex flex-col", !grows && "h-full min-h-0 overflow-y-auto")}
     >
-      {notes && <div className="flex shrink-0 justify-center p-3 empty:hidden">{notes}</div>}
+      {notes && (
+        <div className="flex shrink-0 justify-center p-3 empty:hidden">
+          <ErrorBoundary label="Analysis controls">{notes}</ErrorBoundary>
+        </div>
+      )}
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-3">
         {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
@@ -460,43 +469,48 @@ export function FlowView({
           grows ? look === "graph" && "h-[68vh]" : "min-h-32 flex-1",
         )}
       >
-        {look === "graph" && graph && graph.nodes.length > 0 ? (
-          <GraphCanvas
-            graph={graph}
-            selectedId={nodeId}
-            onSelect={(id) => (id ? focusNode(id) : clearFocus())}
-          />
-        ) : (
-          <FlowDrawing
-            flow={flow}
-            loose={loose}
-            solo={solo}
-            grows={grows}
-            minHeight={grows ? 540 : undefined}
-            selectedId={nodeId}
-            path={path}
-            expanded={expanded}
-            onExpand={expand}
-            onSelectItem={select}
-            onSelectPath={selectPath}
-            onClear={clearFocus}
-            signature={signature}
-            itemExtra={itemExtra}
-            topicExtra={(topic) => {
-              const node = nodes.find((item) => item.id === topic.id);
-              const heard = node && echoes.get(node.rootId);
-              return heard && series ? (
-                <EchoLine
-                  echoes={heard}
-                  topic={node}
-                  occurrenceId={occurrenceId}
-                  meetingId={series.meetingId}
-                  openMeeting={openMeeting}
-                />
-              ) : null;
-            }}
-          />
-        )}
+        <ErrorBoundary
+          label={look === "graph" ? "Graph" : "Flow"}
+          key={`${look}:${graph?.graphId}`}
+        >
+          {look === "graph" && graph && graph.nodes.length > 0 ? (
+            <GraphCanvas
+              graph={graph}
+              selectedId={nodeId}
+              onSelect={(id) => (id ? focusNode(id) : clearFocus())}
+            />
+          ) : (
+            <FlowDrawing
+              flow={flow}
+              loose={loose}
+              solo={solo}
+              grows={grows}
+              minHeight={grows ? 540 : undefined}
+              selectedId={nodeId}
+              path={path}
+              expanded={expanded}
+              onExpand={expand}
+              onSelectItem={select}
+              onSelectPath={selectPath}
+              onClear={clearFocus}
+              signature={signature}
+              itemExtra={itemExtra}
+              topicExtra={(topic) => {
+                const node = nodes.find((item) => item.id === topic.id);
+                const heard = node && echoes.get(node.rootId);
+                return heard && series ? (
+                  <EchoLine
+                    echoes={heard}
+                    topic={node}
+                    occurrenceId={occurrenceId}
+                    meetingId={series.meetingId}
+                    openMeeting={openMeeting}
+                  />
+                ) : null;
+              }}
+            />
+          )}
+        </ErrorBoundary>
       </div>
     </section>
   );

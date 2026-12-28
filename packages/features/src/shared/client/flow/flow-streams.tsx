@@ -1,8 +1,14 @@
 import { LinePath } from "@visx/shape";
-import type { FlowLayout } from "../../flow/flow-layout";
-import type { LooseLine } from "../../flow/flow-model";
-import { dawdle, SAMPLES, streamThrough, type Line, type Point } from "../../flow/line";
-import { pencilOf, type Palette } from "../../flow/palette";
+import type { FlowLayout } from "@app/features/shared/flow/flow-layout";
+import type { LooseLine } from "@app/features/shared/flow/flow-model";
+import {
+  dawdle,
+  SAMPLES,
+  streamThrough,
+  type Line,
+  type Point,
+} from "@app/features/shared/flow/line";
+import { pencilOf, type Palette } from "@app/features/shared/flow/palette";
 
 function points(line: Line): Point[] {
   return Array.from({ length: SAMPLES }, (_, index) => ({

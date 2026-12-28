@@ -3,10 +3,10 @@ import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { ImagesIcon, LockKeyholeIcon, XIcon } from "@app/ui/components/icons";
 import { cloneElement } from "react";
-import { plural } from "../../shared/client/format";
-import { editor, selectPhoto, selectPin } from "./editor-store";
-import { imageUrl, type OpenNote, useWriteNote } from "./notes";
-import { AddNote } from "./capture";
+import { plural } from "@app/features/shared/client/format";
+import { editor, selectPhoto, selectPin } from "@app/features/visual-notes/client/editor-store";
+import { imageUrl, type OpenNote, useWriteNote } from "@app/features/visual-notes/client/notes";
+import { AddNote } from "@app/features/visual-notes/client/capture";
 
 export function findNotes(notes: VisualNote[], query: string) {
   const matches = (s: string) => s.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());

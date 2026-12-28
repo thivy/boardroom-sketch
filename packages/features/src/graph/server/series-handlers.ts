@@ -6,7 +6,7 @@ import type {
   Theme,
   TranscriptStore,
 } from "@app/contracts";
-import { idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
+import { idParam, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
 
 /** What an occurrence has to do with the others in its series. */
 export type SeriesView = {

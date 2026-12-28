@@ -6,8 +6,8 @@ import type {
   VisualSceneStore,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate } from "./database";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate } from "@app/storage-sqlite/database";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 export function visualNotesSqlite(db: Database): VisualNoteStore & VisualSceneStore {
   migrate(db, transcriptsMigration);

@@ -3,8 +3,8 @@
 import { vars } from "@app/ui/lib/utils";
 import type { NotePhoto } from "@app/contracts";
 import type { ReactNode } from "react";
-import { Choice } from "./fields";
-import { imageUrl } from "./notes";
+import { Choice } from "@app/features/visual-notes/client/fields";
+import { imageUrl } from "@app/features/visual-notes/client/notes";
 
 export function PhotoLayer({ photo, children }: { photo: NotePhoto; children?: ReactNode }) {
   return (

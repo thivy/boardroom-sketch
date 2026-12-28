@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pocHandlers } from "../../poc-handlers";
+import { pocHandlers } from "@app/web/poc-handlers";
 
 export const Route = createFileRoute("/api/pocs/listen")({
   server: {

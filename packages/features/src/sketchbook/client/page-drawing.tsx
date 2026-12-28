@@ -1,8 +1,8 @@
 import type { SketchPage, SketchStroke } from "@app/contracts";
 import { memo, useMemo } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { pencilVar } from "../../shared/client/theme";
-import { FLOW_TYPES } from "../../shared/flow/flow-model";
+import { createStore } from "@app/features/shared/client/create-store";
+import { pencilVar } from "@app/features/shared/client/theme";
+import { FLOW_TYPES } from "@app/features/shared/flow/flow-model";
 
 const WIDTH = 320;
 const HEIGHT = 190;

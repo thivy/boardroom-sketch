@@ -1,12 +1,12 @@
 import { noteSessions, type VisualNoteStore } from "@app/contracts";
-import { json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
-import { consistent, submission } from "./validation";
-import type { createPhotoAnalysis } from "./analysis";
+import { json, queryParam, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import { consistent, submission } from "@app/features/visual-notes/server/validation";
+import type { createPhotoAnalysis } from "@app/features/visual-notes/server/analysis";
 import { z } from "zod";
 
-export { createVisualReadHandler } from "./read";
-export { createPhotoAnalysis } from "./analysis";
-export { createSceneHandler } from "./scene";
+export { createVisualReadHandler } from "@app/features/visual-notes/server/read";
+export { createPhotoAnalysis } from "@app/features/visual-notes/server/analysis";
+export { createSceneHandler } from "@app/features/visual-notes/server/scene";
 
 const analyseRequest = z.object({
   id: z.string().min(1),

@@ -1,7 +1,7 @@
 import type { NotePhoto, NotePin, VisualScene } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { request } from "../../shared/client/api-request";
+import { request } from "@app/features/shared/client/api-request";
 
 export function Drawing({ photo, pins }: { photo: NotePhoto; pins: NotePin[] }) {
   const url = `/api/visual-notes/scene?photo=${encodeURIComponent(photo.id)}`;
@@ -15,7 +15,7 @@ export function Drawing({ photo, pins }: { photo: NotePhoto; pins: NotePin[] }) 
     ],
     queryFn: async ({ signal }) => {
       const [library, saved] = await Promise.all([
-        import("./excalidraw-board"),
+        import("@app/features/visual-notes/client/excalidraw-board"),
         request<VisualScene | null>(url, { signal }),
       ]);
       return {

@@ -1,4 +1,9 @@
-import { listPages, openActions, search, type LibraryDeps } from "./library-handlers";
+import {
+  listPages,
+  openActions,
+  search,
+  type LibraryDeps,
+} from "@app/features/sketchbook/server/library-handlers";
 
 /** Composes the endpoints that read across every meeting. */
 export function createLibraryHandlers(deps: LibraryDeps) {

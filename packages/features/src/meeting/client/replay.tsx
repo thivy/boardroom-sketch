@@ -4,7 +4,7 @@ import { Button } from "@app/ui/components/button";
 import { Slider } from "@app/ui/components/slider";
 import { PauseIcon, PlayIcon, RewindIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
-import { clockTime } from "../../shared/client/format";
+import { clockTime } from "@app/features/shared/client/format";
 import {
   pausePlay,
   seekPlay,
@@ -12,7 +12,7 @@ import {
   startPlay,
   stopPlayback,
   usePlayback,
-} from "../../shared/client/playback-store";
+} from "@app/features/shared/client/playback-store";
 
 const DRIFT_KEY = "d";
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
-import { enterBrowser } from "../../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 let leave: () => void;
 
@@ -10,7 +10,7 @@ beforeAll(() => {
 afterAll(() => leave());
 
 test("the shortcuts of a live meeting leave a select alone", async () => {
-  const { listenForDrift } = await import("./replay");
+  const { listenForDrift } = await import("@app/features/meeting/client/replay");
   const onEscape = mock(() => {});
   const starts = mock((): number[] => []);
   const stop = listenForDrift({ starts, live: true, onEscape });

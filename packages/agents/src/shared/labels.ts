@@ -1,5 +1,5 @@
 import type { PersonRef, RemovedNode, Turn } from "@app/contracts";
-import type { Aliases } from "./context";
+import type { Aliases } from "@app/agents/shared/context";
 export type LabelledLine = {
   sessionId: number;
   captionId: string;

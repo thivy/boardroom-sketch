@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseJson } from "../copilot/model";
+import { parseJson } from "@app/agents/copilot/model";
 
 export function responseSchema(output: z.ZodType) {
   return z.toJSONSchema(output, {

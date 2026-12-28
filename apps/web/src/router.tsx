@@ -2,7 +2,7 @@ import { TroublePage } from "@app/features/app-shell";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, Link } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
-import { routeTree } from "./routeTree.gen";
+import { routeTree } from "@app/web/routeTree.gen";
 
 export function getRouter() {
   // One client per request: on the server a shared one would carry a visitor's data to the next.
@@ -25,12 +25,14 @@ export function getRouter() {
     defaultPreload: "intent",
     // Query decides what is fresh, so a preload must not hold data of its own.
     defaultPreloadStaleTime: 0,
-    defaultErrorComponent: ({ error, reset }) => (
+    defaultErrorComponent: ({ reset }) => (
       <TroublePage
         title="This page tore"
         home={<Link to="/" />}
-        onRetry={reset}
-        detail={error instanceof Error ? (error.stack ?? error.message) : String(error)}
+        onRetry={() => {
+          void router.invalidate();
+          reset();
+        }}
       >
         Only the page. Your meetings are safe, and a recording that is running goes on.
       </TroublePage>

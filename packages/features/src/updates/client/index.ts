@@ -1,1 +1,1 @@
-export { UpdateBanner } from "./update-banner";
+export { UpdateBanner } from "@app/features/updates/client/update-banner";

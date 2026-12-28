@@ -1,6 +1,6 @@
 import type { NotePin, Poc, TranscriptStore, VisualNote } from "@app/contracts";
-import { matchReason, sources, type NoteDraft } from "../note-idea";
-import { namesToAvoid } from "./check";
+import { matchReason, sources, type NoteDraft } from "@app/features/pocs/note-idea";
+import { namesToAvoid } from "@app/features/pocs/server/check";
 
 const uncertain =
   /\?|\b(?:tbd|unclear|illegible|conflict\w*|disagree\w*|blocked|contested|versus|vs|instead|must|don't|never|no|not|reject\w*|later|avoid|require\w*|unresolved|defer\w*|contradict\w*)\b/i;

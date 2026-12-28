@@ -7,7 +7,7 @@ import {
   housekeepingSqlite,
   openDatabase,
   transcriptsSqlite,
-} from "./index";
+} from "@app/storage-sqlite/index";
 
 const meeting = { id: "launch", title: "Launch" };
 

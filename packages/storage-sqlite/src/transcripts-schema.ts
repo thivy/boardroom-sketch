@@ -1,4 +1,4 @@
-import type { Migration } from "./database";
+import type { Migration } from "@app/storage-sqlite/database";
 
 /** Append a step to change the schema; never edit one that has shipped. */
 const steps: string[] = [

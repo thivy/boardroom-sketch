@@ -10,7 +10,7 @@ import {
   type NodeStatus,
   type PersonRef,
 } from "@app/contracts";
-import { json, readJson, rejectNonJson } from "../../shared/server/http";
+import { json, readJson, rejectNonJson } from "@app/features/shared/server/http";
 
 /** What a person can do to an item. Each is saved as theirs, and nothing the model does can overwrite it. */
 export type GraphEdit =

@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
-import { enterBrowser } from "../../shared/client/test-browser";
-import type { AccountsView } from "./use-accounts";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import type { AccountsView } from "@app/features/settings/client/use-accounts";
 
 const realFetch = globalThis.fetch;
 const put = mock((_choice: unknown) => {});
@@ -39,7 +39,7 @@ const inForce: AccountsView = {
 
 async function show(view: AccountsView) {
   const { createRoot } = await import("react-dom/client");
-  const { AccountPicker } = await import("./account-picker");
+  const { AccountPicker } = await import("@app/features/settings/client/account-picker");
   globalThis.fetch = mock(async (_url: unknown, init?: RequestInit) => {
     put(JSON.parse(String(init?.body)));
     return Response.json(view);

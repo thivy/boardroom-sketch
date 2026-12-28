@@ -17,9 +17,9 @@ import {
 } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@app/ui/components/toast";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { setMeaning } from "../../shared/client/meeting-focus";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { setMeaning } from "@app/features/shared/client/meeting-focus";
 
 export type GraphView = {
   occurrenceId: number;

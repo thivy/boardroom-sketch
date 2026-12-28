@@ -1,5 +1,5 @@
-import type { Outcome } from "./graph-vocabulary";
-import type { NoteLink } from "./visual-notes";
+import type { Outcome } from "@app/contracts/graph-vocabulary";
+import type { NoteLink } from "@app/contracts/visual-notes";
 
 export const POC_STATES = [
   /** Waiting its turn, or for the conversation to move on. */

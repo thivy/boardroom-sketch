@@ -5,8 +5,8 @@ import {
   graphContext,
   meetingContext,
   withinBudget,
-} from "../shared/context";
-import { describeRemoved, labelTurns, orNone } from "../shared/labels";
+} from "@app/agents/shared/context";
+import { describeRemoved, labelTurns, orNone } from "@app/agents/shared/labels";
 /** About 2,500 tokens of graph context: what the model may link to. */
 const CONTEXT_BUDGET_CHARS = 10_000;
 const PREVIOUS_TURN_CHARS = 6_000;

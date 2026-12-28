@@ -3,12 +3,12 @@ import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { useRecently } from "../../shared/client/clock-store";
-import { handPath } from "../../shared/client/sketch/scribble";
-import { pencilVar } from "../../shared/client/theme";
-import { coloursOf } from "../../shared/flow/palette";
-import { Elapsed, RecordingMark } from "./recording-bar";
-import { useRecordings, useTranscript } from "./use-transcript";
+import { useRecently } from "@app/features/shared/client/clock-store";
+import { handPath } from "@app/features/shared/client/sketch/scribble";
+import { pencilVar } from "@app/features/shared/client/theme";
+import { coloursOf } from "@app/features/shared/flow/palette";
+import { Elapsed, RecordingMark } from "@app/features/captions/client/recording-bar";
+import { useRecordings, useTranscript } from "@app/features/captions/client/use-transcript";
 
 const SAYING_MS = 2_600;
 

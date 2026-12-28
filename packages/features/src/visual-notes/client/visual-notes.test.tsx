@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 import type { VisualNote } from "@app/contracts";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { enterBrowser } from "../../shared/client/test-browser";
-import { editPin, mergePins, newPin } from "./pin-actions";
-import { checkPhoto } from "./photo";
-import { vectorMark } from "./board-artwork";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import { editPin, mergePins, newPin } from "@app/features/visual-notes/client/pin-actions";
+import { checkPhoto } from "@app/features/visual-notes/client/photo";
+import { vectorMark } from "@app/features/visual-notes/client/board-artwork";
 
 test("Excalidraw paths retain the direction and intermediate vertices of the original drawing", () => {
   const mark = vectorMark(
@@ -66,7 +66,7 @@ function board(): VisualNote {
 
 test("the session panel shows each attached note once, excluding other sessions and dismissed matches", async () => {
   const leave = enterBrowser();
-  const { SessionNotes } = await import("./library");
+  const { SessionNotes } = await import("@app/features/visual-notes/client/library");
   const { createRoot } = await import("react-dom/client");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
@@ -113,7 +113,7 @@ test("the session panel shows each attached note once, excluding other sessions 
 
 test("a selected source pin opens in photo coordinates; only a completed empty scan shows no notes", async () => {
   const leave = enterBrowser();
-  const { PhotoCanvas } = await import("./canvas");
+  const { PhotoCanvas } = await import("@app/features/visual-notes/client/canvas");
   const { createRoot } = await import("react-dom/client");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
@@ -161,7 +161,7 @@ test("glare highlights only the affected board corner", () => {
 });
 
 test("a correction updates pin search and flags its interpretation; merging retains both sources", async () => {
-  const { findNotes } = await import("./library");
+  const { findNotes } = await import("@app/features/visual-notes/client/library");
   const note = board();
   const [first, second] = note.pins;
   const corrected = { ...note, ...editPin(note, { ...first, text: "Guest checkout" }) };

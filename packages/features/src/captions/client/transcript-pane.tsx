@@ -9,16 +9,21 @@ import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
 import { ArrowDownIcon } from "@app/ui/components/icons";
 import { createContext, memo, useContext, useMemo, useRef } from "react";
-import { useNow, useRecently } from "../../shared/client/clock-store";
-import { clockTime, duration, plural } from "../../shared/client/format";
-import { useMeetingFocus } from "../../shared/client/meeting-focus";
-import { usePlayback } from "../../shared/client/playback-store";
-import { RestingLine } from "../../shared/client/sketch/scribble";
-import { pencilVar } from "../../shared/client/theme";
-import { coloursOf } from "../../shared/flow/palette";
-import { useLiveStore } from "./live-store";
-import { Minimap } from "./minimap";
-import { followNewest, lookAround, noteLines, useTranscriptView } from "./transcript-view-store";
+import { useNow, useRecently } from "@app/features/shared/client/clock-store";
+import { clockTime, duration, plural } from "@app/features/shared/client/format";
+import { useMeetingFocus } from "@app/features/shared/client/meeting-focus";
+import { usePlayback } from "@app/features/shared/client/playback-store";
+import { RestingLine } from "@app/features/shared/client/sketch/scribble";
+import { pencilVar } from "@app/features/shared/client/theme";
+import { coloursOf } from "@app/features/shared/flow/palette";
+import { useLiveStore } from "@app/features/captions/client/live-store";
+import { Minimap } from "@app/features/captions/client/minimap";
+import {
+  followNewest,
+  lookAround,
+  noteLines,
+  useTranscriptView,
+} from "@app/features/captions/client/transcript-view-store";
 
 /** A line that changed this recently is still being said. */
 const SAYING_MS = 2_600;

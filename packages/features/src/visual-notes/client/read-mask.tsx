@@ -4,8 +4,8 @@ import type { PointerEvent } from "react";
 import { useRef } from "react";
 import { Button } from "@app/ui/components/button";
 import { Input } from "@app/ui/components/input";
-import type { Preview } from "./read-preview";
-import { changeMask } from "./read-store";
+import type { Preview } from "@app/features/visual-notes/client/read-preview";
+import { changeMask } from "@app/features/visual-notes/client/read-store";
 
 function point(event: PointerEvent<HTMLImageElement>) {
   const { left, top, width, height } = event.currentTarget.getBoundingClientRect();

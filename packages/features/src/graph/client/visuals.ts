@@ -6,7 +6,7 @@ import {
   type Outcome,
 } from "@app/contracts";
 import { BoxIcon, HashIcon, type AppIcon } from "@app/ui/components/icons";
-import { TYPE_ICONS } from "../../shared/client/flow/icons";
+import { TYPE_ICONS } from "@app/features/shared/client/flow/icons";
 
 export const NODE_VISUALS: Record<NodeType, { label: string; icon: AppIcon }> = {
   topic: { label: "Topic", icon: HashIcon },

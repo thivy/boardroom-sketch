@@ -13,12 +13,12 @@ import { Button } from "@app/ui/components/button";
 import { Input } from "@app/ui/components/input";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cloneElement, type ReactElement } from "react";
-import { request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { elapsed, plural } from "../../shared/client/format";
-import { requestDestination } from "../../shared/client/meeting-focus";
-import { Choice } from "./fields";
-import { imageUrl, type OpenNote, type SaveNote } from "./notes";
+import { request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { elapsed, plural } from "@app/features/shared/client/format";
+import { requestDestination } from "@app/features/shared/client/meeting-focus";
+import { Choice } from "@app/features/visual-notes/client/fields";
+import { imageUrl, type OpenNote, type SaveNote } from "@app/features/visual-notes/client/notes";
 
 const scope = createStore({ all: false, meeting: 0, query: "" });
 type Evidence = {

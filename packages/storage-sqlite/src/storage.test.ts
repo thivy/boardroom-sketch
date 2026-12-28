@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { chatKey, type Caption } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { chatsSqlite } from "./chats";
-import { migrate, openDatabase } from "./database";
-import { graphSqlite } from "./graph";
-import { graphMigration } from "./graph-schema";
-import { housekeepingSqlite } from "./housekeeping";
-import { librarySqlite } from "./library";
-import { pipelineLogSqlite } from "./pipeline-log";
-import { pocsSqlite } from "./pocs";
-import { seriesSqlite } from "./series";
-import { transcriptsSqlite } from "./transcripts";
-import { transcriptsMigration } from "./transcripts-schema";
+import { chatsSqlite } from "@app/storage-sqlite/chats";
+import { migrate, openDatabase } from "@app/storage-sqlite/database";
+import { graphSqlite } from "@app/storage-sqlite/graph";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import { housekeepingSqlite } from "@app/storage-sqlite/housekeeping";
+import { librarySqlite } from "@app/storage-sqlite/library";
+import { pipelineLogSqlite } from "@app/storage-sqlite/pipeline-log";
+import { pocsSqlite } from "@app/storage-sqlite/pocs";
+import { seriesSqlite } from "@app/storage-sqlite/series";
+import { transcriptsSqlite } from "@app/storage-sqlite/transcripts";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 const HOUR = 60 * 60 * 1000;
 const T0 = Date.UTC(2026, 10, 3, 9);

@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { cn } from "@app/ui/lib/utils";
-import { CheckIcon, ChevronDownIcon } from "./icons";
+import { CheckIcon, ChevronDownIcon } from "@app/ui/components/icons";
 
 function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigger>, "children">) {
   return (

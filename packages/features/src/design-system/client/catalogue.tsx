@@ -56,8 +56,8 @@ import { Slider } from "@app/ui/components/slider";
 import { Switch } from "@app/ui/components/switch";
 import { Textarea } from "@app/ui/components/textarea";
 import { Toaster, toast } from "@app/ui/components/toast";
-import { createStore } from "../../shared/client/create-store";
-import { overlayExamples } from "./overlays";
+import { createStore } from "@app/features/shared/client/create-store";
+import { overlayExamples } from "@app/features/design-system/client/overlays";
 
 const samples = createStore({ level: 65, file: "", query: "", destination: "Library", note: "" });
 const rooms = ["Atrium", "Garden", "Studio"].map((label) => ({ value: label, label }));

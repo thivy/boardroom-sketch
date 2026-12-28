@@ -1,4 +1,4 @@
-import { createStore } from "./create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 const TICK_MS = 1000;
 

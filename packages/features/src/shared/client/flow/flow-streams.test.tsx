@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { layoutFlow } from "../../flow/flow-layout";
-import type { Flow } from "../../flow/flow-model";
-import { PALETTES } from "../../flow/palette";
-import { FlowStreams } from "./flow-streams";
+import { layoutFlow } from "@app/features/shared/flow/flow-layout";
+import type { Flow } from "@app/features/shared/flow/flow-model";
+import { PALETTES } from "@app/features/shared/flow/palette";
+import { FlowStreams } from "@app/features/shared/client/flow/flow-streams";
 
 test("renders one dotted stream per evidence stroke, and dims unrelated streams", () => {
   const flow: Flow = {

@@ -7,12 +7,17 @@ import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
 import { toast } from "@app/ui/components/toast";
 import { MapPinIcon, MoveIcon } from "@app/ui/components/icons";
-import { editor, selectPin } from "./editor-store";
-import { NoteFields, tagsFrom } from "./fields";
-import type { SaveNote } from "./notes";
-import { editPin, mergePins, newPin, removePin } from "./pin-actions";
-import { copyBoard } from "./workshop-model";
-import { updateWorkshop } from "./workshop-store";
+import { editor, selectPin } from "@app/features/visual-notes/client/editor-store";
+import { NoteFields, tagsFrom } from "@app/features/visual-notes/client/fields";
+import type { SaveNote } from "@app/features/visual-notes/client/notes";
+import {
+  editPin,
+  mergePins,
+  newPin,
+  removePin,
+} from "@app/features/visual-notes/client/pin-actions";
+import { copyBoard } from "@app/features/visual-notes/client/workshop-model";
+import { updateWorkshop } from "@app/features/visual-notes/client/workshop-store";
 
 type Panel = { note: VisualNote; save: SaveNote; pin?: NotePin; select: (id: string) => void };
 export function EditDetails({

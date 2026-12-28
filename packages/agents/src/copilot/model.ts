@@ -1,5 +1,5 @@
 import { ModelUnavailableError, type AccountRef } from "@app/contracts";
-import type { modelsOf } from "./runtime";
+import type { modelsOf } from "@app/agents/copilot/runtime";
 
 export type AgentAccount = AccountRef & { model?: string };
 

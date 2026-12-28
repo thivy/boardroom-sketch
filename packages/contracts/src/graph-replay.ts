@@ -1,5 +1,17 @@
-import type { GraphEdge, GraphNode, GraphOp, GraphOpKind, MeetingGraph, NodePerson } from "./graph";
-import { EDGE_RULES, type EdgeType, type NodeType, type Origin } from "./graph-vocabulary";
+import type {
+  GraphEdge,
+  GraphNode,
+  GraphOp,
+  GraphOpKind,
+  MeetingGraph,
+  NodePerson,
+} from "@app/contracts/graph";
+import {
+  EDGE_RULES,
+  type EdgeType,
+  type NodeType,
+  type Origin,
+} from "@app/contracts/graph-vocabulary";
 
 /** An op as `replayGraph` reads it: the log entry without its evidence. */
 export type ReplayOp = { [K in GraphOpKind]: Omit<GraphOp<K>, "evidence"> }[GraphOpKind];

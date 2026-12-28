@@ -1,4 +1,4 @@
-import { createStore } from "./create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 /** Something was asked for that needs a GitHub account. The settings feature shows the question. */
 const need = createStore(

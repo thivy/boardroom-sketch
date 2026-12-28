@@ -1,10 +1,10 @@
 import type { PocTestQueue } from "@app/contracts";
-import { jsonRequest, request } from "../../shared/client/api-request";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
 import { toast } from "@app/ui/components/toast";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useVisible } from "../../shared/client/use-visible";
-import { hasNote, type PocList } from "./use-pocs";
-import { hearFrame, openPoc, tellFrame, viewerState } from "./viewer-store";
+import { useVisible } from "@app/features/shared/client/use-visible";
+import { hasNote, type PocList } from "@app/features/pocs/client/use-pocs";
+import { hearFrame, openPoc, tellFrame, viewerState } from "@app/features/pocs/client/viewer-store";
 
 const LOAD_MS = 20_000;
 const TRY_MS = 15_000;

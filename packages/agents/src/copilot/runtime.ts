@@ -13,7 +13,7 @@ import {
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { forgetToken, listAccounts, tokenFor } from "./gh";
+import { forgetToken, listAccounts, tokenFor } from "@app/agents/copilot/gh";
 
 let client: Promise<CopilotClient> | undefined;
 

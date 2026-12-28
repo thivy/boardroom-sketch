@@ -14,9 +14,10 @@ import {
   ImageIcon,
 } from "@app/ui/components/icons";
 import { useRef, type PointerEvent } from "react";
-import { editor, fit, focusRect, selectPin } from "./editor-store";
-import { imageUrl } from "./notes";
-import { Drawing } from "./drawing";
+import { editor, fit, focusRect, selectPin } from "@app/features/visual-notes/client/editor-store";
+import { imageUrl } from "@app/features/visual-notes/client/notes";
+import { Drawing } from "@app/features/visual-notes/client/drawing";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 type Point = { x: number; y: number };
@@ -182,7 +183,9 @@ export function PhotoCanvas({
         </p>
       )}
       {draw ? (
-        <Drawing photo={photo} pins={stickies} />
+        <ErrorBoundary label="Excalidraw board">
+          <Drawing photo={photo} pins={stickies} />
+        </ErrorBoundary>
       ) : (
         <svg
           className={`min-h-0 w-full flex-1 touch-none select-none ${mode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}

@@ -52,6 +52,17 @@ Visual notes recognise **Post-its, headings, handwriting, diagrams and sketches*
 - To refresh a board, select a photo and choose **Analyse again** in **Notes**. This sends the full image preview without previous masks. A successful read replaces that photo’s generated pins and interpretations, preserving your edits, linked evidence and other photos. A failed read leaves the previous content intact. **Choose regions and mask** is a separate, additive read for selected areas. If no account is available, the note remains saved and you can choose an account and retry.
 - **Automatic prototypes** in Account and preferences lets an eligible Post-it generate a demo after extraction. Open **Prototypes** in the linked meeting or thought to see it. No manual review is needed. See [Prototypes](docs/prototypes.md).
 
+## Recovering from display errors
+
+If a panel or card fails, choose **Try again** inside it. This remounts only that region,
+not the entire workspace. Unsaved edits in the failed region may be lost. A failed details
+panel can also be closed. A page-level failure offers a retry or **Back to Workspace**.
+Recording runs on the server independently of these views.
+
+Unexpected errors in browser actions or background promises show a dismissible notice.
+Check whether the action took effect before repeating it. The app does not automatically
+repeat writes, start another recording or send another model request to recover.
+
 ## Design system
 
 Open `/design-system` for interactive examples of every shared component. Jump to Controls, Forms, Overlays, Display or the searchable Hugeicons gallery. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
@@ -61,6 +72,12 @@ The app defaults to dark and remembers the light or dark choice in the sidebar. 
 ## The repository
 
 A [Bun](https://bun.sh) workspaces monorepo around a thin [TanStack Start](https://tanstack.com/start) app.
+
+Use `@app/<workspace>/...` for local imports and re-exports, including within a package.
+For example, use `@app/features/graph/server/plan` inside the graph feature and
+`@app/features/graph/server` from the web app. Keep cross-workspace imports on public exports.
+TypeScript and Bun use `tsconfig.base.json`, Vite reads those paths, and Electron uses a
+package self-reference so the same imports work in a packaged build.
 
 ```
 apps/web                 Routes and wiring. Nothing else.

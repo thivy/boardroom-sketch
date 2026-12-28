@@ -1,6 +1,12 @@
-export type { Caption, CaptionEvent, CaptionSource, CaptionStatus, Meeting } from "./captions";
-export { captionKey, speakerKey } from "./captions";
-export { GAP_KINDS, SAME_SITTING_MS, SESSION_ENDS } from "./transcripts";
+export type {
+  Caption,
+  CaptionEvent,
+  CaptionSource,
+  CaptionStatus,
+  Meeting,
+} from "@app/contracts/captions";
+export { captionKey, speakerKey } from "@app/contracts/captions";
+export { GAP_KINDS, SAME_SITTING_MS, SESSION_ENDS } from "@app/contracts/transcripts";
 export type {
   ActiveRecording,
   Gap,
@@ -20,8 +26,8 @@ export type {
   StoredSession,
   TranscriptStore,
   Turn,
-} from "./transcripts";
-export { AccountError, accountKey } from "./accounts";
+} from "@app/contracts/transcripts";
+export { AccountError, accountKey } from "@app/contracts/accounts";
 export type {
   AccountChoice,
   AccountProblem,
@@ -31,15 +37,15 @@ export type {
   GitHubAccount,
   GitHubAccounts,
   GitHubCli,
-} from "./accounts";
-export { chatKey } from "./chat";
+} from "@app/contracts/accounts";
+export { chatKey } from "@app/contracts/chat";
 export type {
   ChatEvent,
   ChatSession,
   ChatStore,
   ForgetChatSession,
   StoredChatMessage,
-} from "./chat";
+} from "@app/contracts/chat";
 export {
   EDGE_FAMILIES,
   EDGE_RULES,
@@ -73,7 +79,7 @@ export {
   outcomeOf,
   parseAttrs,
   roleAllowed,
-} from "./graph-vocabulary";
+} from "@app/contracts/graph-vocabulary";
 export type {
   ActionAttrs,
   AttrsOf,
@@ -92,7 +98,7 @@ export type {
   PersonRole,
   StatusOf,
   StatusPrecondition,
-} from "./graph-vocabulary";
+} from "@app/contracts/graph-vocabulary";
 export type {
   AddEdgeInput,
   AddEvidenceInput,
@@ -131,9 +137,9 @@ export type {
   SetStatusInput,
   UndoInput,
   UpdateNodeInput,
-} from "./graph";
-export { replayGraph, type ReplayOp } from "./graph-replay";
-export { POC_STATES } from "./pocs";
+} from "@app/contracts/graph";
+export { replayGraph, type ReplayOp } from "@app/contracts/graph-replay";
+export { POC_STATES } from "@app/contracts/pocs";
 export type {
   IdeaObserver,
   Poc,
@@ -144,7 +150,7 @@ export type {
   PocSuggestion,
   PocTestQueue,
   PocVersion,
-} from "./pocs";
+} from "@app/contracts/pocs";
 export type {
   KnownSpeaker,
   LibraryBatch,
@@ -155,13 +161,25 @@ export type {
   SearchHit,
   SketchPage,
   SketchStroke,
-} from "./library";
-export type { Echo, LeftOpen, SeriesNode, SeriesStore, Theme, ThemeTopic } from "./series";
-export { PIPELINE_EVENT_KINDS } from "./pipeline-log";
-export type { PipelineEvent, PipelineEventKind, PipelineLog } from "./pipeline-log";
-export * from "./visual-notes";
-export * from "./agent-models";
-export { DEFAULT_SETTINGS, SETTING_CHECKS, type AppSettings, type SettingsStore } from "./settings";
+} from "@app/contracts/library";
+export type {
+  Echo,
+  LeftOpen,
+  SeriesNode,
+  SeriesStore,
+  Theme,
+  ThemeTopic,
+} from "@app/contracts/series";
+export { PIPELINE_EVENT_KINDS } from "@app/contracts/pipeline-log";
+export type { PipelineEvent, PipelineEventKind, PipelineLog } from "@app/contracts/pipeline-log";
+export * from "@app/contracts/visual-notes";
+export * from "@app/contracts/agent-models";
+export {
+  DEFAULT_SETTINGS,
+  SETTING_CHECKS,
+  type AppSettings,
+  type SettingsStore,
+} from "@app/contracts/settings";
 
-export { transcriptText } from "./transcript-text";
-export * from "./agent-board";
+export { transcriptText } from "@app/contracts/transcript-text";
+export * from "@app/contracts/agent-board";

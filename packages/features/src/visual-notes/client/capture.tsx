@@ -1,14 +1,14 @@
-import { bounds, regionClasses } from "../../shared/client/region";
+import { bounds, regionClasses } from "@app/features/shared/client/region";
 import { accountKey, type AccountRef, type NoteLink, type VisualNote } from "@app/contracts";
 import { Button, buttonVariants } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@app/ui/components/file-input";
 import { ImagesIcon, XIcon, ArrowLeftIcon } from "@app/ui/components/icons";
-import { createStore } from "../../shared/client/create-store";
-import { NoteFields, tagsFrom } from "./fields";
-import { useNotes, useWriteNote } from "./notes";
-import { preparePhoto, type Prepared } from "./photo";
+import { createStore } from "@app/features/shared/client/create-store";
+import { NoteFields, tagsFrom } from "@app/features/visual-notes/client/fields";
+import { useNotes, useWriteNote } from "@app/features/visual-notes/client/notes";
+import { preparePhoto, type Prepared } from "@app/features/visual-notes/client/photo";
 
 type Destination = {
   target: Extract<NoteLink["target"], { occurrenceId: number }>;

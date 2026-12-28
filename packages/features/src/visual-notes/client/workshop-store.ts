@@ -1,5 +1,5 @@
 import type { BoardCard, NoteChanges } from "@app/contracts";
-import { createStore } from "../../shared/client/create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 interface WorkshopState {
   mode: "compare" | "board" | "rehearse" | null;

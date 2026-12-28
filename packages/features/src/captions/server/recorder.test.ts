@@ -11,9 +11,9 @@ import type {
   SessionEnd,
   TranscriptStore,
 } from "@app/contracts";
-import { createRecorder } from "./recorder";
-import { sayThought } from "./thought-handlers";
-import { createThoughtSource } from "./thought-source";
+import { createRecorder } from "@app/features/captions/server/recorder";
+import { sayThought } from "@app/features/captions/server/thought-handlers";
+import { createThoughtSource } from "@app/features/captions/server/thought-source";
 
 const MEETING = { id: "19:meeting_a", title: "Q3 launch review" };
 const FAST = { giveUpMs: 80, retryMs: 5, saveRetryMs: 5, tickMs: 1_000, asleepMs: 60_000 };

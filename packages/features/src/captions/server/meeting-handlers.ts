@@ -1,6 +1,6 @@
 import type { ActiveRecording, CaptionSource, Meeting, TranscriptStore } from "@app/contracts";
-import { errorMessage, json, rejectNonJson } from "../../shared/server/http";
-import type { Recorder } from "./recorder";
+import { errorMessage, json, rejectNonJson } from "@app/features/shared/server/http";
+import type { Recorder } from "@app/features/captions/server/recorder";
 
 export type FoundMeeting = Meeting & {
   /** How many times it has been recorded before, and when last. */

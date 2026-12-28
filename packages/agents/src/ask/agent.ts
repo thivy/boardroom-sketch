@@ -1,9 +1,9 @@
 import { accountKey, chatKey, transcriptText, type OccurrenceTranscript } from "@app/contracts";
-import { copilotClient, modelsOf } from "../copilot/runtime";
-import { selectedModel, type AgentAccount } from "../copilot/model";
-import { sessionSettings } from "../copilot/session-settings";
-import { sessionIdOf, wrap } from "./session";
-import { instructions } from "./instructions";
+import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import { selectedModel, type AgentAccount } from "@app/agents/copilot/model";
+import { sessionSettings } from "@app/agents/copilot/session-settings";
+import { sessionIdOf, wrap } from "@app/agents/ask/session";
+import { instructions } from "@app/agents/ask/instructions";
 
 /** A long meeting can run to hundreds of thousands of characters; this is what a chat is given of it. */
 const MAX_CONTEXT = 300_000;

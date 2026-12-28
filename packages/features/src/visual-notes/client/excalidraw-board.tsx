@@ -16,10 +16,10 @@ import { Button } from "@app/ui/components/button";
 import { toast } from "@app/ui/components/toast";
 import { useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { imageUrl } from "./notes";
-import { cutout, vectorMark } from "./board-artwork";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { imageUrl } from "@app/features/visual-notes/client/notes";
+import { cutout, vectorMark } from "@app/features/visual-notes/client/board-artwork";
 
 export async function prepareBoard(photo: NotePhoto, pins: NotePin[], saved: VisualScene | null) {
   const prior = saved

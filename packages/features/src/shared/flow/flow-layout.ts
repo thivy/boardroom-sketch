@@ -7,8 +7,8 @@ import {
   type FlowStroke,
   type FlowTopic,
   type FlowType,
-} from "./flow-model";
-import type { Point } from "./line";
+} from "@app/features/shared/flow/flow-model";
+import type { Point } from "@app/features/shared/flow/line";
 
 export type Gate = { y: number; height: number };
 export type PlacedItem = FlowItem & Gate;

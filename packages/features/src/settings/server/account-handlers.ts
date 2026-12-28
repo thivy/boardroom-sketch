@@ -9,8 +9,11 @@ import {
   type GitHubAccounts,
   type SettingsStore,
 } from "@app/contracts";
-import { json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
-import { activeInCli, type ActiveAccountService } from "./active-account";
+import { json, queryParam, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import {
+  activeInCli,
+  type ActiveAccountService,
+} from "@app/features/settings/server/active-account";
 
 const ACCESS_MS = 10 * 60_000;
 

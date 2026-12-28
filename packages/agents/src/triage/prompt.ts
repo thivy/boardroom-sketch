@@ -5,7 +5,7 @@ import {
   isOpenThread,
   meetingContext,
   withinBudget,
-} from "../shared/context";
+} from "@app/agents/shared/context";
 const renderTurn = (turn: Turn) =>
   `${turn.speaker || "Someone"}: ${turn.lines.map((line) => line.text.trim()).join(" ")}`;
 

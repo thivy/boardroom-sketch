@@ -5,7 +5,7 @@ import {
   type SettingsStore,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
 
 /** Append a step to change the schema; never edit one that has shipped. */
 const migration: Migration = {

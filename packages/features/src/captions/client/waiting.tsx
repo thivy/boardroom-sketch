@@ -1,6 +1,6 @@
 import type { ActiveRecording } from "@app/contracts";
-import { useNow } from "../../shared/client/clock-store";
-import { RestingLine } from "../../shared/client/sketch/scribble";
+import { useNow } from "@app/features/shared/client/clock-store";
+import { RestingLine } from "@app/features/shared/client/sketch/scribble";
 
 const LONG_WAIT_MS = 4 * 60_000;
 const PROBLEM_MS = 10 * 60_000;

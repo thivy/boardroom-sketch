@@ -1,7 +1,7 @@
 import type { OpenAgents } from "@app/agents";
-import { accountProblem } from "../../shared/server/account-problem";
-import { errorMessage, json, readJson, rejectNonJson } from "../../shared/server/http";
-import type { LiveGraphSwitch } from "./live-graph-switch";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import { errorMessage, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import type { LiveGraphSwitch } from "@app/features/graph/server/live-graph-switch";
 
 /** `GET`: whether the graph is built while a meeting is recorded, and whether the person agreed to that. */
 export async function liveStatus(liveGraph: LiveGraphSwitch): Promise<Response> {

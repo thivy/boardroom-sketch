@@ -1,7 +1,7 @@
 import type { Caption, CaptionEvent, CaptionStatus } from "@app/contracts";
-import { CdpSession } from "./cdp";
-import { isPageOfMeeting, listMeetingGroups, listTeamsPages } from "./list-meetings";
-import { BINDING, observerScript } from "./observer-script";
+import { CdpSession } from "@app/teams-cdp/cdp";
+import { isPageOfMeeting, listMeetingGroups, listTeamsPages } from "@app/teams-cdp/list-meetings";
+import { BINDING, observerScript } from "@app/teams-cdp/observer-script";
 
 type PageMessage =
   ({ type: "status" } & CaptionStatus) | { type: "caption"; caption: Caption; onScreen: boolean };

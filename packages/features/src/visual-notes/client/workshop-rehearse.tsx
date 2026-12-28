@@ -11,11 +11,20 @@ import {
   GitBranchIcon,
   RotateCcwIcon,
 } from "@app/ui/components/icons";
-import type { WorkshopProps } from "./workshop";
-import { Inspector, Picker } from "./workshop-layout";
-import { originalPin, pinQuestion, type Step } from "./workshop-model";
-import { Scene } from "./workshop-scene";
-import { chooseStep, persist, updateWorkshop, useWorkshop } from "./workshop-store";
+import type { WorkshopProps } from "@app/features/visual-notes/client/workshop";
+import { Inspector, Picker } from "@app/features/visual-notes/client/workshop-layout";
+import {
+  originalPin,
+  pinQuestion,
+  type Step,
+} from "@app/features/visual-notes/client/workshop-model";
+import { Scene } from "@app/features/visual-notes/client/workshop-scene";
+import {
+  chooseStep,
+  persist,
+  updateWorkshop,
+  useWorkshop,
+} from "@app/features/visual-notes/client/workshop-store";
 
 export function Rehearse({ note, photo, pin, save, close }: WorkshopProps) {
   const working = useWorkshop((s) => s.working);
@@ -189,8 +198,8 @@ export function Rehearse({ note, photo, pin, save, close }: WorkshopProps) {
         ) : null}
         {!branch ? (
           <p className="text-xs text-muted-foreground">
-            This step has no original pin. Go back to an imported step to pin a question on
-            the photo.
+            This step has no original pin. Go back to an imported step to pin a question on the
+            photo.
           </p>
         ) : null}
         {boardStep || !cards.length ? (

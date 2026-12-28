@@ -1,5 +1,5 @@
-import { hash, seeded, wander } from "../../flow/hand";
-import { SAMPLES, type Line } from "../../flow/line";
+import { hash, seeded, wander } from "@app/features/shared/flow/hand";
+import { SAMPLES, type Line } from "@app/features/shared/flow/line";
 
 type Context = CanvasRenderingContext2D;
 

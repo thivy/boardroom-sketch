@@ -1,4 +1,4 @@
-import { STATUS_RULES, vocabulary } from "./meeting-rules";
+import { STATUS_RULES, vocabulary } from "@app/agents/shared/meeting-rules";
 
 export const REVIEW_RULES = `You never create facts: everything you report was said by somebody, and you quote it. Each change has "op" and "evidence", a list of {line, quote}: the line label (such as c3) and the speaker's own words from that one line, word for word and in order, at least three words. A change whose quote is not on that line is thrown away.
 

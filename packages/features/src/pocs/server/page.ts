@@ -1,5 +1,5 @@
-import { META_POLICY } from "./policy";
-import pageStyles from "./page.css?inline";
+import { META_POLICY } from "@app/features/pocs/server/policy";
+import pageStyles from "@app/features/pocs/server/page.css?inline";
 
 /**
  * Runs inside every prototype. It tells the app when the page works or breaks, tries its buttons when

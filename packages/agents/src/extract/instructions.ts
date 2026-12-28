@@ -1,4 +1,4 @@
-import { STATUS_RULES, TOPIC_RULES, vocabulary } from "../shared/meeting-rules";
+import { STATUS_RULES, TOPIC_RULES, vocabulary } from "@app/agents/shared/meeting-rules";
 
 export const instructions = `You turn what was said in a live meeting into changes to a knowledge graph. You report only what was said. You never decide what something means or add a connection nobody stated. Answer with JSON only: {"changes": [...]}. An empty list is a good answer when nothing was worth recording.
 

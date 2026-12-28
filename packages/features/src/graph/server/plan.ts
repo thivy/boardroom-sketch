@@ -16,7 +16,7 @@ import {
   type StatusPrecondition,
 } from "@app/contracts";
 import type { AgentResult, LabelledLine, Labels } from "@app/agents";
-import { quoteAppearsIn } from "./quotes";
+import { quoteAppearsIn } from "@app/features/graph/server/quotes";
 
 /** Words that mark a decision as made, not floated. English only; extend as meetings show gaps. */
 export const DECISION_MARKERS: readonly RegExp[] = [

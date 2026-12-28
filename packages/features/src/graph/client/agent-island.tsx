@@ -18,11 +18,22 @@ import {
 } from "@app/ui/components/popover";
 import { cn } from "@app/ui/lib/utils";
 import { useMemo, useRef } from "react";
-import { useRecently } from "../../shared/client/clock-store";
-import { createStore } from "../../shared/client/create-store";
-import { plural } from "../../shared/client/format";
-import { AgentBoard, AssignmentLink, Role, type BoardView } from "./agent-board";
-import { roles, summarize, useBoard, type Summary } from "./board-activity";
+import { useRecently } from "@app/features/shared/client/clock-store";
+import { createStore } from "@app/features/shared/client/create-store";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
+import { plural } from "@app/features/shared/client/format";
+import {
+  AgentBoard,
+  AssignmentLink,
+  Role,
+  type BoardView,
+} from "@app/features/graph/client/agent-board";
+import {
+  roles,
+  summarize,
+  useBoard,
+  type Summary,
+} from "@app/features/graph/client/board-activity";
 
 type Props = {
   occurrenceId: number;
@@ -230,14 +241,16 @@ function Island({
           )}
           {snapshot && <Counts summary={summary} />}
           {view ? (
-            <AgentBoard
-              view={view}
-              navigate={navigate}
-              entries={entries}
-              now={snapshot?.now ?? 0}
-              captions={captions}
-              showLine={showLine}
-            />
+            <ErrorBoundary key={view.selected ?? view.role ?? "all"} label="Agent Board">
+              <AgentBoard
+                view={view}
+                navigate={navigate}
+                entries={entries}
+                now={snapshot?.now ?? 0}
+                captions={captions}
+                showLine={showLine}
+              />
+            </ErrorBoundary>
           ) : (
             <>
               {!!summary.failed.length && (

@@ -10,10 +10,10 @@ import {
   type PipelineLog,
   type TranscriptStore,
 } from "@app/contracts";
-import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
-import type { BoardEngine } from "./board";
-import { reviewGraph } from "./review";
-import { turnsFromCaptions, type Turn } from "./turns";
+import { EXTRACT_MAX_TURNS, extractTurns } from "@app/features/graph/server/extraction";
+import type { BoardEngine } from "@app/features/graph/server/board";
+import { reviewGraph } from "@app/features/graph/server/review";
+import { turnsFromCaptions, type Turn } from "@app/features/graph/server/turns";
 
 /** A request the builder will not carry out, with the HTTP status that suits it. */
 export class BuildError extends Error {

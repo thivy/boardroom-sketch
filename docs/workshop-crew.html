@@ -442,7 +442,7 @@ const coordinator = `const leadPrompt = ${JSON.stringify(leadPrompt)};\n` +
   document.querySelector("#coordinator-source").textContent;
 document.querySelector("#lead-code").textContent = coordinator;
 const source = [
-  'import { activeAccount } from "./settings-handlers";\nimport { copilotClient, modelsOf, firstOf, PREFERRED, PREFERRED_FOR_CODE, sessionSettings, abortOnSignal, parseJson } from "@app/agents/copilot";',
+  'import { activeAccount } from "@app/web/settings-handlers";\nimport { copilotClient, modelsOf, firstOf, PREFERRED, PREFERRED_FOR_CODE, sessionSettings, abortOnSignal, parseJson } from "@app/agents/copilot";',
   `export const tools = ${JSON.stringify(tools, null, 2)};`,
   `export const agents = ${JSON.stringify(agents, null, 2)} as const;`,
   document.querySelector("#runner").textContent,

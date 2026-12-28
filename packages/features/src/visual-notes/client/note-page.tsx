@@ -18,12 +18,13 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "@app/ui/components/icons";
-import { createStore } from "../../shared/client/create-store";
-import { PhotoCanvas } from "./canvas";
-import { startCapture } from "./capture";
-import { Connections, type OpenMeeting } from "./connections";
-import { editor, selectPhoto, selectPin } from "./editor-store";
-import { EditDetails, Pins } from "./inspector";
+import { createStore } from "@app/features/shared/client/create-store";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
+import { PhotoCanvas } from "@app/features/visual-notes/client/canvas";
+import { startCapture } from "@app/features/visual-notes/client/capture";
+import { Connections, type OpenMeeting } from "@app/features/visual-notes/client/connections";
+import { editor, selectPhoto, selectPin } from "@app/features/visual-notes/client/editor-store";
+import { EditDetails, Pins } from "@app/features/visual-notes/client/inspector";
 import {
   imageUrl,
   type OpenNote,
@@ -31,9 +32,9 @@ import {
   useNotes,
   useWriteNote,
   useDeleteNote,
-} from "./notes";
-import { ReadBoard } from "./read-board";
-import { Workshop } from "./workshop";
+} from "@app/features/visual-notes/client/notes";
+import { ReadBoard } from "@app/features/visual-notes/client/read-board";
+import { Workshop } from "@app/features/visual-notes/client/workshop";
 
 const details = createStore({ open: false });
 type Props = {
@@ -175,26 +176,29 @@ function Editor({
         </p>
       )}
       {workshop ? (
-        <Workshop
-          note={note}
-          photo={photo}
-          pin={pin}
-          save={save}
-          select={(id) => {
-            select(id);
-            editor.set({ workshop: false, tab: "Notes" });
-          }}
-          close={() => editor.set({ workshop: false })}
-        />
+        <ErrorBoundary label="Workshop" onClose={() => editor.set({ workshop: false })}>
+          <Workshop
+            note={note}
+            photo={photo}
+            pin={pin}
+            save={save}
+            select={(id) => {
+              select(id);
+              editor.set({ workshop: false, tab: "Notes" });
+            }}
+            close={() => editor.set({ workshop: false })}
+          />
+        </ErrorBoundary>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(18rem,48%)_minmax(0,1fr)] overflow-auto @3xl/note:grid-cols-[minmax(0,1fr)_22rem] @3xl/note:grid-rows-[minmax(0,1fr)]">
           <div className="flex min-h-0 flex-col gap-2 p-3">
-            <PhotoCanvas
-              key={photo.id}
-              photo={photo}
-              pin={pin}
-              pins={note.pins.filter((p) => p.photoId === photo.id)}
-            />
+            <ErrorBoundary key={photo.id} label="Photo canvas">
+              <PhotoCanvas
+                photo={photo}
+                pin={pin}
+                pins={note.pins.filter((p) => p.photoId === photo.id)}
+              />
+            </ErrorBoundary>
             <div className="flex shrink-0 items-center gap-2 overflow-x-auto p-1">
               {note.photos.map((p, i) => (
                 <Button
@@ -257,19 +261,25 @@ function Editor({
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4" key={tab}>
               {tab === "Notes" && (
                 <>
-                  <ReadBoard note={note} photo={photo} pin={pin} save={save} />
-                  <Pins {...panel} photo={photo} />
+                  <ErrorBoundary key={`read:${photo.id}`} label="Photo analysis">
+                    <ReadBoard note={note} photo={photo} pin={pin} save={save} />
+                  </ErrorBoundary>
+                  <ErrorBoundary key={`pins:${pin?.id ?? photo.id}`} label="Post-its">
+                    <Pins {...panel} photo={photo} />
+                  </ErrorBoundary>
                 </>
               )}
               {tab === "Connections" && (
-                <Connections
-                  {...panel}
-                  notes={notes}
-                  pages={pages}
-                  openMeeting={openMeeting}
-                  openPoc={openPoc}
-                  openNote={openNote}
-                />
+                <ErrorBoundary key={pin?.id ?? photo.id} label="Connections">
+                  <Connections
+                    {...panel}
+                    notes={notes}
+                    pages={pages}
+                    openMeeting={openMeeting}
+                    openPoc={openPoc}
+                    openNote={openNote}
+                  />
+                </ErrorBoundary>
               )}
             </div>
           </aside>

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { strToU8, zipSync } from "fflate";
-import { enterBrowser } from "../../shared/client/test-browser";
-import { parseTeamsFile, readVtt, readWord } from "./teams-transcript";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import { parseTeamsFile, readVtt, readWord } from "@app/features/captions/client/teams-transcript";
 
 test("Teams WebVTT preserves speaker changes, offsets, multiline speech and overlapping cues", () => {
   const text = `WEBVTT

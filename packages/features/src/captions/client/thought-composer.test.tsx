@@ -1,7 +1,7 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 class Recognizer {
   static active: Recognizer;
@@ -41,8 +41,8 @@ test("dictation shows interim speech, saves finals once and rejects callbacks af
   Object.assign(window, { webkitSpeechRecognition: Recognizer });
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { ThoughtComposer } = await import("./thought-composer");
-  const { stopSpeech } = await import("./dictation-store");
+  const { ThoughtComposer } = await import("@app/features/captions/client/thought-composer");
+  const { stopSpeech } = await import("@app/features/captions/client/dictation-store");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   const client = new QueryClient();

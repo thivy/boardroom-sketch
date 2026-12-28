@@ -1,8 +1,8 @@
-import type { FlowItem } from "../../shared/flow/flow-model";
+import type { FlowItem } from "@app/features/shared/flow/flow-model";
 import { cn } from "@app/ui/lib/utils";
-import { ScreenOutline } from "./screen-outline";
-import { isWorking, useBuildPoc, usePocs, type PocView } from "./use-pocs";
-import { openPoc } from "./viewer-store";
+import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
+import { isWorking, useBuildPoc, usePocs, type PocView } from "@app/features/pocs/client/use-pocs";
+import { openPoc } from "@app/features/pocs/client/viewer-store";
 
 export const DOING: Record<PocView["state"], string> = {
   queued: "Waiting for the conversation to move on",

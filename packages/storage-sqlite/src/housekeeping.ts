@@ -1,13 +1,13 @@
 import type { Housekeeping } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { chatsMigration } from "./chats";
-import { migrate } from "./database";
-import { graphMigration } from "./graph-schema";
-import { inTransaction } from "./graph-statements";
-import { pipelineLogMigration } from "./pipeline-log";
-import { pocsMigration } from "./pocs";
-import { seriesMigration } from "./series";
-import { transcriptsMigration } from "./transcripts-schema";
+import { chatsMigration } from "@app/storage-sqlite/chats";
+import { migrate } from "@app/storage-sqlite/database";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import { inTransaction } from "@app/storage-sqlite/graph-statements";
+import { pipelineLogMigration } from "@app/storage-sqlite/pipeline-log";
+import { pocsMigration } from "@app/storage-sqlite/pocs";
+import { seriesMigration } from "@app/storage-sqlite/series";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 /**
  * Changes that touch every store at once. Moving, removing or deleting part of a meeting has to reach

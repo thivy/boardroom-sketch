@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { structuredTurn } from "./model";
+import { structuredTurn } from "@app/agents/copilot/model";
 
 test("image input needs a vision model and travels as an inline JPEG, not a file or prompt", () => {
   const text = { id: "gpt-5.6-luna", vision: false };

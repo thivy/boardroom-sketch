@@ -1,0 +1,8 @@
+{
+  "name": "@app/desktop",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.mjs": "./*.mjs"
+  }
+}

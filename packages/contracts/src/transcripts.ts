@@ -1,4 +1,4 @@
-import type { Caption, Meeting } from "./captions";
+import type { Caption, Meeting } from "@app/contracts/captions";
 
 /** Why a recording ended. `interrupted`: the app or the computer stopped before it could be closed. */
 export const SESSION_ENDS = ["stopped", "ended", "lost", "interrupted"] as const;

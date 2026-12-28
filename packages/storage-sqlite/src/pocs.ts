@@ -9,11 +9,11 @@ import {
   type PocVersion,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
-import { graphMigration } from "./graph-schema";
-import { inTransaction } from "./graph-statements";
-import { notePocSchema } from "./poc-notes";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import { inTransaction } from "@app/storage-sqlite/graph-statements";
+import { notePocSchema } from "@app/storage-sqlite/poc-notes";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 /** Append a step to change the schema; never edit one that has shipped. */
 export const pocsMigration: Migration = {

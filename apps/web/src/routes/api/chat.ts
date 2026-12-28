@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { chatHandlers } from "../../chat-handlers";
+import { chatHandlers } from "@app/web/chat-handlers";
 
 export const Route = createFileRoute("/api/chat")({
   server: {

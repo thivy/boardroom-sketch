@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { noteSessions, type VisualNote } from "@app/contracts";
-import { openDatabase, visualNotesSqlite, transcriptsSqlite, housekeepingSqlite } from "./index";
+import {
+  openDatabase,
+  visualNotesSqlite,
+  transcriptsSqlite,
+  housekeepingSqlite,
+} from "@app/storage-sqlite/index";
 
 test("visual notes retain sources across splits and lose only references when evidence goes", async () => {
   const db = openDatabase({ path: ":memory:" });

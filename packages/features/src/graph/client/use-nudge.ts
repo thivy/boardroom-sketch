@@ -1,8 +1,8 @@
 import { captionKey, type OccurrenceCaption } from "@app/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { useRecently } from "../../shared/client/clock-store";
-import { useLiveChoice } from "./use-graph";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { useRecently } from "@app/features/shared/client/clock-store";
+import { useLiveChoice } from "@app/features/graph/client/use-graph";
 
 const PAUSE_MS = 11_000;
 const ENOUGH_LINES = 2;

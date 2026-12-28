@@ -1,5 +1,5 @@
 import type { Outcome } from "@app/contracts";
-import { createStore } from "./create-store";
+import { createStore } from "@app/features/shared/client/create-store";
 
 /**
  * What the parts of a meeting's page have in common: what is selected, and what each line came to mean.

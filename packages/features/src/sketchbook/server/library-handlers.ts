@@ -1,5 +1,5 @@
 import type { LibraryStore } from "@app/contracts";
-import { json, queryParam } from "../../shared/server/http";
+import { json, queryParam } from "@app/features/shared/server/http";
 
 const MAX_QUERY = 200;
 

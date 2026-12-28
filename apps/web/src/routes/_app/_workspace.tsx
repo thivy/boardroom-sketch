@@ -1,5 +1,6 @@
 import { NewItem, useSay } from "@app/features/captions/client";
 import { Workspace } from "@app/features/sketchbook/client";
+import { ErrorBoundary } from "@app/features/shared/client";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/_workspace")({ component: WorkspaceRoute });
@@ -19,7 +20,11 @@ function WorkspaceRoute() {
 
   return (
     <Workspace
-      newItem={<NewItem open={open} />}
+      newItem={
+        <ErrorBoundary label="New item">
+          <NewItem open={open} />
+        </ErrorBoundary>
+      }
       record={<Link to="/record" />}
       sample={<Link to="/sample" />}
       library={<Link to="/" activeOptions={{ exact: true }} />}

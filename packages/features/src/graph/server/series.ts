@@ -1,7 +1,13 @@
 import type { OpenAgents } from "@app/agents";
 import { accountKey, type ActiveAccount } from "@app/contracts";
-import { accountProblem } from "../../shared/server/account-problem";
-import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import {
+  errorMessage,
+  idParam,
+  json,
+  readJson,
+  rejectNonJson,
+} from "@app/features/shared/server/http";
 import type {
   IdeaObserver,
   PipelineLog,

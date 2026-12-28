@@ -1,3 +1,3 @@
-export { createSettingsHandlers } from "./handlers";
-export { createActiveAccount } from "./active-account";
-export { createModelHandler } from "./model-handlers";
+export { createSettingsHandlers } from "@app/features/settings/server/handlers";
+export { createActiveAccount } from "@app/features/settings/server/active-account";
+export { createModelHandler } from "@app/features/settings/server/model-handlers";

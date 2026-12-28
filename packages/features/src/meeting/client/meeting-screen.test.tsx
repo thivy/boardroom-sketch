@@ -1,8 +1,8 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
-import type { MeetingScreenProps } from "./meeting-screen";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import type { MeetingScreenProps } from "@app/features/meeting/client/meeting-screen";
 
 async function setup() {
   const leave = enterBrowser();
@@ -13,7 +13,7 @@ async function setup() {
   });
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { MeetingScreen } = await import("./meeting-screen");
+  const { MeetingScreen } = await import("@app/features/meeting/client/meeting-screen");
   const agent = createAgent();
   const client = new QueryClient();
   const box = document.body.appendChild(document.createElement("div"));
@@ -107,6 +107,45 @@ async function setup() {
     },
   };
 }
+
+test("a broken map and a throwing panel callback leave recording and transcript usable", async () => {
+  const { box, show, captions, close } = await setup();
+  const fail = (): never => {
+    throw new Error("Test failure");
+  };
+  function BrokenMap() {
+    return fail();
+  }
+  const log = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await show({
+      captions,
+      drawing: <BrokenMap />,
+      transcript: "Saved transcript",
+      panels: {
+        ask: fail,
+        ideas: () => "Available prototypes",
+        pencil: () => null,
+        visual: () => null,
+      },
+    });
+    expect(box.textContent).toContain("Map unavailable");
+    await act(() => box.querySelector<HTMLButtonElement>('button[title="Ask"]')!.click());
+    const details = box.querySelector('[aria-label="Details"]')!;
+    expect(details.textContent).toContain("Ask unavailable");
+    expect(box.textContent).toContain("Recording controls");
+    expect(box.textContent).toContain("Saved transcript");
+    await act(() => details.querySelectorAll("button")[1].click());
+    expect(box.querySelector('[aria-label="Details"]')).toBeNull();
+    await act(() => box.querySelector<HTMLButtonElement>('button[title="Prototypes"]')!.click());
+    expect(box.querySelector('[aria-label="Details"]')?.textContent).toContain(
+      "Available prototypes",
+    );
+  } finally {
+    log.mockRestore();
+    await close();
+  }
+});
 
 test("the Prototypes badge updates independently of open items while the panel is closed", async () => {
   const { box, show, close } = await setup();

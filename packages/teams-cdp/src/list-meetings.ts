@@ -1,5 +1,5 @@
 import type { Meeting } from "@app/contracts";
-import { CdpSession } from "./cdp";
+import { CdpSession } from "@app/teams-cdp/cdp";
 
 const TEAMS_HOSTS = ["teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"];
 

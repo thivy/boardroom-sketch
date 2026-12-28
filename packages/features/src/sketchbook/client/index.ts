@@ -1,5 +1,8 @@
-export { ActionsPage } from "./actions-page";
-export { Workspace } from "./workspace";
-export { SampleMeeting } from "./sample-meeting";
-export { SessionLibrary, useLibrary } from "./sketchbook";
-export { LibrarySearch, useLibrarySearchOpen } from "./search-results";
+export { ActionsPage } from "@app/features/sketchbook/client/actions-page";
+export { Workspace } from "@app/features/sketchbook/client/workspace";
+export { SampleMeeting } from "@app/features/sketchbook/client/sample-meeting";
+export { SessionLibrary, useLibrary } from "@app/features/sketchbook/client/sketchbook";
+export {
+  LibrarySearch,
+  useLibrarySearchOpen,
+} from "@app/features/sketchbook/client/search-results";

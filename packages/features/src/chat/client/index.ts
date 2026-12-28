@@ -1,1 +1,1 @@
-export { ChatPane } from "./chat-pane";
+export { ChatPane } from "@app/features/chat/client/chat-pane";

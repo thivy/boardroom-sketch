@@ -11,9 +11,21 @@ import {
   type BoardSnapshot,
   type Turn,
 } from "@app/contracts";
-import { accountProblem } from "../../shared/server/account-problem";
-import { errorMessage, idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
-import { child, perform, type BoardAgents, type BoardStores, type Work } from "./board-work";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import {
+  errorMessage,
+  idParam,
+  json,
+  readJson,
+  rejectNonJson,
+} from "@app/features/shared/server/http";
+import {
+  child,
+  perform,
+  type BoardAgents,
+  type BoardStores,
+  type Work,
+} from "@app/features/graph/server/board-work";
 
 type Options = BoardStores & {
   active: ActiveAccount;

@@ -2,13 +2,13 @@ import { expect, spyOn, test } from "bun:test";
 import type { NoteChanges, NotePin, VisualNote } from "@app/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 test("review local crops and masks before consent, save successes and retry only the failed image", async () => {
   const leave = enterBrowser();
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { ReadBoard } = await import("./read-board");
+  const { ReadBoard } = await import("@app/features/visual-notes/client/read-board");
   const agent = createAgent();
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

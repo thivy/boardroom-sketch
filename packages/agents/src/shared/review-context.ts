@@ -1,6 +1,11 @@
 import type { GraphQuote, MeetingGraph, RemovedNode, Turn } from "@app/contracts";
-import { CONTEXT_RULES, createAliases, graphContext, meetingContext } from "./context";
-import { describeRemoved, labelTurns, orNone } from "./labels";
+import {
+  CONTEXT_RULES,
+  createAliases,
+  graphContext,
+  meetingContext,
+} from "@app/agents/shared/context";
+import { describeRemoved, labelTurns, orNone } from "@app/agents/shared/labels";
 /** About 30,000 tokens of transcript. A longer meeting keeps its quoted lines and its last part. */
 const TRANSCRIPT_BUDGET_CHARS = 120_000;
 const GRAPH_BUDGET_CHARS = 40_000;

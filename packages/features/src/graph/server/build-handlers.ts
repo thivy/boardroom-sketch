@@ -1,6 +1,6 @@
-import { accountProblem } from "../../shared/server/account-problem";
-import { idParam, json, readJson, rejectNonJson } from "../../shared/server/http";
-import { BuildError, type GraphBuilder } from "./build";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import { idParam, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import { BuildError, type GraphBuilder } from "@app/features/graph/server/build";
 
 /** `GET ?occurrence=<id>`: where building its graph is, or what building one would take. */
 export async function buildStatus(request: Request, builder: GraphBuilder): Promise<Response> {

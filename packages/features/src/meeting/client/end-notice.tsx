@@ -2,11 +2,11 @@ import type { Occurrence, SessionEnd } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { LoaderCircleIcon, XIcon } from "@app/ui/components/icons";
-import { useNow } from "../../shared/client/clock-store";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, duration } from "../../shared/client/format";
-import { RestingLine } from "../../shared/client/sketch/scribble";
-import { needsTeams, useMeetingActions } from "./use-meeting-actions";
+import { useNow } from "@app/features/shared/client/clock-store";
+import { createStore } from "@app/features/shared/client/create-store";
+import { clockTime, duration } from "@app/features/shared/client/format";
+import { RestingLine } from "@app/features/shared/client/sketch/scribble";
+import { needsTeams, useMeetingActions } from "@app/features/meeting/client/use-meeting-actions";
 
 /** How it ended matters just after it did; later on it is only one of the meeting's facts. */
 const FRESH_MS = 30 * 60_000;

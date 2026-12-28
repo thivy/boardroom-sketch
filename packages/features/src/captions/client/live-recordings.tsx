@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { cn } from "@app/ui/lib/utils";
-import { RecordingMark, Elapsed } from "./recording-bar";
-import { useRecordings } from "./use-transcript";
+import { RecordingMark, Elapsed } from "@app/features/captions/client/recording-bar";
+import { useRecordings } from "@app/features/captions/client/use-transcript";
 
 /** Every recording that is running, on every page. Selecting one goes back to it. */
 export function LiveRecordings({

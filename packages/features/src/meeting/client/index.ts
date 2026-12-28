@@ -1,1 +1,4 @@
-export { MeetingScreen, type MeetingScreenProps } from "./meeting-screen";
+export {
+  MeetingScreen,
+  type MeetingScreenProps,
+} from "@app/features/meeting/client/meeting-screen";

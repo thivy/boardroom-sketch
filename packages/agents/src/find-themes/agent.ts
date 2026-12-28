@@ -1,13 +1,13 @@
 import type { AccountRef } from "@app/contracts";
-import { structuredTurn } from "../copilot/model";
-import { copilotClient, modelsOf } from "../copilot/runtime";
-import { abortOnSignal, sessionSettings } from "../copilot/session-settings";
+import { structuredTurn } from "@app/agents/copilot/model";
+import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
 import type { SeriesNode } from "@app/contracts";
-import { createAliases } from "../shared/context";
-import { datedTopic } from "../shared/topic-labels";
-import { deadline, responseSchema, validate } from "../shared/response";
-import { instructions } from "./instructions";
-import { schema } from "./schema";
+import { createAliases } from "@app/agents/shared/context";
+import { datedTopic } from "@app/agents/shared/topic-labels";
+import { deadline, responseSchema, validate } from "@app/agents/shared/response";
+import { instructions } from "@app/agents/find-themes/instructions";
+import { schema } from "@app/agents/find-themes/schema";
 
 function prepare({ topics }: { topics: SeriesNode[] }) {
   const aliases = createAliases();

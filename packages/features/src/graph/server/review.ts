@@ -1,6 +1,10 @@
 import { GraphRuleError } from "@app/contracts";
-import { applyPlan, type ExtractionDeps, type ExtractionResult } from "./extraction";
-import type { Turn } from "./turns";
+import {
+  applyPlan,
+  type ExtractionDeps,
+  type ExtractionResult,
+} from "@app/features/graph/server/extraction";
+import type { Turn } from "@app/features/graph/server/turns";
 
 export type ReviewResult = ExtractionResult & { summary?: string };
 

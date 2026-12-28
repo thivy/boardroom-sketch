@@ -1,4 +1,4 @@
-import { askForAccount } from "./account-need";
+import { askForAccount } from "@app/features/shared/client/account-need";
 
 /** A refusal from the app's own API, with the server's words and what kind of refusal it is. */
 export class ApiError extends Error {

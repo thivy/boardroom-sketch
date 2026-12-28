@@ -4,7 +4,7 @@ import {
   createSettingsHandlers,
   createModelHandler,
 } from "@app/features/settings/server";
-import { modelStore, settingsStore } from "./storage";
+import { modelStore, settingsStore } from "@app/web/storage";
 
 // Which GitHub account everything that uses Copilot runs as.
 export const activeAccount = createActiveAccount(gitHubAccounts, settingsStore);

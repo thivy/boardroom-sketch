@@ -1,6 +1,6 @@
 import type { AppSettings } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { jsonRequest, request } from "../../shared/client/api-request";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
 
 export type Preferences = Pick<AppSettings, "autoPocs" | "me" | "signature">;
 

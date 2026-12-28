@@ -6,11 +6,15 @@ import { Field, FieldLabel } from "@app/ui/components/field";
 import { Input } from "@app/ui/components/input";
 import { Textarea } from "@app/ui/components/textarea";
 import { GitBranchIcon, ImageIcon, PlusIcon, RouteIcon } from "@app/ui/components/icons";
-import type { WorkshopProps } from "./workshop";
-import { Inspector, Picker } from "./workshop-layout";
-import { addCard, copyBoard, originalPin } from "./workshop-model";
-import { Scene } from "./workshop-scene";
-import { persist, updateWorkshop, useWorkshop } from "./workshop-store";
+import type { WorkshopProps } from "@app/features/visual-notes/client/workshop";
+import { Inspector, Picker } from "@app/features/visual-notes/client/workshop-layout";
+import { addCard, copyBoard, originalPin } from "@app/features/visual-notes/client/workshop-model";
+import { Scene } from "@app/features/visual-notes/client/workshop-scene";
+import {
+  persist,
+  updateWorkshop,
+  useWorkshop,
+} from "@app/features/visual-notes/client/workshop-store";
 
 function Addition({ note, photo, save, from }: WorkshopProps & { from?: BoardCard }) {
   const addition = useWorkshop((s) => s.addition);

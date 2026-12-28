@@ -1,6 +1,6 @@
 import type { AgentResult } from "@app/agents";
 import type { BoardMark, NotePin, NoteRect, VisualNote } from "@app/contracts";
-import { measurePaper, previewPixels } from "./paper";
+import { measurePaper, previewPixels } from "@app/features/visual-notes/server/paper";
 
 function overlaps(a: NoteRect, b: NoteRect) {
   const width = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));

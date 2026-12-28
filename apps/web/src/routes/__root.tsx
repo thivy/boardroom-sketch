@@ -1,8 +1,9 @@
 import { themeScript } from "@app/features/app-header";
+import { ErrorBoundary, UnexpectedErrorNotice } from "@app/features/shared/client";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import appCss from "../styles.css?url";
+import appCss from "@app/web/styles.css?url";
 
 // Prototypes are written by a model, so the only frames the app may show are its own locked ones.
 const CONTENT_POLICY =
@@ -22,11 +23,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [{ children: themeScript }],
   }),
-  component: () => (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  ),
+  shellComponent: RootDocument,
+  component: Outlet,
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
@@ -36,7 +34,10 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body className="h-full bg-background font-sans text-sm leading-normal text-foreground antialiased">
-        {children}
+        <ErrorBoundary label="Application" home>
+          {children}
+        </ErrorBoundary>
+        <UnexpectedErrorNotice />
         <Scripts />
       </body>
     </html>

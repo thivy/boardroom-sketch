@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { GraphEdge, GraphNode, MeetingGraph } from "@app/contracts";
-import { createForceGraph } from "./force-graph";
+import { createForceGraph } from "@app/features/graph/client/force-graph";
 
 const node = (id: string, topicId: string | null = null): GraphNode => ({
   id,

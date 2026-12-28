@@ -15,8 +15,8 @@ import {
 } from "@ui-sdk/react/combobox";
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "@app/ui/components/icons";
 import { cn } from "@app/ui/lib/utils";
-import { buttonVariants } from "./button";
-import { InputGroup, InputGroupAddon } from "./input-group";
+import { buttonVariants } from "@app/ui/components/button";
+import { InputGroup, InputGroupAddon } from "@app/ui/components/input-group";
 
 const iconButton = buttonVariants({ variant: "ghost", size: "icon-xs" });
 

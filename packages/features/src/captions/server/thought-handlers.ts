@@ -1,7 +1,7 @@
 import type { SettingsStore } from "@app/contracts";
-import { errorMessage, json, readJson, rejectNonJson } from "../../shared/server/http";
-import type { Recorder } from "./recorder";
-import { isThought, type ThoughtSource } from "./thought-source";
+import { errorMessage, json, readJson, rejectNonJson } from "@app/features/shared/server/http";
+import type { Recorder } from "@app/features/captions/server/recorder";
+import { isThought, type ThoughtSource } from "@app/features/captions/server/thought-source";
 
 const MAX_TEXT = 2_000;
 const MAX_TITLE = 80;

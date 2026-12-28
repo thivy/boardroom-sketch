@@ -5,7 +5,7 @@ import {
   type GitHubAccount,
   type SettingsStore,
 } from "@app/contracts";
-import { createActiveAccount } from "./active-account";
+import { createActiveAccount } from "@app/features/settings/server/active-account";
 
 const account = (login: string, changes: Partial<GitHubAccount> = {}): GitHubAccount => ({
   host: "github.com",

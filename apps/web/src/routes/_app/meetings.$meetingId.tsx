@@ -25,9 +25,9 @@ import {
 import { MeetingScreen } from "@app/features/meeting/client";
 import { MeetingPocs, PocMark, PocOffer, PocShelf, usePocs } from "@app/features/pocs/client";
 import { AgentModels, useAccounts, usePreferences } from "@app/features/settings/client";
-import { clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
+import { ErrorBoundary, clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
 import { SessionNotes, backlinks, useNotes } from "@app/features/visual-notes/client";
-import { openNote } from "../_app";
+import { openNote } from "@app/web/routes/_app";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/meetings/$meetingId")({ component: MeetingRoute });
@@ -164,7 +164,11 @@ function Meeting({ id }: { id: number }) {
             summary={recorded ? null : (graph.data?.version?.summary ?? null)}
             speakers={speakers}
             onSelect={focusNode}
-            beside={<PocShelf occurrenceId={id} />}
+            beside={
+              <ErrorBoundary label="Prototype previews">
+                <PocShelf occurrenceId={id} />
+              </ErrorBoundary>
+            }
           />
         </>
       }

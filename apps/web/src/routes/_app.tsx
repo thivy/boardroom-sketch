@@ -1,7 +1,8 @@
-import { AppShell } from "@app/features/app-shell";
+import { AppShell, Navigation } from "@app/features/app-shell";
 import { LiveRecordings, useRecordings } from "@app/features/captions/client";
 import { PocTester, PocViewer } from "@app/features/pocs/client";
 import { AccountChip, AccountDialog, useAccounts } from "@app/features/settings/client";
+import { ErrorBoundary } from "@app/features/shared/client";
 import { LibrarySearch, useLibrary, useLibrarySearchOpen } from "@app/features/sketchbook/client";
 import { CaptureDialog, noteResults, useNotes } from "@app/features/visual-notes/client";
 import { UpdateBanner } from "@app/features/updates/client";
@@ -44,42 +45,40 @@ export const openNote = (
   parent?: { occurrenceId: number },
 ) => <Link to="/notes/$noteId" params={{ noteId }} search={{ pin, photo, ...parent }} />;
 
-/** Everything around the pages, and what has to work on all of them. */
-function AppLayout() {
+function Search() {
   const notes = useNotes(useLibrarySearchOpen());
+  return (
+    <LibrarySearch
+      openMeeting={openMeeting}
+      visual={(query) => noteResults(notes.data ?? [], query, openNote)}
+    />
+  );
+}
+
+function Capture() {
   const accounts = useAccounts();
   const navigate = useNavigate();
-  const { sidebarOpen } = Route.useRouteContext();
-  const matches = useMatchRoute();
-  const inWorkspace = useMatch({
-    from: "/_app/_workspace",
-    shouldThrow: false,
-    select: () => true,
-  });
-  const recordings = useRecordings();
-  const library = useLibrary();
-  const recording = recordings.data?.map((item) => item.session.occurrenceId) ?? [];
-
   return (
-    <AppShell
-      home={<Link to="/" />}
-      defaultOpen={sidebarOpen}
-      navItems={[
-        {
-          label: "Workspace",
-          icon: LayoutDashboardIcon,
-          link: <Link to="/" activeOptions={{ exact: true }} />,
-          active: inWorkspace,
-        },
-        { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
-      ]}
-      search={
-        <LibrarySearch
-          openMeeting={openMeeting}
-          visual={(query) => noteResults(notes.data ?? [], query, openNote)}
-        />
+    <CaptureDialog
+      account={accounts.data?.current}
+      open={(noteId, parent) =>
+        void navigate({ to: "/notes/$noteId", params: { noteId }, search: parent })
       }
-      recent={(library.data ?? [])
+    />
+  );
+}
+
+function Viewer() {
+  const recordings = useRecordings();
+  return <PocViewer recording={recordings.data?.map((item) => item.session.occurrenceId) ?? []} />;
+}
+
+function Recent() {
+  const library = useLibrary();
+  return (
+    <Navigation
+      title="Recent"
+      items={(library.data ?? [])
         .filter(({ occurrence }) => occurrence.endedAt !== null)
         .slice(0, 6)
         .map(({ occurrence }) => ({
@@ -97,6 +96,36 @@ function AppLayout() {
             />
           ),
         }))}
+    />
+  );
+}
+
+/** Everything around the pages, and what has to work on all of them. */
+function AppLayout() {
+  const { sidebarOpen } = Route.useRouteContext();
+  const matches = useMatchRoute();
+  const inWorkspace = useMatch({
+    from: "/_app/_workspace",
+    shouldThrow: false,
+    select: () => true,
+  });
+  const recordings = useRecordings();
+
+  return (
+    <AppShell
+      home={<Link to="/" />}
+      defaultOpen={sidebarOpen}
+      navItems={[
+        {
+          label: "Workspace",
+          icon: LayoutDashboardIcon,
+          link: <Link to="/" activeOptions={{ exact: true }} />,
+          active: inWorkspace,
+        },
+        { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
+      ]}
+      search={<Search />}
+      recent={<Recent />}
       live={<LiveRecordings link={openMeeting} />}
       account={<AccountChip />}
       wide={
@@ -106,17 +135,24 @@ function AppLayout() {
       }
     >
       <Outlet />
-      <CaptureDialog
-        account={accounts.data?.current}
-        open={(noteId, parent) =>
-          void navigate({ to: "/notes/$noteId", params: { noteId }, search: parent })
-        }
-      />
-      <PocTester />
-      <PocViewer recording={recording} />
-      <AccountDialog />
-      <UpdateBanner hold={recording.length > 0} />
-      <Toaster />
+      <ErrorBoundary label="Visual note capture">
+        <Capture />
+      </ErrorBoundary>
+      <ErrorBoundary label="Prototype testing">
+        <PocTester />
+      </ErrorBoundary>
+      <ErrorBoundary label="Prototype viewer">
+        <Viewer />
+      </ErrorBoundary>
+      <ErrorBoundary label="Account selection">
+        <AccountDialog />
+      </ErrorBoundary>
+      <ErrorBoundary label="App updates">
+        <UpdateBanner hold={!!recordings.data?.length} />
+      </ErrorBoundary>
+      <ErrorBoundary label="Notifications">
+        <Toaster />
+      </ErrorBoundary>
     </AppShell>
   );
 }

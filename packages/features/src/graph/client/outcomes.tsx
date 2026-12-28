@@ -10,14 +10,14 @@ import {
 import { Button } from "@app/ui/components/button";
 import { ArrowRightIcon, XIcon } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { shortDay } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
-import { Scratch } from "../../shared/client/sketch/scribble";
-import { TYPE_ICONS } from "../../shared/client/flow/icons";
-import type { FlowType } from "../../shared/flow/flow-model";
-import { canInk, Inkable } from "./press-to-ink";
-import { useEdit, type SeriesView } from "./use-graph";
+import { createStore } from "@app/features/shared/client/create-store";
+import { shortDay } from "@app/features/shared/client/format";
+import { LinkButton } from "@app/features/shared/client/link-button";
+import { Scratch } from "@app/features/shared/client/sketch/scribble";
+import { TYPE_ICONS } from "@app/features/shared/client/flow/icons";
+import type { FlowType } from "@app/features/shared/flow/flow-model";
+import { canInk, Inkable } from "@app/features/graph/client/press-to-ink";
+import { useEdit, type SeriesView } from "@app/features/graph/client/use-graph";
 
 const NUMBERS = [
   "No",

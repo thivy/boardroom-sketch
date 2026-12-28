@@ -18,16 +18,21 @@ import { cn, vars } from "@app/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { PencilIcon, Trash2Icon, XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
-import { request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime } from "../../shared/client/format";
-import { goToLine } from "../../shared/client/meeting-focus";
-import { pencilVar } from "../../shared/client/theme";
-import { OUTCOME_LABELS } from "../../shared/flow/flow-model";
-import { coloursOf } from "../../shared/flow/palette";
-import { PressToInk } from "./press-to-ink";
-import { useEdit } from "./use-graph";
-import { FAMILY_VISUALS, NODE_VISUALS, edgeLabel, humanize } from "./visuals";
+import { request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { clockTime } from "@app/features/shared/client/format";
+import { goToLine } from "@app/features/shared/client/meeting-focus";
+import { pencilVar } from "@app/features/shared/client/theme";
+import { OUTCOME_LABELS } from "@app/features/shared/flow/flow-model";
+import { coloursOf } from "@app/features/shared/flow/palette";
+import { PressToInk } from "@app/features/graph/client/press-to-ink";
+import { useEdit } from "@app/features/graph/client/use-graph";
+import {
+  FAMILY_VISUALS,
+  NODE_VISUALS,
+  edgeLabel,
+  humanize,
+} from "@app/features/graph/client/visuals";
 
 const panel = createStore({ editing: false, showingHistory: false, namingTopic: false });
 

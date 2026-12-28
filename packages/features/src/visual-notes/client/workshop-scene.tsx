@@ -1,15 +1,15 @@
 "use client";
 
-import { bounds, regionClasses } from "../../shared/client/region";
+import { bounds, regionClasses } from "@app/features/shared/client/region";
 import type { BoardCard, NotePhoto } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
 import { bindDrag, dragThreshold } from "@ui-sdk/core";
 import { useCallback, useId, useRef, type PointerEvent } from "react";
-import { StickyFace } from "./sticky";
-import { PhotoLayer } from "./workshop-layout";
-import { arrow, moveCard, type Step } from "./workshop-model";
-import { updateWorkshop, useWorkshop } from "./workshop-store";
+import { StickyFace } from "@app/features/visual-notes/client/sticky";
+import { PhotoLayer } from "@app/features/visual-notes/client/workshop-layout";
+import { arrow, moveCard, type Step } from "@app/features/visual-notes/client/workshop-model";
+import { updateWorkshop, useWorkshop } from "@app/features/visual-notes/client/workshop-store";
 
 function Arrows({ steps, path }: { steps: Step[]; path: string[] }) {
   const marker = useId();

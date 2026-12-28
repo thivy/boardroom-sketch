@@ -1,7 +1,7 @@
 import type { ChatStore, StoredChatMessage } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 /** Append a step to change the schema; never edit one that has shipped. */
 export const chatsMigration: Migration = {

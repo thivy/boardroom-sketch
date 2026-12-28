@@ -14,12 +14,12 @@ import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PauseIcon, PlayIcon, SquareIcon } from "@app/ui/components/icons";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { useNow } from "../../shared/client/clock-store";
-import { elapsed, plural } from "../../shared/client/format";
-import { discardSpeech, stopSpeech } from "./dictation-store";
-import { useLiveStore } from "./live-store";
-import { RECORDINGS_KEY } from "./use-transcript";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { useNow } from "@app/features/shared/client/clock-store";
+import { elapsed, plural } from "@app/features/shared/client/format";
+import { discardSpeech, stopSpeech } from "@app/features/captions/client/dictation-store";
+import { useLiveStore } from "@app/features/captions/client/live-store";
+import { RECORDINGS_KEY } from "@app/features/captions/client/use-transcript";
 
 /** The one mark that says it is recording. It is drawn the same everywhere. */
 export function RecordingMark({

@@ -13,8 +13,8 @@ import {
   SearchIcon,
 } from "@app/ui/components/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { graphKey } from "./use-graph";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { graphKey } from "@app/features/graph/client/use-graph";
 
 export const lanes = [
   "Triaged items",

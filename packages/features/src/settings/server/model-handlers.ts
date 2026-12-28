@@ -11,8 +11,14 @@ import {
   type ModelStore,
   type ModelView,
 } from "@app/contracts";
-import { accountProblem } from "../../shared/server/account-problem";
-import { idParam, json, queryParam, readJson, rejectNonJson } from "../../shared/server/http";
+import { accountProblem } from "@app/features/shared/server/account-problem";
+import {
+  idParam,
+  json,
+  queryParam,
+  readJson,
+  rejectNonJson,
+} from "@app/features/shared/server/http";
 
 const validId = (value: unknown) =>
   value === null || (typeof value === "string" && !!value.trim() && value.length <= 256);

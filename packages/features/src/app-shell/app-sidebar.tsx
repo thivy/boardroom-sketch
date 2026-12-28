@@ -12,9 +12,10 @@ import {
 import { cn } from "@app/ui/lib/utils";
 import { Mark } from "@app/ui/components/mark";
 import { cloneElement, type ReactNode } from "react";
-import type { AppShellProps, NavItem } from "./app-shell";
+import type { AppShellProps, NavItem } from "@app/features/app-shell/app-shell";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 
-function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
+export function Navigation({ title, items }: { title?: string; items: NavItem[] }) {
   const { isMobile, setOpenMobile } = useSidebar();
   if (!items.length) return null;
   return (
@@ -59,7 +60,7 @@ export function AppSidebar({
   navItems: NavItem[];
   live?: ReactNode;
   account?: ReactNode;
-  recent: NavItem[];
+  recent: ReactNode;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
   return (
@@ -80,11 +81,15 @@ export function AppSidebar({
         )}
       </SidebarHeader>
       <SidebarContent className="gap-4">
-        {live}
+        <ErrorBoundary label="Live recordings">{live}</ErrorBoundary>
         <Navigation items={navItems} />
-        <Navigation title="Recent" items={recent} />
+        <ErrorBoundary label="Recent items">{recent}</ErrorBoundary>
       </SidebarContent>
-      {account && <SidebarFooter className="px-3 pb-3">{account}</SidebarFooter>}
+      {account && (
+        <SidebarFooter className="px-3 pb-3">
+          <ErrorBoundary label="Settings">{account}</ErrorBoundary>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

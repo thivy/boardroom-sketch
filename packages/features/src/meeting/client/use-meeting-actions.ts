@@ -1,7 +1,7 @@
 import type { ActiveRecording, Occurrence } from "@app/contracts";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ApiError, jsonRequest, request } from "../../shared/client/api-request";
+import { ApiError, jsonRequest, request } from "@app/features/shared/client/api-request";
 
 const itemUrl = (id: number) => `/api/meetings/item?id=${id}`;
 

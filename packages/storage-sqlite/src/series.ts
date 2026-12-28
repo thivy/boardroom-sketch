@@ -10,10 +10,10 @@ import {
   type ThemeTopic,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate, type Migration } from "./database";
-import { graphMigration } from "./graph-schema";
-import { inTransaction } from "./graph-statements";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate, type Migration } from "@app/storage-sqlite/database";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import { inTransaction } from "@app/storage-sqlite/graph-statements";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 /** Append a step to change the schema; never edit one that has shipped. */
 export const seriesMigration: Migration = {

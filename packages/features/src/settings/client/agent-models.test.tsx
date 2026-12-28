@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { enterBrowser } from "../../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 test.each(["Save changes", "Review changes"])(
   "the agent picker supports %s from the editor",
@@ -12,7 +12,7 @@ test.each(["Save changes", "Review changes"])(
     globalThis.AbortController = window.AbortController;
     const { createRoot } = await import("react-dom/client");
     const { createAgent } = await import("@ui-sdk/react/agent");
-    const { AgentModels } = await import("./agent-models");
+    const { AgentModels } = await import("@app/features/settings/client/agent-models");
     const client = new QueryClient();
     const account = "example.invalid/demo";
     client.setQueryData(["accounts"], {

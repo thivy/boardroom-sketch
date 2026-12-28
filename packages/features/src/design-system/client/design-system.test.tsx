@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
 
 test("the ui-sdk preview creates and completes an action without changing app preferences", async () => {
   const leave = enterBrowser();
@@ -9,7 +9,7 @@ test("the ui-sdk preview creates and completes an action without changing app pr
   });
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { DesignSystem } = await import("./index");
+  const { DesignSystem } = await import("@app/features/design-system/client/index");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   const agent = createAgent();

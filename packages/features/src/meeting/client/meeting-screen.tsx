@@ -24,28 +24,40 @@ import {
   ShapesIcon,
 } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
-import { AppHeader } from "../../app-header";
-import { useRecently } from "../../shared/client/clock-store";
-import { createStore } from "../../shared/client/create-store";
-import { clockTime, duration, friendlyDay, plural, recordedMs } from "../../shared/client/format";
+import { AppHeader } from "@app/features/app-header";
+import { useRecently } from "@app/features/shared/client/clock-store";
+import { createStore } from "@app/features/shared/client/create-store";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
+import {
+  clockTime,
+  duration,
+  friendlyDay,
+  plural,
+  recordedMs,
+} from "@app/features/shared/client/format";
 import {
   arrive,
   clearFocus,
   goToLine,
   useDestination,
   useMeetingFocus,
-} from "../../shared/client/meeting-focus";
+} from "@app/features/shared/client/meeting-focus";
 import {
   openPanel,
   togglePanel,
   useMeetingPanel,
   type MeetingPanel,
-} from "../../shared/client/meeting-panel";
-import { usePlayback } from "../../shared/client/playback-store";
-import { EndNotice } from "./end-notice";
-import { MeetingMenu } from "./meeting-menu";
-import { MeetingTitle } from "./meeting-title";
-import { DriftBanner, DriftButton, listenForDrift, ReplayBar } from "./replay";
+} from "@app/features/shared/client/meeting-panel";
+import { usePlayback } from "@app/features/shared/client/playback-store";
+import { EndNotice } from "@app/features/meeting/client/end-notice";
+import { MeetingMenu } from "@app/features/meeting/client/meeting-menu";
+import { MeetingTitle } from "@app/features/meeting/client/meeting-title";
+import {
+  DriftBanner,
+  DriftButton,
+  listenForDrift,
+  ReplayBar,
+} from "@app/features/meeting/client/replay";
 
 const layout = createStore({
   transcript: true,
@@ -151,6 +163,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const open = useMeetingPanel((state) => state.open);
   const answeredAt = useMeetingPanel((state) => state.answeredAt);
   const wrappingUpAt = useMeetingFocus((state) => state.wrappingUpAt);
+  const selectedId = useMeetingFocus((state) => state.nodeId);
   const modelsVisited = layout.useStore((state) => state.modelsVisited);
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
@@ -195,9 +208,21 @@ export function MeetingScreen(props: MeetingScreenProps) {
     wrappingUpAt > answeredAt &&
     props.inPencil > 0;
   const panel: MeetingPanel | undefined = open ?? (wrappingUp ? "pencil" : undefined);
-  const side =
-    props.item ??
-    (panel ? props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) }) : null);
+  const side = props.item ? (
+    <ErrorBoundary label="Item details" key={selectedId} onClose={clearFocus}>
+      {props.item}
+    </ErrorBoundary>
+  ) : panel ? (
+    <ErrorBoundary
+      label={PANELS.find((p) => p.id === panel)?.label ?? "Details"}
+      key={panel}
+      onClose={() => openPanel(undefined)}
+    >
+      {() => props.panels[panel]({ wrappingUp, onClose: () => openPanel(undefined) })}
+    </ErrorBoundary>
+  ) : null;
+  const transcript = <ErrorBoundary label="Transcript">{props.transcript}</ErrorBoundary>;
+  const drawing = <ErrorBoundary label="Map">{props.drawing}</ErrorBoundary>;
   const silent = captions.length === 0;
   const thought = occurrence.kind === "thought";
   const hasResults = props.hasBrief || !!props.summary;
@@ -225,10 +250,18 @@ export function MeetingScreen(props: MeetingScreenProps) {
         });
       }}
     >
-      <AppHeader title={<MeetingTitle occurrence={occurrence} />}>
-        {props.alsoLive}
+      <AppHeader
+        title={
+          <ErrorBoundary label="Title">
+            <MeetingTitle occurrence={occurrence} />
+          </ErrorBoundary>
+        }
+      >
+        <ErrorBoundary label="Other recordings">{props.alsoLive}</ErrorBoundary>
         {live ? (
-          props.recordingBar
+          <ErrorBoundary label="Recording controls" key={recording.session.id}>
+            {props.recordingBar}
+          </ErrorBoundary>
         ) : (
           <>
             <span className="text-xs text-muted-foreground max-lg:hidden">
@@ -237,22 +270,28 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 ? "Empty item"
                 : duration(recordedMs(occurrence.sessions))}
             </span>
-            {props.versions}
+            <ErrorBoundary label="Versions">{props.versions}</ErrorBoundary>
           </>
         )}
-        <MeetingMenu
-          occurrence={occurrence}
-          series={props.series}
-          live={live}
-          openMeeting={props.openMeeting}
-          onMoved={props.onMoved}
-        />
+        <ErrorBoundary label="Meeting menu">
+          <MeetingMenu
+            occurrence={occurrence}
+            series={props.series}
+            live={live}
+            openMeeting={props.openMeeting}
+            onMoved={props.onMoved}
+          />
+        </ErrorBoundary>
       </AppHeader>
 
-      {props.agentActivity?.((line) => {
-        layout.set({ transcript: true, mobileTranscript: mobile });
-        goToLine(line);
-      })}
+      <ErrorBoundary label="Agent activity">
+        {() =>
+          props.agentActivity?.((line) => {
+            layout.set({ transcript: true, mobileTranscript: mobile });
+            goToLine(line);
+          })
+        }
+      </ErrorBoundary>
       <div className="relative flex min-h-0 flex-1">
         {showTranscript && !mobile && (
           <aside
@@ -265,7 +304,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 {plural(captions.length, "line")}
               </span>
             </div>
-            <div className="min-h-0 flex-1">{props.transcript}</div>
+            <div className="min-h-0 flex-1">{transcript}</div>
           </aside>
         )}
 
@@ -298,7 +337,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   <SheetHeader className="border-b px-5 py-4">
                     <SheetTitle>Transcript</SheetTitle>
                   </SheetHeader>
-                  <div className="min-h-0 flex-1">{props.transcript}</div>
+                  <div className="min-h-0 flex-1">{transcript}</div>
                 </SheetContent>
               </Sheet>
             )}
@@ -377,64 +416,82 @@ export function MeetingScreen(props: MeetingScreenProps) {
           </div>
 
           {!live && occurrence.kind !== "empty" && (
-            <EndNotice
-              occurrence={occurrence}
-              ended={ended}
-              lines={captions.length}
-              onMoved={props.onMoved}
-              onReconnect={props.onReconnect}
-            />
+            <ErrorBoundary label="Recording status">
+              <EndNotice
+                occurrence={occurrence}
+                ended={ended}
+                lines={captions.length}
+                onMoved={props.onMoved}
+                onReconnect={props.onReconnect}
+              />
+            </ErrorBoundary>
           )}
-          {mode === "drift" && <DriftBanner />}
+          {mode === "drift" && (
+            <ErrorBoundary label="Replay status">
+              <DriftBanner />
+            </ErrorBoundary>
+          )}
 
           {modelsVisited && (
             <div hidden={!models} className="min-h-0 flex-1 overflow-y-auto px-3 @lg/meeting:px-6">
-              <div className="mx-auto max-w-3xl pt-4">{props.agentModels}</div>
+              <div className="mx-auto max-w-3xl pt-4">
+                <ErrorBoundary label="Agent models">{props.agentModels}</ErrorBoundary>
+              </div>
             </div>
           )}
           {models ? null : reading ? (
             <div key="brief" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-              <Brief occurrence={occurrence}>
-                {props.building && (
-                  <p role="status" className="pt-4 text-sm text-muted-foreground">
-                    Updating brief…
-                  </p>
-                )}
-                {!props.hasBrief && props.summary && (
-                  <p className="py-6 text-[15px] leading-relaxed">{props.summary}</p>
-                )}
-                {thought && !props.summary && (
-                  <section className="grid gap-3 py-6">
-                    <h3 className="text-sm font-semibold">Your thoughts</h3>
-                    {silent && (
-                      <p className="text-muted-foreground">
-                        Speak or type below to start your brief.
-                      </p>
-                    )}
-                    {captions.map((line) => (
-                      <p
-                        key={`${line.sessionId}:${line.id}`}
-                        className="text-[15px] leading-relaxed whitespace-pre-wrap wrap-anywhere"
-                      >
-                        {line.text}
-                      </p>
-                    ))}
-                  </section>
-                )}
-                {props.outcomes}
-              </Brief>
+              <ErrorBoundary label="Brief">
+                <Brief occurrence={occurrence}>
+                  {props.building && (
+                    <p role="status" className="pt-4 text-sm text-muted-foreground">
+                      Updating brief…
+                    </p>
+                  )}
+                  {!props.hasBrief && props.summary && (
+                    <p className="py-6 text-[15px] leading-relaxed">{props.summary}</p>
+                  )}
+                  {thought && !props.summary && (
+                    <section className="grid gap-3 py-6">
+                      <h3 className="text-sm font-semibold">Your thoughts</h3>
+                      {silent && (
+                        <p className="text-muted-foreground">
+                          Speak or type below to start your brief.
+                        </p>
+                      )}
+                      {captions.map((line) => (
+                        <p
+                          key={`${line.sessionId}:${line.id}`}
+                          className="text-[15px] leading-relaxed whitespace-pre-wrap wrap-anywhere"
+                        >
+                          {line.text}
+                        </p>
+                      ))}
+                    </section>
+                  )}
+                  <ErrorBoundary label="Outcomes">{props.outcomes}</ErrorBoundary>
+                </Brief>
+              </ErrorBoundary>
             </div>
           ) : silent ? (
             (live || occurrence.kind === "empty") &&
-            !props.composer && <div className="min-h-0 flex-1">{props.waiting}</div>
+            !props.composer && (
+              <div className="min-h-0 flex-1">
+                <ErrorBoundary label="Capture">{props.waiting}</ErrorBoundary>
+              </div>
+            )
           ) : live ? (
-            <div className="min-h-0 flex-1">{props.drawing}</div>
+            <div className="min-h-0 flex-1">{drawing}</div>
           ) : (
             <div key="map" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-              {props.drawing}
+              {drawing}
             </div>
           )}
-          {!models && !live && !silent && <ReplayBar captions={captions} />}
+          {!models && !live && !silent && (
+            <ErrorBoundary label="Replay">
+              <ReplayBar captions={captions} />
+            </ErrorBoundary>
+          )}
           {props.composer && (
             <div
               className={cn(
@@ -444,7 +501,9 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   : "max-h-[48%] shrink-0",
               )}
             >
-              {props.composer}
+              <ErrorBoundary label="Thought composer" key={recording?.session.id}>
+                {props.composer}
+              </ErrorBoundary>
             </div>
           )}
         </section>

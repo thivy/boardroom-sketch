@@ -1,5 +1,5 @@
-export { CaptureDialog } from "./capture";
-export { NotePage } from "./note-page";
-export { useNotes } from "./notes";
-export { backlinks, noteResults, SessionNotes } from "./library";
-export { ReadBoard } from "./read-board";
+export { CaptureDialog } from "@app/features/visual-notes/client/capture";
+export { NotePage } from "@app/features/visual-notes/client/note-page";
+export { useNotes } from "@app/features/visual-notes/client/notes";
+export { backlinks, noteResults, SessionNotes } from "@app/features/visual-notes/client/library";
+export { ReadBoard } from "@app/features/visual-notes/client/read-board";

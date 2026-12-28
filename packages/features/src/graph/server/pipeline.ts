@@ -11,13 +11,13 @@ import type {
   RecordingObserver,
   TranscriptStore,
 } from "@app/contracts";
-import { lineKeys, turnsOfOccurrence } from "./build";
-import type { BoardEngine } from "./board";
+import { lineKeys, turnsOfOccurrence } from "@app/features/graph/server/build";
+import type { BoardEngine } from "@app/features/graph/server/board";
 
-import { EXTRACT_MAX_TURNS, extractTurns } from "./extraction";
-import { reviewGraph } from "./review";
-import { holdToRules, parseVerdict, type Verdict } from "./triage";
-import { createTurnBuilder, type Turn } from "./turns";
+import { EXTRACT_MAX_TURNS, extractTurns } from "@app/features/graph/server/extraction";
+import { reviewGraph } from "@app/features/graph/server/review";
+import { holdToRules, parseVerdict, type Verdict } from "@app/features/graph/server/triage";
+import { createTurnBuilder, type Turn } from "@app/features/graph/server/turns";
 
 export type GraphPipelineOptions = {
   board?: BoardEngine;

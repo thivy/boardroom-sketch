@@ -7,11 +7,11 @@ import { toast } from "@app/ui/components/toast";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cloneElement } from "react";
-import { jsonRequest, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
-import { friendlyDay, initials, plural } from "../../shared/client/format";
-import { requestDestination } from "../../shared/client/meeting-focus";
-import type { OpenMeeting } from "./sketchbook";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
+import { friendlyDay, initials, plural } from "@app/features/shared/client/format";
+import { requestDestination } from "@app/features/shared/client/meeting-focus";
+import type { OpenMeeting } from "@app/features/sketchbook/client/sketchbook";
 
 const actionsView = createStore({ whose: "mine" as "mine" | "everyone", choosing: false });
 

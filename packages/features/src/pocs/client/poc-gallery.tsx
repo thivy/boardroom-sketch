@@ -14,11 +14,12 @@ import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { Trash2Icon, XIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
-import { friendlyDay } from "../../shared/client/format";
-import { LinkButton } from "../../shared/client/link-button";
-import { notePath } from "../note-idea";
-import { DOING } from "./poc-mark";
-import { ScreenOutline } from "./screen-outline";
+import { friendlyDay } from "@app/features/shared/client/format";
+import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
+import { LinkButton } from "@app/features/shared/client/link-button";
+import { notePath } from "@app/features/pocs/note-idea";
+import { DOING } from "@app/features/pocs/client/poc-mark";
+import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
 import {
   isWorking,
   readyVersions,
@@ -27,8 +28,8 @@ import {
   usePocActions,
   usePocs,
   type PocView,
-} from "./use-pocs";
-import { openPoc, togglePanel, useViewer } from "./viewer-store";
+} from "@app/features/pocs/client/use-pocs";
+import { openPoc, togglePanel, useViewer } from "@app/features/pocs/client/viewer-store";
 
 /** A prototype as it is right now, running but small. Opening it is one click. */
 function PocCard({
@@ -205,7 +206,9 @@ export function MeetingPocs({
         </p>
       )}
       {pocs.map((poc) => (
-        <PocCard key={poc.id} poc={poc} />
+        <ErrorBoundary key={poc.id} label="Prototype">
+          <PocCard poc={poc} />
+        </ErrorBoundary>
       ))}
       {ideas.length > 0 && (
         <div className="grid gap-2 border-t pt-4">
@@ -255,7 +258,9 @@ export function PocShelf({ occurrenceId }: { occurrenceId: number }) {
       <h3 className="text-[13px] font-semibold">Prototypes</h3>
       <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
         {pocs.slice(0, 2).map((poc) => (
-          <PocCard key={poc.id} poc={poc} />
+          <ErrorBoundary key={poc.id} label="Prototype">
+            <PocCard poc={poc} />
+          </ErrorBoundary>
         ))}
       </div>
     </section>
@@ -330,7 +335,9 @@ export function PocGallery({
     <ul className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
       {pocs.map((poc) => (
         <li key={poc.id}>
-          <PocCard poc={poc} meeting={<Origin poc={poc} openMeeting={openMeeting} />} />
+          <ErrorBoundary label="Prototype">
+            <PocCard poc={poc} meeting={<Origin poc={poc} openMeeting={openMeeting} />} />
+          </ErrorBoundary>
         </li>
       ))}
     </ul>

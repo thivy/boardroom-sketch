@@ -5,7 +5,11 @@ import type {
   SettingsStore,
   TranscriptStore,
 } from "@app/contracts";
-import { discover, listWindows, prepareSource } from "./meeting-handlers";
+import {
+  discover,
+  listWindows,
+  prepareSource,
+} from "@app/features/captions/server/meeting-handlers";
 import {
   UNDO_MS,
   arrangeOccurrence,
@@ -15,17 +19,17 @@ import {
   importTranscript,
   listOccurrences,
   updateOccurrence,
-} from "./occurrence-handlers";
-import { createRecorder } from "./recorder";
+} from "@app/features/captions/server/occurrence-handlers";
+import { createRecorder } from "@app/features/captions/server/recorder";
 import {
   listRecordings,
   pauseRecording,
   startRecording,
   stopRecording,
   streamRecording,
-} from "./recording-handlers";
-import { sayThought } from "./thought-handlers";
-import { createThoughtSource, isThought } from "./thought-source";
+} from "@app/features/captions/server/recording-handlers";
+import { sayThought } from "@app/features/captions/server/thought-handlers";
+import { createThoughtSource, isThought } from "@app/features/captions/server/thought-source";
 
 const PURGE_EVERY_MS = 10 * 60 * 1000;
 

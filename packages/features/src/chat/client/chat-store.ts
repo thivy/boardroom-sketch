@@ -1,8 +1,8 @@
 import type { StoredChatMessage } from "@app/contracts";
 import type { QueryClient } from "@tanstack/react-query";
-import { askForAccount } from "../../shared/client/account-need";
-import { errorFrom, request } from "../../shared/client/api-request";
-import { createStore } from "../../shared/client/create-store";
+import { askForAccount } from "@app/features/shared/client/account-need";
+import { errorFrom, request } from "@app/features/shared/client/api-request";
+import { createStore } from "@app/features/shared/client/create-store";
 
 export type ChatView = {
   account: string;

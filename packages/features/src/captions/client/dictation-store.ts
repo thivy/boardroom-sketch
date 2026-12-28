@@ -1,6 +1,6 @@
-import { createStore } from "../../shared/client/create-store";
-import type { SpeechEvent, SpeechInput } from "../../shared/client/desktop";
-import { listen } from "./speech";
+import { createStore } from "@app/features/shared/client/create-store";
+import type { SpeechEvent, SpeechInput } from "@app/features/shared/client/desktop";
+import { listen } from "@app/features/captions/client/speech";
 
 type State = {
   phase: "off" | "starting" | "listening" | "stopping";

@@ -1,7 +1,7 @@
 import type { ChatEvent, ChatSession } from "@app/contracts";
 import type { CopilotSession } from "@microsoft/copilot-sdk";
 import { createHash } from "node:crypto";
-import { copilotClient } from "../copilot/runtime";
+import { copilotClient } from "@app/agents/copilot/runtime";
 
 export const sessionIdOf = (key: string) =>
   `boardroom-${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;

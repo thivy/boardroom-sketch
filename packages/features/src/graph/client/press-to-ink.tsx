@@ -3,10 +3,10 @@ import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { cn, vars } from "@app/ui/lib/utils";
 import type { KeyboardEvent, PointerEvent, ReactElement, ReactNode } from "react";
-import { createStore } from "../../shared/client/create-store";
-import { handPath } from "../../shared/client/sketch/scribble";
-import { prefersStill } from "../../shared/client/theme";
-import { useEdit } from "./use-graph";
+import { createStore } from "@app/features/shared/client/create-store";
+import { handPath } from "@app/features/shared/client/sketch/scribble";
+import { prefersStill } from "@app/features/shared/client/theme";
+import { useEdit } from "@app/features/graph/client/use-graph";
 
 const HOLD_MS = 900;
 /** Let go before this and it was only a click. */

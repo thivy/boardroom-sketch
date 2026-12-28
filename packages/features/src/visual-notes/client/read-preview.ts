@@ -1,5 +1,5 @@
 import type { NoteRect } from "@app/contracts";
-import { imageUrl } from "./notes";
+import { imageUrl } from "@app/features/visual-notes/client/notes";
 
 export type Preview = { photoId: string; area: NoteRect; jpegBase64: string };
 export const whole = { x: 0, y: 0, w: 1, h: 1 };

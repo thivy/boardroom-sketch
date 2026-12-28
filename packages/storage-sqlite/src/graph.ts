@@ -6,14 +6,14 @@ import {
   type GraphStore,
 } from "@app/contracts";
 import type { Database } from "bun:sqlite";
-import { migrate } from "./database";
-import { createGraphCommands } from "./graph-commands";
-import { createGraphQueries } from "./graph-queries";
-import { graphMigration } from "./graph-schema";
-import type { Run } from "./graph-rules";
-import { inTransaction, prepareGraphStatements } from "./graph-statements";
-import { createGraphVersions } from "./graph-versions";
-import { transcriptsMigration } from "./transcripts-schema";
+import { migrate } from "@app/storage-sqlite/database";
+import { createGraphCommands } from "@app/storage-sqlite/graph-commands";
+import { createGraphQueries } from "@app/storage-sqlite/graph-queries";
+import { graphMigration } from "@app/storage-sqlite/graph-schema";
+import type { Run } from "@app/storage-sqlite/graph-rules";
+import { inTransaction, prepareGraphStatements } from "@app/storage-sqlite/graph-statements";
+import { createGraphVersions } from "@app/storage-sqlite/graph-versions";
+import { transcriptsMigration } from "@app/storage-sqlite/transcripts-schema";
 
 export function prepareGraph(db: Database) {
   // The graph points at meetings, speakers and captions, so their tables come first.

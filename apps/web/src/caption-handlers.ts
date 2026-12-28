@@ -1,7 +1,7 @@
 import { createCaptionHandlers } from "@app/features/captions/server";
 import { teamsCdp } from "@app/teams-cdp";
-import { recordingObservers } from "./graph-handlers";
-import { housekeeping, settingsStore, transcriptStore } from "./storage";
+import { recordingObservers } from "@app/web/graph-handlers";
+import { housekeeping, settingsStore, transcriptStore } from "@app/web/storage";
 
 // While developing, an edit loads this file again. The recordings of the copy before it have to end, or
 // every line would be saved twice.

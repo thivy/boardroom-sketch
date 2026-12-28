@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { captionHandlers } from "../../caption-handlers";
+import { captionHandlers } from "@app/web/caption-handlers";
 
 export const Route = createFileRoute("/api/captions/windows")({
   server: {

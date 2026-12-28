@@ -1,10 +1,10 @@
 import { outcomeOf, type GraphNode } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { LoaderCircleIcon } from "@app/ui/components/icons";
-import { DOING, pocOfIdea } from "./poc-mark";
-import { ScreenOutline } from "./screen-outline";
-import { isWorking, useBuildPoc, usePocActions, usePocs } from "./use-pocs";
-import { openPoc } from "./viewer-store";
+import { DOING, pocOfIdea } from "@app/features/pocs/client/poc-mark";
+import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
+import { isWorking, useBuildPoc, usePocActions, usePocs } from "@app/features/pocs/client/use-pocs";
+import { openPoc } from "@app/features/pocs/client/viewer-store";
 
 /** What can be done about a prototype from the idea itself: build it, watch it, open it. */
 export function PocOffer({

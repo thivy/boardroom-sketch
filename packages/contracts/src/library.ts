@@ -1,6 +1,6 @@
-import type { Headline, NodeType, Outcome } from "./graph-vocabulary";
-import type { NodePerson } from "./graph";
-import type { Occurrence } from "./transcripts";
+import type { Headline, NodeType, Outcome } from "@app/contracts/graph-vocabulary";
+import type { NodePerson } from "@app/contracts/graph";
+import type { Occurrence } from "@app/contracts/transcripts";
 
 /** One line of a page's thumbnail: who said it (by position), what it was about, where it landed. */
 export type SketchStroke = [speaker: number, topic: number, type: NodeType, outcome: Outcome];

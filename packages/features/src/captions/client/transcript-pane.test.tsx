@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TranscriptPane } from "./transcript-pane";
+import { TranscriptPane } from "@app/features/captions/client/transcript-pane";
 
 test("transcript lines keep their text and existing note links without action menus", () => {
   const caption = {

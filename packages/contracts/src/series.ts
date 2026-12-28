@@ -1,4 +1,4 @@
-import type { NodeType } from "./graph-vocabulary";
+import type { NodeType } from "@app/contracts/graph-vocabulary";
 
 /** A node of some occurrence in a series, as the steps that compare occurrences see it. */
 export type SeriesNode = {

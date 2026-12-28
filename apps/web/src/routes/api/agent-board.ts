@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { boardHandler } from "../../graph-handlers";
+import { boardHandler } from "@app/web/graph-handlers";
 
 export const Route = createFileRoute("/api/agent-board")({
   server: {

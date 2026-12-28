@@ -1,7 +1,7 @@
 import type { NoteChanges, NoteImage, VisualNote } from "@app/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import { jsonRequest, request } from "../../shared/client/api-request";
+import { jsonRequest, request } from "@app/features/shared/client/api-request";
 
 export type OpenNote = (
   id: string,

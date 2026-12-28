@@ -1,8 +1,13 @@
 import { expect, test } from "bun:test";
 import type { NotePin, VisualNote } from "@app/contracts";
 import { act } from "react";
-import { enterBrowser } from "../../shared/client/test-browser";
-import { arrow, copyBoard, differences, moveCard } from "./workshop-model";
+import { enterBrowser } from "@app/features/shared/client/test-browser";
+import {
+  arrow,
+  copyBoard,
+  differences,
+  moveCard,
+} from "@app/features/visual-notes/client/workshop-model";
 
 function pin(id: string, text: string, x: number, next: string[] = []): NotePin {
   return {
@@ -68,7 +73,7 @@ test("rehearse a missing receipt, queue a question, then replay a proposed branc
   const leave = enterBrowser();
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { Workshop } = await import("./workshop");
+  const { Workshop } = await import("@app/features/visual-notes/client/workshop");
   const photo = { id: "wall", width: 1000, height: 700, caption: "Returns", warnings: [] };
   const start = pin("start", "Customer requests a return", 0.1, ["check"]);
   const branch = pin("check", "Check receipt", 0.4, ["refund"]);

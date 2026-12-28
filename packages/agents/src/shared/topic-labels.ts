@@ -1,5 +1,5 @@
 import type { SeriesNode } from "@app/contracts";
-import type { Aliases } from "./context";
+import type { Aliases } from "@app/agents/shared/context";
 const day = (at: number) =>
   new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 

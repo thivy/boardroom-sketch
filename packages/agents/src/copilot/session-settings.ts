@@ -1,6 +1,6 @@
 import type { AccountRef } from "@app/contracts";
 import type { CopilotSession, SessionOptionsBase } from "@microsoft/copilot-sdk";
-import { asAccount, emptyWorkingDirectory, NO_TOOLS } from "./runtime";
+import { asAccount, emptyWorkingDirectory, NO_TOOLS } from "@app/agents/copilot/runtime";
 
 export async function sessionSettings(account: AccountRef, signal?: AbortSignal) {
   const github = await asAccount(account);

@@ -1,6 +1,12 @@
 import { createPocHandlers, createWorkshop } from "@app/features/pocs/server";
-import { activeAccount, agentsFor, openAgents } from "./settings-handlers";
-import { graphStore, pocStore, settingsStore, transcriptStore, visualNoteStore } from "./storage";
+import { activeAccount, agentsFor, openAgents } from "@app/web/settings-handlers";
+import {
+  graphStore,
+  pocStore,
+  settingsStore,
+  transcriptStore,
+  visualNoteStore,
+} from "@app/web/storage";
 
 const shared = {
   pocs: pocStore,

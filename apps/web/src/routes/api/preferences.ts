@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { settingsHandlers } from "../../settings-handlers";
+import { settingsHandlers } from "@app/web/settings-handlers";
 
 export const Route = createFileRoute("/api/preferences")({
   server: {

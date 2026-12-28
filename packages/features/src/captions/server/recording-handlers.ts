@@ -8,8 +8,8 @@ import {
   rejectNonJson,
   sseFrame,
   sseKeepAlive,
-} from "../../shared/server/http";
-import type { Recorder } from "./recorder";
+} from "@app/features/shared/server/http";
+import type { Recorder } from "@app/features/captions/server/recorder";
 
 const HEARTBEAT_MS = 15_000;
 

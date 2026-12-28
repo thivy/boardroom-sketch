@@ -6,8 +6,8 @@ import type {
   SessionEnd,
 } from "@app/contracts";
 import { captionKey } from "@app/contracts";
-import { createStore } from "../../shared/client/create-store";
-import { noticeWrapUp, soundsLikeWrappingUp } from "../../shared/client/meeting-focus";
+import { createStore } from "@app/features/shared/client/create-store";
+import { noticeWrapUp, soundsLikeWrappingUp } from "@app/features/shared/client/meeting-focus";
 
 /** `reconnecting`: the page lost its connection to the app. The recording itself goes on. */
 export type Connection = "idle" | "connecting" | "live" | "reconnecting" | "closed";

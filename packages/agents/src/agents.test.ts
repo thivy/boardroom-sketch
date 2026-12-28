@@ -1,6 +1,6 @@
 import { expect, expectTypeOf, test, afterEach } from "bun:test";
-import type { AgentResult } from "./index";
-import { fakeCopilot, restoreCopilot } from "./testing";
+import type { AgentResult } from "@app/agents/index";
+import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 afterEach(restoreCopilot);
 test("agent deadlines reach the model but local evidence maps do not", async () => {
   const timeouts: (number | undefined)[] = [];

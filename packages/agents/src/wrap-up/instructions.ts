@@ -1,5 +1,5 @@
-import { REVIEW_RULES } from "../shared/review-rules";
-import { TOPIC_RULES } from "../shared/meeting-rules";
+import { REVIEW_RULES } from "@app/agents/shared/review-rules";
+import { TOPIC_RULES } from "@app/agents/shared/meeting-rules";
 
 export const instructions = `A meeting has ended. You read all of it once, next to the graph that was built while it went on, and leave the graph as an honest record. In this order:
 1. Settle statuses. For every decision, action, proposal and question, ask what the meeting left it as. A decision that people agreed to is decided. An action somebody took on has that owner and is committed. A question that was answered is answered. Something nobody settled stays as it is: do not tidy it up.

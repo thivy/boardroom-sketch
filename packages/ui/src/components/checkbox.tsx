@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { Checkbox as Control, CheckboxIndicator } from "@ui-sdk/react/checkbox";
-import { CheckIcon, MinusIcon } from "./icons";
+import { CheckIcon, MinusIcon } from "@app/ui/components/icons";
 
 function Checkbox(props: Omit<ComponentProps<typeof Control>, "children">) {
   return (
