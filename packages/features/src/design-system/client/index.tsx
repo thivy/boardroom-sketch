@@ -2,8 +2,10 @@ import { Avatar } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { Kbd } from "@app/ui/components/kbd";
 import { Mark } from "@app/ui/components/mark";
+import { useEntrance } from "@app/ui/components/motion";
 import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { RadioGroup, Swatch } from "@app/ui/components/radio";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
@@ -18,7 +20,7 @@ import {
   MoonIcon,
   RotateCcwIcon,
   SunIcon,
-  VideoIcon,
+  MeetingIcon,
 } from "@app/ui/components/icons";
 import { createStore } from "@app/features/shared/client/create-store";
 import { Actions, NewAction } from "@app/features/design-system/client/actions";
@@ -137,6 +139,7 @@ const guests = [
 
 function Upcoming() {
   const tab = meeting.useStore((state) => state.tab);
+  const details = useEntrance("detail", tab);
   const reply = meeting.useStore((state) => state.reply);
   const reminders = meeting.useStore((state) => state.reminders);
   return (
@@ -169,7 +172,7 @@ function Upcoming() {
         </SegmentedControl>
       </PanelBody>
       <div className="flex items-center gap-2.5 bg-shelf px-6 py-3 text-xs font-medium">
-        <VideoIcon className="size-4 text-highlight" /> Product team
+        <MeetingIcon className="size-4 text-highlight" /> Product team
         <span className="ms-auto flex items-center gap-1.5 text-muted-foreground">
           <Clock3Icon className="size-3.5" /> 30 min
         </span>
@@ -178,7 +181,7 @@ function Upcoming() {
         <h3 className="flex items-center gap-2.5 text-lg font-medium tracking-tight">
           <span className="size-3.5 rounded-full border-2 border-highlight" /> Design review
         </h3>
-        <div key={tab} className="grid min-h-16 animate-rise content-center gap-2 text-[13px]">
+        <div ref={details} className="grid min-h-16 content-center gap-2 text-[13px]">
           {tab === "Details" ? (
             <>
               <p className="text-xs text-muted-foreground">Participants</p>
@@ -285,66 +288,73 @@ export function DesignSystem() {
     <main
       data-theme={mode === "Light" ? "light" : "dark"}
       className={cn(
-        "min-h-dvh bg-background px-4 pb-16 text-foreground sm:px-8",
+        "h-dvh bg-background text-foreground",
         accent !== "Default" &&
           "[--ui-primary:var(--accent)] [--ui-primary-foreground:var(--accent-fg)]",
         mode === "Black" && "[--bg:#09090b] [--shelf:#1b1b1e] [--surface:#262629] [--well:#141416]",
         accents.find((item) => item.name === accent)?.theme,
       )}
     >
-      <header className="sticky-surface sticky top-0 z-20 mx-auto max-w-[1120px] text-sm">
-        <div className="flex items-center gap-3 py-3">
-          <Mark />
-          <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
-          <span className="hidden text-muted-foreground sm:inline">/</span>
-          <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
-          <Button
-            className="ms-auto max-sm:px-1"
-            variant="ghost"
-            onClick={() =>
-              preview.set({ generation: generation + 1, mode: "Dark", accent: "Default" })
-            }
-          >
-            <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
-            <span>
-              Reset<span className="max-sm:sr-only"> preview</span>
-            </span>
-          </Button>
-        </div>
-        <nav
-          aria-label="Design system sections"
-          className="grid grid-cols-3 gap-1 pb-2 text-center sm:flex sm:flex-wrap"
-        >
-          {Object.entries(sections).map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-control px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2 sm:px-3"
+      <ScrollArea
+        className="h-full"
+        contentClassName="px-4 pb-16 sm:px-8"
+        aria-label="Design system"
+      >
+        <header className="sticky-surface sticky top-0 z-20 mx-auto max-w-[1120px] text-sm">
+          <div className="flex items-center gap-3 py-3">
+            <Mark />
+            <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
+            <span className="hidden text-muted-foreground sm:inline">/</span>
+            <h1 className="whitespace-nowrap text-muted-foreground">Design system</h1>
+            <Button
+              className="ms-auto max-sm:px-1"
+              variant="ghost"
+              onClick={() =>
+                preview.set({ generation: generation + 1, mode: "Dark", accent: "Default" })
+              }
             >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
-      <div key={generation} className="mx-auto grid max-w-[1120px] grid-cols-1 gap-10 pt-6">
-        <section id="examples" aria-labelledby="examples-title" className="scroll-mt-32">
-          <h2 id="examples-title" className="text-xl font-semibold tracking-tight">
-            Examples
-          </h2>
-          <p className="mt-1 mb-4 text-sm text-muted-foreground">
-            Try the controls with sample data. Theme and accent changes apply only to this preview.
-          </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>[data-slot=panel]]:flex [&>[data-slot=panel]]:flex-col [&_form]:flex [&_form]:flex-1 [&_form]:flex-col [&_[data-slot=panel-footer]]:mt-auto">
-            <Appearance />
-            <Replay />
-            <Upcoming />
-            <Actions />
-            <NewAction />
-            <Shortcuts />
+              <RotateCcwIcon className="transition-transform motion-safe:group-hover/button:-rotate-45" />
+              <span>
+                Reset<span className="max-sm:sr-only"> preview</span>
+              </span>
+            </Button>
           </div>
-        </section>
-        <Catalogue />
-      </div>
+          <nav
+            aria-label="Design system sections"
+            className="grid grid-cols-3 gap-1 pb-2 text-center sm:flex sm:flex-wrap"
+          >
+            {Object.entries(sections).map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="rounded-control px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2 sm:px-3"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </header>
+        <div key={generation} className="mx-auto grid max-w-[1120px] grid-cols-1 gap-10 pt-6">
+          <section id="examples" aria-labelledby="examples-title" className="scroll-mt-32">
+            <h2 id="examples-title" className="text-xl font-semibold tracking-tight">
+              Examples
+            </h2>
+            <p className="mt-1 mb-4 text-sm text-muted-foreground">
+              Try the controls with sample data. Theme and accent changes apply only to this
+              preview.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>[data-slot=panel]]:flex [&>[data-slot=panel]]:flex-col [&_form]:flex [&_form]:flex-1 [&_form]:flex-col [&_[data-slot=panel-footer]]:mt-auto">
+              <Appearance />
+              <Replay />
+              <Upcoming />
+              <Actions />
+              <NewAction />
+              <Shortcuts />
+            </div>
+          </section>
+          <Catalogue />
+        </div>
+      </ScrollArea>
     </main>
   );
 }

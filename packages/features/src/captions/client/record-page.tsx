@@ -10,10 +10,13 @@ import {
   AlertDialogTitle,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
+import { Panel, PanelTitle } from "@app/ui/components/panel";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, LoaderCircleIcon } from "@app/ui/components/icons";
+import { CheckIcon, LoaderCircleIcon, MeetingIcon } from "@app/ui/components/icons";
 import type { ReactElement, ReactNode } from "react";
 import { AppHeader } from "@app/features/app-header";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
@@ -64,11 +67,10 @@ function Step({
   children?: ReactNode;
 }) {
   return (
-    <li
-      className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5 sm:p-6",
-        current ? "panel-surface" : "rounded-panel bg-shelf",
-      )}
+    <Panel
+      render={<li />}
+      variant={current ? "raised" : "shelf"}
+      className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5 sm:p-6"
     >
       <span
         aria-hidden="true"
@@ -85,19 +87,16 @@ function Step({
         )}
       </span>
       <div className="grid content-center gap-3 py-2">
-        <h2
+        <PanelTitle
           key={String(done)}
-          className={cn(
-            "text-lg font-semibold tracking-tight",
-            !done && !current && "text-muted-foreground",
-          )}
+          className={cn("text-lg", !done && !current && "text-muted-foreground")}
         >
           {title}
           <span className="sr-only">{done ? " (done)" : current ? " (next)" : ""}</span>
-        </h2>
+        </PanelTitle>
         {current && children}
       </div>
-    </li>
+    </Panel>
   );
 }
 
@@ -171,6 +170,8 @@ export function RecordPage({
   const queryClient = useQueryClient();
   const restarted = page.useStore((state) => state.restarted);
   const gone = page.useStore((state) => state.gone);
+  const enter = useEntrance("page");
+  const title = useEntrance("detail");
 
   const discovery = useQuery({
     queryKey: ["captions", "discover"],
@@ -216,8 +217,8 @@ export function RecordPage({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Record a meeting" />
-      <div className="bg-background min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-16 sm:pt-[5vh]">
+      <ScrollArea className="flex-1 bg-background" aria-label="Recording setup">
+        <div ref={enter} className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-16 sm:pt-[5vh]">
           {emptyId && (
             <p className="text-sm text-muted-foreground">
               The recording will be added to your empty workspace item.
@@ -226,7 +227,7 @@ export function RecordPage({
           <div className="grid gap-3">
             <div className="flex flex-col gap-2 px-1 pb-3">
               <p className="text-xs font-medium text-muted-foreground">Microsoft Teams</p>
-              <p key={likely?.id} className="animate-rise text-2xl font-semibold tracking-tight">
+              <p key={likely?.id} ref={title} className="text-2xl font-semibold tracking-tight">
                 {likely?.title ?? "Set up recording"}
               </p>
             </div>
@@ -315,8 +316,10 @@ export function RecordPage({
                               disabled={start.isPending}
                               onClick={() => start.mutate(meeting.id)}
                             >
-                              {start.isPending && start.variables === meeting.id && (
+                              {start.isPending && start.variables === meeting.id ? (
                                 <LoaderCircleIcon className="animate-spin" />
+                              ) : (
+                                <MeetingIcon />
                               )}
                               Start recording
                             </Button>
@@ -342,7 +345,7 @@ export function RecordPage({
           </div>
           {secondary && <div className="px-3 text-center">{secondary}</div>}
         </div>
-      </div>
+      </ScrollArea>
       <RestartWarning onRestart={() => restart.mutate()} />
     </div>
   );

@@ -24,7 +24,7 @@ function CollapsibleTrigger({
     >
       <ChevronRightIcon
         aria-hidden="true"
-        className="size-3.5 text-muted-foreground transition-transform group-data-open/trigger:rotate-90"
+        className="size-3.5 text-muted-foreground transition-transform duration-180 ease-settle group-data-open/trigger:rotate-90"
       />
       {children}
     </Trigger>
@@ -35,7 +35,7 @@ function CollapsiblePanel({ className, ...props }: ComponentProps<typeof Panel>)
   return (
     <Panel
       className={cn(
-        "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0",
+        "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-180 ease-settle data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:h-0 data-starting-style:opacity-0",
         className,
       )}
       {...props}

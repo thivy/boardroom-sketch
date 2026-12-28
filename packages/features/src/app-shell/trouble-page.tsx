@@ -1,4 +1,5 @@
 import { Button } from "@app/ui/components/button";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import type { ReactElement, ReactNode } from "react";
 import { LinkButton } from "@app/features/shared/client/link-button";
 import { RestingLine } from "@app/features/shared/client/sketch/scribble";
@@ -16,9 +17,10 @@ export function TroublePage({
   onRetry?: () => void;
 }) {
   return (
-    <div
+    <ScrollArea
       role="alert"
-      className="grid h-full min-h-80 place-content-center justify-items-center gap-5 p-8 text-center"
+      className="h-full"
+      contentClassName="grid min-h-full place-content-center-safe justify-items-center gap-5 p-8 text-center"
     >
       <RestingLine lifted />
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -27,6 +29,6 @@ export function TroublePage({
         {onRetry && <Button onClick={onRetry}>Try again</Button>}
         <LinkButton link={home}>Back to Workspace</LinkButton>
       </div>
-    </div>
+    </ScrollArea>
   );
 }

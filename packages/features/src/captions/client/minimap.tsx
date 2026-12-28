@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@app/ui/components/tooltip";
 import { vars } from "@app/ui/lib/utils";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import type { Turn } from "@app/features/captions/client/transcript-pane";
 import { createStore } from "@app/features/shared/client/create-store";
 import { clockTime } from "@app/features/shared/client/format";
@@ -113,9 +114,11 @@ export function Minimap({
               </TooltipTrigger>
               <TooltipContent
                 side="right"
-                className="w-72 max-w-[min(20rem,85vw)] max-h-[60dvh] overflow-y-auto rounded-panel p-4 text-left font-normal whitespace-normal"
+                className="w-72 max-w-[min(20rem,85vw)] rounded-panel p-0 text-left font-normal whitespace-normal"
               >
-                {children(turn, colour)}
+                <ScrollArea className="max-h-[60dvh]" contentClassName="p-4" tabIndex={-1}>
+                  {children(turn, colour)}
+                </ScrollArea>
               </TooltipContent>
             </Tooltip>
           );

@@ -11,8 +11,9 @@ import {
   AlertDialogTrigger,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
+import { Panel } from "@app/ui/components/panel";
 import { cn } from "@app/ui/lib/utils";
-import { Trash2Icon, XIcon } from "@app/ui/components/icons";
+import { PrototypeIcon, Trash2Icon, XIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
 import { friendlyDay } from "@app/features/shared/client/format";
 import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
@@ -77,7 +78,7 @@ function PocCard({
           />
         ) : (
           <span className="grid h-full place-content-center justify-items-center gap-3">
-            <ScreenOutline state={poc.state} className="h-16 w-20" />
+            <ScreenOutline state={poc.state} className="size-16" />
           </span>
         )}
         {working && version && (
@@ -187,10 +188,7 @@ export function MeetingPocs({
   });
   const automatic = list.data?.automatic;
   return (
-    <section
-      aria-label="Prototypes"
-      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-6 p-5"
-    >
+    <section aria-label="Prototypes" className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5">
       <header className="flex items-start justify-between">
         <h2 className="text-lg font-semibold tracking-tight">Prototypes</h2>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
@@ -212,9 +210,9 @@ export function MeetingPocs({
         <div className="grid gap-3 pt-1">
           <h3 className="text-[13px] font-semibold">Could be shown on a screen</h3>
           {ideas.map((idea) => (
-            <div
+            <Panel
               key={idea.rootId}
-              className="panel-surface grid gap-2 p-4 transition-colors hover:bg-control-hover"
+              className="grid gap-2 p-4 transition-colors hover:bg-control-hover"
             >
               <p className="text-sm font-semibold">{idea.title}</p>
               <p className="text-[13px] text-muted-foreground">{idea.why}</p>
@@ -225,9 +223,9 @@ export function MeetingPocs({
                 disabled={pending}
                 onClick={() => start({ occurrenceId, rootId: idea.rootId })}
               >
-                <ScreenOutline state="idea" /> Build a POC
+                <PrototypeIcon /> Build a POC
               </Button>
-            </div>
+            </Panel>
           ))}
         </div>
       )}
@@ -319,7 +317,7 @@ export function PocGallery({
   if (pocs.length === 0) {
     return (
       <div className="grid justify-items-center gap-4 py-24 text-center">
-        <ScreenOutline state="idea" className="h-16 w-20 text-highlight" />
+        <ScreenOutline state="idea" className="size-16 text-highlight" />
         <p className="text-xl font-semibold tracking-tight">No prototypes yet</p>
         <p className="max-w-md text-sm text-muted-foreground">
           When somebody says “what if you could drag it to another day?”, the app can build that

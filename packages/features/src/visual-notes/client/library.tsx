@@ -1,7 +1,7 @@
 import { type VisualNote, noteSessions, type OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
-import { ImagesIcon, LockKeyholeIcon, XIcon } from "@app/ui/components/icons";
+import { ImagesIcon, LockKeyholeIcon, VisualNoteIcon } from "@app/ui/components/icons";
 import { cloneElement } from "react";
 import { plural } from "@app/features/shared/client/format";
 import { editor, selectPhoto, selectPin } from "@app/features/visual-notes/client/editor-store";
@@ -41,7 +41,7 @@ export function noteResults(notes: VisualNote[], query: string, open: OpenNote) 
           onClick: (event: React.MouseEvent) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             editor.reset();
-            if (pin) selectPin(pin.id, photoId, pin);
+            if (pin) selectPin(pin);
             else selectPhoto(photoId);
           },
           className: "flex items-center gap-3 rounded-lg p-2 hover:bg-muted focus-visible:bg-muted",
@@ -88,7 +88,12 @@ function NoteLibrary({ notes, open }: { notes: VisualNote[]; open: OpenNote }) {
               </span>
               <span className="grid min-w-0 gap-1 px-1 pt-3">
                 <span className="truncate text-sm font-semibold">
-                  {note.confidential && <LockKeyholeIcon className="me-1 inline size-3.5" />}
+                  {note.confidential && (
+                    <LockKeyholeIcon
+                      aria-label="Copilot disabled"
+                      className="me-1 inline size-3.5"
+                    />
+                  )}
                   {note.title}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
@@ -131,7 +136,7 @@ function RecoverNotes({ notes, occurrenceId }: { notes: VisualNote[]; occurrence
           </Button>
         }
       />
-      <PopoverContent align="end" className="grid gap-2">
+      <PopoverContent align="end" contentClassName="gap-2">
         <PopoverTitle className="font-semibold">Notes without a home</PopoverTitle>
         <p className="text-xs text-muted-foreground">Choose a note to keep here.</p>
         {unfiled.map((note) => (
@@ -176,25 +181,18 @@ export function SessionNotes({
   occurrenceId,
   title,
   open,
-  onClose,
   error,
 }: {
   notes: VisualNote[];
   occurrenceId: number;
   title: string;
   open: OpenNote;
-  onClose: () => void;
   error?: string;
 }) {
   const items = notes.filter((note) => noteSessions(note).has(occurrenceId));
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 @lg/meeting:p-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Visual notes</h2>
-        <Button size="icon-sm" variant="ghost" aria-label="Close visual notes" onClick={onClose}>
-          <XIcon />
-        </Button>
-      </div>
+      <h2 className="text-base font-semibold">Visual notes</h2>
       <div className="flex flex-wrap gap-2">
         <AddNote target={{ occurrenceId }} label={title} />
         <RecoverNotes notes={notes} occurrenceId={occurrenceId} />
@@ -240,7 +238,7 @@ export function backlinks(
               "inline-flex max-w-full items-center gap-1 rounded-md bg-highlight/10 px-2 py-1 text-xs text-highlight hover:underline",
           },
           <>
-            <ImagesIcon className="size-3 shrink-0" />
+            <VisualNoteIcon className="size-3.5 shrink-0" />
             <span className="truncate">
               {note.title}
               {pin && ` · ${pin.text}`}

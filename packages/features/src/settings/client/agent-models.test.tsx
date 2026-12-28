@@ -48,12 +48,12 @@ test.each(["Save changes", "Review changes"])(
       expect(box.querySelectorAll('[role="combobox"]')).toHaveLength(14);
       expect(box.textContent).toContain("a cannot read photos");
       const picker = box.querySelector<HTMLButtonElement>('[aria-label="Default model"]')!;
-      await act(() => picker.click());
+      await act(async () => picker.click());
       expect(
         Array.from(document.querySelectorAll('[role="option"]'), (option) => option.textContent),
       ).toEqual(["Default", "a", "Model B"]);
-      await act(() => picker.click());
-      await act(() =>
+      await act(async () => picker.click());
+      await act(async () =>
         box.querySelector<HTMLButtonElement>('[aria-label="Read Post-its model"]')!.click(),
       );
       await act(() =>

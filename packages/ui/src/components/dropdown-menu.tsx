@@ -13,23 +13,29 @@ import {
 } from "@ui-sdk/react/menu";
 import { cn } from "@app/ui/lib/utils";
 import { CheckIcon } from "@app/ui/components/icons";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 
 function DropdownMenuContent({
   className,
   align = "start",
   sideOffset = 4,
+  children,
   ...props
-}: ComponentProps<typeof MenuContent>) {
+}: Omit<ComponentProps<typeof MenuContent>, "children"> & { children: ReactNode }) {
   return (
     <MenuContent
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "floating-surface pointer-events-auto z-50 max-h-(--available-height) min-w-40 overflow-auto p-1.5",
+        "floating-surface pointer-events-auto z-50 max-h-(--available-height) min-w-40 overflow-hidden p-0",
         className,
       )}
       {...props}
-    />
+    >
+      <ScrollArea className="max-h-[inherit]" contentClassName="p-1.5" tabIndex={-1}>
+        {children}
+      </ScrollArea>
+    </MenuContent>
   );
 }
 

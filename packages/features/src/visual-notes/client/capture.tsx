@@ -1,10 +1,11 @@
 import { bounds, regionClasses } from "@app/features/shared/client/region";
 import { accountKey, type AccountRef, type NoteLink, type VisualNote } from "@app/contracts";
 import { Button, buttonVariants } from "@app/ui/components/button";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@app/ui/components/file-input";
-import { ImagesIcon, XIcon, ArrowLeftIcon } from "@app/ui/components/icons";
+import { ArrowLeftIcon, ImagesIcon, VisualNoteIcon, XIcon } from "@app/ui/components/icons";
 import { createStore } from "@app/features/shared/client/create-store";
 import { NoteFields, tagsFrom } from "@app/features/visual-notes/client/fields";
 import { useNotes, useWriteNote } from "@app/features/visual-notes/client/notes";
@@ -64,7 +65,7 @@ async function addFiles(files: File[]) {
 export function AddNote(origin: Destination) {
   return (
     <Button variant="secondary" size="sm" onClick={() => startCapture(origin)}>
-      <ImagesIcon /> Add visual note
+      <VisualNoteIcon /> Add visual note
     </Button>
   );
 }
@@ -168,60 +169,66 @@ export function CaptureDialog({
         {items.length > 0 && (
           <section>
             <h3 className="mb-2 text-sm font-semibold">Before you erase</h3>
-            <ul className="flex snap-x gap-3 overflow-x-auto pb-2">
-              {items.map(({ photo, image }, i) => (
-                <li key={photo.id} className="w-44 shrink-0 snap-start space-y-1">
-                  <div className="relative overflow-hidden rounded-lg">
-                    <img
-                      src={`data:image/jpeg;base64,${image.thumbnail}`}
-                      alt={photo.caption}
-                      className="w-full"
-                    />
-                    {photo.warnings.map((w) => (
-                      <span
-                        key={w.message}
-                        style={bounds(w)}
-                        className={`${regionClasses} border-2 border-amber-500 bg-amber-400/15`}
+            <ScrollArea
+              orientation="horizontal"
+              viewportClassName="snap-x"
+              aria-label="Selected photos"
+            >
+              <ul className="flex gap-3 pb-2">
+                {items.map(({ photo, image }, i) => (
+                  <li key={photo.id} className="w-44 shrink-0 snap-start space-y-1">
+                    <div className="relative overflow-hidden rounded-lg">
+                      <img
+                        src={`data:image/jpeg;base64,${image.thumbnail}`}
+                        alt={photo.caption}
+                        className="w-full"
                       />
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1 text-xs">
-                    <span className="flex-1 truncate">
-                      {i + 1}. {photo.caption}
-                    </span>
-                    {i > 0 && (
+                      {photo.warnings.map((w) => (
+                        <span
+                          key={w.message}
+                          style={bounds(w)}
+                          className={`${regionClasses} border-2 border-amber-500 bg-amber-400/15`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1 text-xs">
+                      <span className="flex-1 truncate">
+                        {i + 1}. {photo.caption}
+                      </span>
+                      {i > 0 && (
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={`Move photo ${i + 1} earlier`}
+                          onClick={() => {
+                            const order = [...items];
+                            order.splice(i - 1, 0, ...order.splice(i, 1));
+                            capture.set({ items: order });
+                          }}
+                        >
+                          <ArrowLeftIcon />
+                        </Button>
+                      )}
                       <Button
                         size="icon-xs"
                         variant="ghost"
-                        aria-label={`Move photo ${i + 1} earlier`}
-                        onClick={() => {
-                          const order = [...items];
-                          order.splice(i - 1, 0, ...order.splice(i, 1));
-                          capture.set({ items: order });
-                        }}
+                        aria-label={`Remove photo ${i + 1}`}
+                        onClick={() =>
+                          capture.set({ items: items.filter((item) => item.photo.id !== photo.id) })
+                        }
                       >
-                        <ArrowLeftIcon />
+                        <XIcon />
                       </Button>
-                    )}
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={`Remove photo ${i + 1}`}
-                      onClick={() =>
-                        capture.set({ items: items.filter((item) => item.photo.id !== photo.id) })
-                      }
-                    >
-                      <XIcon />
-                    </Button>
-                  </div>
-                  {photo.warnings.map((w) => (
-                    <p key={w.message} className="text-xs text-amber">
-                      {w.message}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
+                    </div>
+                    {photo.warnings.map((w) => (
+                      <p key={w.message} className="text-xs text-amber">
+                        {w.message}
+                      </p>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
             {items.some((i) => i.photo.warnings.length > 0) && (
               <p className="text-xs text-muted-foreground">
                 Add a close-up or keep these photos as they are.

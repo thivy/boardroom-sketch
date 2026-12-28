@@ -36,7 +36,7 @@ export function Navigation({ title, items }: { title?: string; items: NavItem[] 
                 )}
                 onClick={() => isMobile && setOpenMobile(false)}
               >
-                <Icon strokeWidth={1.7} /> <span className="flex-1 truncate">{label}</span>
+                <Icon /> <span className="flex-1 truncate">{label}</span>
                 {detail && (
                   <span className="shrink-0 text-[11px] text-muted-foreground">{detail}</span>
                 )}

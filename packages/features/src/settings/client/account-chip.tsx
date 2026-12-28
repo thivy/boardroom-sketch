@@ -10,7 +10,7 @@ import {
 import { Switch } from "@app/ui/components/switch";
 import { cn } from "@app/ui/lib/utils";
 import { useIsMutating } from "@tanstack/react-query";
-import { Settings2Icon, CircleUserRoundIcon, XIcon } from "@app/ui/components/icons";
+import { SettingsIcon, CircleUserRoundIcon, XIcon } from "@app/ui/components/icons";
 import { AccountPicker, Avatar } from "@app/features/settings/client/account-picker";
 import { ThemeMenu } from "@app/features/settings/client/theme-menu";
 import { useAccountActions, useAccounts } from "@app/features/settings/client/use-accounts";
@@ -93,7 +93,7 @@ export function AccountChip() {
           {current ? (
             <Avatar login={current.login} host={current.host} className="size-full" />
           ) : (
-            <CircleUserRoundIcon className="size-full text-muted-foreground" strokeWidth={1.5} />
+            <CircleUserRoundIcon className="size-full text-muted-foreground" />
           )}
           <span
             className={cn(
@@ -105,12 +105,13 @@ export function AccountChip() {
         <span className="min-w-0 flex-1 truncate text-start font-medium">
           {current?.login ?? "Settings"}
         </span>
-        <Settings2Icon className="size-4 shrink-0 text-muted-foreground" />
+        <SettingsIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent
         side="top"
         align="start"
-        className="grid w-md grid-cols-1 gap-3 text-sm [scrollbar-gutter:stable] max-sm:p-3"
+        className="w-md text-sm"
+        contentClassName="max-sm:p-3"
       >
         <div className="mb-1 flex items-center justify-between gap-3">
           <PopoverTitle className="text-lg font-semibold tracking-tight">

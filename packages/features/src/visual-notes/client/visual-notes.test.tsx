@@ -96,13 +96,13 @@ test("the session panel shows each attached note once, excluding other sessions 
             occurrenceId={3}
             title="Review"
             open={(id) => <a href={`/notes/${id}`} />}
-            onClose={() => {}}
           />
         </QueryClientProvider>,
       ),
     );
     expect([...box.querySelectorAll("a")].map((a) => a.pathname)).toEqual(["/notes/board"]);
     expect(box.textContent).toContain("Attach unfiled note");
+    expect(box.querySelector('[aria-label="Close visual notes"]')).toBeNull();
   } finally {
     await act(() => root.unmount());
     client.clear();
@@ -110,25 +110,82 @@ test("the session panel shows each attached note once, excluding other sessions 
   }
 });
 
-test("a selected source pin opens in photo coordinates; only a completed empty scan shows no notes", async () => {
+test("selecting a Post-it in Notes switches from Photo and targets its Excalidraw element", async () => {
+  const leave = enterBrowser();
+  const { NotePage } = await import("@app/features/visual-notes/client/note-page");
+  const { createRoot } = await import("react-dom/client");
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  const client = new QueryClient({ defaultOptions: { queries: { refetchOnMount: false } } });
+  const note = board();
+  note.confidential = true;
+  client.setQueryData(["visual-notes"], [note]);
+  client.setQueryData(["visual-scene", "photo", undefined, undefined, note.pins.map((p) => p.id)], {
+    Board: ({ pinId }: { pinId?: string }) => <div data-board-target={pinId} />,
+    initial: {},
+  });
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <NotePage
+            id={note.id}
+            pages={[]}
+            openMeeting={() => <a href="/" />}
+            openNote={() => <a href="/" />}
+            openPoc={() => {}}
+            home={() => {}}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const click = (text: string) =>
+      act(() => {
+        const button = [...box.querySelectorAll("button")].find((b) =>
+          b.textContent?.trim().startsWith(text),
+        );
+        button!.click();
+      });
+    const views = box.querySelectorAll('header [aria-label="Board view"] [role="radio"]');
+    expect(Array.from(views, (item) => item.textContent?.trim())).toEqual(["Board", "Photo"]);
+    await click("Photo");
+    expect(views[1].getAttribute("aria-checked")).toBe("true");
+    expect(box.querySelector("image")).not.toBeNull();
+    await click("Sign in");
+    expect(views[0].getAttribute("aria-checked")).toBe("true");
+    expect(box.querySelector("image")).toBeNull();
+    expect(box.querySelector("[data-board-target]")?.getAttribute("data-board-target")).toBe(
+      note.pins[1].id,
+    );
+  } finally {
+    await act(() => root.unmount());
+    client.clear();
+    leave();
+  }
+});
+
+test("an annotation without a board element opens in photo coordinates; only a completed empty scan shows no notes", async () => {
   const leave = enterBrowser();
   const { PhotoCanvas } = await import("@app/features/visual-notes/client/canvas");
   const { createRoot } = await import("react-dom/client");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   const photo = board().photos[0];
-  const pin = newPin(photo.id, { x: 0.25, y: 0.5, w: 0.25, h: 0.25 }, "Buy tickets");
+  const pin = {
+    ...newPin(photo.id, { x: 0.25, y: 0.5, w: 0.25, h: 0.25 }, "Buy tickets"),
+    paper: undefined,
+  };
   try {
     await act(() =>
       root.render(
-        <PhotoCanvas photo={{ ...photo, detection: "post-its" }} pins={[pin]} pin={pin} />,
+        <PhotoCanvas
+          photo={{ ...photo, detection: "post-its" }}
+          pins={[pin]}
+          pin={pin}
+          hasContent={false}
+        />,
       ),
     );
-    expect(
-      Array.from(box.querySelectorAll('[aria-label="Board view"] [role="radio"]'), (item) =>
-        item.textContent?.trim(),
-      ),
-    ).toEqual(["Board", "Photo"]);
     const sticky = box.querySelector("[data-pin]");
     expect(sticky?.textContent).toBe("Buy tickets");
     expect(["x", "y", "width", "height"].map((k) => sticky?.getAttribute(k))).toEqual([
@@ -139,10 +196,16 @@ test("a selected source pin opens in photo coordinates; only a completed empty s
     ]);
     expect(box.querySelector("image")?.getAttribute("href")).toContain("id=photo");
     await act(() =>
-      root.render(<PhotoCanvas photo={{ ...photo, analysis: "failed" }} pins={[]} />),
+      root.render(
+        <PhotoCanvas photo={{ ...photo, analysis: "failed" }} pins={[]} hasContent={false} />,
+      ),
     );
     expect(box.textContent).not.toContain("No Post-it notes found");
-    await act(() => root.render(<PhotoCanvas photo={{ ...photo, detection: "none" }} pins={[]} />));
+    await act(() =>
+      root.render(
+        <PhotoCanvas photo={{ ...photo, detection: "none" }} pins={[]} hasContent={false} />,
+      ),
+    );
     expect(box.textContent).toContain("No Post-it notes found");
     expect(box.querySelector("image")?.getAttribute("href")).toContain("id=photo");
   } finally {

@@ -9,14 +9,19 @@ import {
 import { Input } from "@app/ui/components/input";
 import { Kbd } from "@app/ui/components/kbd";
 import { cn } from "@app/ui/lib/utils";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { useQuery } from "@tanstack/react-query";
-import { FileTextIcon, SearchIcon, XIcon } from "@app/ui/components/icons";
+import { SearchIcon, XIcon } from "@app/ui/components/icons";
 import { cloneElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createStore } from "@app/features/shared/client/create-store";
 import { request } from "@app/features/shared/client/api-request";
 import { friendlyDay, plural } from "@app/features/shared/client/format";
 import { requestDestination } from "@app/features/shared/client/meeting-focus";
-import { useLibrary, type OpenMeeting } from "@app/features/sketchbook/client/sketchbook";
+import {
+  sessionIcons,
+  useLibrary,
+  type OpenMeeting,
+} from "@app/features/sketchbook/client/sketchbook";
 
 const finder = createStore({ query: "", open: false });
 export const useLibrarySearchOpen = () => finder.useStore((state) => state.open);
@@ -67,8 +72,9 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
       <h3 className="section-label px-3 py-1">
         {pages.length ? "Recently recorded" : "Search by person, topic, decision or date"}
       </h3>
-      {pages.map(({ occurrence }) =>
-        cloneElement(
+      {pages.map(({ occurrence }) => {
+        const Icon = sessionIcons[occurrence.kind];
+        return cloneElement(
           openMeeting(occurrence.id),
           {
             key: occurrence.id,
@@ -76,14 +82,14 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
               "flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:bg-muted",
           },
           <>
-            <FileTextIcon className="size-4 shrink-0 text-highlight" />
+            <Icon className="shrink-0 text-highlight" />
             <span className="flex-1 truncate">{occurrence.title}</span>
             <span className="shrink-0 text-xs text-muted-foreground">
               {friendlyDay(occurrence.startedAt)}
             </span>
           </>,
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }
@@ -114,6 +120,7 @@ export function LibrarySearch({
         </Kbd>
       </DialogTrigger>
       <DialogContent
+        scrollable={false}
         initialFocus="#library-search"
         onKeyDown={navigateResults}
         className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:p-0"
@@ -137,10 +144,10 @@ export function LibrarySearch({
             <XIcon className="size-4" />
           </DialogClose>
         </div>
-        <div
+        <ScrollArea
           data-results=""
           key={query}
-          className="min-h-0 overflow-y-auto"
+          aria-label="Search results"
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest("a"))
               finder.set({ open: false });
@@ -151,7 +158,7 @@ export function LibrarySearch({
           ) : (
             <Recent openMeeting={openMeeting} />
           )}
-        </div>
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );

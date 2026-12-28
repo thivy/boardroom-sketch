@@ -1,7 +1,7 @@
 import type { Occurrence, SessionEnd } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
-import { LoaderCircleIcon, XIcon } from "@app/ui/components/icons";
+import { LoaderCircleIcon, MeetingIcon, MicIcon, PlayIcon, XIcon } from "@app/ui/components/icons";
 import { useNow } from "@app/features/shared/client/clock-store";
 import { createStore } from "@app/features/shared/client/create-store";
 import { clockTime, duration } from "@app/features/shared/client/format";
@@ -73,7 +73,7 @@ export function EndNotice({
             ? "It was only recorded for a moment, and nobody spoke."
             : `It listened for ${duration(recorded)} without a single caption. Either nobody spoke, or live captions were never turned on in Teams.`}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button
             variant="outline"
             disabled={remove.isPending}
@@ -85,7 +85,7 @@ export function EndNotice({
             disabled={resume.isPending}
             onClick={() => resume.mutate(undefined, { onError: () => onReconnect() })}
           >
-            Record again
+            {occurrence.kind === "thought" ? <MicIcon /> : <MeetingIcon />} Record again
           </Button>
         </div>
       </div>
@@ -120,7 +120,13 @@ export function EndNotice({
           disabled={resume.isPending}
           onClick={() => resume.mutate()}
         >
-          {resume.isPending && <LoaderCircleIcon className="animate-spin" />}
+          {resume.isPending ? (
+            <LoaderCircleIcon className="animate-spin" />
+          ) : reason === "lost" ? (
+            <MeetingIcon />
+          ) : (
+            <PlayIcon />
+          )}
           {again}
         </Button>
       )}

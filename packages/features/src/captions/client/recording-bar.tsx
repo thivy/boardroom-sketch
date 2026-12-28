@@ -13,7 +13,7 @@ import {
 import { Button } from "@app/ui/components/button";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PauseIcon, PlayIcon, SquareIcon } from "@app/ui/components/icons";
+import { PauseIcon, PlayIcon, StopIcon } from "@app/ui/components/icons";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
 import { useNow } from "@app/features/shared/client/clock-store";
 import { elapsed, plural } from "@app/features/shared/client/format";
@@ -167,7 +167,7 @@ export function RecordingBar({ recording }: { recording: ActiveRecording }) {
           <AlertDialogTrigger
             render={
               <Button variant="outline" size="sm" disabled={stop.isPending}>
-                <SquareIcon />
+                <StopIcon />
                 {recording.kind === "thought" ? "Finish" : "Stop"}
               </Button>
             }

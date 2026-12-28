@@ -14,7 +14,7 @@ function SegmentedControl({ className, children, ...props }: ComponentProps<type
       className={cn("items-center gap-0.5 rounded-xl border-0 bg-well p-0.5", className)}
       {...props}
     >
-      <SegmentedControlIndicator className="rounded-control border-0 bg-selected shadow-panel" />
+      <SegmentedControlIndicator className="rounded-control border-0 bg-selected shadow-panel motion-safe:transition-[left,top,width,height] motion-safe:duration-180 motion-safe:ease-settle" />
       {children as React.ReactNode}
     </Control>
   );

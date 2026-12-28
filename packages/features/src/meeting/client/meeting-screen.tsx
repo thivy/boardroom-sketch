@@ -1,5 +1,7 @@
 import type { ActiveRecording, Occurrence, OccurrenceCaption, SessionEnd } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import {
   Sheet,
@@ -9,19 +11,22 @@ import {
   SheetTrigger,
 } from "@app/ui/components/sheet";
 import { useIsMobile } from "@app/ui/hooks/use-mobile";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { cn } from "@app/ui/lib/utils";
 import {
-  ImagesIcon,
-  LoaderCircleIcon,
-  MessageSquareTextIcon,
-  CircleDashedIcon,
-  FileTextIcon,
-  NetworkIcon,
-  Settings2Icon,
+  AgentModelsIcon,
+  AskIcon,
+  BriefIcon,
   CalendarDaysIcon,
+  ChevronDownIcon,
+  CircleDashedIcon,
+  Clock3Icon,
+  LoaderCircleIcon,
+  MapIcon,
+  PrototypeIcon,
+  TranscriptIcon,
   UsersIcon,
-  ScrollTextIcon,
-  ShapesIcon,
+  VisualNoteIcon,
   XIcon,
 } from "@app/ui/components/icons";
 import { useRef, type ReactElement, type ReactNode } from "react";
@@ -66,7 +71,6 @@ const layout = createStore({
   visual: false,
 });
 
-const closeVisual = () => layout.set({ visual: false });
 const focusClose = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
 
 /** How long after somebody sounds like leaving the list of loose ends still matters. */
@@ -105,7 +109,8 @@ export type MeetingScreenProps = {
   composer?: ReactNode;
   versions?: ReactNode;
   agentModels: ReactNode;
-  visualNotes: (onClose: () => void) => ReactNode;
+  visualNotes: ReactNode;
+  leaveNote?: () => void;
   agentActivity?: ReactNode;
   /** Other meetings that are being recorded at the same time. */
   alsoLive?: ReactNode;
@@ -119,40 +124,62 @@ export type MeetingScreenProps = {
 
 const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
   { id: "pencil", label: "Open items", icon: <CircleDashedIcon /> },
-  { id: "models", label: "Agent models", icon: <Settings2Icon /> },
-  { id: "ideas", label: "Prototypes", icon: <ShapesIcon /> },
-  { id: "ask", label: "Ask", icon: <MessageSquareTextIcon /> },
+  { id: "models", label: "Agent models", icon: <AgentModelsIcon /> },
+  { id: "ideas", label: "Prototypes", icon: <PrototypeIcon /> },
+  { id: "ask", label: "Ask", icon: <AskIcon /> },
 ];
 
-function Brief({ occurrence, children }: { occurrence: Occurrence; children: ReactNode }) {
+function Brief({
+  occurrence,
+  summary,
+  children,
+}: {
+  occurrence: Occurrence;
+  summary?: string;
+  children: ReactNode;
+}) {
+  const { speakers, startedAt, sessions } = occurrence;
   return (
-    <div className="bg-background min-h-full p-3 @lg/meeting:p-6 @4xl/meeting:p-10">
-      <article className="panel-surface mx-auto max-w-[780px] overflow-hidden">
-        <div className="px-5 py-7 @lg/meeting:px-10 @lg/meeting:py-9">
-          <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-highlight">
-            <FileTextIcon className="size-6" />
-          </span>
-          <h2 className="text-2xl font-semibold tracking-[-0.035em] wrap-anywhere @lg/meeting:text-[30px]">
-            {occurrence.title}
-          </h2>
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+    <article className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-7 px-5 pt-5 pb-16 @lg/meeting:px-8 @4xl/meeting:px-12 @4xl/meeting:pt-8">
+      <header className="grid min-w-0 gap-3">
+        <h2 className="text-balance text-2xl leading-tight font-semibold tracking-[-0.035em] wrap-anywhere @lg/meeting:text-[32px]">
+          {occurrence.title}
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
+          <span className="inline-flex items-center gap-2">
             <CalendarDaysIcon className="size-4" />
-            {friendlyDay(occurrence.startedAt)}, {clockTime(occurrence.startedAt)}
-            <span>·</span>
-            {duration(recordedMs(occurrence.sessions))}
-          </div>
-          {occurrence.speakers.length > 0 && (
-            <p className="mt-2 flex items-start gap-2 text-[13px] text-muted-foreground">
-              <UsersIcon className="mt-0.5 size-4 shrink-0" />
-              <span className="wrap-anywhere">
-                {occurrence.speakers.map((person) => person.name || "Unknown speaker").join(", ")}
-              </span>
-            </p>
+            {friendlyDay(startedAt)}, {clockTime(startedAt)}
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <Clock3Icon className="size-4" />
+            {duration(recordedMs(sessions))}
+          </span>
+          {speakers.length > 0 && (
+            <Popover>
+              <PopoverTrigger className="-mx-2 h-7 gap-2 rounded-full border-0 bg-transparent px-2 text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground">
+                <UsersIcon className="size-4" />
+                {plural(speakers.length, "speaker")}
+                <ChevronDownIcon className="size-3.5" />
+              </PopoverTrigger>
+              <PopoverContent className="w-64">
+                <PopoverTitle>Speakers</PopoverTitle>
+                <ul className="grid gap-2 text-sm wrap-anywhere">
+                  {speakers.map(({ key, name }) => (
+                    <li key={key}>{name || "Unknown speaker"}</li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
           )}
-          <div className="mt-6">{children}</div>
         </div>
-      </article>
-    </div>
+        {summary && (
+          <p className="mt-2 max-w-[76ch] text-[15px] leading-[1.7] text-pretty wrap-anywhere @lg/meeting:text-base">
+            {summary}
+          </p>
+        )}
+      </header>
+      {children}
+    </article>
   );
 }
 
@@ -172,6 +199,10 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const wrappingUpAt = useMeetingFocus((state) => state.wrappingUpAt);
   const selectedId = useMeetingFocus((state) => state.nodeId);
   const modelsVisited = useMeetingPanel((state) => state.modelsVisited);
+  const transcriptEntrance = useEntrance("left");
+  const modelsEntrance = useEntrance("right", open === "models" && !props.item);
+  const sideEntrance = useEntrance("right", props.item ? "item" : open);
+  const viewEntrance = useEntrance("fade");
   const modelsTrigger = useRef<HTMLButtonElement>(null);
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
@@ -240,7 +271,11 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const thought = occurrence.kind === "thought";
   const hasResults = props.hasBrief || !!props.summary;
   const canRead = thought ? live || !silent : hasResults;
-  const visual = mode === "off" && showVisual;
+  const visual = mode === "off" && (showVisual || !!props.leaveNote);
+  const closeVisual = () => {
+    layout.set({ visual: false });
+    props.leaveNote?.();
+  };
   const reading =
     mode === "off" && !visual && canRead && (view ? view === "brief" : hasResults || !live);
   const map = !visual && !reading;
@@ -264,11 +299,11 @@ export function MeetingScreen(props: MeetingScreenProps) {
         }
         return listenForDrift({
           starts: () => captions.map((caption) => caption.startedAt),
-          live,
+          live: live && !props.leaveNote,
           onEscape: () => {
             if (props.item) clearFocus();
             else if (models) closeModels();
-            else if (!panel && visual) closeVisual();
+            else if (!panel && visual && !props.leaveNote) closeVisual();
             else openPanel(undefined);
           },
         });
@@ -317,6 +352,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
         <div className="relative flex min-h-0 flex-1">
           {map && showTranscript && !mobile && (
             <aside
+              ref={transcriptEntrance}
               aria-label="What was said"
               className="my-2 ms-2 flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col rounded-panel bg-shelf"
             >
@@ -351,7 +387,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   <SheetTrigger
                     render={
                       <Button size="icon-sm" variant="ghost" aria-label="Show transcript">
-                        <ScrollTextIcon />
+                        <TranscriptIcon />
                       </Button>
                     }
                   />
@@ -373,7 +409,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   className="aria-pressed:bg-muted aria-pressed:text-highlight"
                   onClick={() => layout.set({ transcript: !showTranscript })}
                 >
-                  <ScrollTextIcon />
+                  <TranscriptIcon />
                 </Button>
               )}
               {map && !live && !silent && (
@@ -397,21 +433,22 @@ export function MeetingScreen(props: MeetingScreenProps) {
                       layout.set({ visual: true });
                     } else if (value === "brief" || value === "map") {
                       layout.set({ view: value, visual: false });
+                      props.leaveNote?.();
                     }
                   }}
                 >
                   {canRead && (
                     <SegmentedControlItem value="brief">
-                      <FileTextIcon className="@max-md/meeting:hidden" />
+                      <BriefIcon className="@max-md/meeting:hidden" />
                       Brief
                     </SegmentedControlItem>
                   )}
                   <SegmentedControlItem value="map">
-                    <NetworkIcon className="@max-md/meeting:hidden" />
+                    <MapIcon className="@max-md/meeting:hidden" />
                     Map
                   </SegmentedControlItem>
                   <SegmentedControlItem value="visual">
-                    <ImagesIcon className="@max-md/meeting:hidden" />
+                    <VisualNoteIcon className="@max-md/meeting:hidden" />
                     Visual notes
                   </SegmentedControlItem>
                 </SegmentedControl>
@@ -465,28 +502,33 @@ export function MeetingScreen(props: MeetingScreenProps) {
             )}
 
             {visual ? (
-              <div
+              <ScrollArea
                 key="visual"
-                className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+                ref={viewEntrance}
+                className="flex-1"
+                contentClassName={props.leaveNote ? "h-full" : undefined}
+                aria-label="Visual notes"
               >
                 <ErrorBoundary label="Visual notes" onClose={closeVisual}>
-                  {() => props.visualNotes(closeVisual)}
+                  {props.visualNotes}
                 </ErrorBoundary>
-              </div>
+              </ScrollArea>
             ) : reading ? (
-              <div key="brief" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              <ScrollArea key="brief" ref={viewEntrance} className="flex-1" aria-label="Brief">
                 <ErrorBoundary label="Brief">
-                  <Brief occurrence={occurrence}>
+                  <Brief occurrence={occurrence} summary={props.summary}>
                     {props.building && (
-                      <p role="status" className="pt-4 text-sm text-muted-foreground">
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 text-sm text-muted-foreground"
+                      >
+                        <LoaderCircleIcon className="size-4 animate-spin" />
                         Updating brief…
                       </p>
                     )}
-                    {!props.hasBrief && props.summary && (
-                      <p className="py-6 text-[15px] leading-relaxed">{props.summary}</p>
-                    )}
+                    <ErrorBoundary label="Outcomes">{props.outcomes}</ErrorBoundary>
                     {thought && !props.summary && (
-                      <section className="grid gap-3 py-6">
+                      <section className="grid max-w-prose gap-3">
                         <h3 className="text-sm font-semibold">Your thoughts</h3>
                         {silent && (
                           <p className="text-muted-foreground">
@@ -503,10 +545,9 @@ export function MeetingScreen(props: MeetingScreenProps) {
                         ))}
                       </section>
                     )}
-                    <ErrorBoundary label="Outcomes">{props.outcomes}</ErrorBoundary>
                   </Brief>
                 </ErrorBoundary>
-              </div>
+              </ScrollArea>
             ) : silent ? (
               (live || occurrence.kind === "empty") &&
               !props.composer && (
@@ -514,60 +555,74 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   <ErrorBoundary label="Capture">{props.waiting}</ErrorBoundary>
                 </div>
               )
-            ) : live ? (
-              <div className="min-h-0 flex-1">{drawing}</div>
             ) : (
-              <div key="map" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              <ScrollArea
+                key="map"
+                className="flex-1"
+                contentClassName={live ? "h-full" : undefined}
+                aria-label="Map"
+              >
                 {drawing}
-              </div>
+              </ScrollArea>
             )}
             {props.composer && (
-              <div
-                className={cn(
-                  "min-h-0 overflow-y-auto",
-                  silent && !reading && !visual
-                    ? "bg-background grid flex-1 content-center-safe p-4"
-                    : "max-h-[48%] shrink-0",
-                )}
+              <ScrollArea
+                aria-label="Thought composer"
+                className={
+                  silent && map ? "flex-1 bg-background" : "flex max-h-[48%] shrink-0 flex-col"
+                }
+                contentClassName={
+                  silent && map ? "grid min-h-full content-center-safe p-4" : undefined
+                }
               >
                 <ErrorBoundary label="Thought composer" key={recording?.session.id}>
                   {props.composer}
                 </ErrorBoundary>
-              </div>
+              </ScrollArea>
             )}
           </section>
         </div>
       </div>
       {modelsVisited && (
         <aside
+          ref={modelsEntrance}
           aria-label="Agent models"
           hidden={!models}
-          className="workspace-pane w-[clamp(22rem,30vw,30rem)] max-w-full shrink-0 overflow-y-auto px-4 [scrollbar-gutter:stable] max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-float"
+          className="workspace-pane w-[clamp(22rem,30vw,30rem)] max-w-full shrink-0 max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-float"
         >
-          <div className="sticky-surface sticky top-0 z-10 mb-3 flex min-h-14 items-center justify-between py-3">
-            <h2 className="text-base font-semibold">Agent models</h2>
-            <Button
-              ref={models ? focusClose : undefined}
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Close agent models"
-              onClick={closeModels}
-            >
-              <XIcon />
-            </Button>
-          </div>
-          <ErrorBoundary label="Agent models">{props.agentModels}</ErrorBoundary>
+          <ScrollArea className="h-full" contentClassName="px-4" aria-label="Agent model settings">
+            <div className="sticky-surface sticky top-0 z-10 mb-3 flex min-h-14 items-center justify-between py-3">
+              <h2 className="text-base font-semibold">Agent models</h2>
+              <Button
+                ref={models ? focusClose : undefined}
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Close agent models"
+                onClick={closeModels}
+              >
+                <XIcon />
+              </Button>
+            </div>
+            <ErrorBoundary label="Agent models">{props.agentModels}</ErrorBoundary>
+          </ScrollArea>
         </aside>
       )}
       {side && (
         <aside
+          ref={sideEntrance}
           aria-label="Details"
           className={cn(
-            "workspace-pane w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0 overflow-y-auto",
+            "workspace-pane w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0",
             "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-float",
           )}
         >
-          {side}
+          {panel === "ask" && !props.item ? (
+            side
+          ) : (
+            <ScrollArea className="h-full" aria-label="Meeting details">
+              {side}
+            </ScrollArea>
+          )}
         </aside>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { isInInk, outcomeOf, type GraphNode, type PersonRef } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { CheckIcon } from "@app/ui/components/icons";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { cn, vars } from "@app/ui/lib/utils";
 import type { KeyboardEvent, PointerEvent, ReactElement, ReactNode } from "react";
@@ -88,7 +89,7 @@ function OwnerQuestion({
   return (
     <Popover open={asking} onOpenChange={(open) => !open && press.set({ askingFor: undefined })}>
       <PopoverTrigger render={children} />
-      <PopoverContent className="grid w-64 gap-3">
+      <PopoverContent className="w-64">
         <PopoverTitle className="font-ink text-lg font-medium text-ink">
           Who is taking this on?
         </PopoverTitle>
@@ -190,7 +191,7 @@ export function Inkable({
     <div className="group/ink relative -mx-2.5 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-muted">
       <button
         type="button"
-        className="block w-full touch-manipulation text-left select-none"
+        className="block w-full touch-manipulation text-left wrap-anywhere select-none"
         title={inkable ? "Click to see the original words. Hold to confirm." : undefined}
         onPointerDown={(event) => {
           if (!inkable || event.button !== 0 || prefersStill()) return;
@@ -208,9 +209,8 @@ export function Inkable({
         <span className={cn("relative block", className)}>
           {node.title}
           {node.origin === "human" && isInInk(node) && (
-            <span className="font-pencil text-xl" title="Confirmed by hand">
-              {" "}
-              ✓<span className="sr-only">confirmed by hand</span>
+            <span className="ms-1 inline-flex align-middle" title="Confirmed by hand">
+              <CheckIcon aria-label="confirmed by hand" />
             </span>
           )}
           {amount > 0 && (

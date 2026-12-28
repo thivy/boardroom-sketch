@@ -1,17 +1,19 @@
-import {
-  headlineOf,
-  isInInk,
-  isInPencil,
-  outcomeOf,
-  type GraphNode,
-  type MeetingSummary,
-  type NodeType,
-} from "@app/contracts";
+import { isInInk, isInPencil, outcomeOf, type GraphNode, type NodeType } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { ArrowRightIcon, XIcon } from "@app/ui/components/icons";
-import type { ReactElement, ReactNode } from "react";
+import { MotionCount } from "@app/ui/components/motion";
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  CalendarDaysIcon,
+  CheckCircle2Icon,
+  CircleDashedIcon,
+  ListChecksIcon,
+  UserIcon,
+  XIcon,
+} from "@app/ui/components/icons";
+import { useRef, type ReactElement, type ReactNode, type RefObject } from "react";
 import { createStore } from "@app/features/shared/client/create-store";
-import { shortDay } from "@app/features/shared/client/format";
+import { friendlyDay, shortDay } from "@app/features/shared/client/format";
 import { LinkButton } from "@app/features/shared/client/link-button";
 import { Scratch } from "@app/features/shared/client/sketch/scribble";
 import { TYPE_ICONS } from "@app/features/shared/client/flow/icons";
@@ -52,13 +54,13 @@ function unfinished(nodes: readonly GraphNode[]) {
 }
 
 const WHY: Partial<Record<NodeType, string>> = {
-  action: "Needs somebody to take it on",
-  decision: "Not quite decided",
-  question: "Not answered",
+  action: "Needs an owner",
+  decision: "Pending decision",
+  question: "Unanswered",
 };
 
 const reason = (node: GraphNode) =>
-  outcomeOf(node.status) === "contested" ? "People disagree" : (WHY[node.type] ?? "Still open");
+  outcomeOf(node.status) === "contested" ? "Contested" : (WHY[node.type] ?? "Still open");
 
 /**
  * What a meeting has not finished. It slides in when people start to wrap up, while there is still time
@@ -87,10 +89,7 @@ export function StillInPencil({
   const open = nodes.filter(isInPencil);
   const before = series?.leftOpen;
   return (
-    <section
-      aria-label="Open items"
-      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
-    >
+    <section aria-label="Open items" className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5">
       <header className="flex items-start justify-between gap-3">
         <div className="grid gap-1.5">
           {wrappingUp && <p className="text-[13px] text-muted-foreground">Before you go</p>}
@@ -152,30 +151,17 @@ export function StillInPencil({
   );
 }
 
-function OutcomeList({
+function OutcomeHeading({
   title,
-  empty,
-  children,
+  target,
 }: {
   title: string;
-  empty?: string;
-  children: ReactNode[];
+  target: RefObject<HTMLHeadingElement | null>;
 }) {
-  if (children.length === 0 && !empty) return null;
   return (
-    <section className="grid content-start gap-2.5">
-      <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight">
-        {title}
-        <span className="rounded-md bg-muted px-1.5 text-xs text-muted-foreground">
-          {children.length}
-        </span>
-      </h3>
-      {children.length > 0 ? (
-        <ul className="grid gap-2">{children}</ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      )}
-    </section>
+    <h3 ref={target} tabIndex={-1} className="scroll-mt-5 text-lg font-semibold tracking-tight">
+      {title}
+    </h3>
   );
 }
 
@@ -204,88 +190,178 @@ const titleClass = (node: GraphNode) =>
 export function Outcomes({
   occurrenceId,
   nodes,
-  summary,
   speakers,
   onSelect,
   beside,
 }: {
   occurrenceId: number;
   nodes: readonly GraphNode[];
-  summary: MeetingSummary | null;
   speakers: Speakers;
   onSelect: (id: string) => void;
   /** Prototypes built from the meeting. */
   beside?: ReactNode;
 }) {
-  const of = (type: NodeType) => nodes.filter((node) => node.type === type);
+  const decisions = useRef<HTMLHeadingElement>(null);
+  const assignments = useRef<HTMLHeadingElement>(null);
+  const unresolved = useRef<HTMLHeadingElement>(null);
   // An idea somebody pressed to ink is as decided as a decision.
   const decided = nodes.filter((node) => node.type !== "action" && isInInk(node));
-  const actions = of("action").filter((node) => outcomeOf(node.status) !== "dropped");
-  const taken = actions.filter((node) => ownerOf(node));
+  const taken = nodes.flatMap((node) => {
+    if (node.type !== "action" || outcomeOf(node.status) === "dropped") return [];
+    const owner = ownerOf(node);
+    return owner ? [{ node, owner }] : [];
+  });
   const open = nodes.filter(
     (node) => isInPencil(node) && !(node.type === "action" && ownerOf(node)),
   );
-  const { ink } = headlineOf(nodes);
-  const questions = of("question").filter((node) => outcomeOf(node.status) === "open").length;
-
+  const hasAgreements = decided.length > 0 || taken.length > 0;
+  const groups = Map.groupBy(open, reason);
+  const metrics = [
+    {
+      label: "Decisions",
+      count: decided.length,
+      icon: TYPE_ICONS.decision,
+      tone: "text-ok",
+      target: decisions,
+    },
+    {
+      label: "Assigned actions",
+      count: taken.length,
+      icon: ListChecksIcon,
+      tone: "text-(color:--pencil-4)",
+      target: assignments,
+    },
+    {
+      label: "Still open",
+      count: open.length,
+      icon: CircleDashedIcon,
+      tone: "text-amber",
+      target: unresolved,
+    },
+  ];
   const shared = { occurrenceId, speakers, onSelect };
 
   if (nodes.every((node) => node.type === "topic" || node.type === "entity")) return null;
   return (
-    <section aria-label="What it came to" className="mx-auto grid max-w-4xl gap-6 py-6">
-      {(ink === 0 || summary) && (
-        <p className="rounded-xl bg-highlight/8 px-5 py-4 text-[15px] leading-[1.7] text-pretty">
-          {ink === 0
-            ? `Nothing confirmed yet${questions > 0 ? `, ${questions} open ${questions === 1 ? "question" : "questions"}` : ""}. `
-            : ""}
-          {summary?.text}
-        </p>
+    <section aria-label="What it came to" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8">
+      <nav aria-label="Brief overview" className="-mx-2 grid grid-cols-3 gap-2">
+        {metrics.map(({ label, count, icon: Icon, tone, target }) => (
+          <Button
+            variant="ghost"
+            size="auto"
+            key={label}
+            aria-label={`${count} ${label}`}
+            disabled={!count}
+            className="group/stat grid min-w-0 content-start justify-start justify-items-start gap-1 rounded-xl p-2 text-start whitespace-normal disabled:hover:bg-transparent"
+            onClick={() => {
+              target.current?.focus({ preventScroll: true });
+              target.current?.scrollIntoView({ block: "start" });
+            }}
+          >
+            <span className="flex items-center gap-2.5 text-2xl font-medium tracking-tight tabular-nums @lg/meeting:text-3xl">
+              <Icon aria-hidden="true" className={`size-5 ${tone}`} />
+              <MotionCount value={count} />
+              {count > 0 && (
+                <ArrowDownIcon
+                  aria-hidden="true"
+                  className="hidden size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/stat:opacity-100 group-focus-visible/stat:opacity-100 @lg/meeting:block"
+                />
+              )}
+            </span>
+            <span className="text-xs font-medium text-muted-foreground @lg/meeting:text-[13px]">
+              {label}
+            </span>
+          </Button>
+        ))}
+      </nav>
+      {!hasAgreements && !open.length && (
+        <p className="text-sm text-muted-foreground">Nothing confirmed yet.</p>
       )}
-      {nodes.some(canInk) && (
-        <p className="order-last pt-2 text-xs text-muted-foreground">
-          Hold a decision or action to confirm it. Your changes are preserved.
-        </p>
-      )}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7">
-        <OutcomeList title="Decisions" empty="Nothing was decided.">
-          {decided.map((node) => (
-            <li key={node.id}>
-              <Inkable {...shared} node={node} className={titleClass(node)} />
-            </li>
-          ))}
-        </OutcomeList>
-        <OutcomeList title="Action items" empty="No actions were assigned.">
-          {taken.map((node) => (
-            <li key={node.id}>
-              <Inkable
-                {...shared}
-                node={node}
-                className={titleClass(node)}
-                detail={[
-                  ownerOf(node)?.speaker,
-                  node.type === "action" ? node.attrs.dueText : undefined,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              />
-            </li>
-          ))}
-        </OutcomeList>
-        <OutcomeList title="Still open">
-          {open.map((node) => (
-            <li key={node.id}>
-              <Inkable
-                {...shared}
-                node={node}
-                className={titleClass(node)}
-                detail={reason(node)}
-                extra={<Answered node={node} occurrenceId={occurrenceId} />}
-              />
-            </li>
-          ))}
-        </OutcomeList>
-        {beside}
+      <div className="grid min-w-0 max-w-[76ch] grid-cols-1 gap-8 empty:hidden">
+        {decided.length > 0 && (
+          <section className="grid gap-3">
+            <OutcomeHeading title="Decisions" target={decisions} />
+            <ul className="grid gap-1.5">
+              {decided.map((node) => (
+                <li key={node.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4">
+                  <CheckCircle2Icon aria-hidden="true" className="mt-2.5 size-4 text-ok" />
+                  <Inkable {...shared} node={node} className={titleClass(node)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {taken.length > 0 && (
+          <section className="grid gap-3">
+            <OutcomeHeading title="Assigned actions" target={assignments} />
+            <ul className="grid gap-2">
+              {taken.map(({ node, owner }) => {
+                const due =
+                  node.attrs.dueText || (node.attrs.dueAt != null && friendlyDay(node.attrs.dueAt));
+                return (
+                  <li key={node.id}>
+                    <Inkable
+                      {...shared}
+                      node={node}
+                      className={titleClass(node)}
+                      detail={
+                        <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 wrap-anywhere">
+                          <span className="inline-flex items-center gap-1.5">
+                            <UserIcon className="size-3.5 shrink-0" />
+                            {owner.speaker || "Unknown speaker"}
+                          </span>
+                          {due && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <CalendarDaysIcon className="size-3.5 shrink-0" />
+                              {due}
+                            </span>
+                          )}
+                        </span>
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        {open.length > 0 && (
+          <section className="grid min-w-0 gap-5">
+            <OutcomeHeading title="Still open" target={unresolved} />
+            {Array.from(groups, ([why, items]) => (
+              <div key={why} className="grid min-w-0 gap-1.5">
+                <h4 className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className={
+                      outcomeOf(items[0].status) === "contested"
+                        ? "size-1.5 rounded-full bg-red-pencil"
+                        : "size-1.5 rounded-full bg-amber"
+                    }
+                  />
+                  {why} <span className="tabular-nums">{items.length}</span>
+                </h4>
+                <ul className="grid gap-1">
+                  {items.map((node) => (
+                    <li key={node.id}>
+                      <Inkable {...shared} node={node} className={titleClass(node)} />
+                      {node.type === "question" && (
+                        <Answered node={node} occurrenceId={occurrenceId} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
       </div>
+      {nodes.some(canInk) && (
+        <p className="text-xs text-muted-foreground">
+          Select an item to see its source. Hold a decision or action to confirm it.
+        </p>
+      )}
+      {beside}
     </section>
   );
 }

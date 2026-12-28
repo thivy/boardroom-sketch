@@ -13,10 +13,13 @@ import {
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Input } from "@app/ui/components/input";
+import { Panel } from "@app/ui/components/panel";
+import { useEntrance } from "@app/ui/components/motion";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
+import { cn } from "@app/ui/lib/utils";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { askForAccount } from "@app/features/shared/client/account-need";
 import { request, jsonRequest } from "@app/features/shared/client/api-request";
 import { createStore } from "@app/features/shared/client/create-store";
@@ -29,6 +32,27 @@ type Edit = {
   attention: boolean;
   dialog?: "review" | "discard" | "restore";
 };
+
+function ModelPanel({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <Panel
+      className={cn(
+        "grid grid-cols-1 gap-4 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem] @2xl/models:gap-x-8 @2xl/models:px-6 @2xl/models:py-5",
+        className,
+      )}
+    >
+      {children}
+    </Panel>
+  );
+}
+
+function ModelActions({ children }: { children: ReactNode }) {
+  return (
+    <footer className="sticky-surface sticky bottom-0 flex flex-wrap items-center gap-2 py-4">
+      {children}
+    </footer>
+  );
+}
 
 function Picker({
   view,
@@ -185,6 +209,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
   const search = editor.useStore((s) => s.search);
   const attention = editor.useStore((s) => s.attention);
   const dialog = editor.useStore((s) => s.dialog);
+  const review = useEntrance("detail", dialog);
   const key = ["agent-models", account, occurrenceId];
   const home = occurrenceId === undefined;
   const url = `/api/agent-models?${home ? "scope=home" : `occurrence=${occurrenceId}`}&account=${encodeURIComponent(account)}`;
@@ -254,6 +279,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
     save.reset();
     editor.set({ draft, dialog: undefined });
   };
+  const picker = { home, view, saving: save.isPending, profile, change };
   return (
     <div className="@container/models grid min-w-0 grid-cols-1 gap-6">
       {!dialog ? (
@@ -272,7 +298,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               {query.isFetching ? "Checking…" : "Check again"}
             </Button>
           </div>
-          <div className="panel-surface grid grid-cols-1 gap-4 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem] @2xl/models:gap-x-8 @2xl/models:p-6">
+          <ModelPanel className="@2xl/models:p-6">
             <div>
               <h3 className="text-base font-semibold tracking-tight">
                 {home ? "Workspace defaults" : "Defaults for this item"}
@@ -284,18 +310,12 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 Choose reasoning effort separately where supported.
               </p>
             </div>
-            <Picker
-              home={home}
-              view={view}
-              saving={save.isPending}
-              profile={profile}
-              change={change}
-            />
+            <Picker {...picker} />
             <p className="text-xs text-muted-foreground @2xl/models:col-span-2">
               Uses this account’s Copilot allowance. Live analysis can run many times per meeting.
               Choosing a model does not enable analysis or send meeting data.
             </p>
-          </div>
+          </ModelPanel>
           {(view.problem || query.error || save.error) && (
             <p role="alert" className="text-destructive">
               {save.error?.message ?? query.error?.message ?? `Not verified. ${view.problem}`}
@@ -367,10 +387,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                       const issue = modelProblem(profile, role, view.options);
                       const last = view.recent.find((item) => item.role === role);
                       return (
-                        <div
-                          key={role}
-                          className="panel-surface grid min-w-0 grid-cols-1 items-start gap-4 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem] @2xl/models:gap-x-8 @2xl/models:px-6 @2xl/models:py-5"
-                        >
+                        <ModelPanel key={role} className="items-start">
                           <div>
                             <h4 className="text-[15px] font-medium">{name}</h4>
                             <p className="mt-1 max-w-prose text-[13px] leading-relaxed text-muted-foreground">
@@ -385,28 +402,21 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                             )}
                           </div>
                           <div className="grid min-w-0 grid-cols-1 gap-1">
-                            <Picker
-                              home={home}
-                              view={view}
-                              saving={save.isPending}
-                              role={role}
-                              profile={profile}
-                              change={change}
-                            />
+                            <Picker {...picker} role={role} />
                             {issue && (
                               <p className="text-xs text-destructive wrap-anywhere">
                                 {view.problem ? "Not verified" : issue}
                               </p>
                             )}
                           </div>
-                        </div>
+                        </ModelPanel>
                       );
                     })}
                   </div>
                 </section>
               );
             })}
-          <div className="sticky-surface sticky bottom-0 flex flex-wrap items-center gap-2 py-4">
+          <ModelActions>
             <Button
               variant="ghost"
               disabled={save.isPending}
@@ -433,10 +443,10 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 Review changes
               </Button>
             </div>
-          </div>
+          </ModelActions>
         </>
       ) : (
-        <section className="grid grid-cols-1 gap-4 pb-4">
+        <section ref={review} className="grid grid-cols-1 gap-4 pb-4">
           <h2 tabIndex={-1} ref={focusStep} className="text-lg font-semibold">
             {dialog === "review"
               ? "Review changes"
@@ -490,7 +500,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 : "Your saved choices will not change."}
             </p>
           )}
-          <div className="sticky-surface sticky bottom-0 flex flex-wrap gap-2 py-4">
+          <ModelActions>
             <Button
               variant="outline"
               disabled={save.isPending}
@@ -516,7 +526,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 {dialog === "restore" ? "Restore" : "Discard changes"}
               </Button>
             )}
-          </div>
+          </ModelActions>
         </section>
       )}
     </div>

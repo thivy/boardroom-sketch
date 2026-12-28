@@ -1,6 +1,7 @@
 import { outcomeOf, type GraphNode } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { LoaderCircleIcon } from "@app/ui/components/icons";
+import { LoaderCircleIcon, PrototypeIcon } from "@app/ui/components/icons";
+import { Panel } from "@app/ui/components/panel";
 import { DOING, pocOfIdea } from "@app/features/pocs/client/poc-mark";
 import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
 import { isWorking, useBuildPoc, usePocActions, usePocs } from "@app/features/pocs/client/use-pocs";
@@ -38,7 +39,7 @@ export function PocOffer({
               : start({ occurrenceId, rootId: node.rootId })
           }
         >
-          {pending ? <LoaderCircleIcon className="animate-spin" /> : <ScreenOutline state="idea" />}
+          {pending ? <LoaderCircleIcon className="animate-spin" /> : <PrototypeIcon />}
           Build a POC
         </Button>
         {error && (
@@ -52,10 +53,10 @@ export function PocOffer({
 
   const canOpen = poc.versions.some((version) => version.state === "ready");
   return (
-    <div className="panel-surface flex w-full items-center gap-3 p-4">
+    <Panel className="flex w-full items-center gap-3 p-4">
       <ScreenOutline
         state={isWorking(poc) ? poc.state : canOpen ? "ready" : poc.state}
-        className="h-8 w-10"
+        className="size-8"
       />
       <div className="min-w-0 flex-1 text-[13px]">
         <p className="truncate font-medium">{poc.title}</p>
@@ -97,6 +98,6 @@ export function PocOffer({
           Try again
         </Button>
       )}
-    </div>
+    </Panel>
   );
 }

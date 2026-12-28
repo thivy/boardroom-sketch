@@ -1,5 +1,7 @@
 import type { Outcome } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { CheckIcon } from "@app/ui/components/icons";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { cn, vars } from "@app/ui/lib/utils";
 import { memo, useCallback, useMemo, useRef, type ReactNode } from "react";
 import {
@@ -136,11 +138,11 @@ const Row = memo(function Row({
         {item.outcome === "contested" && <Scratch className="shrink-0" />}
         {item.byHand && item.outcome === "agreed" && (
           <span
-            className="font-pencil -rotate-6 shrink-0 text-lg leading-none text-ink"
+            className="font-pencil inline-flex shrink-0 -rotate-6 items-center gap-1 text-lg leading-none text-ink"
             title="Confirmed by hand"
           >
-            ✓ {signature || ""}
-            <span className="sr-only">confirmed by hand</span>
+            <CheckIcon aria-label="confirmed by hand" />
+            {signature}
           </span>
         )}
         <span className="sr-only">
@@ -354,7 +356,12 @@ export function FlowDrawing(props: FlowDrawingProps) {
           </Button>
         </div>
       )}
-      <div ref={measureViewport} className={cn("min-h-0 overflow-auto", !grows && "flex-1")}>
+      <ScrollArea
+        ref={measureViewport}
+        className={grows ? undefined : "flex-1"}
+        orientation="both"
+        aria-label="Flow drawing"
+      >
         {layout && (
           <div
             className="relative w-(--w) h-(--h)"
@@ -375,7 +382,7 @@ export function FlowDrawing(props: FlowDrawingProps) {
             />
           </div>
         )}
-      </div>
+      </ScrollArea>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { EllipsisIcon } from "@app/ui/components/icons";
 import type { ReactElement } from "react";
@@ -92,12 +93,16 @@ export function MeetingMenu({
             </Button>
           }
         />
-        <PopoverContent align="end" className="grid w-84 gap-4">
+        <PopoverContent align="end" className="w-84" contentClassName="gap-4">
           <PopoverTitle className="sr-only">More about this meeting</PopoverTitle>
           {others.length > 0 && (
             <div className="grid gap-1.5">
               <h3 className="text-[13px] font-semibold">Other times you met</h3>
-              <div className="grid max-h-44 gap-0.5 overflow-y-auto">
+              <ScrollArea
+                className="max-h-44"
+                contentClassName="grid gap-0.5"
+                aria-label="Other times you met"
+              >
                 {others.map((item) => (
                   <LinkButton
                     key={item.id}
@@ -109,7 +114,7 @@ export function MeetingMenu({
                     {friendlyDay(item.startedAt)}, {clockTime(item.startedAt)}
                   </LinkButton>
                 ))}
-              </div>
+              </ScrollArea>
             </div>
           )}
 

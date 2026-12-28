@@ -102,7 +102,7 @@ test("review local crops and masks before consent, save successes and retry only
     [...document.querySelectorAll("button")].find((b) => b.textContent === label);
   const click = async (el: HTMLElement | undefined) => {
     expect(el).toBeDefined();
-    await act(() => el!.click());
+    await act(async () => el!.click());
     await act(async () => {
       await Bun.sleep(15);
     });

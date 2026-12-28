@@ -22,7 +22,7 @@ export function hasNote(poc: Poc) {
 }
 
 const SETTLED: ReadonlySet<Poc["state"]> = new Set(["ready", "failed", "cancelled"]);
-export const isWorking = (poc: Poc) => !SETTLED.has(poc.state);
+export const isWorking = (poc: Pick<Poc, "state">) => !SETTLED.has(poc.state);
 
 /** Versions people can open; the newest first. */
 export const readyVersions = (poc: Poc): PocVersion[] =>

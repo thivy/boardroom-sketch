@@ -1,5 +1,6 @@
 import { speakerKey } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
 import { cn } from "@app/ui/lib/utils";
 import { XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
@@ -85,13 +86,14 @@ export function LiveStrip({
 
 function Strip({ occurrenceId, news }: { occurrenceId: number; news: (id: number) => ReactNode }) {
   const { captions, recording, speakers } = useTranscript(occurrenceId);
+  const status = useEntrance("fade", recording?.state);
   const last = captions.at(-1);
   const moving = useRecently(last?.at, SAYING_MS);
   const colour = last && coloursOf(speakers).get(speakerKey(last));
   return (
     <>
       {recording && (
-        <span className="flex shrink-0 items-center gap-2 text-[12.5px] font-medium">
+        <span ref={status} className="flex shrink-0 items-center gap-2 text-[12.5px] font-medium">
           <RecordingMark state={recording.state} />
           <Elapsed since={recording.session.startedAt} />
         </span>

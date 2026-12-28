@@ -3,7 +3,12 @@ import { LiveRecordings, useRecordings } from "@app/features/captions/client";
 import { PocTester, PocViewer } from "@app/features/pocs/client";
 import { AccountChip, AccountDialog, useAccounts } from "@app/features/settings/client";
 import { ErrorBoundary } from "@app/features/shared/client";
-import { LibrarySearch, useLibrary, useLibrarySearchOpen } from "@app/features/sketchbook/client";
+import {
+  LibrarySearch,
+  sessionIcons,
+  useLibrary,
+  useLibrarySearchOpen,
+} from "@app/features/sketchbook/client";
 import { CaptureDialog, noteResults, useNotes } from "@app/features/visual-notes/client";
 import { UpdateBanner } from "@app/features/updates/client";
 import { Toaster } from "@app/ui/components/toast";
@@ -17,12 +22,7 @@ import {
 } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
-import {
-  AudioLinesIcon,
-  FileTextIcon,
-  LayoutDashboardIcon,
-  MicIcon,
-} from "@app/ui/components/icons";
+import { LayoutDashboardIcon, MeetingIcon } from "@app/ui/components/icons";
 
 // The sidebar writes this cookie when it is toggled, so the server can render it the way the user left it.
 const getSidebarOpen = createServerFn({ method: "GET" }).handler(
@@ -43,7 +43,16 @@ export const openNote = (
   pin?: string,
   photo?: string,
   parent?: { occurrenceId: number },
-) => <Link to="/notes/$noteId" params={{ noteId }} search={{ pin, photo, ...parent }} />;
+) =>
+  parent ? (
+    <Link
+      to="/meetings/$meetingId"
+      params={{ meetingId: String(parent.occurrenceId) }}
+      search={{ note: noteId, pin, photo }}
+    />
+  ) : (
+    <Link to="/notes/$noteId" params={{ noteId }} search={{ pin, photo }} />
+  );
 
 function Search() {
   const notes = useNotes(useLibrarySearchOpen());
@@ -62,7 +71,11 @@ function Capture() {
     <CaptureDialog
       account={accounts.data?.current}
       open={(noteId, parent) =>
-        void navigate({ to: "/notes/$noteId", params: { noteId }, search: parent })
+        void navigate({
+          to: "/meetings/$meetingId",
+          params: { meetingId: String(parent.occurrenceId) },
+          search: { note: noteId },
+        })
       }
     />
   );
@@ -87,7 +100,7 @@ function Recent() {
             month: "short",
             day: "numeric",
           }),
-          icon: occurrence.kind === "thought" ? MicIcon : FileTextIcon,
+          icon: sessionIcons[occurrence.kind],
           link: (
             <Link
               key={occurrence.id}
@@ -122,7 +135,7 @@ function AppLayout() {
           link: <Link to="/" activeOptions={{ exact: true }} />,
           active: inWorkspace,
         },
-        { label: "Record a meeting", icon: AudioLinesIcon, link: <Link to="/record" /> },
+        { label: "Record a meeting", icon: MeetingIcon, link: <Link to="/record" /> },
       ]}
       search={<Search />}
       recent={<Recent />}

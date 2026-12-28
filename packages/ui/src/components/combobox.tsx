@@ -15,6 +15,7 @@ import {
 } from "@ui-sdk/react/combobox";
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from "@app/ui/components/icons";
 import { cn } from "@app/ui/lib/utils";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { buttonVariants } from "@app/ui/components/button";
 import { InputGroup, InputGroupAddon } from "@app/ui/components/input-group";
 
@@ -49,29 +50,34 @@ function ComboboxInput({
   );
 }
 
-function ComboboxContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof Content>) {
+function ComboboxContent({
+  className,
+  sideOffset = 6,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Content>, "children"> & { children: ReactNode }) {
   return (
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "floating-surface z-50 w-(--anchor-width) min-w-36 p-1.5 [--list-height:var(--available-height)]",
+        "floating-surface z-50 max-h-[min(18rem,var(--available-height))] w-(--anchor-width) min-w-36 overflow-hidden p-0",
         className,
       )}
       {...props}
-    />
+    >
+      <ScrollArea className="max-h-[inherit]" contentClassName="p-1.5" tabIndex={-1}>
+        {children}
+      </ScrollArea>
+    </Content>
   );
 }
 
 function ComboboxList<T extends string | number>({
-  className,
   items,
   ...props
 }: Omit<ComponentProps<typeof List>, "children"> & { items: readonly ListItem<T>[] }) {
   return (
-    <List
-      className={cn("max-h-[min(18rem,var(--list-height))] overflow-auto", className)}
-      {...props}
-    >
+    <List {...props}>
       {(state) => {
         const visible = new Set(
           state.items.flatMap((item) =>
@@ -98,7 +104,7 @@ function ComboboxList<T extends string | number>({
 function ComboboxEmpty({ className, ...props }: ComponentProps<typeof Empty>) {
   return (
     <Empty
-      className={cn("px-3 py-2 text-center text-sm text-muted-foreground", className)}
+      className={cn("px-3 py-2 text-center text-sm text-muted-foreground empty:hidden", className)}
       {...props}
     />
   );

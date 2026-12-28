@@ -1,6 +1,7 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import {
   createDialogController,
   Dialog,
@@ -17,22 +18,41 @@ import { cn } from "@app/ui/lib/utils";
 function DialogContent({
   className,
   bare = false,
+  scrollable = !bare,
+  contentClassName,
+  children,
   ...props
-}: ComponentProps<typeof Content> & { bare?: boolean }) {
+}: Omit<ComponentProps<typeof Content>, "children"> & {
+  bare?: boolean;
+  scrollable?: boolean;
+  contentClassName?: string;
+  children: ReactNode;
+}) {
   return (
     <>
       <DialogBackdrop className="backdrop-blur-[2px]" />
       <Content
         data-slot={bare ? "fullscreen-dialog" : "dialog-content"}
         className={cn(
-          "fixed z-50",
+          "fixed z-50 overflow-hidden p-0",
           bare
-            ? "m-0 h-auto max-h-none w-auto gap-0 rounded-none border-0 p-0 [scrollbar-gutter:auto]"
-            : "floating-surface inset-auto top-1/2 left-1/2 m-0 grid w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl p-5 sm:p-6",
+            ? "m-0 h-auto max-h-none w-auto gap-0 rounded-none border-0"
+            : "floating-surface inset-auto top-1/2 left-1/2 m-0 grid w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl",
           className,
         )}
         {...props}
-      />
+      >
+        {scrollable ? (
+          <ScrollArea
+            className="max-h-[inherit]"
+            contentClassName={cn("grid grid-cols-1 gap-5 p-5 sm:p-6", contentClassName)}
+          >
+            {children}
+          </ScrollArea>
+        ) : (
+          children
+        )}
+      </Content>
     </>
   );
 }

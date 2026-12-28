@@ -3,7 +3,7 @@ import { Button } from "@app/ui/components/button";
 import { cn, vars } from "@app/ui/lib/utils";
 import { Circle, Line } from "@visx/shape";
 import { Zoom } from "@visx/zoom";
-import { MaximizeIcon, MinusIcon, PlusIcon } from "@app/ui/components/icons";
+import { MaximizeIcon, ZoomInIcon, ZoomOutIcon } from "@app/ui/components/icons";
 import { useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { useSize } from "@app/features/shared/client/use-size";
 import { OUTCOME_LABELS } from "@app/features/shared/flow/flow-model";
@@ -259,7 +259,7 @@ function ForceGraph({
               aria-label="Zoom out"
               onClick={() => zoom.scale({ scaleX: 0.8, scaleY: 0.8 })}
             >
-              <MinusIcon />
+              <ZoomOutIcon />
             </Button>
             <Button
               variant="ghost"
@@ -267,7 +267,7 @@ function ForceGraph({
               aria-label="Zoom in"
               onClick={() => zoom.scale({ scaleX: 1.25, scaleY: 1.25 })}
             >
-              <PlusIcon />
+              <ZoomInIcon />
             </Button>
             <Button variant="ghost" size="sm" onClick={() => zoom.setTransformMatrix(model.fit())}>
               <MaximizeIcon /> Fit

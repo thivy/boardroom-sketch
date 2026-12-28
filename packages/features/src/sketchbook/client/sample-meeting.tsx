@@ -1,6 +1,8 @@
 import { Button } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { cn, vars } from "@app/ui/lib/utils";
-import { RotateCcwIcon } from "@app/ui/components/icons";
+import { MeetingIcon, RotateCcwIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement } from "react";
 import { AppHeader } from "@app/features/app-header";
 import { createStore } from "@app/features/shared/client/create-store";
@@ -103,6 +105,7 @@ export function SampleMeeting({
       SAMPLE_QUOTES.filter((quote) => quote.nodeId === id).map((quote) => `0:${quote.captionId}`),
     );
   const says = SAYS.find((note) => shown.length <= note.until)!.text;
+  const cue = useEntrance("detail");
 
   return (
     <div ref={autoplay} className="flex h-full min-h-0 flex-col">
@@ -120,53 +123,59 @@ export function SampleMeeting({
           <RotateCcwIcon /> Replay
         </Button>
         <LinkButton link={recordLink} size="sm" variant="default">
-          Record a meeting
+          <MeetingIcon /> Record a meeting
         </LinkButton>
       </AppHeader>
       <div className="flex min-h-0 flex-1">
-        <ol className="m-2 w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto rounded-panel bg-shelf p-5 max-md:hidden">
-          {shown.map((line, index) => (
-            <li
-              key={line.key}
-              className={cn(
-                "grid animate-rise grid-cols-[7px_1fr] gap-x-2.5 pb-4 transition-opacity duration-500",
-                lit.size > 0 && !lit.has(line.key) && "opacity-35",
-              )}
-              // The newest line is kept in sight as they arrive.
-              ref={(item) =>
-                playing && index === shown.length - 1
-                  ? item?.scrollIntoView({ block: "nearest" })
-                  : undefined
-              }
-            >
-              <span
-                className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
-                style={vars({ "--speaker": pencilVar(line.colour) })}
-              />
-              <span>
-                <span className="flex justify-between text-[12.5px]">
-                  <b className="font-semibold">{line.speaker.name}</b>
-                  <span className="text-muted-foreground tabular-nums">
-                    {elapsed(line.at - STARTS[0])}
+        <ScrollArea
+          className="m-2 w-[clamp(16rem,21vw,22rem)] shrink-0 rounded-panel bg-shelf max-md:hidden"
+          aria-label="Sample transcript"
+        >
+          <ol className="p-5">
+            {shown.map((line, index) => (
+              <li
+                key={line.key}
+                className={cn(
+                  "grid animate-rise grid-cols-[7px_1fr] gap-x-2.5 pb-4 transition-opacity duration-500",
+                  lit.size > 0 && !lit.has(line.key) && "opacity-35",
+                )}
+                // The newest line is kept in sight as they arrive.
+                ref={(item) =>
+                  playing && index === shown.length - 1
+                    ? item?.scrollIntoView({ block: "nearest" })
+                    : undefined
+                }
+              >
+                <span
+                  className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
+                  style={vars({ "--speaker": pencilVar(line.colour) })}
+                />
+                <span>
+                  <span className="flex justify-between text-[12.5px]">
+                    <b className="font-semibold">{line.speaker.name}</b>
+                    <span className="text-muted-foreground tabular-nums">
+                      {elapsed(line.at - STARTS[0])}
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      playing && index === shown.length - 1 ? "text-base font-medium" : "text-sm",
+                      "block leading-snug",
+                    )}
+                  >
+                    {line.text}
                   </span>
                 </span>
-                <span
-                  className={cn(
-                    playing && index === shown.length - 1 ? "text-base font-medium" : "text-sm",
-                    "block leading-snug",
-                  )}
-                >
-                  {line.text}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </ScrollArea>
         <div className="flex min-w-0 flex-1 flex-col">
           <p
             key={says}
+            ref={cue}
             aria-live="polite"
-            className="mx-5 mt-5 animate-rise rounded-xl bg-shelf px-4 py-3 text-sm font-medium"
+            className="mx-5 mt-5 rounded-xl bg-shelf px-4 py-3 text-sm font-medium"
           >
             {playing ? says : "Select anything to see the words behind it."}
           </p>

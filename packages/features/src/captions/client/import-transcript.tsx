@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@app/ui/components/dialog";
-import { FileTextIcon } from "@app/ui/components/icons";
+import { ImportTranscriptIcon } from "@app/ui/components/icons";
 import { Input } from "@app/ui/components/input";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +64,7 @@ export function ImportTranscript({
         <DialogTrigger
           render={
             <Button variant="outline">
-              <FileTextIcon />
+              <ImportTranscriptIcon />
               Import transcript
             </Button>
           }

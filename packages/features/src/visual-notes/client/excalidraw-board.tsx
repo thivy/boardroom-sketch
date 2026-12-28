@@ -14,9 +14,10 @@ import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/tran
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { toast } from "@app/ui/components/toast";
 import { useMutation } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
 import { imageUrl } from "@app/features/visual-notes/client/notes";
+import { editor } from "@app/features/visual-notes/client/editor-store";
 import { cutout, vectorMark } from "@app/features/visual-notes/client/board-artwork";
 
 export async function prepareBoard(photo: NotePhoto, pins: NotePin[], saved: VisualScene | null) {
@@ -131,8 +132,31 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
   let version: string | undefined;
   let snapshot: (() => string) | undefined;
   let api: ExcalidrawImperativeAPI | undefined;
-  const fit = () =>
-    api?.scrollToContent(undefined, { fitToContent: true, viewportZoomFactor: 0.75 });
+  let frame: number | undefined;
+  let target: string | undefined;
+  function focus(pinId?: string) {
+    target = pinId;
+    if (!api || version === undefined) return;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (!api) return;
+      if (!pinId) {
+        api.scrollToContent(undefined, { fitToContent: true, viewportZoomFactor: 0.75 });
+        return;
+      }
+      const elements = api.getSceneElements();
+      const sticky =
+        elements.find((element) => element.id === `pin-${pinId}`) ??
+        elements.find((element) => element.customData?.pinId === pinId);
+      if (!sticky) {
+        toast("This Post-it is no longer on the board.", {
+          description: "Use Photo to see the original.",
+        });
+        return;
+      }
+      api.scrollToContent(sticky, { fitToViewport: true, viewportZoomFactor: 0.65 });
+    });
+  }
   async function flush() {
     clearTimeout(timer);
     if (!snapshot || saving) return;
@@ -152,14 +176,17 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
     if (dirty) void flush();
   }
   return {
-    mount(element: HTMLDivElement | null) {
+    mount(element: HTMLDivElement | null, pinId?: string) {
       if (!element) return;
+      focus(pinId);
       return () => {
+        if (frame !== undefined) cancelAnimationFrame(frame);
         if (dirty) void flush();
       };
     },
     attach(instance: ExcalidrawImperativeAPI) {
       api = instance;
+      focus(target);
     },
     changed(...[elements, state, files]: Parameters<NonNullable<ExcalidrawProps["onChange"]>>) {
       if (state.isLoading) return;
@@ -173,7 +200,7 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
         serializeAsJSON(drawing, { viewBackgroundColor: background }, images, "local");
       if (version === undefined) {
         version = next;
-        requestAnimationFrame(fit);
+        focus(target);
         return;
       }
       version = next;
@@ -184,7 +211,15 @@ function createWriter(initial: Initial, write: (change: VisualScene) => Promise<
   };
 }
 
-export function ExcalidrawBoard({ url, initial }: { url: string; initial: Initial }) {
+export function ExcalidrawBoard({
+  url,
+  initial,
+  pinId,
+}: {
+  url: string;
+  initial: Initial;
+  pinId?: string;
+}) {
   const { mutateAsync } = useMutation({
     mutationFn: async (change: VisualScene) =>
       (await request<{ revision: number }>(url, jsonRequest("PUT", change))).revision,
@@ -194,9 +229,16 @@ export function ExcalidrawBoard({ url, initial }: { url: string; initial: Initia
     () => createWriter(initial, mutateAsync),
     [initial, mutateAsync],
   );
+  const requestFocus = editor.useStore((state) =>
+    state.boardFocus?.id === pinId ? state.boardFocus : undefined,
+  );
+  const focusTarget = useCallback(
+    (element: HTMLDivElement | null) => mount(element, requestFocus?.id ?? pinId),
+    [mount, requestFocus, pinId],
+  );
   return (
     <div
-      ref={mount}
+      ref={focusTarget}
       className="relative min-h-0 min-w-0 flex-1"
       role="region"
       aria-label="Excalidraw board"

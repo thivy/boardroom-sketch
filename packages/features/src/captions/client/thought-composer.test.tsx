@@ -43,7 +43,7 @@ test("the workspace plus menu offers all capture actions and opens a new thought
   globalThis.AbortController = window.AbortController;
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { WorkspaceCapture } = await import("@app/features/captions/client/empty-item");
+  const { EmptyItem, WorkspaceCapture } = await import("@app/features/captions/client/empty-item");
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const client = new QueryClient();
   const open = mock((_id: number) => {});
@@ -78,8 +78,27 @@ test("the workspace plus menu offers all capture actions and opens a new thought
     ]);
     expect(actions[2].getAttribute("href")).toBe("/record");
     expect(actions[4].getAttribute("href")).toBe("/sample");
+    const icons = new Map(
+      actions.map((item) => [item.textContent.trim(), item.querySelector("svg")?.innerHTML]),
+    );
     await act(async () => actions[3].click());
     expect(open).toHaveBeenCalledWith(recording.session.occurrenceId);
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <EmptyItem id={2} record={<a href="/record" />} />
+        </QueryClientProvider>,
+      ),
+    );
+    const controls = [
+      ...document.querySelectorAll('[aria-label="Start a workspace item"] :is(a,button)'),
+    ];
+    expect(controls).toHaveLength(3);
+    for (const control of controls) {
+      const glyph = control.querySelector('svg[aria-hidden="true"]');
+      expect(glyph).not.toBeNull();
+      expect(glyph?.innerHTML).toBe(icons.get(control.textContent.trim()));
+    }
   } finally {
     fetch.mockRestore();
     await act(() => root.unmount());
@@ -122,7 +141,7 @@ test("dictation shows interim speech, saves finals once and rejects callbacks af
     await act(() => mic().click());
     const input = Recognizer.active;
     expect(box.textContent).not.toContain("Listening");
-    await act(() => {
+    await act(async () => {
       input.onstart();
       input.onresult({ resultIndex: 0, results: [phrase("Monday", false)] });
     });

@@ -6,6 +6,14 @@ export function enterBrowser(): () => void {
     url: "http://localhost",
     pretendToBeVisual: true,
   });
+  // jsdom has no layout engine to deliver ResizeObserver notifications.
+  Object.defineProperty(window, "ResizeObserver", {
+    value: class implements ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  });
   const page = window as unknown as Record<string, unknown>;
   const before = new Map<string, PropertyDescriptor | undefined>();
   const set = (name: string, value: unknown) => {

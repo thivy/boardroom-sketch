@@ -86,10 +86,10 @@ function Group({ id, children }: { id: keyof typeof sections; children: ReactNod
 
 function Example({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div data-example={name} className="panel-surface flex min-w-0 flex-col gap-4 p-5">
+    <Panel data-example={name} className="flex flex-col gap-4 p-5">
       <h3 className="text-sm font-semibold">{name}</h3>
       <div className="grid min-w-0 grid-cols-1 content-start gap-3">{children}</div>
-    </div>
+    </Panel>
   );
 }
 
@@ -421,15 +421,16 @@ function Icons() {
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] gap-2">
         {matches.map(([name, Icon]) => (
-          <li
+          <Panel
+            render={<li />}
             key={name}
-            className="panel-surface grid justify-items-center gap-3 px-2 py-4 text-center"
+            className="grid justify-items-center gap-3 px-2 py-4 text-center"
           >
             <Icon className="size-5" />
             <span className="text-xs text-muted-foreground wrap-anywhere">
               {name.replace(/Icon$/, "")}
             </span>
-          </li>
+          </Panel>
         ))}
       </ul>
       {!matches.length && <p role="status">No matching icons.</p>}

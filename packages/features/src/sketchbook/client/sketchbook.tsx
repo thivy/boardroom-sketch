@@ -1,19 +1,23 @@
 import type { LibraryBatch, LibraryEntry, SketchPage } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Panel, PanelBody } from "@app/ui/components/panel";
+import { MotionCount } from "@app/ui/components/motion";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Skeleton } from "@app/ui/components/skeleton";
 import { cn } from "@app/ui/lib/utils";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
+  type AppIcon,
   ArrowUpRightIcon,
-  AudioLinesIcon,
   CheckCircle2Icon,
   CircleDashedIcon,
-  FileTextIcon,
+  EmptyItemIcon,
   LayoutGridIcon,
+  LibraryIcon,
   ListIcon,
+  MeetingIcon,
   MicIcon,
-  ShapesIcon,
+  PrototypeIcon,
 } from "@app/ui/components/icons";
 import { cloneElement, type ReactElement } from "react";
 import { request } from "@app/features/shared/client/api-request";
@@ -29,6 +33,11 @@ import { PageDrawing } from "@app/features/sketchbook/client/page-drawing";
 import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 
 export type OpenMeeting = (occurrenceId: number) => ReactElement<Record<string, unknown>>;
+export const sessionIcons: Record<LibraryEntry["occurrence"]["kind"], AppIcon> = {
+  meeting: MeetingIcon,
+  thought: MicIcon,
+  empty: EmptyItemIcon,
+};
 const book = createStore({ layout: "grid", filter: "all" });
 
 export function useLibrary(scope: "recent" | "connections" = "recent") {
@@ -65,15 +74,13 @@ function Status({ page }: { page: SketchPage }) {
 /** The preview is built only from the saved page, not a second transcript request. */
 function Preview({ page }: { page: SketchPage }) {
   const { occurrence, topics, decisions, summary } = page;
-  const Icon =
-    occurrence.kind === "empty"
-      ? FileTextIcon
-      : occurrence.kind === "thought"
-        ? MicIcon
-        : AudioLinesIcon;
+  const Icon = sessionIcons[occurrence.kind];
   return (
-    <div className="panel-surface relative h-40 overflow-hidden transition-colors group-hover/page:bg-selected">
-      <div className="grid h-full content-center gap-2 px-5 py-4">
+    <Panel
+      render={<div />}
+      className="relative h-40 overflow-hidden transition-colors group-hover/page:bg-selected"
+    >
+      <PanelBody className="h-full content-center gap-2 py-4">
         {page.strokes.length > 0 ? (
           <PageDrawing page={page} className="h-28 w-full" />
         ) : summary || decisions.length ? (
@@ -99,14 +106,14 @@ function Preview({ page }: { page: SketchPage }) {
             {topics.join("   ·   ")}
           </p>
         )}
-      </div>
+      </PanelBody>
       {page.pocs > 0 && (
         <span className="floating-surface absolute end-2 bottom-2 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium">
-          <ShapesIcon className="size-3" />
+          <PrototypeIcon className="size-3.5" />
           {plural(page.pocs, "prototype")}
         </span>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -121,7 +128,7 @@ function PageCard({
 }) {
   const { occurrence, inSeries } = page;
   const live = occurrence.endedAt === null;
-  const Icon = occurrence.kind === "thought" ? MicIcon : FileTextIcon;
+  const Icon = sessionIcons[occurrence.kind];
   return cloneElement(
     openMeeting(occurrence.id),
     {
@@ -185,7 +192,7 @@ function PageCard({
         <>
           {page.pocs > 0 && (
             <span className="hidden items-center gap-1.5 text-xs text-muted-foreground @2xl/library:flex">
-              <ShapesIcon className="size-3.5" />
+              <PrototypeIcon className="size-3.5" />
               {plural(page.pocs, "prototype")}
             </span>
           )}
@@ -209,6 +216,8 @@ const choices = [
 export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
   const layout = book.useStore((state) => state.layout);
   const filter = book.useStore((state) => state.filter);
+  const EmptyIcon =
+    filter === "meeting" || filter === "thought" ? sessionIcons[filter] : LibraryIcon;
   const library = useInfiniteQuery({
     queryKey: ["library", "pages", layout, filter],
     initialPageParam: null as LibraryBatch["next"],
@@ -263,7 +272,7 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
           Sessions
           {(!!pages.length || filter !== "all") && (
             <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-              {total}
+              <MotionCount value={total} />
             </span>
           )}
         </h2>
@@ -304,7 +313,7 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
             className="mb-3 grid size-14 place-items-center rounded-2xl bg-secondary text-muted-foreground"
             aria-hidden="true"
           >
-            <AudioLinesIcon className="size-6" />
+            <EmptyIcon className="size-6" />
           </span>
           <h3 className="text-lg font-semibold tracking-tight">
             {filter === "all"
@@ -321,15 +330,15 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
       {[...groups].map(([name, items]) => (
         <section key={name} aria-label={name || "Saved sessions"} className="grid min-w-0 gap-3">
           {name && <h3 className="section-label">{name}</h3>}
-          <ul
-            className={
-              layout === "list"
-                ? "panel-surface grid gap-1 p-1.5"
-                : "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
-            }
-          >
-            {items.map((page) => card(page, layout === "list"))}
-          </ul>
+          {layout === "list" ? (
+            <Panel render={<ul />} className="grid gap-1 p-1.5">
+              {items.map((page) => card(page, true))}
+            </Panel>
+          ) : (
+            <ul className="grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]">
+              {items.map((page) => card(page, false))}
+            </ul>
+          )}
         </section>
       ))}
       {library.hasNextPage && (

@@ -10,6 +10,7 @@ import {
   type VisualNote,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Input } from "@app/ui/components/input";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cloneElement, type ReactElement } from "react";
@@ -326,7 +327,11 @@ export function Connections({
             {error.message}
           </p>
         )}
-        <div className="grid max-h-52 gap-1 overflow-y-auto">
+        <ScrollArea
+          className="max-h-52"
+          contentClassName="grid gap-1"
+          aria-label="Matching connections"
+        >
           {matches.slice(0, 50).map((item) => (
             <Button
               key={targetKey(item.target)}
@@ -351,7 +356,7 @@ export function Connections({
           {matches.length > 50 && (
             <p className="text-xs">Showing 50 matches. Type to narrow the list.</p>
           )}
-        </div>
+        </ScrollArea>
       </div>
       {pin && (
         <>

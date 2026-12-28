@@ -1,13 +1,27 @@
+import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import type { ComponentProps } from "react";
 import { cn } from "@app/ui/lib/utils";
 
-export function Panel({ className, ...props }: ComponentProps<"section">) {
-  return (
-    <section
-      data-slot="panel"
-      className={cn("panel-surface min-w-0 text-sm", className)}
-      {...props}
-    />
+const surfaces = {
+  raised: "panel-surface",
+  shelf: "rounded-panel bg-shelf",
+  sticky: "sticky-surface",
+};
+
+export function Panel({
+  className,
+  render,
+  variant = "raised",
+  ...props
+}: ComponentProps<"section"> & { render?: RenderProp; variant?: keyof typeof surfaces }) {
+  return renderElement(
+    "section",
+    {
+      "data-slot": "panel",
+      className: cn("min-w-0 text-sm", surfaces[variant], className),
+      ...props,
+    },
+    render,
   );
 }
 

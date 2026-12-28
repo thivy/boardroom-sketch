@@ -2,6 +2,8 @@ import type { KnownSpeaker, OpenAction } from "@app/contracts";
 import { Avatar } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
+import { useEntrance } from "@app/ui/components/motion";
+import { Panel, PanelBody, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { toast } from "@app/ui/components/toast";
 import { cn } from "@app/ui/lib/utils";
@@ -28,33 +30,35 @@ function WhoAreYou({
   onMe: (key: string) => void;
 }) {
   return (
-    <section className="panel-surface mx-auto mt-[5vh] grid w-full max-w-xl gap-4 p-6 sm:p-8">
-      <h2 className="text-xl font-semibold tracking-tight">Which speaker are you?</h2>
-      <p className="text-sm text-muted-foreground">
-        Select your name to see your action items. You can change it later.
-      </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {speakers.map((speaker) => (
-          <li key={speaker.key}>
-            <Button
-              size="auto"
-              className="h-14 w-full justify-start gap-3 px-3"
-              variant={speaker.key === me ? "default" : "outline"}
-              onClick={() => {
-                actionsView.set({ choosing: false });
-                onMe(speaker.key);
-              }}
-            >
-              <Avatar
-                initials={initials(speaker.name)}
-                className="size-8 bg-well text-foreground"
-              />
-              <span className="truncate">{speaker.name}</span>
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Panel className="mx-auto mt-[5vh] w-full max-w-xl">
+      <PanelBody className="p-6 sm:p-8">
+        <PanelTitle className="text-xl">Which speaker are you?</PanelTitle>
+        <p className="text-sm text-muted-foreground">
+          Select your name to see your action items. You can change it later.
+        </p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {speakers.map((speaker) => (
+            <li key={speaker.key}>
+              <Button
+                size="auto"
+                className="h-14 w-full justify-start gap-3 px-3"
+                variant={speaker.key === me ? "default" : "outline"}
+                onClick={() => {
+                  actionsView.set({ choosing: false });
+                  onMe(speaker.key);
+                }}
+              >
+                <Avatar
+                  initials={initials(speaker.name)}
+                  className="size-8 bg-well text-foreground"
+                />
+                <span className="truncate">{speaker.name}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -113,6 +117,7 @@ export function ActionsPage({
       ? all
       : all.filter((action) => action.owners.some((owner) => ownerKey(owner) === me));
   const meetings = [...Map.groupBy(shown, (action) => action.occurrenceId).values()];
+  const summary = useEntrance("detail", whose);
 
   return (
     <div className="grid gap-6">
@@ -140,7 +145,7 @@ export function ActionsPage({
         <>
           {list.data && (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-base font-medium tracking-tight">
+              <p ref={summary} className="text-base font-medium tracking-tight">
                 {shown.length === 0
                   ? whose === "mine"
                     ? "Nothing is waiting for you"
@@ -160,13 +165,15 @@ export function ActionsPage({
             </div>
           )}
           {meetings.map((group) => (
-            <section key={group[0].occurrenceId} className="panel-surface overflow-hidden">
-              <h2 className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-2 text-sm font-semibold">
-                {group[0].occurrenceTitle}
+            <Panel key={group[0].occurrenceId} className="overflow-hidden">
+              <PanelHeader className="flex-wrap gap-2 pb-2">
+                <PanelTitle className="text-sm tracking-normal">
+                  {group[0].occurrenceTitle}
+                </PanelTitle>
                 <span className="text-xs font-normal text-muted-foreground">
                   {friendlyDay(group[0].startedAt)}
                 </span>
-              </h2>
+              </PanelHeader>
               <ul className="grid gap-1 px-2 pb-2">
                 {group.map((action) => (
                   <li
@@ -215,7 +222,7 @@ export function ActionsPage({
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ))}
         </>
       )}

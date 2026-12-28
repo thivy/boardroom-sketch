@@ -5,6 +5,36 @@ import { goToLine, returnToNotes } from "@app/features/shared/client/meeting-foc
 import { enterBrowser } from "@app/features/shared/client/test-browser";
 import type { MeetingScreenProps } from "@app/features/meeting/client/meeting-screen";
 
+test("Brief keeps a saved summary above arriving outcomes and shows speaker names on demand", async () => {
+  const { box, show, occurrence, captions, close } = await setup();
+  const saved = {
+    occurrence: {
+      ...occurrence,
+      kind: "meeting" as const,
+      endedAt: 1000,
+      speakers: [{ key: "s", name: "Taylor", lines: 1 }],
+    },
+    recording: undefined,
+    captions,
+    summary: "Run a small pilot.",
+  };
+  try {
+    await show(saved);
+    expect(box.querySelector("article")?.textContent).toContain(saved.summary);
+    await show({ ...saved, hasBrief: true, outcomes: "Invite testers" });
+    const brief = box.querySelector("article")!;
+    expect(brief.textContent).toMatch(/Run a small pilot\.Invite testers/);
+    expect(brief.textContent).not.toContain("Taylor");
+    const trigger = [...brief.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("1 speaker"),
+    )!;
+    await act(async () => trigger.click());
+    expect(document.body.textContent).toContain("Taylor");
+  } finally {
+    await close();
+  }
+});
+
 async function setup() {
   const leave = enterBrowser();
   const controller = globalThis.AbortController;
@@ -14,7 +44,6 @@ async function setup() {
   });
   const { createRoot } = await import("react-dom/client");
   const { createAgent } = await import("@ui-sdk/react/agent");
-  const { Button } = await import("@app/ui/components/button");
   const { MeetingScreen } = await import("@app/features/meeting/client/meeting-screen");
   const agent = createAgent();
   const client = new QueryClient();
@@ -76,7 +105,7 @@ async function setup() {
     transcript: null,
     drawing: "Drawing",
     agentModels: <div data-editor="">Model choices</div>,
-    visualNotes: (onClose) => <Button onClick={onClose}>Close visual notes</Button>,
+    visualNotes: "Board gallery",
     waiting: null,
     outcomes: null,
     hasBrief: false,
@@ -88,7 +117,7 @@ async function setup() {
     onReconnect: empty,
   };
   const show = (changes: Partial<MeetingScreenProps>) =>
-    act(() =>
+    act(async () =>
       root.render(
         <QueryClientProvider client={client}>
           <MeetingScreen {...props} {...changes} />
@@ -251,7 +280,7 @@ test("Agent models opens beside the map and retains drafts across closing and sw
   try {
     await show({ captions });
     expect(box.querySelector("[data-editor]")).toBeNull();
-    await act(() => models().click());
+    await act(async () => models().click());
     const editor = box.querySelector('aside[aria-label="Agent models"] [data-editor]')!;
     expect(editor).not.toBeNull();
     expect(box.textContent).toContain("Drawing");
@@ -281,7 +310,7 @@ test("a failed visual view and model panel can each close without losing the mee
   const log = spyOn(console, "error").mockImplementation(() => {});
   try {
     returnToNotes(occurrence.id);
-    await show({ captions, visualNotes: Broken, agentModels: <Broken /> });
+    await show({ captions, visualNotes: <Broken />, agentModels: <Broken /> });
     const alert = box.querySelector('[role="alert"]')!;
     expect(alert.textContent).toContain("Visual notes unavailable");
     await act(() => alert.querySelectorAll("button")[1].click());
@@ -299,22 +328,33 @@ test("a failed visual view and model panel can each close without losing the mee
   }
 });
 
-test("returning from a note opens the main visual view and closing restores the prior view", async () => {
-  const { box, show, captions, occurrence, close } = await setup();
+test("a linked note opens inside the meeting and Map leaves the editor", async () => {
+  const { box, show, captions, agent, close } = await setup();
   try {
-    returnToNotes(occurrence.id);
-    await show({ captions });
+    let left = false;
+    await show({
+      captions,
+      hasBrief: true,
+      visualNotes: "Board editor",
+      leaveNote: () => {
+        left = true;
+      },
+    });
     const notes = box.querySelector('section[aria-label="Visual notes"]')!;
-    expect(notes.textContent).toContain("Close visual notes");
+    expect(notes.textContent).toContain("Board editor");
+    expect(box.textContent).toContain("Recording controls");
     expect(box.querySelector('[aria-label="What was said"]')).toBeNull();
     expect(box.querySelector('[title="Hide what was said"]')).toBeNull();
     expect(box.textContent).not.toContain("Drawing");
     expect(box.querySelector('aside[aria-label="Details"]')).toBeNull();
-    await act(() =>
-      [...notes.querySelectorAll("button")]
-        .find((b) => b.textContent === "Close visual notes")!
-        .click(),
-    );
+    await act(async () => {
+      const result = await agent.act({
+        steps: [{ ref: "Thought view", action: "setValue", args: ["map"] }],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    expect(left).toBe(true);
+    await show({ captions, hasBrief: true });
     expect(box.textContent).toContain("Drawing");
   } finally {
     await close();
@@ -326,7 +366,7 @@ test("requesting a source line from Brief reveals the Map transcript", async () 
   try {
     await show({ captions, hasBrief: true, transcript: "Source line" });
     expect(box.textContent).not.toContain("Source line");
-    await act(() => goToLine("1:line"));
+    await act(async () => goToLine("1:line"));
     expect(box.textContent).toContain("Source line");
     expect(box.textContent).toContain("Drawing");
   } finally {
@@ -346,7 +386,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
       });
       expect(result.ok, result.error?.message).toBe(true);
     });
-    expect(box.textContent).toContain("Close visual notes");
+    expect(box.textContent).toContain("Board gallery");
     expect(box.querySelector("form")).toBe(composer);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => {
@@ -356,7 +396,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
       expect(result.ok, result.error?.message).toBe(true);
     });
     expect(brief()?.textContent).toContain("Speak or type");
-    expect(box.textContent).not.toContain("Close visual notes");
+    expect(box.textContent).not.toContain("Board gallery");
     await show({ captions });
     expect(brief()?.textContent).toContain("Try guest checkout");
     expect(box.querySelector("form")).toBe(composer);
@@ -376,7 +416,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
     const menu = box.querySelector<HTMLButtonElement>(
       'button[aria-label="More about this meeting"]',
     )!;
-    await act(() => menu.click());
+    await act(async () => menu.click());
     expect(document.body.textContent).toContain("Delete this meeting");
     expect(document.body.textContent).not.toContain("Confidential");
     await act(() => menu.click());
@@ -394,7 +434,7 @@ test("Think aloud keeps Brief available during capture and after saving without 
       });
       expect(result.ok, result.error?.message).toBe(true);
     });
-    expect(box.textContent).toContain("Close visual notes");
+    expect(box.textContent).toContain("Board gallery");
     expect(box.textContent).not.toContain("Drawing");
   } finally {
     await close();

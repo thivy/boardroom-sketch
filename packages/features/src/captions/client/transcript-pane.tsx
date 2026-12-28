@@ -6,6 +6,7 @@ import {
   type Outcome,
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { cn, vars } from "@app/ui/lib/utils";
 import { ArrowDownIcon } from "@app/ui/components/icons";
 import { createContext, memo, useContext, useMemo, useRef } from "react";
@@ -321,13 +322,14 @@ export function TranscriptPane({
 
   return (
     <div className="relative flex h-full min-h-0">
-      <div
+      <ScrollArea
         ref={scroller}
         tabIndex={0}
         role="log"
         aria-label="Transcript"
         aria-live={live && mode === "off" ? "polite" : "off"}
-        className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 outline-none"
+        className="flex-1"
+        contentClassName="px-5 pt-3 pb-8"
         onScroll={(event) => {
           if (!live || mode !== "off") return;
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
@@ -387,7 +389,7 @@ export function TranscriptPane({
         {live && mode === "off" && <Quiet since={captions.at(-1)!.at} />}
         {/* A new function on every render, so React calls it again and the view stays with each new line. */}
         <div ref={(end) => (pinned ? end?.scrollIntoView({ block: "end" }) : undefined)} />
-      </div>
+      </ScrollArea>
 
       {turns.length > 0 && mode !== "drift" && (
         <Minimap

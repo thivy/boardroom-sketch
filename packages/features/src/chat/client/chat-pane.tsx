@@ -1,8 +1,11 @@
 import { Button } from "@app/ui/components/button";
+import { InputGroup } from "@app/ui/components/input-group";
+import { useEntrance } from "@app/ui/components/motion";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpIcon, PlusIcon, SquareIcon, XIcon } from "@app/ui/components/icons";
+import { ArrowUpIcon, NewChatIcon, StopIcon, XIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { askForAccount } from "@app/features/shared/client/account-need";
 import { ApiError, request } from "@app/features/shared/client/api-request";
@@ -40,6 +43,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
   const asking = useChatStore((state) =>
     state.asking?.occurrenceId === occurrenceId ? state.asking : undefined,
   );
+  const question = useEntrance("detail");
   const chat = useQuery({
     queryKey: chatKeyOf(occurrenceId),
     queryFn: () => request<ChatView>(`/api/chat?occurrence=${occurrenceId}`),
@@ -61,10 +65,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
   };
 
   return (
-    <section
-      aria-label="Ask about this meeting"
-      className="flex h-full min-h-0 animate-slide-in flex-col"
-    >
+    <section aria-label="Ask about this meeting" className="flex h-full min-h-0 flex-col">
       <header className="flex items-center gap-1 px-5 pt-5 pb-2">
         <h2 className="mr-auto text-lg font-semibold tracking-tight">Ask about it</h2>
         {!empty && (
@@ -73,7 +74,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             size="sm"
             onClick={() => void startAgain(queryClient, occurrenceId)}
           >
-            <PlusIcon /> New chat
+            <NewChatIcon /> New chat
           </Button>
         )}
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
@@ -81,7 +82,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
+      <ScrollArea className="flex-1" contentClassName="px-5 py-3" aria-label="Messages">
         {needsAccount ? (
           <div className="grid justify-items-start gap-3 text-sm">
             <p className="text-muted-foreground">
@@ -121,7 +122,9 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             {asking && (
               <>
                 <Message mine>
-                  <Prose text={asking.question} />
+                  <div ref={question}>
+                    <Prose text={asking.question} />
+                  </div>
                 </Message>
                 <Message mine={false}>
                   {asking.answer && <Prose text={asking.answer} />}
@@ -148,7 +151,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
         )}
         {/* A new function on every render, so the view follows the answer as it grows. */}
         <div ref={(end) => (asking ? end?.scrollIntoView({ block: "end" }) : undefined)} />
-      </div>
+      </ScrollArea>
 
       {changed && !busy && (
         <div className="grid gap-2 px-3 text-sm">
@@ -175,8 +178,10 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
           </Button>
         </div>
       )}
-      <form
-        className="field-surface m-4 flex items-end gap-2 rounded-2xl p-2.5 pl-4"
+      <InputGroup
+        render={<form />}
+        aria-label="Ask a question"
+        className="m-4 w-auto items-end gap-2 rounded-2xl p-2.5 pl-4"
         onSubmit={(event) => {
           event.preventDefault();
           send(draft);
@@ -204,7 +209,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             aria-label="Stop"
             onClick={stopChat}
           >
-            <SquareIcon />
+            <StopIcon />
           </Button>
         ) : (
           <Button
@@ -216,7 +221,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             <ArrowUpIcon />
           </Button>
         )}
-      </form>
+      </InputGroup>
     </section>
   );
 }

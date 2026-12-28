@@ -11,6 +11,7 @@ import {
 } from "@ui-sdk/react/select";
 import { cn } from "@app/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "@app/ui/components/icons";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 
 function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigger>, "children">) {
   return (
@@ -27,16 +28,25 @@ function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigg
   );
 }
 
-function SelectContent({ className, sideOffset = 4, ...props }: ComponentProps<typeof Content>) {
+function SelectContent({
+  className,
+  sideOffset = 4,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Content>, "children"> & { children: ReactNode }) {
   return (
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "floating-surface pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) overflow-auto p-1.5",
+        "floating-surface pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) overflow-hidden p-0",
         className,
       )}
       {...props}
-    />
+    >
+      <ScrollArea className="max-h-[inherit]" contentClassName="p-1.5" tabIndex={-1}>
+        {children}
+      </ScrollArea>
+    </Content>
   );
 }
 

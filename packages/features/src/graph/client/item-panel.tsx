@@ -329,7 +329,7 @@ export function ItemPanel({
   return (
     <section
       aria-label={node.title}
-      className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
+      className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5"
     >
       <header className="grid gap-3 pb-1">
         <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">

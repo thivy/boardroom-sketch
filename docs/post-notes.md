@@ -46,7 +46,8 @@ gain a clickable demo linked back to that Post-it. A demo does not mean the grou
   Keep the original intact when rotating, cropping or adjusting a selection.
 - **Find it again.** Browse photo previews in the session where they belong. Global search
   covers titles, tags, captions and pin text. Group matches by capture; selecting a match opens
-  the right photo and highlights the wording or region.
+  the board inside its meeting or thought. Selecting a Post-it zooms to its current position in
+  Excalidraw. Switch to **Photo** for the original region. Use **Back to Visual notes** for the gallery.
 
 ## Reading a board
 
@@ -59,7 +60,7 @@ Full-photo analysis may identify a detailed illustration to preserve as a movabl
 The browser crops it locally and embeds it when saving the scene. Masked and cropped reads
 only add text and vectors from the approved preview, never cutouts from the original.
 
-**Board** opens Excalidraw with the detected papers as movable shapes with bound labels and
+In the note header, **Board** opens Excalidraw with the detected papers as movable shapes with bound labels and
 connectors. The initial drawing uses their relative positions, sizes, tilt and colours. Use
 **Photo** to inspect the original and **Notes** to correct the extracted evidence.
 Changes in Excalidraw do not change pins.

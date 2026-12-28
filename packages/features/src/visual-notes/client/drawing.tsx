@@ -3,7 +3,15 @@ import { Button } from "@app/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "@app/features/shared/client/api-request";
 
-export function Drawing({ photo, pins }: { photo: NotePhoto; pins: NotePin[] }) {
+export function Drawing({
+  photo,
+  pins,
+  pinId,
+}: {
+  photo: NotePhoto;
+  pins: NotePin[];
+  pinId?: string;
+}) {
   const url = `/api/visual-notes/scene?photo=${encodeURIComponent(photo.id)}`;
   const scene = useQuery({
     queryKey: [
@@ -42,5 +50,5 @@ export function Drawing({ photo, pins }: { photo: NotePhoto; pins: NotePin[] }) 
       </p>
     );
   const { Board, initial } = scene.data;
-  return <Board url={url} initial={initial} />;
+  return <Board url={url} initial={initial} pinId={pinId} />;
 }

@@ -10,8 +10,9 @@ import {
 } from "@app/contracts";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
+import { useEntrance } from "@app/ui/components/motion";
 import { cn, vars } from "@app/ui/lib/utils";
-import { SpeechIcon, WaypointsIcon } from "@app/ui/components/icons";
+import { FlowIcon, GraphIcon } from "@app/ui/components/icons";
 import { useMemo, type ReactElement, type ReactNode } from "react";
 import { useRecently } from "@app/features/shared/client/clock-store";
 import { createStore } from "@app/features/shared/client/create-store";
@@ -130,7 +131,7 @@ function EchoLine({
             </button>
           }
         />
-        <PopoverContent className="grid gap-3">
+        <PopoverContent>
           <PopoverTitle className="text-[13px] font-semibold">
             Earlier, about {topic.title}
           </PopoverTitle>
@@ -226,7 +227,7 @@ function ThemeSwitch({ themes, shown }: { themes: readonly Theme[]; shown: Reado
           </button>
         }
       />
-      <PopoverContent align="end" className="grid w-88 gap-4">
+      <PopoverContent align="end" className="w-88" contentClassName="gap-4">
         <PopoverTitle className="text-[13px] font-semibold">
           What these meetings keep coming back to
         </PopoverTitle>
@@ -296,6 +297,7 @@ export function FlowView({
   grows = false,
 }: FlowViewProps) {
   const look = view.useStore((state) => state.look);
+  const drawing = useEntrance("fade", look);
   const byTheme = view.useStore((state) => state.byTheme);
   const expanded = view.useStore((state) => state.expanded);
   const tall = view.useStore((state) => state.tall);
@@ -409,8 +411,9 @@ export function FlowView({
 
   return (
     <section
+      ref={drawing}
       aria-label="Flow"
-      className={cn("relative flex flex-col", !grows && "h-full min-h-0 overflow-y-auto")}
+      className={cn("relative flex flex-col", !grows && "h-full min-h-0")}
     >
       {notes && (
         <div className="flex shrink-0 justify-center p-3 empty:hidden">
@@ -430,14 +433,14 @@ export function FlowView({
             onValueChange={(next) => view.set({ look: next as "flow" | "graph" })}
           >
             <SegmentedControlItem value="flow" title="Who said what, and where it landed">
-              <SpeechIcon /> Flow
+              <FlowIcon /> Flow
             </SegmentedControlItem>
             <SegmentedControlItem
               value="graph"
               title="What supports, blocks or answers what"
               disabled={!graph || graph.nodes.length === 0}
             >
-              <WaypointsIcon /> Graph
+              <GraphIcon /> Graph
             </SegmentedControlItem>
           </SegmentedControl>
         </div>

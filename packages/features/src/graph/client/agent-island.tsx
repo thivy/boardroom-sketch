@@ -2,6 +2,7 @@
 
 import { AGENT_ROLES, type BoardActivity, type BoardRole } from "@app/contracts";
 import { ChevronDownIcon } from "@app/ui/components/icons";
+import { MotionCount } from "@app/ui/components/motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@app/ui/components/popover";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { graphKey } from "@app/features/graph/client/use-graph";
@@ -73,10 +74,10 @@ export function AgentIsland({
         <span className="truncate">
           {active.length === 1 ? names[active[0]] : "Agent activity"}
         </span>
-        {total}
+        <MotionCount value={total} />
         <ChevronDownIcon className="size-4" />
       </PopoverTrigger>
-      <PopoverContent aria-label="Active agents" className="w-56 p-3">
+      <PopoverContent aria-label="Active agents" className="w-56" contentClassName="p-3">
         <ul className="grid gap-2 text-sm">
           {active.map((role) => (
             <li key={role} className="flex items-center justify-between gap-3">

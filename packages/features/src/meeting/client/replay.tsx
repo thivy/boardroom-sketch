@@ -1,7 +1,7 @@
 import { vars } from "@app/ui/lib/utils";
 import type { OccurrenceCaption } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
-import { PauseIcon, PlayIcon, RewindIcon, SquareIcon } from "@app/ui/components/icons";
+import { PauseIcon, PlayIcon, RewindIcon, StopIcon } from "@app/ui/components/icons";
 import { useMemo } from "react";
 import { clockTime } from "@app/features/shared/client/format";
 import {
@@ -147,7 +147,7 @@ export function ReplayButton({
           title="Stop playback"
           onClick={stopPlayback}
         >
-          <SquareIcon />
+          <StopIcon />
         </Button>
       )}
     </>

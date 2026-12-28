@@ -12,7 +12,7 @@ test("collapsing the sidebar keeps the toolbar and page together and removes hid
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   try {
-    await act(() =>
+    await act(async () =>
       root.render(
         <AppShell
           home={<a href="/" />}

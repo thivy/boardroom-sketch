@@ -22,6 +22,7 @@
     "@ui-sdk/react": "^0.1.0-beta.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "motion": "^15.0.3",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.5",
     "zustand": "^5.1.0"

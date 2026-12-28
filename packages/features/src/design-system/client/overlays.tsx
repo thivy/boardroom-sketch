@@ -116,7 +116,7 @@ export function overlayExamples() {
     Popover: (
       <Popover>
         <PopoverTrigger className={trigger}>Show details</PopoverTrigger>
-        <PopoverContent className="grid gap-3">
+        <PopoverContent>
           <PopoverTitle>Next session</PopoverTitle>
           <PopoverDescription>Thursday at 10:00 AM, in the Atrium.</PopoverDescription>
           <PopoverClose className={buttonVariants({ className: "justify-self-end" })}>

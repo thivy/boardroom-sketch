@@ -45,7 +45,7 @@ export function ThemeReview({ occurrenceId }: { occurrenceId: number }) {
           </Button>
         }
       />
-      <DialogContent className="grid-cols-1 gap-4 text-sm">
+      <DialogContent className="text-sm" contentClassName="gap-4">
         <DialogTitle>Review themes again</DialogTitle>
         <p>
           Find themes will read the dated topics from this series using your current Copilot account

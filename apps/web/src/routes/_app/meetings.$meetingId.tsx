@@ -23,14 +23,35 @@ import {
   WhatMattersMost,
 } from "@app/features/graph/client";
 import { MeetingScreen } from "@app/features/meeting/client";
-import { MeetingPocs, PocMark, PocOffer, PocShelf, usePocs } from "@app/features/pocs/client";
+import {
+  MeetingPocs,
+  openPoc,
+  PocMark,
+  PocOffer,
+  PocShelf,
+  usePocs,
+} from "@app/features/pocs/client";
 import { AgentModels, useAccounts, usePreferences } from "@app/features/settings/client";
-import { ErrorBoundary, clearFocus, focusNode, useMeetingFocus } from "@app/features/shared/client";
-import { SessionNotes, backlinks, useNotes } from "@app/features/visual-notes/client";
+import {
+  ErrorBoundary,
+  clearFocus,
+  focusNode,
+  returnToNotes,
+  useMeetingFocus,
+} from "@app/features/shared/client";
+import { useLibrary } from "@app/features/sketchbook/client";
+import { SessionNotes, NotePage, backlinks, useNotes } from "@app/features/visual-notes/client";
 import { openNote } from "@app/web/routes/_app";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_app/meetings/$meetingId")({ component: MeetingRoute });
+export const Route = createFileRoute("/_app/meetings/$meetingId")({
+  validateSearch: (search): { note?: string; pin?: string; photo?: string } => ({
+    note: typeof search.note === "string" ? search.note : undefined,
+    pin: typeof search.pin === "string" ? search.pin : undefined,
+    photo: typeof search.photo === "string" ? search.photo : undefined,
+  }),
+  component: MeetingRoute,
+});
 
 const openMeeting = (id: number) => (
   <Link to="/meetings/$meetingId" params={{ meetingId: String(id) }} />
@@ -41,9 +62,33 @@ function MeetingRoute() {
   return <Meeting key={meetingId} id={Number(meetingId)} />;
 }
 
+function InlineNote({ id, note }: { id: number; note: string }) {
+  const { pin, photo } = Route.useSearch();
+  const library = useLibrary("connections");
+  const navigate = Route.useNavigate();
+  return (
+    <NotePage
+      key={`${note}:${pin}:${photo}`}
+      id={note}
+      initialPin={pin}
+      initialPhoto={photo}
+      pages={library.data ?? []}
+      openMeeting={openMeeting}
+      openNote={openNote}
+      openPoc={openPoc}
+      from={id}
+      home={() => {
+        returnToNotes(id);
+        void navigate({ search: {}, replace: true });
+      }}
+    />
+  );
+}
+
 /** One meeting's page. The transcript, graph, chat and prototypes are separate features that meet here. */
 function Meeting({ id }: { id: number }) {
   const notes = useNotes();
+  const { note } = Route.useSearch();
   const openHere = (noteId: string, pin?: string, photo?: string) =>
     openNote(noteId, pin, photo, { occurrenceId: id });
   const navigate = useNavigate();
@@ -155,11 +200,9 @@ function Meeting({ id }: { id: number }) {
       }
       outcomes={
         <>
-          {thought && !recorded && <WhatMattersMost occurrenceId={id} nodes={nodes} />}
           <Outcomes
             occurrenceId={id}
             nodes={nodes}
-            summary={recorded ? null : (graph.data?.version?.summary ?? null)}
             speakers={speakers}
             onSelect={focusNode}
             beside={
@@ -168,6 +211,7 @@ function Meeting({ id }: { id: number }) {
               </ErrorBoundary>
             }
           />
+          {thought && !recorded && <WhatMattersMost occurrenceId={id} nodes={nodes} />}
         </>
       }
       item={
@@ -185,16 +229,30 @@ function Meeting({ id }: { id: number }) {
           />
         ) : null
       }
-      visualNotes={(onClose) =>
-        occurrence && (
-          <SessionNotes
-            notes={notes.data ?? []}
-            error={notes.error?.message}
-            occurrenceId={id}
-            title={occurrence.title}
-            open={openHere}
-            onClose={onClose}
-          />
+      leaveNote={
+        note
+          ? () =>
+              void navigate({
+                to: "/meetings/$meetingId",
+                params: { meetingId: String(id) },
+                search: {},
+                replace: true,
+              })
+          : undefined
+      }
+      visualNotes={
+        note ? (
+          <InlineNote id={id} note={note} />
+        ) : (
+          occurrence && (
+            <SessionNotes
+              notes={notes.data ?? []}
+              error={notes.error?.message}
+              occurrenceId={id}
+              title={occurrence.title}
+              open={openHere}
+            />
+          )
         )
       }
       panels={{

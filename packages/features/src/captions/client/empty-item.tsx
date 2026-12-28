@@ -1,5 +1,7 @@
 import type { Occurrence } from "@app/contracts";
 import { Button, buttonVariants } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { createDialogController } from "@app/ui/components/dialog";
 import {
   DropdownMenu,
@@ -8,12 +10,13 @@ import {
   DropdownMenuTrigger,
 } from "@app/ui/components/dropdown-menu";
 import {
-  FileTextIcon,
+  ImportTranscriptIcon,
   LoaderCircleIcon,
+  MeetingIcon,
   MicIcon,
+  NewItemIcon,
   PlayIcon,
   PlusIcon,
-  VideoIcon,
 } from "@app/ui/components/icons";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -69,13 +72,13 @@ export function WorkspaceCapture({
           className="w-56 [&_svg]:size-4 [&_svg]:text-muted-foreground"
         >
           <DropdownMenuItem onSelect={() => create.mutate()}>
-            <PlusIcon /> New item
+            <NewItemIcon /> New item
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => transcript.open()}>
-            <FileTextIcon /> Import transcript
+            <ImportTranscriptIcon /> Import transcript
           </DropdownMenuItem>
           <DropdownMenuItem render={record}>
-            <VideoIcon /> Record a meeting
+            <MeetingIcon /> Record a meeting
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={think}>
             <MicIcon /> Think aloud
@@ -98,15 +101,21 @@ export function EmptyItem({
   record: ReactElement<Record<string, unknown>>;
 }) {
   const say = useSay();
+  const enter = useEntrance("page");
   return (
-    <div className="grid h-full content-center-safe justify-items-center gap-3 overflow-y-auto p-6 text-center [scrollbar-gutter:stable]">
+    <ScrollArea
+      ref={enter}
+      className="h-full"
+      contentClassName="grid min-h-full content-center-safe justify-items-center gap-3 p-6 text-center"
+      aria-label="Start a workspace item"
+    >
       <h2 className="text-xl font-semibold tracking-tight">Start now or come back later</h2>
       <p className="max-w-sm text-sm text-muted-foreground">
         This item is saved in your workspace. Give it a name above, then choose how to begin.
       </p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <LinkButton variant="default" link={record}>
-          Record a meeting
+          <MeetingIcon /> Record a meeting
         </LinkButton>
         <Button
           variant="outline"
@@ -122,6 +131,6 @@ export function EmptyItem({
           {say.error.message}
         </p>
       )}
-    </div>
+    </ScrollArea>
   );
 }

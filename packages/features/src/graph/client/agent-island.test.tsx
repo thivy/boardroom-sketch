@@ -40,6 +40,14 @@ test("activity lists only active roles with counts and closes when work ends", a
       "Risk1",
     ]);
     expect(document.body.textContent).not.toContain("Agent Board");
+    const trigger = box.querySelector('[aria-label="Agent activity, 3 active"]');
+    await act(async () => {
+      client.setQueryData(key, { graphId: 1, active: { risk: 1 }, pending: true, accepted: 8 });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(box.querySelector('[aria-label="Agent activity, 1 active"]')).toBe(trigger);
+    expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector("li")?.textContent).toBe("Risk1");
     await act(async () => {
       client.setQueryData(key, { graphId: 1, active: {}, pending: true, accepted: 9 });
       await new Promise((resolve) => setTimeout(resolve, 20));

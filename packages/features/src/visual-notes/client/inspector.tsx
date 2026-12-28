@@ -1,6 +1,7 @@
 import { vars } from "@app/ui/lib/utils";
 import type { NotePhoto, NotePin, VisualNote } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { Panel } from "@app/ui/components/panel";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import { Input } from "@app/ui/components/input";
@@ -77,22 +78,26 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
   return (
     <div className="grid min-w-0 gap-4 text-sm">
       {region && (
-        <form
+        <Panel
           key={`${current?.id ?? "new"}:${current?.text}`}
-          className="panel-surface grid gap-3 p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const text = String(data.get("text")).trim();
-            const votes = Number(data.get("votes"));
-            const next = current
-              ? { ...current, ...draft, text, votes }
-              : { ...newPin(photo.id, region, text), votes };
-            void save(current ? editPin(note, next) : { pins: [...note.pins, next] }).then(
-              () => selectPin(next.id, photo.id, next),
-              (error: Error) => toast("Pin not saved", { description: error.message }),
-            );
-          }}
+          className="grid gap-3 p-4"
+          render={
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const data = new FormData(event.currentTarget);
+                const text = String(data.get("text")).trim();
+                const votes = Number(data.get("votes"));
+                const next = current
+                  ? { ...current, ...draft, text, votes }
+                  : { ...newPin(photo.id, region, text), votes };
+                void save(current ? editPin(note, next) : { pins: [...note.pins, next] }).then(
+                  () => selectPin(next, draft ? "photo" : editor.get().surface),
+                  (error: Error) => toast("Pin not saved", { description: error.message }),
+                );
+              }}
+            />
+          }
         >
           <label className="grid gap-1 text-xs font-medium">
             {current
@@ -220,7 +225,7 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
               </CollapsiblePanel>
             </Collapsible>
           )}
-        </form>
+        </Panel>
       )}
       {here.length > 0 && (
         <h3 className="font-semibold">

@@ -1,9 +1,15 @@
 import { Avatar } from "@app/ui/components/avatar";
 import { Button } from "@app/ui/components/button";
+import { useEntrance } from "@app/ui/components/motion";
 import { Panel, PanelBody, PanelFooter, PanelHeader, PanelTitle } from "@app/ui/components/panel";
 import { Slider } from "@app/ui/components/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@app/ui/components/tooltip";
-import { PauseIcon, PlayIcon, RotateCcwIcon, RotateCwIcon } from "@app/ui/components/icons";
+import {
+  GoBackward5SecIcon,
+  GoForward5SecIcon,
+  PauseIcon,
+  PlayIcon,
+} from "@app/ui/components/icons";
 import { createStore } from "@app/features/shared/client/create-store";
 import { elapsed } from "@app/features/shared/client/format";
 
@@ -47,6 +53,7 @@ export function Replay() {
   const position = replay.useStore((state) => state.position);
   const playing = replay.useStore((state) => state.playing);
   const line = lines[Math.min(lines.length - 1, Math.floor((position / duration) * lines.length))];
+  const enter = useEntrance("detail", line.text);
   return (
     <Panel>
       <PanelHeader>
@@ -85,7 +92,7 @@ export function Replay() {
             onValueChange={(value) => seek(Number(value))}
           />
         </div>
-        <div key={line.name + line.text} className="flex animate-rise items-center gap-2.5">
+        <div ref={enter} className="flex items-center gap-2.5">
           <Avatar initials={line.initials} className="size-8 bg-amber-200 text-amber-950" />
           <div className="text-[13px]">
             <p className="font-medium">{line.name}</p>
@@ -103,7 +110,7 @@ export function Replay() {
                 aria-label="Back five seconds"
                 onClick={() => seek(position - 5)}
               >
-                <RotateCcwIcon />
+                <GoBackward5SecIcon />
               </Button>
             }
           />
@@ -127,7 +134,7 @@ export function Replay() {
                 aria-label="Forward five seconds"
                 onClick={() => seek(position + 5)}
               >
-                <RotateCwIcon />
+                <GoForward5SecIcon />
               </Button>
             }
           />

@@ -7,10 +7,11 @@ import {
 } from "@app/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@app/ui/components/button";
+import { Panel, PanelBody } from "@app/ui/components/panel";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@app/ui/components/popover";
 import { Progress } from "@app/ui/components/progress";
 import { cn } from "@app/ui/lib/utils";
-import { HistoryIcon, LoaderCircleIcon, PencilLineIcon } from "@app/ui/components/icons";
+import { HistoryIcon, LoaderCircleIcon, SparklesIcon } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
 import { ApiError, request } from "@app/features/shared/client/api-request";
 import { askForAccount } from "@app/features/shared/client/account-need";
@@ -39,14 +40,9 @@ const about = (calls: number) => {
 };
 
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div
-    className={cn(
-      "panel-surface grid max-w-[min(100%,32rem)] animate-rise gap-4 p-5 text-sm",
-      className,
-    )}
-  >
-    {children}
-  </div>
+  <Panel className={cn("max-w-[min(100%,32rem)] animate-rise", className)}>
+    <PanelBody>{children}</PanelBody>
+  </Panel>
 );
 
 const Note = ({ tone, children }: { tone?: string; children: ReactNode }) => (
@@ -123,7 +119,7 @@ function Building({ build, onCancel }: { build: GraphBuildStatus; onCancel: () =
   return (
     <Card className="w-96">
       <p role="status" className="flex items-center gap-2.5">
-        <PencilLineIcon className="size-4 animate-pulse-soft text-ink" />
+        <SparklesIcon className="size-4 animate-pulse-soft text-ink" />
         <span className="text-base font-medium">
           {build.step ? STEPS[build.step] : "Getting ready"}
         </span>
@@ -193,7 +189,7 @@ export function GraphNotes({
               : asked.set({ declined: false })
           }
         >
-          <PencilLineIcon /> Understand it as we talk
+          <SparklesIcon /> Understand it as we talk
         </Button>
       );
     }
@@ -279,7 +275,7 @@ export function GraphNotes({
             })
           }
         >
-          {start.isPending ? <LoaderCircleIcon className="animate-spin" /> : <PencilLineIcon />}
+          {start.isPending ? <LoaderCircleIcon className="animate-spin" /> : <SparklesIcon />}
           Understand it
         </Button>
       </Card>
@@ -360,7 +356,7 @@ export function Versions({ occurrenceId, graph }: { occurrenceId: number; graph:
           </Button>
         }
       />
-      <PopoverContent align="end" className="grid gap-3">
+      <PopoverContent align="end">
         <PopoverTitle className="text-[13px] font-semibold">Readings of this meeting</PopoverTitle>
         <ul className="grid gap-1">
           {graph.versions.map((version) => (

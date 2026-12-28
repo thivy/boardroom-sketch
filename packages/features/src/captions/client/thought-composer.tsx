@@ -1,5 +1,9 @@
 import type { ActiveRecording } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
+import { InputGroup } from "@app/ui/components/input-group";
+import { useEntrance } from "@app/ui/components/motion";
+import { Panel, PanelTitle } from "@app/ui/components/panel";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -112,12 +116,12 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
         </p>
       )}
       {(partial || last) && (
-        <p className="max-h-20 w-full overflow-y-auto text-sm wrap-anywhere">
+        <ScrollArea className="max-h-20 w-full text-sm wrap-anywhere" aria-label="Speech preview">
           <span className="me-2 text-xs text-muted-foreground">
             {partial ? "Hearing" : "Last phrase"}
           </span>
           {partial || last}
-        </p>
+        </ScrollArea>
       )}
     </div>
   );
@@ -137,6 +141,7 @@ export function ThoughtComposer({
   const { meetingId } = recording;
   const say = useSay(recording.session.id);
   const paused = recording.state !== "recording";
+  const prompt = useEntrance("detail");
 
   function submit() {
     const line = text.trim();
@@ -151,13 +156,10 @@ export function ThoughtComposer({
   }
 
   return (
-    <form
-      className={cn(
-        "grid min-w-0 gap-4",
-        empty
-          ? "panel-surface mx-auto w-full max-w-xl p-5 sm:p-7"
-          : "sticky-surface px-4 pt-2 pb-4",
-      )}
+    <Panel
+      render={<form />}
+      variant={empty ? "raised" : "sticky"}
+      className={cn("grid gap-4", empty ? "mx-auto w-full max-w-xl p-5 sm:p-7" : "px-4 pt-2 pb-4")}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -165,7 +167,7 @@ export function ThoughtComposer({
     >
       {empty && (
         <div className="grid gap-2 pb-2">
-          <h2 className="text-2xl font-semibold tracking-tight">What’s on your mind?</h2>
+          <PanelTitle className="text-2xl">What’s on your mind?</PanelTitle>
           <p className="text-[13px] text-muted-foreground">
             Speak or type your thoughts. Only the text is saved.
           </p>
@@ -174,14 +176,15 @@ export function ThoughtComposer({
       {!paused && question && (
         <p
           key={question}
+          ref={prompt}
           role="status"
-          className="animate-rise pb-1 text-base font-medium text-ink"
+          className="pb-1 text-base font-medium text-ink"
         >
           {question}
         </p>
       )}
       {!paused && <Microphone recording={recording} />}
-      <div className="field-surface flex items-end gap-2 rounded-2xl p-2.5">
+      <InputGroup aria-label="Thought input" className="items-end gap-2 rounded-2xl p-2.5">
         <Textarea
           variant="bare"
           aria-label="What are you thinking?"
@@ -207,12 +210,12 @@ export function ThoughtComposer({
         >
           <CornerDownLeftIcon />
         </Button>
-      </div>
+      </InputGroup>
       {say.isError && (
         <p role="alert" className="text-[13px] text-red-pencil">
           {say.error.message}
         </p>
       )}
-    </form>
+    </Panel>
   );
 }

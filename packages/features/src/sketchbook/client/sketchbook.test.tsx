@@ -35,9 +35,10 @@ test("Workspace keeps view links separate from capture controls, including outsi
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   try {
-    await act(() =>
+    await act(async () =>
       root.render(
         <Workspace
+          active="actions"
           library={<a href="/" />}
           actions={<a href="/actions" aria-current="page" />}
           prototypes={<a href="/ideas" />}

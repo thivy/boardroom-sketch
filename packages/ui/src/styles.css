@@ -20,7 +20,7 @@
 }
 
 @utility menu-row {
-  @apply min-h-9 gap-2.5 rounded-control px-3 py-1.5 text-sm transition-colors data-highlighted:bg-control-hover;
+  @apply min-h-9 gap-2.5 rounded-control px-3 py-1.5 text-sm data-highlighted:bg-control-hover;
 }
 
 @utility workspace-pane {
@@ -81,7 +81,7 @@
   --font-sans: var(--ui-font-sans);
   --font-mono: var(--ui-font-mono);
   --radius-control: var(--ui-radius);
-  --radius-panel: 0.875rem;
+  --radius-panel: 0.43rem;
   --shadow-panel: 0 2px 6px -3px light-dark(rgb(35 32 26 / 0.12), rgb(0 0 0 / 0.2));
   --shadow-float:
     0 12px 36px -8px light-dark(rgb(30 28 22 / 0.19), rgb(0 0 0 / 0.48)),
@@ -89,52 +89,51 @@
 }
 
 @theme {
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.2, 1.4, 0.38, 1);
-  --animate-check: check 220ms var(--ease-spring);
+  --animate-check: check 180ms var(--ease-spring);
+
   @keyframes check {
     from {
       opacity: 0;
-      scale: 0.55;
-      rotate: -12deg;
+      scale: 0.8;
+      rotate: -6deg;
     }
   }
-  --animate-rise: rise 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  --animate-rise: rise 180ms var(--ease-settle);
   --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
   --animate-breathe: breathe 4.5s ease-in-out infinite;
   --animate-write: write 700ms cubic-bezier(0.3, 0.6, 0.3, 1) both;
   --animate-inked: inked 900ms ease-out both;
-  --animate-slide-in: slide-in 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
 
   @keyframes rise {
     from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-
-  @keyframes slide-in {
-    from {
-      opacity: 0;
-      transform: translateX(24px);
+      opacity: 0.5;
+      transform: translateY(6px);
     }
   }
 
   @keyframes pulse-soft {
+
     0%,
     100% {
       opacity: 0.4;
     }
+
     50% {
       opacity: 1;
     }
   }
 
   @keyframes breathe {
+
     0%,
     100% {
       opacity: 0.55;
       transform: scaleY(0.7);
     }
+
     50% {
       opacity: 1;
       transform: scaleY(1);
@@ -145,6 +144,7 @@
     from {
       stroke-dashoffset: 1;
     }
+
     to {
       stroke-dashoffset: 0;
     }
@@ -166,6 +166,7 @@
 }
 
 @layer base {
+
   :root,
   [data-theme] {
     --bg: light-dark(#f6f6f4, #262626);
@@ -209,19 +210,11 @@
   }
 
   * {
-    @apply border-border [scrollbar-width:thin];
+    @apply border-border;
   }
 
-  /* A stable gutter on overflow-hidden would also shrink clipped cards and canvases. */
-  :where(
-    html,
-    textarea,
-    .overflow-auto,
-    .overflow-y-auto,
-    [data-slot="dialog-content"],
-    [data-slot="alert-dialog-content"]
-  ) {
-    @apply [scrollbar-gutter:stable];
+  textarea {
+    @apply [scrollbar-width:thin] [scrollbar-gutter:stable];
   }
 
   button:not(:disabled) {
@@ -236,12 +229,18 @@
     @apply bg-highlight/30;
   }
 
-  /* Still, but not dead: things change state at once instead of moving there. */
+  /* CSS formatters can split Tailwind's trailing ! modifiers into standalone utilities. */
   @media (prefers-reduced-motion: reduce) {
+
     *,
     ::before,
     ::after {
-      @apply [animation-duration:1ms]! [animation-delay:0ms]! [animation-iteration-count:1]! duration-[1ms]! scroll-auto!;
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      --tw-duration: 1ms !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -263,22 +262,40 @@
     @apply [--ui-radius:0.625rem] [--ui-spacing:0.28125rem] [--ui-font-size:0.875rem];
   }
 
-  :root:has([data-slot="sidebar-wrapper"]) {
-    @apply [scrollbar-gutter:auto];
-  }
   /* Vite resolves ui-sdk's light-dark() tokens at the root, including the standalone preview. */
   :root[data-theme="dark"],
   :root:has(main[data-theme="dark"]) {
     @apply scheme-dark;
   }
+
   :root[data-theme="light"],
   :root:has(main[data-theme="light"]) {
     @apply scheme-light;
   }
 
+  /* ui-sdk's pending filter delay must not delay colour feedback. */
+  button[data-slot]:not([data-pending]):is(.transition-colors, .field-surface) {
+    @apply delay-0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is([data-slot="dialog-backdrop"], [data-slot="alert-dialog-backdrop"], [data-slot="fullscreen-dialog"]) {
+      @apply transition-opacity duration-150 ease-settle data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100;
+    }
+
+    :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="popover-content"]) {
+      @apply transition-[opacity,scale] duration-150 ease-settle data-starting-style:scale-[0.985] data-starting-style:opacity-0 data-ending-style:scale-[0.99] data-ending-style:opacity-0 data-ending-style:duration-100;
+    }
+
+    [data-slot="popover-content"] {
+      @apply origin-(--transform-origin);
+    }
+  }
+
   :where(nav, [data-slot="sidebar-wrapper"]) a:not([data-slot="button"]) {
     @apply no-underline;
   }
+
   a[data-slot="button"] {
     @apply no-underline;
   }

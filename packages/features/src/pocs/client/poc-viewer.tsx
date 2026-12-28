@@ -1,4 +1,7 @@
 import { Button } from "@app/ui/components/button";
+import { Panel } from "@app/ui/components/panel";
+import { useEntrance } from "@app/ui/components/motion";
+import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Textarea } from "@app/ui/components/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import {
@@ -335,6 +338,7 @@ const Tool = ({
     variant={pressed ? "secondary" : "ghost"}
     size="sm"
     aria-pressed={pressed}
+    title={label}
     onClick={onClick}
   >
     {icon}
@@ -361,6 +365,7 @@ export function PocViewer({
   const versionId = useViewer((state) => state.versionId);
   const besideId = useViewer((state) => state.besideId);
   const panel = useViewer((state) => state.panel);
+  const panelEntrance = useEntrance("right", panel);
   const presenting = useViewer((state) => state.presenting);
   const pointing = useViewer((state) => state.pointing);
   const run = useViewer((state) => state.run);
@@ -436,7 +441,7 @@ export function PocViewer({
                 <DropdownMenu onAction={(value) => compareWith(Number(value))}>
                   <DropdownMenuTrigger
                     render={
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" title="Compare">
                         <Columns2Icon /> <span className="max-xl:sr-only">Compare</span>
                       </Button>
                     }
@@ -498,11 +503,21 @@ export function PocViewer({
               <Stage versionId={version.id} title={poc.title} run={run} />
               {beside && !presenting && <Beside poc={beside} />}
               {panel && !presenting && (
-                <aside className="panel-surface w-80 max-w-full shrink-0 animate-slide-in overflow-y-auto p-5 max-md:absolute max-md:inset-y-3 max-md:right-3 max-md:z-10">
-                  {panel === "change" && <ChangePanel poc={poc} />}
-                  {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
-                  {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}
-                </aside>
+                <Panel
+                  render={<aside />}
+                  ref={panelEntrance}
+                  className="w-80 max-w-full shrink-0 overflow-hidden max-md:absolute max-md:inset-y-3 max-md:right-3 max-md:z-10"
+                >
+                  <ScrollArea
+                    className="h-full"
+                    contentClassName="p-5"
+                    aria-label="Prototype details"
+                  >
+                    {panel === "change" && <ChangePanel poc={poc} />}
+                    {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
+                    {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}
+                  </ScrollArea>
+                </Panel>
               )}
               {pointing && <AskedFor poc={poc} versionId={version.id} />}
               {presenting && poc.occurrenceId !== null && (
