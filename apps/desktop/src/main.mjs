@@ -1,5 +1,5 @@
 import electronUpdater from "electron-updater";
-import { app, BrowserWindow, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, ipcMain, nativeTheme, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startDictation } from "@app/desktop/dictation.mjs";
@@ -13,7 +13,7 @@ const devUrl = process.env.BOARDROOM_SKETCH_DEV_URL;
 const preload = path.join(appDirectory, "src", "preload.cjs");
 const titleBarOverlay = (light) => ({
   color: "#00000000",
-  symbolColor: light ? "#18191c" : "#f4f4f6",
+  symbolColor: light ? "#20201f" : "#f6f6f5",
   height: 44,
 });
 /** What the pages may ask of the computer. A prototype in its frame gets nothing else either. */
@@ -195,9 +195,10 @@ async function createWindow() {
     show: false,
     title: "Boardroom Sketch",
     titleBarStyle: "hidden",
-    titleBarOverlay: process.platform === "darwin" ? true : titleBarOverlay(false),
+    titleBarOverlay:
+      process.platform === "darwin" ? true : titleBarOverlay(!nativeTheme.shouldUseDarkColors),
     autoHideMenuBar: true,
-    backgroundColor: "#18191c",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#202020" : "#eaeae8",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload },
   });
   recordings = createRecordingWatch({

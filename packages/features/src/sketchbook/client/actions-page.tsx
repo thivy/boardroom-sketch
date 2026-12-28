@@ -115,7 +115,7 @@ export function ActionsPage({
   const meetings = [...Map.groupBy(shown, (action) => action.occurrenceId).values()];
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">Open actions</h2>
         {!asking && (
@@ -161,17 +161,17 @@ export function ActionsPage({
           )}
           {meetings.map((group) => (
             <section key={group[0].occurrenceId} className="panel-surface overflow-hidden">
-              <h2 className="flex flex-wrap items-center justify-between gap-2 border-b bg-shelf px-5 py-3 text-[13px] font-semibold">
+              <h2 className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-2 text-sm font-semibold">
                 {group[0].occurrenceTitle}
                 <span className="text-xs font-normal text-muted-foreground">
                   {friendlyDay(group[0].startedAt)}
                 </span>
               </h2>
-              <ul className="grid divide-y">
+              <ul className="grid gap-1 px-2 pb-2">
                 {group.map((action) => (
                   <li
                     key={action.nodeId}
-                    className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-muted"
+                    className="flex items-center gap-3.5 rounded-control px-3 py-3 transition-colors hover:bg-muted"
                   >
                     <Checkbox
                       aria-label={`Done: ${action.title}`}

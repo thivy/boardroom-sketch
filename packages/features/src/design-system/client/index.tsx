@@ -285,14 +285,14 @@ export function DesignSystem() {
     <main
       data-theme={mode === "Light" ? "light" : "dark"}
       className={cn(
-        "min-h-dvh bg-background px-4 pb-12 text-foreground [--ui-radius:0.5rem] sm:px-8",
+        "min-h-dvh bg-background px-4 pb-16 text-foreground sm:px-8",
         accent !== "Default" &&
           "[--ui-primary:var(--accent)] [--ui-primary-foreground:var(--accent-fg)]",
         mode === "Black" && "[--bg:#09090b] [--shelf:#1b1b1e] [--surface:#262629] [--well:#141416]",
         accents.find((item) => item.name === accent)?.theme,
       )}
     >
-      <header className="sticky top-0 z-20 mx-auto max-w-[1120px] border-b bg-background text-sm">
+      <header className="sticky-surface sticky top-0 z-20 mx-auto max-w-[1120px] text-sm">
         <div className="flex items-center gap-3 py-3">
           <Mark />
           <span className="hidden font-semibold sm:inline">Boardroom Sketch</span>
@@ -313,13 +313,13 @@ export function DesignSystem() {
         </div>
         <nav
           aria-label="Design system sections"
-          className="grid grid-cols-3 text-center sm:flex sm:gap-5"
+          className="grid grid-cols-3 gap-1 pb-2 text-center sm:flex sm:flex-wrap"
         >
           {Object.entries(sections).map(([id, label]) => (
             <a
               key={id}
               href={`#${id}`}
-              className="py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:-outline-offset-2 sm:py-2.5"
+              className="rounded-control px-2 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2 sm:px-3"
             >
               {label}
             </a>

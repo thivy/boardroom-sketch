@@ -1,5 +1,5 @@
 import type { ModelUse } from "@app/contracts";
-import { Button } from "@app/ui/components/button";
+import { Button, buttonVariants } from "@app/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -45,7 +45,7 @@ export function ThemeReview({ occurrenceId }: { occurrenceId: number }) {
           </Button>
         }
       />
-      <DialogContent className="grid-cols-1 gap-3 text-sm">
+      <DialogContent className="grid-cols-1 gap-4 text-sm">
         <DialogTitle>Review themes again</DialogTitle>
         <p>
           Find themes will read the dated topics from this series using your current Copilot account
@@ -88,7 +88,7 @@ export function ThemeReview({ occurrenceId }: { occurrenceId: number }) {
             {preview.isPending ? "Reviewing…" : "Preview new themes"}
           </Button>
         )}
-        <DialogClose disabled={apply.isPending}>
+        <DialogClose disabled={apply.isPending} className={buttonVariants({ variant: "outline" })}>
           {result && !apply.isSuccess ? "Keep previous themes" : "Close"}
         </DialogClose>
       </DialogContent>

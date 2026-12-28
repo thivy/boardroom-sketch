@@ -3,7 +3,7 @@ import { Input as InputPrimitive } from "@ui-sdk/react/input";
 import { cn } from "@app/ui/lib/utils";
 
 const VARIANTS = {
-  default: "",
+  default: "field-surface px-3.5 placeholder:text-muted-foreground",
   bare: "h-auto min-h-0 min-w-0 border-0 bg-transparent p-0 outline-none focus-visible:outline-none",
 };
 

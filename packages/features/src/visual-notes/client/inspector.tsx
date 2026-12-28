@@ -79,7 +79,7 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
       {region && (
         <form
           key={`${current?.id ?? "new"}:${current?.text}`}
-          className="grid gap-2 rounded-xl border bg-muted/30 p-3"
+          className="panel-surface grid gap-3 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
@@ -261,7 +261,7 @@ export function Pins({ note, photo, pin, save, select }: Panel & { photo: NotePh
         ))}
       </div>
       {insights.length > 0 && (
-        <section className="grid gap-3 border-t pt-4">
+        <section className="grid gap-3 pt-2">
           <h3 className="font-semibold">Interpretation</h3>
           {insights.map((i) => (
             <div key={`${i.pinIds.join(":")}:${i.text}`} className="grid gap-1">

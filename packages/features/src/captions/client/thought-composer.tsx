@@ -155,8 +155,8 @@ export function ThoughtComposer({
       className={cn(
         "grid min-w-0 gap-4",
         empty
-          ? "mx-auto w-full max-w-xl rounded-2xl border bg-card p-5 sm:p-7"
-          : "border-t bg-shelf px-5 py-4",
+          ? "panel-surface mx-auto w-full max-w-xl p-5 sm:p-7"
+          : "sticky-surface px-4 pt-2 pb-4",
       )}
       onSubmit={(event) => {
         event.preventDefault();
@@ -164,7 +164,7 @@ export function ThoughtComposer({
       }}
     >
       {empty && (
-        <div className="grid gap-2 border-b pb-5">
+        <div className="grid gap-2 pb-2">
           <h2 className="text-2xl font-semibold tracking-tight">What’s on your mind?</h2>
           <p className="text-[13px] text-muted-foreground">
             Speak or type your thoughts. Only the text is saved.
@@ -181,7 +181,7 @@ export function ThoughtComposer({
         </p>
       )}
       {!paused && <Microphone recording={recording} />}
-      <div className="field-surface flex items-end gap-2 p-2">
+      <div className="field-surface flex items-end gap-2 rounded-2xl p-2.5">
         <Textarea
           variant="bare"
           aria-label="What are you thinking?"

@@ -14,9 +14,15 @@ import { CheckIcon, ChevronDownIcon } from "@app/ui/components/icons";
 
 function SelectTrigger({ className, ...props }: Omit<ComponentProps<typeof Trigger>, "children">) {
   return (
-    <Trigger className={cn("w-full min-w-0", className)} {...props}>
+    <Trigger
+      className={cn(
+        "field-surface w-full gap-3 px-3.5 text-sm data-open:bg-control-hover",
+        className,
+      )}
+      {...props}
+    >
       <SelectValue className="min-w-0 flex-1 truncate" />
-      <ChevronDownIcon className="text-muted-foreground" />
+      <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
     </Trigger>
   );
 }
@@ -26,7 +32,7 @@ function SelectContent({ className, sideOffset = 4, ...props }: ComponentProps<t
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) overflow-auto",
+        "floating-surface pointer-events-auto z-50 max-h-[min(20rem,var(--available-height))] max-w-80 min-w-(--anchor-width) overflow-auto p-1.5",
         className,
       )}
       {...props}
@@ -40,7 +46,7 @@ function SelectItem({
   ...props
 }: Omit<ComponentProps<typeof Item>, "children"> & { children?: ReactNode }) {
   return (
-    <Item className={className} {...props}>
+    <Item className={cn("menu-row", className)} {...props}>
       {children}
       <SelectItemIndicator className="ms-auto">
         <CheckIcon className="size-4" />

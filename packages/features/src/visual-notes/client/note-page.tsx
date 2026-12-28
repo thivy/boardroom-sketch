@@ -99,7 +99,7 @@ function Editor({
   const back = () => home(parent);
   return (
     <div className="@container/note flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+      <header className="flex min-h-14 flex-wrap items-center gap-2 px-4 py-2">
         <Button
           size="sm"
           variant="ghost"
@@ -118,7 +118,7 @@ function Editor({
                 size="auto"
                 className="min-w-0 flex-1 justify-start p-2 @max-lg/note:basis-[calc(100%-4rem)]"
               >
-                <span className="truncate text-base font-semibold">{note.title}</span>
+                <span className="truncate text-sm font-medium">{note.title}</span>
                 <PencilIcon className="ms-2 size-3 text-muted-foreground" />
               </Button>
             }
@@ -166,8 +166,8 @@ function Editor({
           {warning.message}
         </p>
       )}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(18rem,48%)_minmax(0,1fr)] overflow-auto @3xl/note:grid-cols-[minmax(0,1fr)_22rem] @3xl/note:grid-rows-[minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col gap-2 p-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(18rem,48%)_minmax(0,1fr)] gap-3 overflow-auto px-3 pb-3 @3xl/note:grid-cols-[minmax(0,1fr)_22rem] @3xl/note:grid-rows-[minmax(0,1fr)]">
+        <div className="flex min-h-0 flex-col gap-2">
           <ErrorBoundary key={photo.id} label="Photo canvas">
             <PhotoCanvas
               photo={photo}
@@ -194,7 +194,7 @@ function Editor({
               >
                 <img alt="" className="size-full object-cover" src={imageUrl(p.id, true)} />
                 {p.analysis && (
-                  <span className="absolute start-1 top-1 rounded bg-black/75 p-1 text-white">
+                  <span className="absolute start-1 top-1 rounded-full bg-black/65 p-1 text-white backdrop-blur-md">
                     {p.analysis === "running" ? (
                       <LoaderCircleIcon aria-label="Analysing" className="size-3 animate-spin" />
                     ) : (
@@ -205,7 +205,7 @@ function Editor({
                     )}
                   </span>
                 )}
-                <span className="absolute end-1 bottom-1 rounded bg-black/70 px-1 text-xs text-white">
+                <span className="absolute end-1 bottom-1 rounded-full bg-black/65 px-1.5 text-xs text-white backdrop-blur-md">
                   {i + 1}
                 </span>
               </Button>
@@ -216,10 +216,11 @@ function Editor({
             </Button>
           </div>
         </div>
-        <aside className="min-h-0 min-w-0 overflow-y-auto border-t @3xl/note:border-t-0 @3xl/note:border-s">
-          <div className="sticky top-0 z-10 overflow-x-auto border-b bg-background p-3 @max-sm/note:px-1">
+        <aside className="min-h-0 min-w-0 overflow-y-auto rounded-panel bg-shelf">
+          <div className="sticky top-0 z-10 overflow-x-auto bg-shelf/90 p-4 backdrop-blur-md @max-sm/note:px-2">
             <SegmentedControl
               aria-label="Visual note panel"
+              className="w-full"
               value={tab}
               onValueChange={(v) => {
                 const tab = tabs.find((t) => t === v);
@@ -233,7 +234,7 @@ function Editor({
               ))}
             </SegmentedControl>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4" key={tab}>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-5" key={tab}>
             {tab === "Notes" && (
               <>
                 <ErrorBoundary key={`read:${photo.id}`} label="Photo analysis">

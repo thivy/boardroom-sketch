@@ -6,7 +6,9 @@ The idea behind it is in [docs/meeting-flow-idea.md](docs/meeting-flow-idea.md).
 
 ## Using it
 
-**Workspace** has three views: **Library** for meetings and thoughts, **My actions** for follow-ups and **Prototypes** for interactive demos. Switch views below the Workspace heading. The sidebar links directly to recent sessions.
+**Workspace** has four views: **Library**, **My actions**, **Prototypes** and **Agent models**. The sidebar links directly to recent sessions.
+
+Select **+** to the right of the workspace tabs for **New item**, **Import transcript**, **Record a meeting**, **Think aloud** or **Watch a sample**.
 
 Open **Account and preferences** at the bottom of the sidebar. Under **Appearance**, choose **Light** or **Dark**.
 
@@ -68,7 +70,7 @@ repeat writes, start another recording or send another model request to recover.
 
 Open `/design-system` for interactive examples of every shared component. Jump to Controls, Forms, Overlays, Display or the searchable Hugeicons gallery. Try the themes and accents, seek through the sample transcript, add an action and check it off. **Reset preview** restores the examples. These controls only affect the preview; no meetings, account or saved preferences are used.
 
-The app defaults to dark and remembers the light or dark choice in the sidebar. The [shared stylesheet](packages/ui/src/styles.css) imports ui-sdk’s default `@ui-sdk/core/web.css` in Tailwind’s components layer. Use [ui-sdk wrappers](packages/ui/src/components) for controls and Tailwind utilities for all app styling. Only runtime values such as board geometry and sampled colours use typed custom properties. Electron startup and the prototype frame compile separate Tailwind entries so they work offline.
+The app defaults to dark and remembers the light or dark choice in the sidebar. The [shared stylesheet](packages/ui/src/styles.css) themes ui-sdk in Tailwind’s components layer. Use [ui-sdk wrappers](packages/ui/src/components) and the `workspace-pane`, `panel-surface` and `field-surface` utilities for borderless layers. Reserve `floating-surface` and `sticky-surface` for overlays and pinned controls. Keep focus outlines and meaningful status marks. Use 8 px between related controls, 16–24 px inside panels and 24–32 px between sections. Only runtime values such as board geometry and sampled colours use typed custom properties. Electron startup and the prototype frame compile separate Tailwind entries so they work offline.
 
 ## The repository
 

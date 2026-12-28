@@ -47,7 +47,7 @@ class RenderBoundary extends Component<Props & { resetQueries: () => void }> {
     return (
       <div
         role="alert"
-        className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-background p-2 text-xs text-foreground [-webkit-app-region:no-drag]"
+        className="flex min-w-0 flex-wrap items-center gap-2 rounded-control bg-destructive/10 p-3 text-xs text-foreground [-webkit-app-region:no-drag]"
       >
         <span className="wrap-anywhere">{label} unavailable.</span>
         <button
@@ -113,7 +113,7 @@ export function UnexpectedErrorNotice() {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 start-4 z-[70] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border bg-background p-3 text-sm shadow-lg"
+      className="floating-surface fixed bottom-4 start-4 z-[70] flex max-w-[calc(100vw-2rem)] items-center gap-3 p-4 text-sm"
     >
       Something went wrong. Check your last change before trying again.
       <button type="button" className="font-medium underline" onClick={incident.reset}>

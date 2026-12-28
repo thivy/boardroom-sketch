@@ -11,7 +11,13 @@ export function Avatar({
   className?: string;
 }) {
   return (
-    <Root aria-hidden="true" className={cn("size-8 shrink-0 text-xs", className)}>
+    <Root
+      aria-hidden="true"
+      className={cn(
+        "size-8 shrink-0 overflow-hidden rounded-full border-0 bg-secondary text-xs font-medium",
+        className,
+      )}
+    >
       {src && <AvatarImage src={src} alt="" className="size-full object-cover" />}
       <AvatarFallback>{initials}</AvatarFallback>
     </Root>

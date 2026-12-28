@@ -10,15 +10,26 @@ import { cn } from "@app/ui/lib/utils";
 
 function SegmentedControl({ className, children, ...props }: ComponentProps<typeof Control>) {
   return (
-    <Control className={cn("items-center border-0 outline-1 outline-border", className)} {...props}>
-      <SegmentedControlIndicator />
+    <Control
+      className={cn("items-center gap-0.5 rounded-xl border-0 bg-well p-0.5", className)}
+      {...props}
+    >
+      <SegmentedControlIndicator className="rounded-control border-0 bg-selected shadow-panel" />
       {children as React.ReactNode}
     </Control>
   );
 }
 
 function SegmentedControlItem({ className, ...props }: ComponentProps<typeof Item>) {
-  return <Item className={cn("gap-1.5", className)} {...props} />;
+  return (
+    <Item
+      className={cn(
+        "gap-2 rounded-control text-[13px] font-medium transition-colors hover:text-foreground data-checked:text-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export { SegmentedControl, SegmentedControlItem };

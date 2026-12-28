@@ -200,7 +200,7 @@ const TurnBlock = memo(function TurnBlock({
         style={vars({ "--speaker": pencilVar(colour) })}
       />
       <div className="min-w-0 pb-0.5">
-        <p className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
+        <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px]">
           <span className="truncate font-semibold">{solo ? "" : turn.name}</span>
           <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
             {clockTime(turn.at)}
@@ -336,7 +336,7 @@ export function TranscriptPane({
         }}
       >
         <Links value={links}>
-          <ol className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {entries.map((entry) => {
               if (entry.kind === "turn") {
                 return (

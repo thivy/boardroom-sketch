@@ -228,7 +228,7 @@ function ForceGraph({
               })}
             </g>
           </svg>
-          <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[70%] flex-wrap gap-x-3 gap-y-1 rounded-xl border bg-card/80 px-3 py-2 text-[11px] text-muted-foreground backdrop-blur">
+          <div className="floating-surface pointer-events-none absolute bottom-4 left-4 flex max-w-[65%] flex-wrap gap-x-3 gap-y-1.5 px-3 py-2 text-[11px] text-muted-foreground">
             {families.map((family) => (
               <span key={family} className="inline-flex items-center gap-1.5">
                 <span
@@ -252,7 +252,7 @@ function ForceGraph({
               </span>
             ))}
           </div>
-          <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-xl border bg-card/80 p-1 backdrop-blur">
+          <div className="floating-surface absolute right-4 bottom-4 flex items-center gap-1 rounded-full p-1">
             <Button
               variant="ghost"
               size="icon-sm"

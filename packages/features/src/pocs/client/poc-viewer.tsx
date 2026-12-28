@@ -58,7 +58,7 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
   const stuck = useViewer((state) => state.stuck);
   const resting = useViewer((state) => state.resting);
   return (
-    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border bg-white">
+    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-panel bg-white shadow-panel">
       {!resting && (
         <iframe
           key={`${versionId}:${run}`}
@@ -98,7 +98,7 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
             "absolute inset-x-0 z-10 flex items-center justify-center gap-3 p-4",
             offline && !loaded
               ? "bg-background inset-y-0 flex-col text-center"
-              : "bottom-0 m-4 rounded-2xl border bg-popover text-popover-foreground",
+              : "floating-surface bottom-0 m-4",
           )}
         >
           <p className={offline && !loaded ? "font-pencil text-3xl" : "text-sm"}>
@@ -132,7 +132,7 @@ const Beside = ({ poc }: { poc: PocView }) => {
         title={poc.title}
         sandbox="allow-scripts"
         src={`/api/pocs/view?version=${version.id}`}
-        className="min-h-0 w-full flex-1 rounded-2xl border bg-white"
+        className="min-h-0 w-full flex-1 rounded-panel border-0 bg-white shadow-panel"
       />
     </div>
   ) : null;
@@ -149,7 +149,7 @@ function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
   return (
     <div
       role="status"
-      className="pointer-events-none absolute inset-x-0 bottom-6 z-20 mx-auto w-fit max-w-xl animate-rise rounded-3xl border bg-popover px-6 py-4 text-center text-popover-foreground"
+      className="floating-surface pointer-events-none absolute inset-x-0 bottom-6 z-20 mx-auto w-fit max-w-xl animate-rise px-6 py-4 text-center"
     >
       {!pointed ? (
         <p className="font-pencil text-2xl leading-tight">Point at any part of it</p>
@@ -224,7 +224,7 @@ function VersionsPanel({ poc, current }: { poc: PocView; current: number }) {
               type="button"
               aria-current={version.id === current}
               onClick={() => showVersion(version.id)}
-              className="w-full rounded-2xl border border-transparent px-3 py-2 text-left hover:bg-secondary aria-[current=true]:border-ink/40 aria-[current=true]:bg-secondary"
+              className="w-full rounded-control px-3 py-2.5 text-left transition-colors hover:bg-secondary aria-[current=true]:bg-control-hover"
             >
               <span className="block text-[13px] font-medium">Version {version.version}</span>
               <span className="block text-xs text-muted-foreground wrap-anywhere">
@@ -289,7 +289,7 @@ function BehindPanel({ poc, versionId }: { poc: PocView; versionId: number }) {
         {quotes.map((quote) => (
           <blockquote
             key={`${quote.sessionId}:${quote.captionId}`}
-            className="border-l-2 border-ink/40 pl-3"
+            className="grid gap-2 rounded-xl bg-well p-4"
           >
             <p className="font-ink text-[16px] leading-snug">“{quote.text}”</p>
             <footer className="text-xs text-muted-foreground">
@@ -386,7 +386,7 @@ export function PocViewer({
         bare
         className={cn(
           "flex flex-col overflow-hidden bg-background",
-          presenting ? "inset-0" : "inset-2 rounded-panel border sm:inset-4",
+          presenting ? "inset-0" : "inset-2 rounded-panel shadow-float sm:inset-4",
         )}
         ref={(element: HTMLElement | null) => {
           stage = element;
@@ -399,7 +399,7 @@ export function PocViewer({
           <>
             <header
               className={cn(
-                "flex shrink-0 flex-wrap items-center gap-1 border-b bg-card px-4 py-3",
+                "flex shrink-0 flex-wrap items-center gap-2 px-4 py-3",
                 presenting && "sr-only focus-within:not-sr-only focus-within:flex",
               )}
             >

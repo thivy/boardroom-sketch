@@ -263,7 +263,7 @@ function History({ node }: { node: GraphNode }) {
     queryFn: () => request<GraphOp[]>(`/api/graph/history?node=${encodeURIComponent(node.id)}`),
   });
   return (
-    <ol className="grid gap-2 border-l pl-4 text-[13px]">
+    <ol className="grid gap-3 rounded-control bg-well p-3 text-[13px]">
       {history.data?.map((op) => (
         <li key={op.id}>
           <span className="flex justify-between gap-3">
@@ -331,7 +331,7 @@ export function ItemPanel({
       aria-label={node.title}
       className="grid animate-slide-in grid-cols-[minmax(0,1fr)] gap-5 p-5"
     >
-      <header className="grid gap-3 border-b pb-4">
+      <header className="grid gap-3 pb-1">
         <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
           <span className="flex items-center gap-2">
             <Icon aria-hidden="true" className="size-4" />
@@ -419,11 +419,12 @@ export function ItemPanel({
             type="button"
             title="Show it in the transcript"
             onClick={() => goToLine(captionKey(quote.sessionId, quote.captionId))}
-            className="grid gap-2 rounded-r-lg border-l-[3px] border-l-(--speaker) bg-card px-3.5 py-3 text-left transition-colors hover:bg-secondary"
+            className="grid gap-2 rounded-xl bg-card p-4 text-left transition-colors hover:bg-secondary"
             style={vars({ "--speaker": pencilVar(colourOf(quote)) })}
           >
             <span className="text-sm leading-relaxed">“{quote.quote}”</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--speaker)" />
               {quote.speaker || "Unknown speaker"} at {clockTime(quote.saidAt)}
             </span>
           </button>

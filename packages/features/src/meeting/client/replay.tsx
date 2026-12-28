@@ -91,7 +91,7 @@ export function DriftBanner() {
   return (
     <div
       role="status"
-      className="relative mx-6 mt-2 overflow-hidden rounded-full border bg-popover px-4 py-1.5 text-[13px]"
+      className="relative mx-4 mt-2 overflow-hidden rounded-full bg-card px-4 py-2 text-[13px]"
     >
       <span
         aria-hidden="true"

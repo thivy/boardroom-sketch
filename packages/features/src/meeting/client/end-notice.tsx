@@ -98,8 +98,8 @@ export function EndNotice({
     <div
       role="status"
       className={cn(
-        "mx-6 mt-2 flex animate-rise items-center gap-3 rounded-2xl border px-4 py-2 text-sm",
-        calm ? "bg-card/70" : "border-amber/50 bg-amber/10",
+        "mx-4 mt-2 flex animate-rise items-center gap-3 rounded-panel px-4 py-3 text-sm",
+        calm ? "bg-card" : "bg-amber/10",
       )}
     >
       <span className="mr-auto">

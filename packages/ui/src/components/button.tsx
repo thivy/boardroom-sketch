@@ -4,23 +4,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@app/ui/lib/utils";
 
 const buttonVariants = cva(
-  "group/button shrink-0 data-pending:cursor-wait [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+  "group/button shrink-0 gap-2 rounded-full border-0 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-pending:cursor-wait [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "",
-        outline: "",
-        secondary: "",
-        ghost: "border-transparent bg-transparent aria-expanded:bg-muted",
-        destructive: "",
-        link: "border-transparent bg-transparent underline-offset-4 hover:underline",
-        bare: "h-auto border-0 bg-transparent p-0 text-inherit hover:bg-transparent",
+        default: "bg-primary text-primary-foreground enabled:hover:bg-primary/90",
+        outline:
+          "bg-secondary text-foreground hover:bg-control-hover aria-expanded:bg-control-hover",
+        secondary: "bg-control-hover text-foreground hover:bg-foreground/20",
+        ghost: "bg-transparent hover:bg-muted aria-expanded:bg-muted",
+        destructive: "bg-destructive/10 text-destructive hover:bg-destructive/15",
+        link: "bg-transparent underline-offset-4 hover:bg-transparent hover:underline",
+        bare: "h-auto rounded-none bg-transparent p-0 text-inherit hover:bg-transparent",
       },
       size: {
         default: "",
         xs: "h-7 gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-3.5",
         sm: "h-8",
-        lg: "h-10",
+        lg: "h-10 px-5",
         icon: "size-9 p-0",
         "icon-xs": "size-7 p-0 [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-8 p-0",

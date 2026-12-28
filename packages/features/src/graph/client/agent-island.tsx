@@ -68,7 +68,7 @@ export function AgentIsland({
     <Popover key={`${occurrenceId}:${data.graphId}`}>
       <PopoverTrigger
         aria-label={`Agent activity, ${total} active`}
-        className="max-w-full gap-2 rounded-full bg-secondary px-3 text-xs tabular-nums"
+        className="max-w-full gap-2 rounded-full border-0 bg-secondary px-3 text-xs tabular-nums transition-colors hover:bg-control-hover data-open:bg-control-hover"
       >
         <span className="truncate">
           {active.length === 1 ? names[active[0]] : "Agent activity"}

@@ -19,7 +19,7 @@ export function UpdateBanner({
   return (
     <div
       role="status"
-      className="fixed right-4 bottom-4 z-50 grid w-72 gap-2 rounded-2xl border bg-popover p-4 text-sm"
+      className="floating-surface fixed right-4 bottom-4 z-50 grid w-72 max-w-[calc(100vw-2rem)] gap-3 p-4 text-sm"
     >
       <div className="font-medium">Version {state.version} is available</div>
 

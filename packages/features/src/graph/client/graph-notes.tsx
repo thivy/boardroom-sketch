@@ -41,7 +41,7 @@ const about = (calls: number) => {
 const Card = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div
     className={cn(
-      "grid max-w-[min(100%,32rem)] animate-rise gap-3 rounded-panel border bg-popover p-5 text-sm",
+      "panel-surface grid max-w-[min(100%,32rem)] animate-rise gap-4 p-5 text-sm",
       className,
     )}
   >
@@ -53,7 +53,7 @@ const Note = ({ tone, children }: { tone?: string; children: ReactNode }) => (
   <p
     role="status"
     className={cn(
-      "flex min-w-0 animate-rise flex-wrap items-center gap-2 rounded-control border bg-popover px-4 py-2 text-[13px] wrap-anywhere",
+      "flex min-w-0 animate-rise flex-wrap items-center gap-2 rounded-control bg-well px-4 py-2.5 text-[13px] wrap-anywhere",
       tone,
     )}
   >

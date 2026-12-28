@@ -124,7 +124,7 @@ export function SampleMeeting({
         </LinkButton>
       </AppHeader>
       <div className="flex min-h-0 flex-1">
-        <ol className="w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto border-r bg-shelf px-5 py-4 max-md:hidden">
+        <ol className="m-2 w-[clamp(16rem,21vw,22rem)] shrink-0 overflow-y-auto rounded-panel bg-shelf p-5 max-md:hidden">
           {shown.map((line, index) => (
             <li
               key={line.key}
@@ -170,7 +170,7 @@ export function SampleMeeting({
           >
             {playing ? says : "Select anything to see the words behind it."}
           </p>
-          <div className="ruled mt-3 min-h-0 flex-1">
+          <div className="mt-3 min-h-0 flex-1">
             <FlowDrawing
               flow={flow}
               loose={loose}

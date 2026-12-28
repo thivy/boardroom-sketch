@@ -127,8 +127,8 @@ const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
 function Brief({ occurrence, children }: { occurrence: Occurrence; children: ReactNode }) {
   return (
     <div className="bg-background min-h-full p-3 @lg/meeting:p-6 @4xl/meeting:p-10">
-      <article className="mx-auto max-w-[780px] overflow-hidden rounded-panel bg-card p-1.5">
-        <div className="rounded-2xl bg-background px-5 py-7 @lg/meeting:px-10">
+      <article className="panel-surface mx-auto max-w-[780px] overflow-hidden">
+        <div className="px-5 py-7 @lg/meeting:px-10 @lg/meeting:py-9">
           <span className="mb-4 grid size-12 place-items-center rounded-xl bg-secondary text-highlight">
             <FileTextIcon className="size-6" />
           </span>
@@ -149,7 +149,7 @@ function Brief({ occurrence, children }: { occurrence: Occurrence; children: Rea
               </span>
             </p>
           )}
-          <div className="mt-6 border-t">{children}</div>
+          <div className="mt-6">{children}</div>
         </div>
       </article>
     </div>
@@ -248,7 +248,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
   return (
     <div
       data-slot="workspace-panes"
-      className="relative flex h-full min-h-0 gap-1.5"
+      className="relative flex h-full min-h-0 gap-2"
       ref={(element) => {
         if (!element) return;
         if (target?.occurrenceId === occurrence.id) {
@@ -318,7 +318,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
           {map && showTranscript && !mobile && (
             <aside
               aria-label="What was said"
-              className="flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col border-r bg-shelf"
+              className="my-2 ms-2 flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col rounded-panel bg-shelf"
             >
               <div className="flex h-13 shrink-0 items-center justify-between gap-2 px-5">
                 <h2 className="text-sm font-semibold">Transcript</h2>
@@ -342,7 +342,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
             }
             className="@container/meeting relative flex min-w-0 flex-1 flex-col"
           >
-            <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+            <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 px-4 py-2">
               {map && mobile && (
                 <Sheet
                   open={mobileTranscript}
@@ -356,7 +356,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                     }
                   />
                   <SheetContent side="left" className="data-[side=left]:w-[min(90vw,24rem)]">
-                    <SheetHeader className="border-b px-5 py-4">
+                    <SheetHeader className="px-5 py-4">
                       <SheetTitle>Transcript</SheetTitle>
                     </SheetHeader>
                     <div className="min-h-0 flex-1">{transcript}</div>
@@ -542,9 +542,9 @@ export function MeetingScreen(props: MeetingScreenProps) {
         <aside
           aria-label="Agent models"
           hidden={!models}
-          className="workspace-pane w-[clamp(22rem,30vw,30rem)] max-w-full shrink-0 overflow-y-auto px-4 [scrollbar-gutter:stable] max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-lg"
+          className="workspace-pane w-[clamp(22rem,30vw,30rem)] max-w-full shrink-0 overflow-y-auto px-4 [scrollbar-gutter:stable] max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:shadow-float"
         >
-          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between bg-inherit py-3">
+          <div className="sticky-surface sticky top-0 z-10 mb-3 flex min-h-14 items-center justify-between py-3">
             <h2 className="text-base font-semibold">Agent models</h2>
             <Button
               ref={models ? focusClose : undefined}
@@ -564,7 +564,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
           aria-label="Details"
           className={cn(
             "workspace-pane w-[clamp(19rem,23vw,24rem)] max-w-full shrink-0 overflow-y-auto",
-            "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-lg",
+            "max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-float",
           )}
         >
           {side}

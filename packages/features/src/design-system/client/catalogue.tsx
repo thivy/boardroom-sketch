@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Avatar } from "@app/ui/components/avatar";
-import { Button } from "@app/ui/components/button";
+import { Button, buttonVariants } from "@app/ui/components/button";
 import { Checkbox } from "@app/ui/components/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@app/ui/components/collapsible";
 import {
@@ -86,10 +86,7 @@ function Group({ id, children }: { id: keyof typeof sections; children: ReactNod
 
 function Example({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div
-      data-example={name}
-      className="flex min-w-0 flex-col gap-4 rounded-panel border bg-card p-5"
-    >
+    <div data-example={name} className="panel-surface flex min-w-0 flex-col gap-4 p-5">
       <h3 className="text-sm font-semibold">{name}</h3>
       <div className="grid min-w-0 grid-cols-1 content-start gap-3">{children}</div>
     </div>
@@ -274,10 +271,12 @@ function Forms() {
           aria-label="Sample attachment"
           onValueChange={(files) => samples.set({ file: files[0]?.name ?? "" })}
         >
-          <FileInputDropzone className="p-4">
+          <FileInputDropzone className="rounded-panel border-0 bg-well p-5 data-dragging:bg-highlight/15">
             <p className="max-w-full truncate">{file || "Drop a file here"}</p>
             <p>Preview only. Nothing is uploaded.</p>
-            <FileInputTrigger>Choose a file</FileInputTrigger>
+            <FileInputTrigger className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              Choose a file
+            </FileInputTrigger>
           </FileInputDropzone>
         </FileInput>
       </Example>
@@ -424,7 +423,7 @@ function Icons() {
         {matches.map(([name, Icon]) => (
           <li
             key={name}
-            className="grid justify-items-center gap-3 rounded-control border bg-card px-2 py-4 text-center"
+            className="panel-surface grid justify-items-center gap-3 px-2 py-4 text-center"
           >
             <Icon className="size-5" />
             <span className="text-xs text-muted-foreground wrap-anywhere">

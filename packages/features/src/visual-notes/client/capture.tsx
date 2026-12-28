@@ -157,7 +157,7 @@ export function CaptureDialog({
           onValueChange={(files) => void addFiles(files)}
           onReject={() => capture.set({ error: "Choose JPEG, PNG or WebP images." })}
         >
-          <FileInputDropzone className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-input bg-muted/50 px-3 py-5 text-center text-sm data-dragging:bg-highlight/15">
+          <FileInputDropzone className="flex w-full flex-col items-center gap-3 rounded-panel border-0 bg-well px-4 py-7 text-center text-sm transition-colors data-dragging:bg-highlight/15">
             <ImagesIcon className="size-6 text-highlight" />
             {busy ? "Checking photos on this device…" : "Drop or paste photos here"}
             <FileInputTrigger className={buttonVariants({ variant: "secondary", size: "sm" })}>
@@ -237,7 +237,7 @@ export function CaptureDialog({
           }}
         >
           {!origin?.note && <NoteFields />}
-          <div className="grid gap-1 rounded-xl bg-muted/60 p-3">
+          <div className="grid gap-2 rounded-xl bg-well p-4">
             <label className="flex items-center gap-2 text-sm font-medium">
               <Checkbox
                 checked={disabled}
@@ -257,8 +257,8 @@ export function CaptureDialog({
               {error ?? write.error?.message}
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="me-auto text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="me-auto text-xs text-muted-foreground max-sm:mb-1 max-sm:basis-full">
               {disabled ? "Local only" : "Saved locally · Auto-analyse"}
             </span>
             <Button variant="ghost" disabled={write.isPending} onClick={close}>

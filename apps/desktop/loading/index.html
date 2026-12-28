@@ -6,12 +6,12 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body
-    class="grid min-h-screen place-items-center bg-[#18191c] font-sans text-sm leading-normal text-[#f4f4f6]"
+    class="grid min-h-screen place-items-center bg-[#eaeae8] font-sans text-sm leading-normal text-[#20201f] dark:bg-[#202020] dark:text-[#f6f6f5]"
   >
     <div class="fixed inset-x-0 top-0 h-11 [-webkit-app-region:drag]"></div>
     <main id="status" class="group w-[calc(100%-64px)] max-w-[620px]">
       <svg
-        class="w-full overflow-visible text-[#aed1ff]"
+        class="w-full overflow-visible text-current"
         viewBox="0 0 800 12"
         fill="none"
         aria-hidden="true"
@@ -28,26 +28,30 @@
       </svg>
       <p
         id="note"
-        class="mt-[18px] text-center text-[#b2b4c0] motion-safe:animate-appear motion-safe:opacity-0 group-data-failed:hidden"
+        class="mt-5 text-center text-[#585855] motion-safe:animate-appear motion-safe:opacity-0 group-data-failed:hidden dark:text-[#bfbfbc]"
         role="status"
       >
         Opening your workspace
       </p>
       <section
         id="problem"
-        class="mt-9 [&_button]:mt-5 [&_button]:mr-2 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:border [&_button]:border-[#ece7db3d] [&_button]:px-[18px] [&_button]:py-2 [&_button]:font-semibold [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-[#aed1ff]"
+        class="mt-8 rounded-2xl bg-white p-6 dark:bg-[#303030] [&_button]:mt-5 [&_button]:mr-2 [&_button]:cursor-pointer [&_button]:rounded-full [&_button]:px-4 [&_button]:py-2 [&_button]:font-medium [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3"
         role="alert"
         hidden
       >
-        <h1 id="title" class="mb-1.5 text-2xl leading-[1.2] font-semibold text-[#aed1ff]"></h1>
-        <p class="text-[#b2b4c0]">Your meetings are safe. They are kept on this computer.</p>
-        <button id="retry" class="bg-[#aed1ff] text-[#171c33]">Try again</button>
-        <button id="copy">Copy the details</button>
-        <details class="mt-[26px] text-[#b2b4c0]">
+        <h1 id="title" class="mb-2 text-xl font-semibold tracking-tight"></h1>
+        <p class="text-[#585855] dark:text-[#bfbfbc]">
+          Your meetings are safe. They are kept on this computer.
+        </p>
+        <button id="retry" class="bg-[#242423] text-white dark:bg-white dark:text-[#202020]">
+          Try again
+        </button>
+        <button id="copy" class="bg-black/8 dark:bg-white/10">Copy the details</button>
+        <details class="mt-6 text-[#585855] dark:text-[#bfbfbc]">
           <summary class="w-fit cursor-pointer">Technical details</summary>
           <pre
             id="detail"
-            class="mt-2.5 max-h-[36vh] overflow-auto rounded-xl border border-[#ece7db3d] p-3.5 font-mono text-xs leading-normal whitespace-pre-wrap wrap-break-word [scrollbar-width:thin] [scrollbar-gutter:stable]"
+            class="mt-3 max-h-[36vh] overflow-auto rounded-xl bg-black/5 p-4 font-mono text-xs leading-normal whitespace-pre-wrap wrap-break-word [scrollbar-width:thin] [scrollbar-gutter:stable] dark:bg-white/5"
           ></pre>
         </details>
       </section>

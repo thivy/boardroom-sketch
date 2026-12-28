@@ -67,7 +67,7 @@ function Step({
     <li
       className={cn(
         "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 p-5 sm:p-6",
-        current ? "bg-background" : "bg-shelf",
+        current ? "panel-surface" : "rounded-panel bg-shelf",
       )}
     >
       <span
@@ -217,20 +217,20 @@ export function RecordPage({
     <div className="flex h-full min-h-0 flex-col">
       <AppHeader title="Record a meeting" />
       <div className="bg-background min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-[6vh] pb-16">
+        <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-16 sm:pt-[5vh]">
           {emptyId && (
             <p className="text-sm text-muted-foreground">
               The recording will be added to your empty workspace item.
             </p>
           )}
-          <div className="overflow-hidden rounded-panel bg-card p-1.5">
-            <div className="flex min-h-32 flex-col justify-end gap-1 px-6 py-6">
+          <div className="grid gap-3">
+            <div className="flex flex-col gap-2 px-1 pb-3">
               <p className="text-xs font-medium text-muted-foreground">Microsoft Teams</p>
               <p key={likely?.id} className="animate-rise text-2xl font-semibold tracking-tight">
                 {likely?.title ?? "Set up recording"}
               </p>
             </div>
-            <ol className="grid overflow-hidden rounded-2xl">
+            <ol className="grid gap-2">
               <Step
                 done={connected}
                 current={!connected && view !== undefined}
@@ -292,7 +292,7 @@ export function RecordPage({
                       return (
                         <li
                           key={meeting.id}
-                          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/70 py-3 pr-3 pl-4"
+                          className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-well py-3 pr-3 pl-4"
                         >
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{meeting.title}</span>

@@ -103,7 +103,7 @@ export function LibrarySearch({
         ref={shortcut}
         aria-label="Search workspace"
         aria-keyshortcuts="Control+k Meta+k"
-        className="w-full min-w-0"
+        className="w-full min-w-0 gap-2.5 rounded-full border-0 bg-well px-3.5 text-[13px] font-normal text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
       >
         <SearchIcon />
         <span className="flex-1 truncate text-start">
@@ -116,10 +116,10 @@ export function LibrarySearch({
       <DialogContent
         initialFocus="#library-search"
         onKeyDown={navigateResults}
-        className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
+        className="top-[12vh] max-h-[75dvh] max-w-xl translate-y-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:p-0"
       >
         <DialogTitle className="sr-only">Search library</DialogTitle>
-        <div className="flex items-center gap-3 border-b px-5 py-4">
+        <div className="flex items-center gap-3 bg-well px-5 py-4">
           <SearchIcon className="size-5 text-muted-foreground" />
           <Input
             variant="bare"
@@ -130,7 +130,10 @@ export function LibrarySearch({
             value={query}
             onValueChange={(query) => finder.set({ query })}
           />
-          <DialogClose aria-label="Close search" className="size-8 shrink-0 p-0">
+          <DialogClose
+            aria-label="Close search"
+            className="size-8 shrink-0 rounded-full border-0 bg-transparent p-0 hover:bg-muted"
+          >
             <XIcon className="size-4" />
           </DialogClose>
         </div>

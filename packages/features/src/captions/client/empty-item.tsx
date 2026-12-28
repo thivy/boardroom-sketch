@@ -1,15 +1,40 @@
 import type { Occurrence } from "@app/contracts";
-import { Button } from "@app/ui/components/button";
-import { MicIcon, PlusIcon } from "@app/ui/components/icons";
+import { Button, buttonVariants } from "@app/ui/components/button";
+import { createDialogController } from "@app/ui/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@app/ui/components/dropdown-menu";
+import {
+  FileTextIcon,
+  LoaderCircleIcon,
+  MicIcon,
+  PlayIcon,
+  PlusIcon,
+  VideoIcon,
+} from "@app/ui/components/icons";
+import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
 import { LinkButton } from "@app/features/shared/client/link-button";
 import { useSay } from "@app/features/captions/client/thought-composer";
 import { ImportTranscript } from "@app/features/captions/client/import-transcript";
 
-export function NewItem({ open }: { open: (id: number) => void }) {
+export function WorkspaceCapture({
+  open,
+  record,
+  sample,
+}: {
+  open: (id: number) => void;
+  record: ReactElement<Record<string, unknown>>;
+  sample: ReactElement<Record<string, unknown>>;
+}) {
   const client = useQueryClient();
+  const transcript = useMemo(() => createDialogController(), []);
+  const say = useSay();
   const create = useMutation({
     mutationFn: () => request<Occurrence>("/api/meetings/item", jsonRequest("POST", {})),
     onSuccess: ({ id }) => {
@@ -17,18 +42,50 @@ export function NewItem({ open }: { open: (id: number) => void }) {
       void client.invalidateQueries({ queryKey: ["meetings"] });
       open(id);
     },
+    onError: (error) => toast("Could not create item", { description: error.message }),
   });
+  const think = () =>
+    say.mutate(
+      {},
+      {
+        onSuccess: ({ session }) => open(session.occurrenceId),
+        onError: (error) => toast("Could not start Think aloud", { description: error.message }),
+      },
+    );
+  const busy = create.isPending || say.isPending;
   return (
     <>
-      <Button variant="outline" disabled={create.isPending} onClick={() => create.mutate()}>
-        <PlusIcon /> New item
-      </Button>
-      <ImportTranscript open={open} />
-      {create.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {create.error.message}
-        </p>
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label="Add to workspace"
+          title="Add to workspace"
+          disabled={busy}
+          className={buttonVariants({ size: "icon" })}
+        >
+          {busy ? <LoaderCircleIcon className="animate-spin" /> : <PlusIcon />}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className="w-56 [&_svg]:size-4 [&_svg]:text-muted-foreground"
+        >
+          <DropdownMenuItem onSelect={() => create.mutate()}>
+            <PlusIcon /> New item
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => transcript.open()}>
+            <FileTextIcon /> Import transcript
+          </DropdownMenuItem>
+          <DropdownMenuItem render={record}>
+            <VideoIcon /> Record a meeting
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={think}>
+            <MicIcon /> Think aloud
+          </DropdownMenuItem>
+          <DropdownMenuItem render={sample}>
+            <PlayIcon /> Watch a sample
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ImportTranscript controller={transcript} open={open} />
     </>
   );
 }
@@ -42,12 +99,12 @@ export function EmptyItem({
 }) {
   const say = useSay();
   return (
-    <div className="grid h-full content-center justify-items-center gap-3 overflow-y-auto p-6 text-center [scrollbar-gutter:stable]">
+    <div className="grid h-full content-center-safe justify-items-center gap-3 overflow-y-auto p-6 text-center [scrollbar-gutter:stable]">
       <h2 className="text-xl font-semibold tracking-tight">Start now or come back later</h2>
       <p className="max-w-sm text-sm text-muted-foreground">
         This item is saved in your workspace. Give it a name above, then choose how to begin.
       </p>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
         <LinkButton variant="default" link={record}>
           Record a meeting
         </LinkButton>

@@ -19,9 +19,12 @@ function Slider({
   return (
     <Root className={cn("min-w-0", className)} {...props}>
       <SliderControl>
-        <SliderTrack>
-          <SliderIndicator />
-          <SliderThumb aria-label={label} />
+        <SliderTrack className="rounded-full bg-foreground/20">
+          <SliderIndicator className="bg-foreground/30" />
+          <SliderThumb
+            aria-label={label}
+            className="h-2 w-3.5 rounded-full border-0 bg-primary shadow-panel"
+          />
         </SliderTrack>
       </SliderControl>
     </Root>

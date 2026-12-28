@@ -33,8 +33,8 @@ export function LiveRecordings({
             <Link
               {...props}
               className={cn(
-                "flex items-center gap-2.5 rounded-2xl border bg-card/70 px-3 py-2 text-[13px] hover:bg-card",
-                recording.state === "recording" && "border-red-pencil/40",
+                "flex items-center gap-2.5 rounded-control bg-card px-3 py-2.5 text-[13px] transition-colors hover:bg-control-hover",
+                recording.state === "recording" && "bg-red-pencil/10",
               )}
             >
               <RecordingMark state={recording.state} />

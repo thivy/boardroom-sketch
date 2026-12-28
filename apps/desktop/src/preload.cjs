@@ -5,7 +5,13 @@ const { contextBridge, ipcRenderer } = require("electron");
 if (process.isMainFrame && process.platform !== "darwin") {
   window.addEventListener("DOMContentLoaded", () => {
     const root = document.documentElement;
-    const sync = () => ipcRenderer.send("window:theme", root.dataset.theme === "light");
+    const sync = () =>
+      ipcRenderer.send(
+        "window:theme",
+        root.dataset.theme
+          ? root.dataset.theme === "light"
+          : window.matchMedia("(prefers-color-scheme: light)").matches,
+      );
     sync();
     new MutationObserver(sync).observe(root, { attributeFilter: ["data-theme"] });
   });

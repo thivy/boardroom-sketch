@@ -146,8 +146,8 @@ export function PressToInk({ className, ...props }: InkProps & { className?: str
         onContextMenu={(event) => event.preventDefault()}
         onClick={(event) => event.preventDefault()}
         className={cn(
-          "relative shrink-0 touch-none overflow-hidden rounded-lg border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors select-none hover:border-ring hover:text-highlight",
-          amount > 0 && "border-solid border-ink",
+          "relative shrink-0 touch-none overflow-hidden rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors select-none hover:bg-control-hover hover:text-highlight",
+          amount > 0 && "bg-control-hover",
           className,
         )}
       >

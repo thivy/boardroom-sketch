@@ -277,7 +277,7 @@ export function Connections({
       )}
       {linked.map(({ item, link }) => (
         <div
-          className="border-s-2 border-highlight ps-2"
+          className="grid gap-2 rounded-xl bg-card p-3"
           key={`${link.pinId}:${targetKey(item.target)}`}
         >
           <Source item={item} openNote={openNote} openMeeting={openMeeting} />
@@ -301,7 +301,7 @@ export function Connections({
           {new Date(v.createdAt).toLocaleDateString()} · {poc.title} · v{v.version}
         </Button>
       ))}
-      <div className="grid min-w-0 gap-2 border-t pt-4">
+      <div className="grid min-w-0 gap-3 pt-2">
         <h3 className="font-semibold">Link evidence</h3>
         <Choice
           label="Evidence source"
@@ -355,7 +355,7 @@ export function Connections({
       </div>
       {pin && (
         <>
-          <h3 className="border-t pt-3 font-semibold">Possible connections</h3>
+          <h3 className="pt-2 font-semibold">Possible connections</h3>
           <Button variant="secondary" size="sm" onClick={() => scope.set({ all: !all })}>
             {all ? "Limit to linked and selected sessions" : "Look across Workspace"}
           </Button>
@@ -374,7 +374,7 @@ export function Connections({
             ),
           )}
           {suggested.map(({ item, reason }) => (
-            <div className="grid gap-2 rounded-xl border p-2" key={targetKey(item.target)}>
+            <div className="grid gap-3 rounded-xl bg-card p-3" key={targetKey(item.target)}>
               <span className="text-xs text-amber">{reason}</span>
               <Source item={item} openNote={openNote} openMeeting={openMeeting} />
               <div className="flex gap-1">

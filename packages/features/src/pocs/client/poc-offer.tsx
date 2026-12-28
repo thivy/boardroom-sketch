@@ -52,7 +52,7 @@ export function PocOffer({
 
   const canOpen = poc.versions.some((version) => version.state === "ready");
   return (
-    <div className="flex w-full items-center gap-3 rounded-2xl border bg-card/70 p-3">
+    <div className="panel-surface flex w-full items-center gap-3 p-4">
       <ScreenOutline
         state={isWorking(poc) ? poc.state : canOpen ? "ready" : poc.state}
         className="h-8 w-10"

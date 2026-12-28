@@ -15,7 +15,7 @@ export function AppHeader({ title, center, children }: AppHeaderProps) {
         center
           ? "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] @2xl/pane:grid-cols-[1fr_fit-content(33%)_1fr]"
           : "flex flex-wrap",
-        typeof title === "string" ? "workspace pt-7 pb-5" : "border-b px-4 py-2.5",
+        typeof title === "string" ? "workspace pt-8 pb-5" : "bg-inherit px-4 py-2.5",
         center && "py-2",
       )}
     >

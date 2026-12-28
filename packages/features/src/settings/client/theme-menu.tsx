@@ -22,7 +22,7 @@ export function ThemeMenu() {
       aria-label="Color theme"
       value={theme}
       onValueChange={selectTheme}
-      className="h-9 w-full p-1"
+      className="w-full"
     >
       <SegmentedControlItem value="light" className="flex-1">
         <SunIcon /> Light

@@ -54,7 +54,7 @@ function ComboboxContent({ className, sideOffset = 6, ...props }: ComponentProps
     <Content
       sideOffset={sideOffset}
       className={cn(
-        "z-50 w-(--anchor-width) min-w-36 [--list-height:var(--available-height)]",
+        "floating-surface z-50 w-(--anchor-width) min-w-36 p-1.5 [--list-height:var(--available-height)]",
         className,
       )}
       {...props}
@@ -110,7 +110,7 @@ function ComboboxItem<T extends string | number>({
   ...props
 }: Omit<ComponentProps<typeof Item<T>>, "children"> & { children?: ReactNode }) {
   return (
-    <Item className={className} {...props}>
+    <Item className={cn("menu-row", className)} {...props}>
       <span className="truncate">{children}</span>
       <ComboboxItemIndicator className="ms-auto">
         <CheckIcon className="size-4" />

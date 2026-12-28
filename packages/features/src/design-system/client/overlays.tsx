@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@app/ui/components/alert-dialog";
-import { Button } from "@app/ui/components/button";
+import { Button, buttonVariants } from "@app/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -50,20 +50,23 @@ import { toast } from "@app/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@app/ui/components/tooltip";
 
 export function overlayExamples() {
+  const trigger = buttonVariants({ variant: "outline" });
   return {
     Dialog: (
       <Dialog>
-        <DialogTrigger>Open dialog</DialogTrigger>
+        <DialogTrigger className={trigger}>Open dialog</DialogTrigger>
         <DialogContent>
           <DialogTitle>Design review</DialogTitle>
           <DialogDescription>Tuesday, 2:00–2:30 PM · Studio</DialogDescription>
-          <DialogClose className="justify-self-end">Close dialog</DialogClose>
+          <DialogClose className={buttonVariants({ className: "justify-self-end" })}>
+            Close dialog
+          </DialogClose>
         </DialogContent>
       </Dialog>
     ),
     "Alert dialog": (
       <AlertDialog>
-        <AlertDialogTrigger>Open alert</AlertDialogTrigger>
+        <AlertDialogTrigger className={trigger}>Open alert</AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Discard this sample?</AlertDialogTitle>
@@ -82,7 +85,7 @@ export function overlayExamples() {
     ),
     Sheet: (
       <Sheet>
-        <SheetTrigger>Open sheet</SheetTrigger>
+        <SheetTrigger className={trigger}>Open sheet</SheetTrigger>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>Session overview</SheetTitle>
@@ -90,14 +93,14 @@ export function overlayExamples() {
           </SheetHeader>
           <p className="px-6">Review the latest prototype and confirm next steps.</p>
           <SheetFooter>
-            <SheetClose>Done</SheetClose>
+            <SheetClose className={buttonVariants()}>Done</SheetClose>
           </SheetFooter>
         </SheetContent>
       </Sheet>
     ),
     "Dropdown menu": (
       <DropdownMenu onAction={(value) => toast(`Selected ${value}`)}>
-        <DropdownMenuTrigger>
+        <DropdownMenuTrigger className={trigger}>
           View options <ChevronDownIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
@@ -112,17 +115,19 @@ export function overlayExamples() {
     ),
     Popover: (
       <Popover>
-        <PopoverTrigger>Show details</PopoverTrigger>
+        <PopoverTrigger className={trigger}>Show details</PopoverTrigger>
         <PopoverContent className="grid gap-3">
           <PopoverTitle>Next session</PopoverTitle>
           <PopoverDescription>Thursday at 10:00 AM, in the Atrium.</PopoverDescription>
-          <PopoverClose className="justify-self-end">Got it</PopoverClose>
+          <PopoverClose className={buttonVariants({ className: "justify-self-end" })}>
+            Got it
+          </PopoverClose>
         </PopoverContent>
       </Popover>
     ),
     Tooltip: (
       <Tooltip aria-label="Keyboard hint">
-        <TooltipTrigger>Hover or focus</TooltipTrigger>
+        <TooltipTrigger className={trigger}>Hover or focus</TooltipTrigger>
         <TooltipContent>Press Tab to move to the next control.</TooltipContent>
       </Tooltip>
     ),

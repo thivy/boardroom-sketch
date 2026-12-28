@@ -105,7 +105,7 @@ function InputGroupInput({ className, ...props }: React.ComponentProps<typeof In
   return (
     <Input
       className={cn(
-        "h-full flex-1 rounded-none border-0 bg-transparent focus-visible:outline-none",
+        "h-full flex-1 rounded-none border-0 bg-transparent hover:bg-transparent focus-within:outline-none focus-visible:outline-none",
         className,
       )}
       {...props}
@@ -117,7 +117,7 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<typeof
   return (
     <Textarea
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2.5 focus-visible:outline-none",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2.5 hover:bg-transparent focus-within:outline-none focus-visible:outline-none",
         className,
       )}
       {...props}

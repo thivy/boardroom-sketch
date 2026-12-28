@@ -11,15 +11,17 @@ import { FileTextIcon } from "@app/ui/components/icons";
 import { Input } from "@app/ui/components/input";
 import { toast } from "@app/ui/components/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { type ComponentProps, useRef } from "react";
 import { jsonRequest, request } from "@app/features/shared/client/api-request";
 
 export function ImportTranscript({
   emptyId,
   open,
+  controller,
 }: {
   emptyId?: number;
   open?: (id: number) => void;
+  controller?: ComponentProps<typeof Dialog>["controller"];
 }) {
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -52,19 +54,22 @@ export function ImportTranscript({
   });
   return (
     <Dialog
+      controller={controller}
       onOpenChange={(_, details) => {
         if (save.isPending) details.cancel();
         else save.reset();
       }}
     >
-      <DialogTrigger
-        render={
-          <Button variant="outline">
-            <FileTextIcon />
-            Import transcript
-          </Button>
-        }
-      />
+      {!controller && (
+        <DialogTrigger
+          render={
+            <Button variant="outline">
+              <FileTextIcon />
+              Import transcript
+            </Button>
+          }
+        />
+      )}
       <DialogContent>
         <DialogTitle>Import a Teams transcript</DialogTitle>
         <DialogDescription>

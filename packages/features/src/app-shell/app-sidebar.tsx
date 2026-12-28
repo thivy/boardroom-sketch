@@ -22,7 +22,7 @@ export function Navigation({ title, items }: { title?: string; items: NavItem[] 
     <SidebarGroup className="gap-2 px-3">
       {title && <h2 className="section-label px-2">{title}</h2>}
       <nav aria-label={title ?? "Main"}>
-        <SidebarMenu className="gap-0.5">
+        <SidebarMenu className="gap-1">
           {items.map(({ label, icon: Icon, link, detail, active }) => (
             <SidebarMenuItem key={link.key ?? label}>
               <SidebarMenuButton
@@ -30,9 +30,9 @@ export function Navigation({ title, items }: { title?: string; items: NavItem[] 
                 isActive={active}
                 title={detail ? `${label} · ${detail}` : label}
                 className={cn(
-                  "h-9 gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors data-[status=active]:bg-foreground/9 data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-highlight [&_svg]:text-muted-foreground",
-                  title && "h-8 font-normal text-muted-foreground",
-                  active && "bg-foreground/9 text-foreground [&_svg]:text-highlight",
+                  "h-10 gap-3 rounded-control px-3 text-[13px] font-medium transition-colors data-[status=active]:bg-sidebar-accent data-[status=active]:text-foreground data-[status=active]:[&_svg]:text-highlight [&_svg]:text-muted-foreground",
+                  title && "h-9 font-normal text-muted-foreground",
+                  active && "bg-sidebar-accent text-foreground [&_svg]:text-highlight",
                 )}
                 onClick={() => isMobile && setOpenMobile(false)}
               >
@@ -80,7 +80,7 @@ export function AppSidebar({
           </>,
         )}
       </SidebarHeader>
-      <SidebarContent className="gap-4">
+      <SidebarContent className="gap-5">
         <ErrorBoundary label="Live recordings">{live}</ErrorBoundary>
         <Navigation items={navItems} />
         <ErrorBoundary label="Recent items">{recent}</ErrorBoundary>

@@ -72,43 +72,36 @@ function Preview({ page }: { page: SketchPage }) {
         ? MicIcon
         : AudioLinesIcon;
   return (
-    <div className="relative h-40 overflow-hidden rounded-panel border bg-secondary px-[9%] pt-5">
-      <div className="relative h-48 overflow-hidden border bg-card p-4 text-card-foreground">
-        <div className="flex items-center gap-2 border-b pb-2">
-          <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate text-[12px] font-semibold tracking-tight">
-            {occurrence.title}
-          </span>
-        </div>
+    <div className="panel-surface relative h-40 overflow-hidden transition-colors group-hover/page:bg-selected">
+      <div className="grid h-full content-center gap-2 px-5 py-4">
         {page.strokes.length > 0 ? (
-          <PageDrawing
-            page={page}
-            className="mt-1 h-24 w-full [--ink:#4d6390] [--graphite:#727886]"
-          />
+          <PageDrawing page={page} className="h-28 w-full" />
         ) : summary || decisions.length ? (
-          <div className="mt-2.5 grid gap-2 text-[10px] leading-[1.55] text-muted-foreground">
+          <div className="grid gap-2 text-xs leading-relaxed text-muted-foreground">
             {summary && <p className="line-clamp-3">{summary}</p>}
             {[...new Set(decisions)].slice(0, 2).map((title) => (
-              <p key={title} className="flex gap-1.5">
+              <p key={title} className="flex min-w-0 gap-1.5">
                 <CheckCircle2Icon className="mt-0.5 size-3 shrink-0 text-ok" />
-                {title}
+                <span className="truncate">{title}</span>
               </p>
             ))}
           </div>
         ) : (
-          <div className="mt-5 grid justify-items-center gap-2 text-[11px] text-muted-foreground">
-            <Icon className="size-7" />
+          <div className="grid justify-items-center gap-3 text-xs text-muted-foreground">
+            <span className="grid size-11 place-items-center rounded-full bg-well transition-transform duration-200 motion-safe:group-hover/page:scale-105">
+              <Icon className="size-5" />
+            </span>
             {occurrence.kind === "empty" ? "Ready to start" : plural(page.captionCount, "line")}
           </div>
         )}
         {!!topics.length && (
-          <p className="mt-2 truncate text-[10px] font-medium text-muted-foreground">
+          <p className="truncate text-[11px] font-medium text-muted-foreground">
             {topics.join("   ·   ")}
           </p>
         )}
       </div>
       {page.pocs > 0 && (
-        <span className="absolute end-2 bottom-2 flex items-center gap-1 rounded-control border bg-card px-2 py-1 text-[11px] font-medium text-foreground">
+        <span className="floating-surface absolute end-2 bottom-2 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium">
           <ShapesIcon className="size-3" />
           {plural(page.pocs, "prototype")}
         </span>
@@ -135,7 +128,7 @@ function PageCard({
       className: cn(
         "group/page min-w-0 rounded-control no-underline outline-offset-2",
         list
-          ? "flex items-center gap-3 px-3 py-3.5 transition-colors hover:bg-muted"
+          ? "flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-muted"
           : "block h-full",
         live && "bg-highlight/10",
       ),
@@ -292,11 +285,11 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
               value={layout}
               onValueChange={(value) => value && book.set({ layout: value })}
             >
-              <SegmentedControlItem value="grid" title="Grid" className="size-7 flex-none p-0">
+              <SegmentedControlItem value="grid" title="Grid" className="size-8 flex-none p-0">
                 <LayoutGridIcon />
                 <span className="sr-only">Grid</span>
               </SegmentedControlItem>
-              <SegmentedControlItem value="list" title="List" className="size-7 flex-none p-0">
+              <SegmentedControlItem value="list" title="List" className="size-8 flex-none p-0">
                 <ListIcon />
                 <span className="sr-only">List</span>
               </SegmentedControlItem>
@@ -306,7 +299,7 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
       </div>
       {library.isPending && <Skeleton className="h-40" />}
       {library.data && !rest.length && (!live.length || filter !== "all") && (
-        <div className="grid justify-items-center gap-2 py-12 text-center">
+        <div className="grid justify-items-center gap-3 rounded-panel bg-shelf/70 px-5 py-16 text-center sm:py-24">
           <span
             className="mb-3 grid size-14 place-items-center rounded-2xl bg-secondary text-muted-foreground"
             aria-hidden="true"
@@ -331,8 +324,8 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
           <ul
             className={
               layout === "list"
-                ? "divide-y border-y"
-                : "grid gap-x-5 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
+                ? "panel-surface grid gap-1 p-1.5"
+                : "grid gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
             }
           >
             {items.map((page) => card(page, layout === "list"))}

@@ -54,7 +54,7 @@ export function LiveStrip({
     (a, b) => (b.lastCaptionAt ?? 0) - (a.lastCaptionAt ?? 0),
   );
   return (
-    <div className="bg-background flex h-dvh items-center gap-3 px-4 [-webkit-app-region:drag]">
+    <div className="flex h-dvh items-center gap-3 bg-sidebar px-4 [-webkit-app-region:drag]">
       {recording ? (
         <Strip
           key={recording.session.occurrenceId}

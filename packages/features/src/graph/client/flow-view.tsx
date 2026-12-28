@@ -184,7 +184,7 @@ function Headline({
   const { ink, pencil } = headlineOf(nodes);
   const news = useLatestNews();
   if (nodes.length === 0) {
-    return <p className="h-13 text-lg font-medium">{plural(lines, "line")} captured</p>;
+    return <p className="text-[13px] text-muted-foreground">{plural(lines, "line")} captured</p>;
   }
   const things = nodes.filter((node) => node.type !== "topic" && node.type !== "entity").length;
   return (
@@ -220,7 +220,7 @@ function ThemeSwitch({ themes, shown }: { themes: readonly Theme[]; shown: Reado
         render={
           <button
             type="button"
-            className="font-ink rounded-full border px-3 py-1 text-[14px] text-ink italic hover:bg-secondary"
+            className="font-ink rounded-full bg-secondary px-3 py-1 text-sm text-ink italic hover:bg-control-hover"
           >
             {here.length === 1 ? here[0].title : `${here.length} themes`}
           </button>
@@ -250,7 +250,7 @@ function ThemeSwitch({ themes, shown }: { themes: readonly Theme[]; shown: Reado
           type="button"
           aria-pressed={byTheme}
           onClick={() => view.set({ byTheme: !byTheme })}
-          className="w-fit rounded-full border px-3 py-1 text-[13px] font-medium hover:bg-secondary"
+          className="w-fit rounded-full bg-secondary px-3 py-1.5 text-[13px] font-medium hover:bg-control-hover"
         >
           {byTheme ? "Show the topics again" : "Group the topics by theme"}
         </button>
@@ -417,7 +417,7 @@ export function FlowView({
           <ErrorBoundary label="Analysis controls">{notes}</ErrorBoundary>
         </div>
       )}
-      <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-2">
         {data && <Headline nodes={standing} lines={captions.length} />}
         <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
           {!live && series && series.occurrences.length > 1 && (

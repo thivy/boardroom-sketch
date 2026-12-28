@@ -55,12 +55,12 @@ export function AppShell({
     <SidebarProvider
       open={open}
       onOpenChange={(open) => sidebar.set(wide ? { openOnWide: open } : { open })}
-      className="h-dvh min-h-0 bg-sidebar pb-1.5 pe-1.5 [--ui-radius:0.5rem] max-md:ps-1.5"
+      className="h-dvh min-h-0 bg-sidebar pb-2 pe-2 max-md:ps-2"
     >
       <ErrorBoundary label="Sidebar">
         <AppSidebar home={home} navItems={navItems} live={live} recent={recent} account={account} />
       </ErrorBoundary>
-      <div className="flex min-w-0 flex-1 flex-col md:peer-data-[state=collapsed]:ms-1.5">
+      <div className="flex min-w-0 flex-1 flex-col md:peer-data-[state=collapsed]:ms-2">
         <header
           className={cn(
             "flex h-14 min-h-[env(titlebar-area-height,0px)] shrink-0 items-center gap-1.5 pl-[calc(0.5rem+env(titlebar-area-x,0px))] pr-[calc(0.5rem+100vw-env(titlebar-area-width,100vw)-env(titlebar-area-x,0px))] [-webkit-app-region:drag]",
@@ -83,7 +83,7 @@ export function AppShell({
             <ErrorBoundary label="Search">{search}</ErrorBoundary>
           </div>
         </header>
-        <SidebarInset className="workspace-pane has-data-[slot=workspace-panes]:border-0 has-data-[slot=workspace-panes]:bg-sidebar [--bg:light-dark(#fafafa,#1c1c1f)] [--surface:var(--bg)]">
+        <SidebarInset className="workspace-pane has-data-[slot=workspace-panes]:bg-sidebar">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         </SidebarInset>
       </div>

@@ -25,7 +25,7 @@ function DropdownMenuContent({
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "pointer-events-auto z-50 max-h-(--available-height) min-w-32 overflow-auto",
+        "floating-surface pointer-events-auto z-50 max-h-(--available-height) min-w-40 overflow-auto p-1.5",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ function DropdownMenuRadioItem({
   ...props
 }: Omit<ComponentProps<typeof MenuRadioItem>, "children"> & { children?: ReactNode }) {
   return (
-    <MenuRadioItem className={className} {...props}>
+    <MenuRadioItem className={cn("menu-row", className)} {...props}>
       {children}
       <MenuItemIndicator className="ms-auto">
         <CheckIcon className="size-4" />
@@ -49,11 +49,11 @@ function DropdownMenuRadioItem({
 }
 
 function DropdownMenuItem({ className, ...props }: ComponentProps<typeof MenuItem>) {
-  return <MenuItem className={className} {...props} />;
+  return <MenuItem className={cn("menu-row", className)} {...props} />;
 }
 
 function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof MenuSeparator>) {
-  return <MenuSeparator className={cn("my-1", className)} {...props} />;
+  return <MenuSeparator className={cn("my-1 bg-transparent", className)} {...props} />;
 }
 
 export {

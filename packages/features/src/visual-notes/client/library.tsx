@@ -64,7 +64,7 @@ function NoteLibrary({ notes, open }: { notes: VisualNote[]; open: OpenNote }) {
   return (
     <ul
       aria-label="Visual notes"
-      className="grid min-w-0 gap-x-5 gap-y-6 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
+      className="grid min-w-0 gap-x-4 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]"
     >
       {notes.map((note) => (
         <li className="min-w-0" key={note.id}>
@@ -74,14 +74,14 @@ function NoteLibrary({ notes, open }: { notes: VisualNote[]; open: OpenNote }) {
               className: "group block rounded-xl outline-offset-2",
             },
             <>
-              <span className="relative block h-40 overflow-hidden rounded-xl bg-muted">
+              <span className="relative block h-40 overflow-hidden rounded-panel bg-well">
                 <img
                   loading="lazy"
                   src={imageUrl(note.photos[0].id, true)}
                   alt=""
                   className="size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                 />
-                <span className="absolute end-2 bottom-2 flex items-center gap-1.5 rounded-lg bg-black/70 px-2 py-1 text-xs text-white">
+                <span className="absolute end-2 bottom-2 flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs text-white backdrop-blur-md">
                   <ImagesIcon className="size-3.5" />
                   {note.photos.length}
                 </span>
@@ -188,7 +188,7 @@ export function SessionNotes({
 }) {
   const items = notes.filter((note) => noteSessions(note).has(occurrenceId));
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 p-4">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-5 p-4 @lg/meeting:p-6">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Visual notes</h2>
         <Button size="icon-sm" variant="ghost" aria-label="Close visual notes" onClick={onClose}>

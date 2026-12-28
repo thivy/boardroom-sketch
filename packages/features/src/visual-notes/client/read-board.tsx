@@ -153,7 +153,7 @@ function Approval({ note, photo, pin, save }: Props) {
           const result = status[id];
           const label = `Photo ${index + 1}`;
           return (
-            <section key={id} className="grid gap-3 rounded-xl border p-3">
+            <section key={id} className="grid gap-4 rounded-panel bg-well p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <label className="flex min-w-0 items-center gap-2">
                   <Checkbox
@@ -228,7 +228,7 @@ function Approval({ note, photo, pin, save }: Props) {
           {read.error.message}
         </p>
       )}
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t bg-popover py-3">
+      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 bg-popover/90 py-3 backdrop-blur-md">
         {account ? (
           <strong>GitHub Copilot · {account}</strong>
         ) : (

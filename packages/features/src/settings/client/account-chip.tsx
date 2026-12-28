@@ -31,7 +31,7 @@ function Preferences() {
   if (!preferences.data) return <p role="status">Loading preferences…</p>;
   const { autoPocs, signature } = preferences.data;
   return (
-    <div className="grid divide-y overflow-hidden rounded-xl border bg-background">
+    <div className="grid gap-1 overflow-hidden rounded-xl bg-well">
       <label className="flex items-center justify-between gap-5 p-4">
         <span>
           <span className="block font-medium">Automatic prototypes</span>
@@ -45,7 +45,7 @@ function Preferences() {
           onCheckedChange={(checked) => update.mutate({ autoPocs: checked })}
         />
       </label>
-      <Field className="items-center gap-3 p-4 sm:grid-cols-2">
+      <Field className="gap-2 px-4 pb-4">
         <FieldLabel className="text-sm text-foreground">Signature on confirmed items</FieldLabel>
         <Input
           key={signature ?? ""}
@@ -83,7 +83,7 @@ export function AccountChip() {
   return (
     <Popover onOpenChange={(open) => open && !checking && check.mutate(false)}>
       <PopoverTrigger
-        className="h-10 w-full justify-start gap-2.5 rounded-lg px-2.5"
+        className="h-10 w-full justify-start gap-3 rounded-control border-0 bg-transparent px-3 hover:bg-sidebar-accent data-open:bg-sidebar-accent"
         title="Account and preferences"
         aria-label={
           current ? `Account and preferences: ${current.login}` : "Account and preferences"
@@ -112,17 +112,20 @@ export function AccountChip() {
         align="start"
         className="grid w-md grid-cols-1 gap-3 text-sm [scrollbar-gutter:stable] max-sm:p-3"
       >
-        <div className="mb-2 flex items-center justify-between border-b pb-4">
+        <div className="mb-1 flex items-center justify-between gap-3">
           <PopoverTitle className="text-lg font-semibold tracking-tight">
             Account &amp; preferences
           </PopoverTitle>
-          <PopoverClose className="size-8 shrink-0 p-0" aria-label="Close settings">
+          <PopoverClose
+            className="size-8 shrink-0 rounded-full border-0 bg-muted p-0 hover:bg-control-hover"
+            aria-label="Close settings"
+          >
             <XIcon className="size-4" />
           </PopoverClose>
         </div>
         <h3 className="section-label">Appearance</h3>
         <ThemeMenu />
-        <h3 className="section-label">GitHub Copilot</h3>
+        <h3 className="section-label mt-2">GitHub Copilot</h3>
         {accounts.isPending && <p className="text-xs text-muted-foreground">Checking…</p>}
         {view?.problem?.code === "changed" && (
           <p className="rounded-xl bg-amber/12 px-3 py-2 text-[13px]">
@@ -135,7 +138,7 @@ export function AccountChip() {
           </p>
         )}
         {view && (
-          <div className="rounded-xl border bg-background p-3">
+          <div className="rounded-xl bg-well p-3">
             <AccountPicker view={view} />
           </div>
         )}

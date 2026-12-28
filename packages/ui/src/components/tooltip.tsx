@@ -15,7 +15,10 @@ function TooltipContent({
     <Content
       side={side}
       sideOffset={sideOffset}
-      className={cn("z-50 w-max max-w-64", className)}
+      className={cn(
+        "floating-surface z-50 w-max max-w-64 rounded-control px-3 py-2 text-xs leading-relaxed",
+        className,
+      )}
       {...props}
     >
       {children}

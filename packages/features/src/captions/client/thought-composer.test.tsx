@@ -36,6 +36,59 @@ const recording = {
   },
 } as const;
 
+test("the workspace plus menu offers all capture actions and opens a new thought", async () => {
+  const leave = enterBrowser();
+  window.HTMLElement.prototype.scrollIntoView = () => {};
+  const controller = globalThis.AbortController;
+  globalThis.AbortController = window.AbortController;
+  const { createRoot } = await import("react-dom/client");
+  const { createAgent } = await import("@ui-sdk/react/agent");
+  const { WorkspaceCapture } = await import("@app/features/captions/client/empty-item");
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const client = new QueryClient();
+  const open = mock((_id: number) => {});
+  const transport: { fetch(url: RequestInfo | URL, init?: RequestInit): Promise<Response> } =
+    globalThis;
+  const fetch = spyOn(transport, "fetch").mockImplementation(async () => Response.json(recording));
+  try {
+    await act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <WorkspaceCapture
+            open={open}
+            record={<a href="/record" />}
+            sample={<a href="/sample" />}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => {
+      const result = await createAgent().act({
+        steps: [{ ref: "Add to workspace", action: "press" }],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    const actions = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    expect(actions.map((item) => item.textContent?.trim())).toEqual([
+      "New item",
+      "Import transcript",
+      "Record a meeting",
+      "Think aloud",
+      "Watch a sample",
+    ]);
+    expect(actions[2].getAttribute("href")).toBe("/record");
+    expect(actions[4].getAttribute("href")).toBe("/sample");
+    await act(async () => actions[3].click());
+    expect(open).toHaveBeenCalledWith(recording.session.occurrenceId);
+  } finally {
+    fetch.mockRestore();
+    await act(() => root.unmount());
+    client.clear();
+    globalThis.AbortController = controller;
+    leave();
+  }
+});
+
 test("dictation shows interim speech, saves finals once and rejects callbacks after pause", async () => {
   const leave = enterBrowser();
   Object.assign(window, { webkitSpeechRecognition: Recognizer });

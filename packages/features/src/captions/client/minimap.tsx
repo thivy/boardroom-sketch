@@ -22,7 +22,7 @@ export function Minimap({
   scroller: RefObject<HTMLDivElement | null>;
   children: (turn: Turn, colour: number) => ReactNode;
 }) {
-  const rail = useMemo(() => createStore({ capacity: 1 }), []);
+  const rail = useMemo(() => createStore({ capacity: 0 }), []);
   const capacity = rail.useStore((state) => state.capacity);
   const clearHighlight = useRef<() => void>(undefined);
   const measure = useCallback(
@@ -113,7 +113,7 @@ export function Minimap({
               </TooltipTrigger>
               <TooltipContent
                 side="right"
-                className="w-72 max-w-[min(20rem,85vw)] max-h-[60dvh] overflow-y-auto rounded-panel border bg-popover p-3 text-left font-normal whitespace-normal text-popover-foreground shadow-lg"
+                className="w-72 max-w-[min(20rem,85vw)] max-h-[60dvh] overflow-y-auto rounded-panel p-4 text-left font-normal whitespace-normal"
               >
                 {children(turn, colour)}
               </TooltipContent>

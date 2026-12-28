@@ -26,7 +26,7 @@ const QUESTIONS = [
 
 const Message = ({ mine, children }: { mine: boolean; children: ReactNode }) => (
   <li className={cn("flex text-[14.5px] leading-relaxed", mine && "justify-end")}>
-    <div className={mine ? "max-w-[88%] rounded-2xl bg-secondary px-4 py-2.5" : "min-w-0"}>
+    <div className={mine ? "max-w-[88%] rounded-2xl bg-secondary px-4 py-3" : "min-w-0"}>
       {children}
     </div>
   </li>
@@ -107,7 +107,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             ))}
           </ul>
         ) : (
-          <ul className="grid gap-5" role="log" aria-label="Conversation">
+          <ul className="grid gap-6" role="log" aria-label="Conversation">
             {shown.map((message) => (
               <Message key={message.id} mine={message.role === "user"}>
                 <Prose text={message.text} />
@@ -176,7 +176,7 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
         </div>
       )}
       <form
-        className="field-surface m-3 flex items-end gap-2 rounded-2xl bg-card p-2 pl-4"
+        className="field-surface m-4 flex items-end gap-2 rounded-2xl p-2.5 pl-4"
         onSubmit={(event) => {
           event.preventDefault();
           send(draft);

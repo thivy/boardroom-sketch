@@ -134,7 +134,7 @@ export function StillInPencil({
       </ul>
 
       {before && before.items.length > 0 && (
-        <div className="grid gap-2 border-t pt-4">
+        <div className="grid gap-3 rounded-panel bg-card p-4">
           <h3 className="text-[13px] font-semibold">Left open on {shortDay(before.startedAt)}</h3>
           <ul className="grid gap-1.5">
             {before.items.slice(0, 8).map((item) => (
@@ -171,7 +171,7 @@ function OutcomeList({
         </span>
       </h3>
       {children.length > 0 ? (
-        <ul className="grid gap-1 border-s-2 border-highlight/25 ps-4">{children}</ul>
+        <ul className="grid gap-2">{children}</ul>
       ) : (
         <p className="text-sm text-muted-foreground">{empty}</p>
       )}
@@ -188,7 +188,7 @@ function Answered({ node, occurrenceId }: { node: GraphNode; occurrenceId: numbe
       type="button"
       disabled={edit.isPending}
       onClick={() => edit.mutate({ action: "correct", nodeId: node.id, status: "answered" })}
-      className="rounded-full border bg-popover px-3 py-1 text-[12.5px] font-medium text-muted-foreground hover:border-ink hover:text-ink"
+      className="rounded-full bg-secondary px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-control-hover hover:text-ink"
     >
       It was answered
     </button>
@@ -242,7 +242,7 @@ export function Outcomes({
         </p>
       )}
       {nodes.some(canInk) && (
-        <p className="order-last border-t pt-4 text-xs text-muted-foreground">
+        <p className="order-last pt-2 text-xs text-muted-foreground">
           Hold a decision or action to confirm it. Your changes are preserved.
         </p>
       )}
@@ -313,7 +313,7 @@ export function WhatMattersMost({
   return (
     <section
       aria-label="Which of these matters most?"
-      className="grid animate-rise gap-4 border-t bg-card/60 px-7 py-6"
+      className="grid animate-rise gap-4 rounded-panel bg-well p-5"
     >
       <h2 className="text-xl font-semibold tracking-tight">Which of these matters most?</h2>
       <ul className="flex flex-wrap gap-2.5">
@@ -323,7 +323,7 @@ export function WhatMattersMost({
               type="button"
               disabled={edit.isPending}
               onClick={() => edit.mutate({ action: "ink", nodeId: node.id })}
-              className="group flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-start text-sm font-medium transition-colors hover:border-ring"
+              className="group flex items-center gap-2 rounded-control bg-card px-4 py-2.5 text-start text-sm font-medium transition-colors hover:bg-control-hover"
             >
               {node.title}
               <ArrowRightIcon className="size-4 opacity-0 group-hover:opacity-100" />

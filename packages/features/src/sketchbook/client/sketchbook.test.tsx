@@ -31,11 +31,9 @@ function page(id: number, kind: "meeting" | "thought", live = false): SketchPage
 test("Workspace keeps view links separate from capture controls, including outside the library", async () => {
   const leave = enterBrowser();
   const { createRoot } = await import("react-dom/client");
-  const { createAgent } = await import("@ui-sdk/react/agent");
   const { Workspace } = await import("@app/features/sketchbook/client/workspace");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
-  let started = false;
   try {
     await act(() =>
       root.render(
@@ -44,12 +42,7 @@ test("Workspace keeps view links separate from capture controls, including outsi
           actions={<a href="/actions" aria-current="page" />}
           prototypes={<a href="/ideas" />}
           agentModels={<a href="/agent-models" />}
-          record={<a href="/record" />}
-          sample={<a href="/sample" />}
-          opening={false}
-          onThink={() => {
-            started = true;
-          }}
+          capture={<button aria-label="Add to workspace">+</button>}
         >
           <h2>Open actions</h2>
         </Workspace>,
@@ -63,11 +56,9 @@ test("Workspace keeps view links separate from capture controls, including outsi
       ["Agent models", "/agent-models"],
     ]);
     expect(box.querySelector('[aria-current="page"]')?.textContent).toBe("My actions");
-    await act(async () => {
-      const result = await createAgent().act({ steps: [{ ref: "Think aloud", action: "press" }] });
-      expect(result.ok, result.error?.message).toBe(true);
-    });
-    expect(started).toBe(true);
+    expect(
+      box.querySelector('nav[aria-label="Workspace views"] + [aria-label="Add to workspace"]'),
+    ).not.toBeNull();
     expect(box.querySelector('[aria-label="Workspace settings"]')).toBeNull();
   } finally {
     await act(() => root.unmount());

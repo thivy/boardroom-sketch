@@ -61,10 +61,8 @@ function PocCard({
         aria-label={version ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
         onClick={() => openPoc(poc.id)}
         className={cn(
-          "relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-border text-left transition-transform duration-300",
-          version
-            ? "bg-white motion-safe:hover:-translate-y-1"
-            : "border-dashed border-graphite/50",
+          "relative block aspect-[16/10] w-full overflow-hidden rounded-panel text-left shadow-panel transition-transform duration-200",
+          version ? "bg-white motion-safe:hover:-translate-y-0.5" : "bg-well",
         )}
       >
         {version && !hung && viewing ? null : version && !hung ? (
@@ -83,7 +81,7 @@ function PocCard({
           </span>
         )}
         {working && version && (
-          <span className="absolute inset-x-0 bottom-0 bg-popover/92 px-3 py-1.5 text-[12.5px] text-popover-foreground">
+          <span className="absolute inset-x-0 bottom-0 bg-popover/90 px-3 py-2 text-[13px] text-popover-foreground backdrop-blur-md">
             A new version is on its way
           </span>
         )}
@@ -211,12 +209,12 @@ export function MeetingPocs({
         </ErrorBoundary>
       ))}
       {ideas.length > 0 && (
-        <div className="grid gap-2 border-t pt-4">
+        <div className="grid gap-3 pt-1">
           <h3 className="text-[13px] font-semibold">Could be shown on a screen</h3>
           {ideas.map((idea) => (
             <div
               key={idea.rootId}
-              className="grid gap-1.5 rounded-2xl px-2.5 py-2 hover:bg-secondary/50"
+              className="panel-surface grid gap-2 p-4 transition-colors hover:bg-control-hover"
             >
               <p className="text-sm font-semibold">{idea.title}</p>
               <p className="text-[13px] text-muted-foreground">{idea.why}</p>

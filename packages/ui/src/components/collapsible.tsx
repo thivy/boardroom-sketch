@@ -17,7 +17,7 @@ function CollapsibleTrigger({
   return (
     <Trigger
       className={cn(
-        "group/trigger flex w-fit cursor-pointer items-center gap-1 rounded-md underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group/trigger flex w-fit cursor-pointer items-center gap-2 rounded-control py-1.5 font-medium outline-none transition-colors hover:text-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
       {...props}

@@ -86,8 +86,8 @@ export function PhotoCanvas({
     editor.set({ moving: undefined });
   }
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-muted/60">
-      <div className="flex flex-wrap items-center justify-center gap-1 border-b bg-background/80 p-2">
+    <div className="@container/photo relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-shelf">
+      <div className="flex flex-wrap items-center justify-center gap-2 p-2">
         {canShowBoard && (
           <SegmentedControl
             aria-label="Board view"
@@ -117,6 +117,8 @@ export function PhotoCanvas({
             <Button
               size="sm"
               variant={mode === "pin" ? "default" : "secondary"}
+              title="Mark Post-it"
+              className="@max-xs/photo:size-8 @max-xs/photo:p-0"
               aria-pressed={mode === "pin"}
               onClick={() =>
                 editor.set({
@@ -128,51 +130,65 @@ export function PhotoCanvas({
               }
             >
               <ScanIcon />
-              Mark Post-it
+              <span className="@max-xs/photo:sr-only">Mark Post-it</span>
             </Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Zoom out" onClick={() => zoom(0.8)}>
-              <MinusIcon />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                editor.set({ view: fit, crop: undefined, mode: "move", draft: undefined })
-              }
-            >
-              <MaximizeIcon />
-              Fit board
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Zoom in" onClick={() => zoom(1.25)}>
-              <PlusIcon />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Rotate view"
-              onClick={() => editor.set({ view: { ...view, turn: (view.turn + 90) % 360 } })}
-            >
-              <RotateCwIcon />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant={mode === "crop" ? "secondary" : "ghost"}
-              aria-label="Crop view"
-              aria-pressed={mode === "crop"}
-              onClick={() =>
-                editor.set({ mode: mode === "crop" ? "move" : "crop", draft: undefined })
-              }
-            >
-              <CropIcon />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={hidden ? "Show outlines" : "Hide outlines"}
-              onClick={() => editor.set({ hidden: !hidden })}
-            >
-              {hidden ? <EyeOffIcon /> : <EyeIcon />}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Zoom out"
+                onClick={() => zoom(0.8)}
+              >
+                <MinusIcon />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                title="Fit board"
+                className="@max-2xl/photo:size-8 @max-2xl/photo:p-0"
+                onClick={() =>
+                  editor.set({ view: fit, crop: undefined, mode: "move", draft: undefined })
+                }
+              >
+                <MaximizeIcon />
+                <span className="@max-2xl/photo:sr-only">Fit board</span>
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Zoom in"
+                onClick={() => zoom(1.25)}
+              >
+                <PlusIcon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Rotate view"
+                onClick={() => editor.set({ view: { ...view, turn: (view.turn + 90) % 360 } })}
+              >
+                <RotateCwIcon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant={mode === "crop" ? "secondary" : "ghost"}
+                aria-label="Crop view"
+                aria-pressed={mode === "crop"}
+                onClick={() =>
+                  editor.set({ mode: mode === "crop" ? "move" : "crop", draft: undefined })
+                }
+              >
+                <CropIcon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={hidden ? "Show outlines" : "Hide outlines"}
+                onClick={() => editor.set({ hidden: !hidden })}
+              >
+                {hidden ? <EyeOffIcon /> : <EyeIcon />}
+              </Button>
+            </div>
           </>
         )}
       </div>

@@ -7,8 +7,8 @@ import { cn } from "@app/ui/lib/utils";
 function Progress({ className, ...props }: Omit<ComponentProps<typeof Root>, "children">) {
   return (
     <Root className={cn("min-w-0", className)} {...props}>
-      <ProgressTrack>
-        <ProgressIndicator />
+      <ProgressTrack className="h-1.5 rounded-full bg-foreground/15">
+        <ProgressIndicator className="rounded-full" />
       </ProgressTrack>
     </Root>
   );

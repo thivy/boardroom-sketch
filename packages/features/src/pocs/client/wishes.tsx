@@ -66,11 +66,11 @@ export function Wishes({ poc, listening }: { poc: PocView; listening: boolean })
   }
 
   return (
-    <div className="absolute right-5 bottom-5 z-20 grid w-80 justify-items-end gap-2 text-popover-foreground">
+    <div className="absolute right-4 bottom-4 z-20 grid w-80 max-w-[calc(100%-2rem)] justify-items-end gap-2 text-popover-foreground">
       {listOpen && wishes.length > 0 && (
         <section
           aria-label="What people asked for"
-          className="grid w-full animate-rise gap-3 rounded-3xl border bg-popover p-4"
+          className="floating-surface grid w-full animate-rise gap-4 p-4"
         >
           <ul className="grid gap-1.5">
             {wishes.map((wish) => (
@@ -102,7 +102,7 @@ export function Wishes({ poc, listening }: { poc: PocView; listening: boolean })
           )}
         </section>
       )}
-      <div className="flex items-center gap-1 rounded-full border bg-popover p-1 pl-3.5 text-[13px] opacity-75 transition-opacity hover:opacity-100 focus-within:opacity-100">
+      <div className="floating-surface flex items-center gap-1 rounded-full p-1 pl-3.5 text-[13px]">
         {listening ? (
           <button
             type="button"

@@ -21,7 +21,7 @@ function AlertDialogOverlay({
   return (
     <AlertDialogBackdrop
       data-slot="alert-dialog-backdrop"
-      className={cn("isolate", className)}
+      className={cn("isolate backdrop-blur-[2px]", className)}
       {...props}
     />
   );
@@ -40,7 +40,10 @@ function AlertDialogContent({
       <Content
         data-slot="alert-dialog-content"
         data-size={size}
-        className={cn("group/alert-dialog-content grid data-[size=sm]:max-w-xs", className)}
+        className={cn(
+          "floating-surface group/alert-dialog-content grid gap-5 rounded-2xl p-6 data-[size=sm]:max-w-xs",
+          className,
+        )}
         {...props}
       />
     </>

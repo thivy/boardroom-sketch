@@ -71,9 +71,9 @@ function Picker({
   }
   return (
     <div className="grid min-w-0 gap-1.5">
-      <div className="grid min-w-0 grid-cols-1 items-start gap-2">
-        <div className="grid min-w-0 gap-1">
-          <span className="text-xs font-medium">Model</span>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3">
+        <div className="grid min-w-0 gap-1.5">
+          <span className="text-xs font-medium text-muted-foreground">Model</span>
           <Select
             items={items}
             value={value}
@@ -99,8 +99,8 @@ function Picker({
           </Select>
         </div>
         {(levels.length > 0 || effort) && (
-          <div className="grid min-w-0 gap-1">
-            <div className="flex items-center justify-between text-xs font-medium">
+          <div className="grid min-w-0 gap-1.5">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               Reasoning effort
               {effort && (
                 <Button
@@ -255,7 +255,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
     editor.set({ draft, dialog: undefined });
   };
   return (
-    <div className="@container/models grid min-w-0 grid-cols-1 gap-5">
+    <div className="@container/models grid min-w-0 grid-cols-1 gap-6">
       {!dialog ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -272,12 +272,12 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               {query.isFetching ? "Checking…" : "Check again"}
             </Button>
           </div>
-          <div className="grid grid-cols-1 gap-3 rounded-panel border p-4 @2xl/models:grid-cols-[1fr_22rem]">
+          <div className="panel-surface grid grid-cols-1 gap-4 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem] @2xl/models:gap-x-8 @2xl/models:p-6">
             <div>
-              <h3 className="font-semibold">
+              <h3 className="text-base font-semibold tracking-tight">
                 {home ? "Workspace defaults" : "Defaults for this item"}
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
                 {home
                   ? "New items copy these choices. Existing items keep their settings."
                   : "Default uses the workspace choices saved when this item was created. An item default overrides inherited agent choices."}{" "}
@@ -360,8 +360,8 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               if (!roles.length) return null;
               return (
                 <section key={group} className="min-w-0">
-                  <h3 className="section-label mb-2">{group}</h3>
-                  <div className="divide-y rounded-panel border">
+                  <h3 className="section-label mb-3">{group}</h3>
+                  <div className="grid gap-2">
                     {roles.map((role) => {
                       const [name, , description] = AGENT_ROLES[role];
                       const issue = modelProblem(profile, role, view.options);
@@ -369,13 +369,15 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                       return (
                         <div
                           key={role}
-                          className="grid min-w-0 grid-cols-1 items-center gap-3 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem]"
+                          className="panel-surface grid min-w-0 grid-cols-1 items-start gap-4 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem] @2xl/models:gap-x-8 @2xl/models:px-6 @2xl/models:py-5"
                         >
                           <div>
-                            <h4 className="font-medium">{name}</h4>
-                            <p className="text-sm text-muted-foreground">{description}</p>
+                            <h4 className="text-[15px] font-medium">{name}</h4>
+                            <p className="mt-1 max-w-prose text-[13px] leading-relaxed text-muted-foreground">
+                              {description}
+                            </p>
                             {last && (
-                              <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">
+                              <p className="mt-3 text-xs text-muted-foreground wrap-anywhere">
                                 Last used: {last.model ?? "Model not recorded"}
                                 {last.effort && ` · ${last.effort} effort`} · {last.source} ·{" "}
                                 {new Date(last.at).toLocaleString()}
@@ -404,7 +406,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 </section>
               );
             })}
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background py-3">
+          <div className="sticky-surface sticky bottom-0 flex flex-wrap items-center gap-2 py-4">
             <Button
               variant="ghost"
               disabled={save.isPending}
@@ -488,7 +490,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 : "Your saved choices will not change."}
             </p>
           )}
-          <div className="sticky bottom-0 flex flex-wrap gap-2 border-t bg-background py-3">
+          <div className="sticky-surface sticky bottom-0 flex flex-wrap gap-2 py-4">
             <Button
               variant="outline"
               disabled={save.isPending}
