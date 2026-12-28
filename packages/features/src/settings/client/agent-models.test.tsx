@@ -24,9 +24,15 @@ test.each(["Save changes", "Review changes"])(
       profile: { revision: 1, workspace: "a", overrides: {} },
       options: [
         { id: "a", vision: false },
-        { id: "b", name: "Model B", vision: true, multiplier: 2 },
+        {
+          id: "b",
+          name: "Model B",
+          vision: true,
+          multiplier: 2,
+          efforts: ["low", "high"],
+          defaultEffort: "low",
+        },
       ],
-      recommended: {},
       recent: [],
     });
     const box = document.body.appendChild(document.createElement("div"));
@@ -45,15 +51,35 @@ test.each(["Save changes", "Review changes"])(
       await act(() => picker.click());
       expect(
         Array.from(document.querySelectorAll('[role="option"]'), (option) => option.textContent),
-      ).toEqual(["Recommended", "a", "Model B"]);
+      ).toEqual(["Default", "a", "Model B"]);
       await act(() => picker.click());
+      await act(() =>
+        box.querySelector<HTMLButtonElement>('[aria-label="Read Post-its model"]')!.click(),
+      );
+      await act(() =>
+        Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+          .findLast((item) => item.textContent === "Model B")!
+          .click(),
+      );
+      expect(box.querySelector('[aria-label="Default reasoning effort"]')).toBeNull();
+      const levels = box.querySelectorAll<HTMLElement>(
+        '[role="radiogroup"][aria-label="Read Post-its reasoning effort"] [role="radio"]',
+      );
+      expect(Array.from(levels, (item) => item.textContent)).toEqual(["Low", "High"]);
+      expect(levels[0].getAttribute("aria-checked")).toBe("true");
+      await act(() => levels[1].click());
+      expect(levels[1].getAttribute("aria-checked")).toBe("true");
+      await act(() =>
+        box
+          .querySelector<HTMLButtonElement>('[aria-label="Reset Read Post-its reasoning effort"]')!
+          .click(),
+      );
+      expect(levels[0].getAttribute("aria-checked")).toBe("true");
+      await act(() => levels[1].click());
       const agent = createAgent();
       await act(async () => {
         const result = await agent.act({
-          steps: [
-            { ref: "Keep Read Post-its on Recommended", action: "press" },
-            { ref: "Find an agent", action: "setValue", args: ["themes"] },
-          ],
+          steps: [{ ref: "Find an agent", action: "setValue", args: ["themes"] }],
         });
         expect(result.ok, result.error?.message).toBe(true);
       });
@@ -64,7 +90,12 @@ test.each(["Save changes", "Review changes"])(
         writes.push([init?.method, JSON.parse(String(init?.body))]);
         return Response.json({
           ...client.getQueryData<object>(["agent-models", account, 7]),
-          profile: { revision: 2, workspace: "a", overrides: { readPostIts: null } },
+          profile: {
+            revision: 2,
+            workspace: "a",
+            overrides: { readPostIts: "b" },
+            efforts: { readPostIts: "high" },
+          },
         });
       }, realFetch);
       await act(async () => {
@@ -73,7 +104,17 @@ test.each(["Save changes", "Review changes"])(
       });
       if (action === "Save changes") {
         expect(writes).toEqual([
-          ["PUT", { profile: { revision: 1, workspace: "a", overrides: { readPostIts: null } } }],
+          [
+            "PUT",
+            {
+              profile: {
+                revision: 1,
+                workspace: "a",
+                overrides: { readPostIts: "b" },
+                efforts: { readPostIts: "high" },
+              },
+            },
+          ],
         ]);
         expect(box.textContent).not.toContain("Keep editing");
         expect(client.getQueryData(["agent-models", account, 7])).toMatchObject({

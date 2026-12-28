@@ -1,12 +1,13 @@
-import type { AccountRef } from "@app/contracts";
+import type { AgentAccount } from "@app/agents/copilot/model";
 import type { CopilotSession, SessionOptionsBase } from "@microsoft/copilot-sdk";
 import { asAccount, emptyWorkingDirectory, NO_TOOLS } from "@app/agents/copilot/runtime";
 
-export async function sessionSettings(account: AccountRef, signal?: AbortSignal) {
+export async function sessionSettings(account: AgentAccount, signal?: AbortSignal) {
   const github = await asAccount(account);
   signal?.throwIfAborted();
   return {
     github,
+    ...(account.effort && { inference: { reasoningEffort: account.effort } }),
     workingDirectory: emptyWorkingDirectory(),
     tools: { excludedTools: NO_TOOLS },
     permissions: { onRequest: () => ({ kind: "reject" }) },

@@ -33,16 +33,26 @@ export const AGENT_ROLES = {
 export type AgentRole = keyof typeof AGENT_ROLES;
 export class ModelUnavailableError extends Error {}
 export const agentRoles = Object.keys(AGENT_ROLES) as AgentRole[];
-export type ModelOption = { id: string; vision: boolean; name?: string; multiplier?: number };
+export const DEFAULT_MODEL = "claude-sonnet-5.6";
+export type ModelOption = {
+  id: string;
+  vision: boolean;
+  name?: string;
+  multiplier?: number;
+  efforts?: string[];
+  defaultEffort?: string;
+};
 export type ModelChoices = {
   workspace: string | null;
-  /** Missing follows the item's default. Null explicitly keeps the recommendation. */
-  overrides: Partial<Record<AgentRole, string | null>>;
+  overrides: Partial<Record<AgentRole, string>>;
+  effort?: string;
+  efforts?: Partial<Record<AgentRole, string>>;
 };
-export type ModelProfile = ModelChoices & { revision: number };
+export type ModelProfile = ModelChoices & { revision: number; inherited?: ModelChoices };
 export type ModelUse = {
   role: AgentRole;
   model: string | null;
+  effort?: string;
   source: "Recommended" | "Workspace" | "Item default" | "Custom";
   at: number;
 };
@@ -50,25 +60,59 @@ export type ModelView = {
   account: string;
   profile: ModelProfile;
   options: ModelOption[];
-  recommended: Partial<Record<AgentRole, string>>;
   recent: ModelUse[];
   problem?: string;
 };
 export interface ModelStore {
   exists(occurrenceId: number): boolean;
-  get(account: string, occurrenceId: number): ModelProfile;
-  save(account: string, occurrenceId: number, profile: ModelProfile): boolean;
+  get(account: string, occurrenceId: number | null): ModelProfile;
+  save(account: string, occurrenceId: number | null, profile: ModelProfile): boolean;
   record(account: string, occurrenceId: number, use: ModelUse): void;
   recent(account: string, occurrenceId: number): ModelUse[];
 }
-export const modelChoice = (profile: ModelChoices, role: AgentRole) =>
-  profile.overrides[role] === undefined ? profile.workspace : profile.overrides[role];
+type Choices = ModelChoices & { inherited?: ModelChoices };
+export const modelChoice = (profile: Choices, role?: AgentRole) =>
+  (role && profile.overrides[role]) ??
+  profile.workspace ??
+  (role && profile.inherited?.overrides[role]) ??
+  profile.inherited?.workspace ??
+  DEFAULT_MODEL;
 
-export function modelProblem(profile: ModelChoices, role: AgentRole, options: ModelOption[]) {
+export const effortChoice = (profile: Choices, role?: AgentRole) =>
+  (role && profile.efforts?.[role]) ??
+  profile.effort ??
+  (role && profile.inherited?.efforts?.[role]) ??
+  profile.inherited?.effort;
+
+export function resolvedEffort(profile: Choices, role: AgentRole | undefined, option: ModelOption) {
+  const requested = effortChoice(profile, role);
+  if (!option.efforts?.length) return undefined;
+  return (
+    requested ??
+    (option.efforts.includes("medium")
+      ? "medium"
+      : option.defaultEffort && option.efforts.includes(option.defaultEffort)
+        ? option.defaultEffort
+        : undefined)
+  );
+}
+
+export function isAuto(value: string) {
+  return value.trim().toLowerCase() === "auto";
+}
+
+export function modelProblem(
+  profile: Choices,
+  role: AgentRole | undefined,
+  options: ModelOption[],
+) {
   const id = modelChoice(profile, role);
-  const supported = options.filter((option) => role !== "readPostIts" || option.vision);
-  if (id === null) return supported.length ? undefined : "No suitable model available";
-  if (!options.some((option) => option.id === id)) return `${id} is unavailable`;
-  if (!supported.some((option) => option.id === id)) return `${id} cannot read photos`;
+  const option = options.find((option) => option.id === id);
+  if (!option || isAuto(id)) return `${id} is unavailable`;
+  if (role === "readPostIts" && !option.vision) return `${id} cannot read photos`;
+  const explicit = role ? profile.efforts?.[role] : profile.effort;
+  const effort = explicit ?? resolvedEffort(profile, role, option);
+  if (effort && !option.efforts?.includes(effort))
+    return `${id} does not support ${effort} reasoning`;
   return undefined;
 }

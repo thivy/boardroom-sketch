@@ -2,6 +2,9 @@ import {
   accountKey,
   AGENT_ROLES,
   agentRoles,
+  DEFAULT_MODEL,
+  effortChoice,
+  resolvedEffort,
   modelChoice,
   modelProblem,
   type AgentRole,
@@ -10,6 +13,7 @@ import {
 } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Input } from "@app/ui/components/input";
+import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -28,64 +32,130 @@ type Edit = {
 
 function Picker({
   view,
+  home,
   saving,
   role,
   profile,
   change,
 }: {
   view: ModelView;
+  home: boolean;
   saving: boolean;
   role?: AgentRole;
   profile: ModelProfile;
   change: (profile: ModelProfile) => void;
 }) {
   const choice = role ? profile.overrides[role] : profile.workspace;
-  const value = choice === undefined ? "follow" : choice === null ? "recommended" : `id:${choice}`;
+  const value = choice ? `id:${choice}` : "default";
+  const model = view.options.find((option) => option.id === modelChoice(profile, role));
+  const effort = role ? profile.efforts?.[role] : profile.effort;
+  const levels = model?.efforts ?? [];
+  const name = role ? AGENT_ROLES[role][0] : "Default";
   const items = [
-    ...(role ? [{ value: "follow", label: "Follow default", disabled: false }] : []),
-    { value: "recommended", label: "Recommended", disabled: false },
+    ...(role || !home ? [{ value: "default", label: "Default", disabled: false }] : []),
     ...view.options.map((option) => ({
       value: `id:${option.id}`,
-      label: option.name || option.id,
+      label: option.name || (option.id === DEFAULT_MODEL ? "Claude Sonnet 5.6" : option.id),
       disabled: role === "readPostIts" && !option.vision,
     })),
   ];
   if (choice && !items.some((item) => item.value === value))
-    items.push({ value, label: choice, disabled: true });
+    items.push({ value, label: modelName(view, choice), disabled: true });
+  const selected = model && resolvedEffort(profile, role, model);
+  function setEffort(level?: string) {
+    if (!role) return change({ ...profile, effort: level });
+    const overrides = { ...profile.efforts };
+    if (level) overrides[role] = level;
+    else delete overrides[role];
+    change({ ...profile, efforts: overrides });
+  }
   return (
-    <Select
-      items={items}
-      value={value}
-      disabled={saving || !!view.problem}
-      onValueChange={(next) => {
-        if (!next) return;
-        const id = next === "recommended" ? null : next.slice(3);
-        if (!role) return change({ ...profile, workspace: id });
-        const overrides = { ...profile.overrides };
-        if (next === "follow") delete overrides[role];
-        else overrides[role] = id;
-        change({ ...profile, overrides });
-      }}
-    >
-      <SelectTrigger aria-label={role ? `${AGENT_ROLES[role][0]} model` : "Default model"} />
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
-            <span className="min-w-0 whitespace-normal wrap-anywhere">{item.label}</span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 items-start gap-2 @lg/models:grid-cols-2">
+        <div className="grid min-w-0 gap-1">
+          <span className="text-xs font-medium">Model</span>
+          <Select
+            items={items}
+            value={value}
+            disabled={saving || !!view.problem}
+            onValueChange={(next) => {
+              if (!next) return;
+              const id = next === "default" ? null : next.slice(3);
+              if (!role) return change({ ...profile, workspace: id });
+              const overrides = { ...profile.overrides };
+              if (!id) delete overrides[role];
+              else overrides[role] = id;
+              change({ ...profile, overrides });
+            }}
+          >
+            <SelectTrigger aria-label={`${name} model`} />
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
+                  <span className="min-w-0 whitespace-normal wrap-anywhere">{item.label}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {(levels.length > 0 || effort) && (
+          <div className="grid min-w-0 gap-1">
+            <div className="flex items-center justify-between text-xs font-medium">
+              Reasoning effort
+              {effort && (
+                <Button
+                  variant="ghost"
+                  className="h-4 px-1 text-xs"
+                  aria-label={`Reset ${name} reasoning effort`}
+                  disabled={saving || !!view.problem}
+                  onClick={() => setEffort()}
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
+            {levels.length > 0 && (
+              <SegmentedControl
+                aria-label={`${name} reasoning effort`}
+                className="w-full min-w-0 flex-wrap"
+                value={selected ?? ""}
+                disabled={saving || !!view.problem}
+                onValueChange={(level) => {
+                  if (level) setEffort(level);
+                }}
+              >
+                {levels.map((level) => (
+                  <SegmentedControlItem key={level} value={level} className="flex-1 px-2 text-xs">
+                    {level[0].toUpperCase() + level.slice(1)}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            )}
+          </div>
+        )}
+      </div>
+      {!choice && (
+        <p className="text-xs text-muted-foreground wrap-anywhere">
+          Default: {modelName(view, modelChoice(profile, role))}
+        </p>
+      )}
+    </div>
   );
 }
 
-function describe(view: ModelView, profile: ModelProfile, role: AgentRole) {
+function modelName(view: ModelView, id: string) {
+  return (
+    view.options.find((o) => o.id === id)?.name || (id === DEFAULT_MODEL ? "Claude Sonnet 5.6" : id)
+  );
+}
+function describe(view: ModelView, profile: ModelProfile, role?: AgentRole) {
   const chosen = modelChoice(profile, role);
-  const source = profile.overrides[role] === undefined ? "Default" : "Custom";
-  return `${source} · ${chosen ?? `Recommended (${view.recommended[role] ?? "Copilot chooses"})`}`;
+  const option = view.options.find((o) => o.id === chosen);
+  const effort = option && resolvedEffort(profile, role, option);
+  return [modelName(view, chosen), effort && `${effort} effort`].filter(Boolean).join(" · ");
 }
 
-type ItemProps = { occurrenceId: number };
+type ItemProps = { occurrenceId?: number };
 export function AgentModels({ occurrenceId }: ItemProps) {
   const accounts = useAccounts();
   const current = accounts.data?.current;
@@ -116,7 +186,8 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
   const attention = editor.useStore((s) => s.attention);
   const dialog = editor.useStore((s) => s.dialog);
   const key = ["agent-models", account, occurrenceId];
-  const url = `/api/agent-models?occurrence=${occurrenceId}&account=${encodeURIComponent(account)}`;
+  const home = occurrenceId === undefined;
+  const url = `/api/agent-models?${home ? "scope=home" : `occurrence=${occurrenceId}`}&account=${encodeURIComponent(account)}`;
   const query = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => request<ModelView>(`${url}&fresh=1`, { signal }),
@@ -127,7 +198,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
     mutationFn: (profile: ModelProfile) => request<ModelView>(url, jsonRequest("PUT", { profile })),
     onSuccess: (data) => {
       client.setQueryData(key, data);
-      void client.invalidateQueries({ queryKey: ["chat", occurrenceId] });
+      if (!home) void client.invalidateQueries({ queryKey: ["chat", occurrenceId] });
       editor.reset();
     },
     onError: () => editor.set({ dialog: undefined }),
@@ -149,15 +220,19 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
   const profile = draft ?? view.profile;
   const conflict = !!draft && draft.revision !== view.profile.revision;
   const issues = agentRoles.filter((role) => modelProblem(profile, role, view.options));
-  const blocked =
-    issues.some((role) => modelChoice(profile, role) !== null) ||
-    (profile.workspace !== null && !view.options.some((item) => item.id === profile.workspace));
+  const defaultIssue = modelProblem(profile, undefined, view.options);
+  const blocked = issues.length > 0 || !!defaultIssue;
   const changed = agentRoles.filter(
     (role) =>
       profile.overrides[role] !== view.profile.overrides[role] ||
+      profile.efforts?.[role] !== view.profile.efforts?.[role] ||
+      effortChoice(profile, role) !== effortChoice(view.profile, role) ||
       modelChoice(profile, role) !== modelChoice(view.profile, role),
   );
-  const dirty = profile.workspace !== view.profile.workspace || changed.length > 0;
+  const dirty =
+    profile.workspace !== view.profile.workspace ||
+    profile.effort !== view.profile.effort ||
+    changed.length > 0;
   const cannotSave =
     !dirty || !!view.problem || !!query.error || blocked || conflict || save.isPending;
   const saveButton = (
@@ -166,7 +241,9 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
     </Button>
   );
   const custom = agentRoles.filter(
-    (role) => !issues.includes(role) && profile.overrides[role] !== undefined,
+    (role) =>
+      !issues.includes(role) &&
+      (profile.overrides[role] !== undefined || profile.efforts?.[role] !== undefined),
   ).length;
   const visible = agentRoles.filter(
     (role) =>
@@ -195,19 +272,28 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               {query.isFetching ? "Checking…" : "Check again"}
             </Button>
           </div>
-          <div className="grid grid-cols-1 gap-3 rounded-panel border p-4 @2xl/models:grid-cols-[1fr_18rem]">
+          <div className="grid grid-cols-1 gap-3 rounded-panel border p-4 @2xl/models:grid-cols-[1fr_22rem]">
             <div>
-              <h3 className="font-semibold">Default model for this item</h3>
+              <h3 className="font-semibold">
+                {home ? "Workspace defaults" : "Defaults for this item"}
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Recommended chooses a model for each job. Changes here affect only this item, not
-                other meetings or thoughts.
+                {home
+                  ? "New items copy these choices. Existing items keep their settings."
+                  : "Default uses the workspace choices saved when this item was created. An item default overrides inherited agent choices."}{" "}
+                Choose reasoning effort separately where supported.
               </p>
             </div>
-            <Picker view={view} saving={save.isPending} profile={profile} change={change} />
+            <Picker
+              home={home}
+              view={view}
+              saving={save.isPending}
+              profile={profile}
+              change={change}
+            />
             <p className="text-xs text-muted-foreground @2xl/models:col-span-2">
               Uses this account’s Copilot allowance. Live analysis can run many times per meeting.
-              Rates are relative, not a total cost. Choosing a model does not enable analysis or
-              send meeting data.
+              Choosing a model does not enable analysis or send meeting data.
             </p>
           </div>
           {(view.problem || query.error || save.error) && (
@@ -233,18 +319,9 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
           {blocked && !view.problem && (
             <div role="alert" className="grid justify-items-start gap-2">
               <p>
-                Choose an available model or set the affected agents to Recommended before saving.
+                {defaultIssue ??
+                  "Choose compatible models and reasoning levels for the affected agents before saving."}
               </p>
-              {issues.includes("readPostIts") && profile.overrides.readPostIts === undefined && (
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    change({ ...profile, overrides: { ...profile.overrides, readPostIts: null } })
-                  }
-                >
-                  Keep Read Post-its on Recommended
-                </Button>
-              )}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -292,29 +369,28 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                       return (
                         <div
                           key={role}
-                          className="grid min-w-0 grid-cols-1 items-center gap-3 p-4 @xl/models:grid-cols-[minmax(0,1fr)_minmax(12rem,40%)]"
+                          className="grid min-w-0 grid-cols-1 items-center gap-3 p-4 @2xl/models:grid-cols-[minmax(0,1fr)_22rem]"
                         >
                           <div>
                             <h4 className="font-medium">{name}</h4>
                             <p className="text-sm text-muted-foreground">{description}</p>
                             {last && (
                               <p className="mt-1 text-xs text-muted-foreground wrap-anywhere">
-                                Last used: {last.model ?? "Model not recorded"} · {last.source} ·{" "}
+                                Last used: {last.model ?? "Model not recorded"}
+                                {last.effort && ` · ${last.effort} effort`} · {last.source} ·{" "}
                                 {new Date(last.at).toLocaleString()}
                               </p>
                             )}
                           </div>
                           <div className="grid min-w-0 grid-cols-1 gap-1">
                             <Picker
+                              home={home}
                               view={view}
                               saving={save.isPending}
                               role={role}
                               profile={profile}
                               change={change}
                             />
-                            <p className="text-xs text-muted-foreground wrap-anywhere">
-                              {describe(view, profile, role)}
-                            </p>
                             {issue && (
                               <p className="text-xs text-destructive wrap-anywhere">
                                 {view.problem ? "Not verified" : issue}
@@ -334,7 +410,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
               disabled={save.isPending}
               onClick={() => editor.set({ dialog: "restore" })}
             >
-              Restore recommendations
+              Restore defaults
             </Button>
             {dirty && (
               <Button
@@ -363,7 +439,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
             {dialog === "review"
               ? "Review changes"
               : dialog === "restore"
-                ? "Restore recommendations?"
+                ? "Restore defaults?"
                 : "Discard changes?"}
           </h2>
           {dialog === "review" ? (
@@ -372,8 +448,7 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 {account} · {changed.length} of {agentRoles.length} assignments changing.
               </p>
               <p className="text-sm">
-                Default: {view.profile.workspace ?? "Recommended"} →{" "}
-                {profile.workspace ?? "Recommended"}
+                Default: {describe(view, view.profile)} → {describe(view, profile)}
               </p>
               <ul className="grid gap-3 text-sm wrap-anywhere">
                 {changed.map((role) => (
@@ -385,7 +460,10 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 ))}
                 {agentRoles
                   .filter(
-                    (role) => !changed.includes(role) && profile.overrides[role] !== undefined,
+                    (role) =>
+                      !changed.includes(role) &&
+                      (profile.overrides[role] !== undefined ||
+                        profile.efforts?.[role] !== undefined),
                   )
                   .map((role) => (
                     <li key={role}>
@@ -394,15 +472,19 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                   ))}
               </ul>
               <p>
-                Applies to the next live analysis and new jobs for this item. Work already underway
-                keeps its model. Nothing will be reread. Frequent or automatic work may change your
-                Copilot usage.
+                {home
+                  ? "Applies to new workspace items only."
+                  : "Applies to the next live analysis and new jobs for this item."}{" "}
+                Work already underway keeps its settings. Nothing will be reread. Frequent or
+                automatic work may change your Copilot usage.
               </p>
             </>
           ) : (
             <p>
               {dialog === "restore"
-                ? "Clear custom choices for this item and account only. Save changes to apply."
+                ? home
+                  ? "Reset new items to Claude Sonnet 5.6. Save changes to apply."
+                  : "Restore this item's original workspace choices. Save changes to apply."
                 : "Your saved choices will not change."}
             </p>
           )}
@@ -421,7 +503,8 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
                 onClick={() => {
                   if (dialog === "restore")
                     return change({
-                      workspace: null,
+                      workspace: home ? DEFAULT_MODEL : null,
+                      inherited: view.profile.inherited,
                       overrides: {},
                       revision: view.profile.revision,
                     });

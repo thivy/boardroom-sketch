@@ -1,51 +1,19 @@
-import { ModelUnavailableError, type AccountRef } from "@app/contracts";
-import type { modelsOf } from "@app/agents/copilot/runtime";
+import type { AccountRef } from "@app/contracts";
 
-export type AgentAccount = AccountRef & { model?: string };
-
-/**
- * Models that answered the graph prompts well in testing, best first. Names change. `claude-haiku-5.5`
- * is left out: it answered the typed prompts with empty placeholders (it picks the smallest branch of
- * an `anyOf`). The first one the account can use is chosen; failing that, the runtime's own choice
- * applies, which in practice is a weak model that answers these prompts poorly.
- */
-export const PREFERRED = ["gpt-5.6-luna", "mai-code-2-flash"];
-
-type Catalog = Awaited<ReturnType<typeof modelsOf>>;
-
-export const firstOf = (available: Catalog, wanted: readonly string[]) =>
-  wanted.find((id) => available.some((item) => item.id === id));
-
-export function selectedModel(
-  available: Catalog,
-  preferred: readonly string[],
-  account?: AgentAccount,
-) {
-  if (!account?.model) return firstOf(available, preferred);
-  if (!available.some((item) => item.id === account.model))
-    throw new ModelUnavailableError(
-      `${account.model} is unavailable for this job. Open Agent models in this meeting or thought.`,
-    );
-  return account.model;
-}
+export type AgentAccount = AccountRef & { model: string; effort?: string };
 
 export function structuredTurn(
-  available: Catalog,
   {
     prompt,
     schema,
     jpegBase64,
   }: { prompt: string; schema: Record<string, unknown>; jpegBase64?: string },
-  account?: AgentAccount,
+  account: AgentAccount,
 ) {
   const message = { prompt, responseSchema: schema };
-  if (jpegBase64 === undefined)
-    return { model: selectedModel(available, PREFERRED, account), message };
-  const vision = available.filter((item) => item.vision);
-  if (!vision.length)
-    throw new ModelUnavailableError("No Copilot vision model is available on this account.");
+  if (jpegBase64 === undefined) return { model: account.model, message };
   return {
-    model: selectedModel(vision, PREFERRED, account) ?? vision[0].id,
+    model: account.model,
     message: {
       ...message,
       attachments: [

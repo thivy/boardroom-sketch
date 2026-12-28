@@ -91,7 +91,7 @@ test("Post-it results are typed and checked before they reach the board", async 
   expectTypeOf(answer.value.kind).toEqualTypeOf<"post-its" | "none">();
   expectTypeOf(answer.value.pins[0].next).toEqualTypeOf<number[]>();
   expect(answer.value.pins[0].text).toBe("Pilot");
-  expect(answer.model).toBe("synthetic");
+  expect(answer.model).toBe("claude-sonnet-5.6");
   const bad = fakeCopilot(() => ({ ...board, pins: [{ ...pin, next: ["wrong"] }] }));
   await expect(bad.agents.readPostIts(input)).rejects.toThrow("pins.0.next.0");
 });

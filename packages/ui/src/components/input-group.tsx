@@ -14,7 +14,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<typeof InputGr
     <InputGroupPrimitive
       data-slot="input-group"
       className={cn(
-        "group/input-group field-surface relative flex w-full items-center has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:flex-col has-[>input]:h-8",
+        "group/input-group field-surface relative flex w-full items-center has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:flex-col has-[>input]:h-9",
         className,
       )}
       {...props}
@@ -27,12 +27,10 @@ const inputGroupAddonVariants = cva(
   {
     variants: {
       align: {
-        "inline-start": "order-first ps-2.5 has-[>button]:ps-1",
-        "inline-end": "order-last pe-2.5 has-[>button]:pe-1",
-        "block-start":
-          "order-first w-full justify-start px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2",
-        "block-end":
-          "order-last w-full justify-start px-2.5 pb-2 group-has-[>input]/input-group:pb-2 [.border-t]:pt-2",
+        "inline-start": "order-first ps-3 has-[>button]:ps-1",
+        "inline-end": "order-last pe-3 has-[>button]:pe-1",
+        "block-start": "order-first w-full justify-start px-3 pt-2.5 [.border-b]:pb-2.5",
+        "block-end": "order-last w-full justify-start px-3 pb-2.5 [.border-t]:pt-2.5",
       },
     },
     defaultVariants: {
@@ -59,10 +57,10 @@ function InputGroupAddon({
 const inputGroupButtonVariants = cva("flex items-center gap-2 rounded-2xl text-sm shadow-none", {
   variants: {
     size: {
-      xs: "h-6 gap-1 rounded-xl px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+      xs: "h-7 gap-1 rounded-xl px-2 [&>svg:not([class*='size-'])]:size-3.5",
       sm: "",
-      "icon-xs": "size-6 rounded-xl p-0 has-[>svg]:p-0",
-      "icon-sm": "size-8 p-0 has-[>svg]:p-0",
+      "icon-xs": "size-7 rounded-xl p-0 has-[>svg]:p-0",
+      "icon-sm": "size-9 p-0 has-[>svg]:p-0",
     },
   },
   defaultVariants: {
@@ -119,7 +117,7 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<typeof
   return (
     <Textarea
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 focus-visible:outline-none",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2.5 focus-visible:outline-none",
         className,
       )}
       {...props}

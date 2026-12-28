@@ -230,7 +230,7 @@
 
 @layer components {
   :root {
-    @apply [--ui-shadow:none];
+    @apply [--ui-shadow:none] [--ui-spacing:0.28125rem] [--ui-font-size:0.875rem];
   }
 
   :root:has([data-slot="sidebar-wrapper"]) {

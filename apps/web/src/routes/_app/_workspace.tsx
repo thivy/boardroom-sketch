@@ -30,6 +30,7 @@ function WorkspaceRoute() {
       library={<Link to="/" activeOptions={{ exact: true }} />}
       actions={<Link to="/actions" />}
       prototypes={<Link to="/ideas" />}
+      agentModels={<Link to="/agent-models" />}
       onThink={think}
       opening={say.isPending}
       error={say.error?.message}

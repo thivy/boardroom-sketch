@@ -1,6 +1,5 @@
-import type { AccountRef } from "@app/contracts";
-import { selectedModel } from "@app/agents/copilot/model";
-import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import type { AgentAccount } from "@app/agents/copilot/model";
+import { copilotClient } from "@app/agents/copilot/runtime";
 import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
 import { instructions, visualBrief } from "@app/agents/build-demo/instructions";
 import { demoPrompt, type BuildTask, type Libraries } from "@app/agents/build-demo/prompt";
@@ -12,22 +11,15 @@ type Input = {
   onProgress?: (text: string) => void;
 };
 
-export const PREFERRED_FOR_CODE = [
-  "gpt-6-sol",
-  "claude-sonnet-5.6",
-  "claude-sonnet-5.5",
-  "gpt-5.6-sol",
-];
-
 export async function buildDemo(
-  account: AccountRef,
+  account: AgentAccount,
   { task, visual, libraries, onProgress }: Input,
   signal?: AbortSignal,
 ) {
   signal?.throwIfAborted();
   const prompt = demoPrompt(task, libraries);
   const started = Date.now();
-  const model = selectedModel(await modelsOf(account), PREFERRED_FOR_CODE, account);
+  const { model } = account;
   const client = await copilotClient();
   const session = await client.createSession({
     ...(await sessionSettings(account, signal)),

@@ -187,18 +187,19 @@ function Meeting({ id }: { id: number }) {
           />
         ) : null
       }
+      visualNotes={(onClose) =>
+        occurrence && (
+          <SessionNotes
+            notes={notes.data ?? []}
+            error={notes.error?.message}
+            occurrenceId={id}
+            title={occurrence.title}
+            open={openHere}
+            onClose={onClose}
+          />
+        )
+      }
       panels={{
-        visual: ({ onClose }) =>
-          occurrence && (
-            <SessionNotes
-              notes={notes.data ?? []}
-              error={notes.error?.message}
-              occurrenceId={id}
-              title={occurrence.title}
-              open={openHere}
-              onClose={onClose}
-            />
-          ),
         pencil: ({ wrappingUp, onClose }) => (
           <StillInPencil
             occurrenceId={id}

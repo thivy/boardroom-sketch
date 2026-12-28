@@ -156,20 +156,22 @@ export function ChatPane({ occurrenceId, onClose }: { occurrenceId: number; onCl
             Ask changed. Type a question, then choose. A new chat keeps these messages here but
             won’t send them to the new model.
           </p>
-          <Button
-            disabled={!draft.trim()}
-            variant="outline"
-            className="h-auto whitespace-normal wrap-anywhere py-1.5"
-            onClick={() => void ask(queryClient, occurrenceId, draft, "continue")}
-          >
-            Continue · {previous.model ?? "Recommended"}
-          </Button>
+          {previous.model && (
+            <Button
+              disabled={!draft.trim()}
+              variant="outline"
+              className="h-auto whitespace-normal wrap-anywhere py-1.5"
+              onClick={() => void ask(queryClient, occurrenceId, draft, "continue")}
+            >
+              Continue · {previous.model}
+            </Button>
+          )}
           <Button
             disabled={!draft.trim()}
             className="h-auto whitespace-normal wrap-anywhere py-1.5"
             onClick={() => void ask(queryClient, occurrenceId, draft, "new")}
           >
-            New chat · {chat.data?.model ?? "Recommended"}
+            New chat · {chat.data?.model ?? "Default"}
           </Button>
         </div>
       )}

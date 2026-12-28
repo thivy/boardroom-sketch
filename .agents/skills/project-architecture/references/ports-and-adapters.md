@@ -19,7 +19,7 @@ A feature depends on a port, which is a type in `packages/contracts`. An adapter
 ## Copilot SDK
 
 - The SDK stays external in the production build (`apps/web/vite.config.ts`) because it resolves its runtime package at run time. It is a dependency of `apps/web` and of the root package.
-- Models: the adapters take no environment variables. Use `PREFERRED` in `packages/agents/src/copilot/model.ts` for typed answers and `PREFERRED_FOR_CODE` in `packages/agents/src/build-demo/agent.ts` for prototypes. The runtime's automatic choice returns placeholder JSON for the graph prompts, so keep an explicit model.
+- Models: `agentsFor` resolves the model and reasoning effort for each role against the selected account's catalogue using `packages/contracts/src/agent-models.ts`. Use the bound model and `sessionSettings` in every agent, including Build demo. Never substitute Auto, a preference list or environment variables.
 - Accounts: every session and call names its account and carries its token. Never fall back to another account, never log or store a token, and never stop `gh` part way or put a time limit on it: that can lose the person's sign-in. Only a refused token (401) is an expired sign-in; `gh` also reports `timeout` when it is merely slow.
 
 ## Adding a port

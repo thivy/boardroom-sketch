@@ -1,7 +1,11 @@
 import {
   AccountError,
   accountKey,
-  agentRoles,
+  ModelUnavailableError,
+  modelProblem,
+  effortChoice,
+  resolvedEffort,
+  isAuto,
   modelChoice,
   type AccountRef,
   type ActiveAccount,
@@ -9,9 +13,8 @@ import {
   type ModelChoices,
   type ModelStore,
   type ModelUse,
-  type ModelView,
 } from "@app/contracts";
-import { firstOf, PREFERRED, type AgentAccount } from "@app/agents/copilot/model";
+import type { AgentAccount } from "@app/agents/copilot/model";
 import { modelsOf } from "@app/agents/copilot/runtime";
 import { assessIdea } from "@app/agents/assess-idea/agent";
 import { compareTopics } from "@app/agents/compare-topics/agent";
@@ -25,26 +28,18 @@ import { triage } from "@app/agents/triage/agent";
 import { wrapUp } from "@app/agents/wrap-up/agent";
 import { writeBrief } from "@app/agents/write-brief/agent";
 import { ask } from "@app/agents/ask/agent";
-import { buildDemo, PREFERRED_FOR_CODE } from "@app/agents/build-demo/agent";
+import { buildDemo } from "@app/agents/build-demo/agent";
 
 export { gitHubAccounts, copilotClient, modelsOf } from "@app/agents/copilot/runtime";
 export { forgetCopilotSession as forgetAsk } from "@app/agents/ask/session";
-export { firstOf, PREFERRED, parseJson } from "@app/agents/copilot/model";
-export { PREFERRED_FOR_CODE } from "@app/agents/build-demo/agent";
+export { parseJson } from "@app/agents/copilot/model";
 export { sessionSettings, abortOnSignal } from "@app/agents/copilot/session-settings";
 
 export async function modelCatalog(account: AccountRef, fresh: boolean) {
-  const options = await modelsOf(account, fresh);
-  const recommended: ModelView["recommended"] = {};
-  for (const role of agentRoles) {
-    if (role === "ask") continue;
-    const available = role === "readPostIts" ? options.filter((item) => item.vision) : options;
-    const id =
-      firstOf(available, role === "buildDemo" ? PREFERRED_FOR_CODE : PREFERRED) ??
-      (role === "readPostIts" ? available[0]?.id : undefined);
-    if (id) recommended[role] = id;
-  }
-  return { options, recommended };
+  const options = (await modelsOf(account, fresh)).filter(
+    (o) => !isAuto(o.id) && !isAuto(o.name ?? ""),
+  );
+  return { options };
 }
 
 export function workspaceAgents(active: ActiveAccount, store: ModelStore) {
@@ -55,10 +50,9 @@ export function workspaceAgents(active: ActiveAccount, store: ModelStore) {
     live = false,
   ) => {
     const key = accountKey(who);
-    const read = (): ModelChoices =>
-      id === null ? { workspace: null, overrides: {} } : store.get(key, id);
+    const read = () => store.get(key, id);
     const profile = read();
-    if (previousAsk !== undefined) profile.overrides.ask = previousAsk;
+    if (previousAsk) profile.overrides.ask = previousAsk;
     return agentsFor(who, profile, {
       async verify() {
         if (accountKey(await active.require()) !== key)
@@ -78,6 +72,7 @@ export function workspaceAgents(active: ActiveAccount, store: ModelStore) {
     openAgents: async (id?: number, live = false) =>
       forAccount(await active.require(), id ?? null, undefined, live),
     askModel: (who: AccountRef, id: number) => modelChoice(store.get(accountKey(who), id), "ask"),
+    askEffort: (who: AccountRef, id: number) => effortChoice(store.get(accountKey(who), id), "ask"),
   };
 }
 
@@ -98,16 +93,24 @@ export function agentsFor(
   ) {
     return async (...args: Args) => {
       const profile = options?.current?.() ?? choices;
-      const model = modelChoice(profile, role) ?? undefined;
-      const source = !model
-        ? "Recommended"
-        : profile.overrides[role] === undefined
+      const model = modelChoice(profile, role);
+      const source = profile.overrides[role]
+        ? "Custom"
+        : profile.workspace
           ? "Item default"
-          : "Custom";
+          : "Workspace";
       await options?.verify();
-      const result = await run({ ...account, model }, ...args);
+      const available = await modelsOf(account);
+      const issue = modelProblem(profile, role, available);
+      const option = available.find((o) => o.id === model);
+      if (issue || !option)
+        throw new ModelUnavailableError(
+          `${issue ?? "Model unavailable"}. Open Agent models to check this job.`,
+        );
+      const effort = resolvedEffort(profile, role, option);
+      const result = await run({ ...account, model, effort }, ...args);
       const used = "model" in result && typeof result.model === "string" ? result.model : model;
-      const modelUse: ModelUse = { role, model: used ?? null, source, at: Date.now() };
+      const modelUse: ModelUse = { role, model: used, effort, source, at: Date.now() };
       try {
         options?.record(modelUse);
       } catch (error) {

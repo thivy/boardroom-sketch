@@ -2,15 +2,15 @@ import {
   accountKey,
   agentRoles,
   AGENT_ROLES,
-  modelChoice,
+  isAuto,
   modelProblem,
   type AccountRef,
   type ActiveAccount,
   type ModelOption,
-  type ModelProfile,
   type ModelStore,
   type ModelView,
 } from "@app/contracts";
+import { z } from "zod";
 import { accountProblem } from "@app/features/shared/server/account-problem";
 import {
   idParam,
@@ -20,42 +20,33 @@ import {
   rejectNonJson,
 } from "@app/features/shared/server/http";
 
-const validId = (value: unknown) =>
-  value === null || (typeof value === "string" && !!value.trim() && value.length <= 256);
-
-function valid(profile: unknown): profile is ModelProfile {
-  if (
-    !profile ||
-    typeof profile !== "object" ||
-    !("workspace" in profile) ||
-    !validId(profile.workspace) ||
-    !("revision" in profile) ||
-    typeof profile.revision !== "number" ||
-    !Number.isSafeInteger(profile.revision) ||
-    profile.revision < 0 ||
-    !("overrides" in profile) ||
-    !profile.overrides ||
-    typeof profile.overrides !== "object" ||
-    Array.isArray(profile.overrides)
-  )
-    return false;
-  return Object.entries(profile.overrides).every(
-    ([role, id]) => Object.hasOwn(AGENT_ROLES, role) && validId(id),
-  );
-}
+const choice = z
+  .string()
+  .trim()
+  .min(1)
+  .max(256)
+  .refine((value) => !isAuto(value));
+const perAgent = z.partialRecord(z.enum(agentRoles), choice);
+const choices = z.object({
+  revision: z.int().nonnegative(),
+  workspace: choice.nullable(),
+  overrides: perAgent,
+  effort: choice.optional(),
+  efforts: perAgent.optional(),
+});
 
 export function createModelHandler(
   active: ActiveAccount,
   store: ModelStore,
-  catalog: (
-    account: AccountRef,
-    fresh: boolean,
-  ) => Promise<Pick<ModelView, "options" | "recommended">>,
+  catalog: (account: AccountRef, fresh: boolean) => Promise<Pick<ModelView, "options">>,
 ) {
   return async (request: Request) => {
-    const id = idParam(request, "occurrence");
-    if (!id) return json({ error: "Choose a meeting or thought." }, 400);
-    if (!store.exists(id)) return json({ error: "This meeting or thought is unavailable." }, 404);
+    const home = queryParam(request, "scope") === "home";
+    const id = home ? null : idParam(request, "occurrence");
+    if (id === undefined || (home && queryParam(request, "occurrence") !== null))
+      return json({ error: "Choose Home, a meeting or a thought." }, 400);
+    if (id !== null && !store.exists(id))
+      return json({ error: "This meeting or thought is unavailable." }, 404);
     const saving = request.method === "PUT";
     if (saving) {
       const rejected = rejectNonJson(request);
@@ -67,16 +58,15 @@ export function createModelHandler(
       const changed = () =>
         json({ error: "The account changed. Reopen Agent models to check your choices." }, 409);
       if (queryParam(request, "account") !== account) return changed();
-      const body = saving ? await readJson<{ profile: unknown }>(request) : undefined;
-      if (saving && !valid(body?.profile)) return json({ error: "Invalid model choices." }, 400);
+      const submitted = saving
+        ? choices.safeParse((await readJson<{ profile: unknown }>(request)).profile)
+        : undefined;
+      if (submitted && (!submitted.success || (home && submitted.data.workspace === null)))
+        return json({ error: "Invalid model choices." }, 400);
       let options: ModelOption[] = [];
-      let recommended: ModelView["recommended"] = {};
       let problem: string | undefined;
       try {
-        ({ options, recommended } = await catalog(
-          who,
-          saving || queryParam(request, "fresh") === "1",
-        ));
+        ({ options } = await catalog(who, saving || queryParam(request, "fresh") === "1"));
         if (!options.length) problem = "No models are available to this account.";
       } catch (error) {
         const denied = accountProblem(error);
@@ -84,16 +74,16 @@ export function createModelHandler(
         problem = "Could not verify Copilot models. Check your connection and account.";
       }
       if (accountKey(await active.require()) !== account) return changed();
-      if (!store.exists(id)) return json({ error: "This meeting or thought is unavailable." }, 404);
-      if (saving && valid(body?.profile)) {
+      if (id !== null && !store.exists(id))
+        return json({ error: "This meeting or thought is unavailable." }, 404);
+      if (submitted?.success) {
         if (problem) return json({ error: problem }, 503);
-        const profile = body.profile;
-        if (profile.workspace !== null && !options.some((item) => item.id === profile.workspace))
-          return json({ error: "The default model is unavailable. Check again." }, 409);
+        const profile = { ...submitted.data, inherited: store.get(account, id).inherited };
+        const issue = modelProblem(profile, undefined, options);
+        if (issue) return json({ error: `Default: ${issue}.` }, 409);
         for (const role of agentRoles) {
           const issue = modelProblem(profile, role, options);
-          if (issue && modelChoice(profile, role) !== null)
-            return json({ error: `${AGENT_ROLES[role][0]}: ${issue}.` }, 409);
+          if (issue) return json({ error: `${AGENT_ROLES[role][0]}: ${issue}.` }, 409);
         }
         if (!store.save(account, id, profile))
           return json(
@@ -108,9 +98,8 @@ export function createModelHandler(
         account,
         profile: store.get(account, id),
         options,
-        recommended,
         problem,
-        recent: store.recent(account, id),
+        recent: id === null ? [] : store.recent(account, id),
       } satisfies ModelView);
     } catch (error) {
       const problem = accountProblem(error);

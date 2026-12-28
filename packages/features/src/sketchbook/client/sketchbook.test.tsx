@@ -43,6 +43,7 @@ test("Workspace keeps view links separate from capture controls, including outsi
           library={<a href="/" />}
           actions={<a href="/actions" aria-current="page" />}
           prototypes={<a href="/ideas" />}
+          agentModels={<a href="/agent-models" />}
           record={<a href="/record" />}
           sample={<a href="/sample" />}
           opening={false}
@@ -59,6 +60,7 @@ test("Workspace keeps view links separate from capture controls, including outsi
       ["Library", "/"],
       ["My actions", "/actions"],
       ["Prototypes", "/ideas"],
+      ["Agent models", "/agent-models"],
     ]);
     expect(box.querySelector('[aria-current="page"]')?.textContent).toBe("My actions");
     await act(async () => {

@@ -1,6 +1,6 @@
 import { accountKey, chatKey, transcriptText, type OccurrenceTranscript } from "@app/contracts";
-import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
-import { selectedModel, type AgentAccount } from "@app/agents/copilot/model";
+import { copilotClient } from "@app/agents/copilot/runtime";
+import type { AgentAccount } from "@app/agents/copilot/model";
 import { sessionSettings } from "@app/agents/copilot/session-settings";
 import { sessionIdOf, wrap } from "@app/agents/ask/session";
 import { instructions } from "@app/agents/ask/instructions";
@@ -20,9 +20,8 @@ export async function ask(
       : text;
   const client = await copilotClient();
   const sessionId = sessionIdOf(chatKey(transcript.occurrence.id, accountKey(account), thread));
-  const model = account.model ? selectedModel(await modelsOf(account), [], account) : undefined;
   const config = {
-    model,
+    model: account.model,
     ...(await sessionSettings(account)),
     events: { streaming: true },
     systemMessage: {

@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
 import { structuredTurn } from "@app/agents/copilot/model";
+import { modelProblem } from "@app/contracts";
 
 test("image input needs a vision model and travels as an inline JPEG, not a file or prompt", () => {
   const text = { id: "gpt-5.6-luna", vision: false };
   const vision = { id: "test-vision", vision: true };
   const request = { instructions: "Read the board", prompt: "Read", schema: { type: "object" } };
   const image = { ...request, jpegBase64: "/9j/AA==" };
-  expect(() => structuredTurn([text], image)).toThrow("vision");
-  expect(structuredTurn([text, vision], image)).toEqual({
+  const account = { host: "example.invalid", login: "demo" };
+  expect(
+    modelProblem({ workspace: text.id, overrides: {} }, "readPostIts", [text, vision]),
+  ).toContain("cannot read photos");
+  expect(structuredTurn(image, { ...account, model: vision.id })).toEqual({
     model: vision.id,
     message: {
       prompt: request.prompt,
@@ -17,7 +21,7 @@ test("image input needs a vision model and travels as an inline JPEG, not a file
       ],
     },
   });
-  expect(structuredTurn([vision, text], request)).toEqual({
+  expect(structuredTurn(request, { ...account, model: text.id })).toEqual({
     model: text.id,
     message: { prompt: request.prompt, responseSchema: request.schema },
   });

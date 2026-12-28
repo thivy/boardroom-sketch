@@ -1,5 +1,6 @@
 import {
   accountKey,
+  isAuto,
   type AccountRef,
   type CopilotAccess,
   type GitHubAccounts,
@@ -57,15 +58,31 @@ export function modelsOf(account: AccountRef, fresh = false): Promise<AvailableM
     const runtime = await copilotClient();
     const response = await runtime.rpc.models.list({ gitHubToken: await tokenFor(account) });
     return response.models
-      .filter((item) => item.policy?.state !== "disabled")
-      .map(({ id, name, capabilities, billing }) => ({
-        id,
-        name,
-        multiplier: billing?.multiplier,
-        vision:
-          capabilities.supports?.vision === true &&
-          (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
-      }));
+      .filter(
+        (item) => item.policy?.state !== "disabled" && !isAuto(item.id) && !isAuto(item.name ?? ""),
+      )
+      .map(
+        ({
+          id,
+          name,
+          capabilities,
+          billing,
+          supportedReasoningEfforts,
+          defaultReasoningEffort,
+        }) => ({
+          id,
+          name,
+          efforts:
+            capabilities.supports?.reasoningEffort === false
+              ? []
+              : supportedReasoningEfforts?.filter((level) => level.trim() && !isAuto(level)),
+          defaultEffort: defaultReasoningEffort,
+          multiplier: billing?.multiplier,
+          vision:
+            capabilities.supports?.vision === true &&
+            (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
+        }),
+      );
   })();
   models.set(key, { list, at: Date.now() });
   list.catch(() => {

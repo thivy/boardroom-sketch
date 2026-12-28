@@ -15,10 +15,10 @@ function Switch({
     <SwitchPrimitive
       data-slot="switch"
       data-size={size}
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0", size === "default" && "h-5 w-9", className)}
       {...props}
     >
-      <SwitchThumb />
+      <SwitchThumb className={size === "default" ? "size-3.5" : "size-3"} />
     </SwitchPrimitive>
   );
 }

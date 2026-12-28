@@ -16,4 +16,7 @@ export const settingsHandlers = createSettingsHandlers({
 });
 
 export const modelHandler = createModelHandler(activeAccount, modelStore, modelCatalog);
-export const { agentsFor, openAgents, askModel } = workspaceAgents(activeAccount, modelStore);
+export const { agentsFor, openAgents, askModel, askEffort } = workspaceAgents(
+  activeAccount,
+  modelStore,
+);

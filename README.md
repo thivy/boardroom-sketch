@@ -120,17 +120,19 @@ The database is `./data/transcripts.db`, relative to where the server runs (so `
 
 ## GitHub Copilot
 
-Open a meeting or Think aloud item and choose **Agent models** beside **Map**. Switching between Brief, Map and Agent models keeps your draft while the item stays open. Choose a default for just that item, then make exceptions for individual agents. **Follow default** removes an exception. **Recommended** on a single agent keeps its automatic choice even when you change the item's default. **Read Post-its** needs photo support. A named model is never silently replaced.
+Open **Workspace → Agent models** to set defaults for new items. Each Copilot account starts with **Claude Sonnet 5.6**. New meetings, thoughts, empty items and imports copy the workspace choices at creation. Later changes to Workspace do not change existing items.
 
-Choose **Save changes** to apply your choices directly, or **Review changes** to compare them first. Each item and Copilot account has separate choices, even for repeat meetings. New items start on Recommended. A previous workspace choice is copied once to existing items. Saving changes the next live analysis request, not work already underway. It doesn't grant consent or reread anything. **Check again** refreshes access. **Restore recommendations** resets only this item for this account. Ask offers a separate conversation when its model changes. A visual note and its demos use the first linked session's choices; unlinked notes use recommendations.
+Inside an item, **Visual notes** sits beside **Map**, and **Agent models** opens on the right. Choose the model and reasoning effort separately. **Default** inherits the item's choice or its original workspace settings. Reasoning starts at Medium when supported, otherwise the model's own default. **Read Post-its** needs photo support. An unavailable model is never silently replaced.
+
+Choose **Save changes** directly or **Review changes** first. **Restore defaults** clears overrides in the current scope. Saving affects new requests, not work underway, and never enables analysis or rereads meetings. **Check again** refreshes access. Ask offers a separate conversation when its model changes.
 
 In a saved recurring meeting, **Map → Review themes → Preview new themes** sends dated topics to Find themes, not entire transcripts. It needs four topics across two meetings, with no live meeting or previously restricted item in the series. Review the suggested links before replacing saved themes. The preview expires after ten minutes.
 
-The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. [Structured requests](packages/agents/src/copilot/model.ts) and [Build demo](packages/agents/src/build-demo/agent.ts) have separate model preferences.
+The drawing's understanding, the chat and the prototypes use GitHub Copilot under an account from the GitHub CLI (`gh auth login`). You choose which one, in the app; it never changes the active account in your terminal, never uses another account by itself, and never stores a token. Usage counts against that account. All agents, including Build demo, use the [workspace and item settings](docs/workspace-agent-models.md).
 
 The [catalogue](packages/agents/src/copilot/index.ts) lists all agents. Each agent has its own folder under [packages/agents/src](packages/agents/src), with the same layout as [Extract](packages/agents/src/extract):
 
-- [agent.ts](packages/agents/src/extract/agent.ts) calls `client.createSession()` directly and owns sending, reasoning effort, timeouts and cleanup.
+- [agent.ts](packages/agents/src/extract/agent.ts) calls `client.createSession()` directly with the bound model and reasoning effort and owns sending, timeouts and cleanup.
 - [prompt.ts](packages/agents/src/extract/prompt.ts) builds the request from approved inputs when the formatting is substantial. Small builders stay in the agent file.
 - [instructions.ts](packages/agents/src/extract/instructions.ts) holds the agent’s instructions and fixed prompt text.
 - [schema.ts](packages/agents/src/extract/schema.ts) defines the structured response. Ask and Build demo return text, so they omit this file.

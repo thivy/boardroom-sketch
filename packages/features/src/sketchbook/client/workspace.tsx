@@ -5,6 +5,7 @@ import {
   LoaderCircleIcon,
   MicIcon,
   PlayIcon,
+  Settings2Icon,
   ShapesIcon,
 } from "@app/ui/components/icons";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
@@ -18,6 +19,7 @@ export function Workspace({
   library,
   actions,
   prototypes,
+  agentModels,
   children,
   onThink,
   opening,
@@ -29,6 +31,7 @@ export function Workspace({
   library: Link;
   actions: Link;
   prototypes: Link;
+  agentModels: Link;
   children: ReactNode;
   onThink: () => void;
   opening: boolean;
@@ -38,9 +41,10 @@ export function Workspace({
     { label: "Library", icon: LibraryIcon, link: library },
     { label: "My actions", icon: ListChecksIcon, link: actions },
     { label: "Prototypes", icon: ShapesIcon, link: prototypes },
+    { label: "Agent models", icon: Settings2Icon, link: agentModels },
   ];
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
       <header className="bg-card">
         <div className="workspace flex flex-wrap items-center justify-between gap-2 py-3 sm:gap-4 sm:pt-7 sm:pb-5">
           <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[34px]">

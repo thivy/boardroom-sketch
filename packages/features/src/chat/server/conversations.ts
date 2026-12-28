@@ -18,6 +18,7 @@ export type Conversation = {
   occurrenceId: number;
   account: AccountRef;
   model: string | null;
+  effort?: string;
   thread: string | null;
   session: ChatSession;
   /** How much of the transcript it was given; a meeting still going on grows past it. */
@@ -33,6 +34,7 @@ export type ConversationDeps = {
   account: ActiveAccount;
   agentsFor: (account: AccountRef, id: number, previousAsk?: string | null) => Pick<Agents, "ask">;
   askModel: (account: AccountRef, id: number) => string | null;
+  askEffort: (account: AccountRef, id: number) => string | undefined;
   forgetAsk: ForgetChatSession;
   chats: ChatStore;
   transcripts: TranscriptStore;
@@ -79,6 +81,7 @@ export function createConversations(deps: ConversationDeps) {
       const known = conversations.get(key);
       if (known?.busy) return { status: 409, error: "Still answering the last question" };
       const selected = deps.askModel(who, occurrenceId);
+      const effort = deps.askEffort(who, occurrenceId);
       const changed = !!last && (last.model ?? null) !== selected;
       if ((expected !== undefined && expected !== selected) || (changed && !choice))
         return {
@@ -86,11 +89,14 @@ export function createConversations(deps: ConversationDeps) {
           error: "The Ask model changed. Choose how to continue before sending.",
         };
       const continuing = changed && choice === "continue";
+      if (continuing && !last.model)
+        return { status: 409, error: "The previous model was not recorded. Start a new chat." };
       const model = continuing ? (last.model ?? null) : selected;
       const thread = changed && !continuing ? crypto.randomUUID() : (last?.thread ?? null);
       if (
         known &&
         known.model === model &&
+        known.effort === effort &&
         known.thread === thread &&
         known.lines === transcript.captions.length
       )
@@ -110,6 +116,7 @@ export function createConversations(deps: ConversationDeps) {
           occurrenceId,
           account: who,
           model,
+          effort,
           thread,
           session,
           lines: transcript.captions.length,

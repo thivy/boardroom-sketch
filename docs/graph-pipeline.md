@@ -156,9 +156,9 @@ is written to the graph.
 
 ## Models
 
-Each graph agent opens a fresh session directly and disconnects it after the call, including on failure. They share the same account and tool restrictions. Each graph step uses the
-first of a short preference list that the account has (`gpt-5.6-luna`, `mai-code-2-flash`...), set in
-`packages/agents/src/copilot/model.ts`.
+Each graph agent opens a fresh session directly and disconnects it after the call, including on failure.
+Each step uses the [item's model and reasoning settings](workspace-agent-models.md) under the selected
+account and shared tool restrictions. The initial workspace model is Claude Sonnet 5.6.
 **Do not rely on the runtime's own choice (`auto`)**: it answered the typed prompts with placeholders. The
 schema is the strict form (every property required, optional ones nullable) because OpenAI-style models
 reject anything looser.

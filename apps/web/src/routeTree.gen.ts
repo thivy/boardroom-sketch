@@ -27,6 +27,7 @@ import { Route as ApiPreferencesRouteImport } from '@app/web/routes/api/preferen
 import { Route as ApiVisualNotesRouteImport } from '@app/web/routes/api/visual-notes'
 import { Route as AppWorkspaceIndexRouteImport } from '@app/web/routes/_app/_workspace/index'
 import { Route as AppWorkspaceActionsRouteImport } from '@app/web/routes/_app/_workspace/actions'
+import { Route as AppWorkspaceAgentModelsRouteImport } from '@app/web/routes/_app/_workspace/agent-models'
 import { Route as AppWorkspaceIdeasRouteImport } from '@app/web/routes/_app/_workspace/ideas'
 import { Route as AppMeetingsMeetingIdRouteImport } from '@app/web/routes/_app/meetings.$meetingId'
 import { Route as AppNotesNoteIdRouteImport } from '@app/web/routes/_app/notes.$noteId'
@@ -142,6 +143,11 @@ const AppWorkspaceIndexRoute = AppWorkspaceIndexRouteImport.update({
 const AppWorkspaceActionsRoute = AppWorkspaceActionsRouteImport.update({
   id: '/actions',
   path: '/actions',
+  getParentRoute: () => AppWorkspaceRoute,
+} as any)
+const AppWorkspaceAgentModelsRoute = AppWorkspaceAgentModelsRouteImport.update({
+  id: '/agent-models',
+  path: '/agent-models',
   getParentRoute: () => AppWorkspaceRoute,
 } as any)
 const AppWorkspaceIdeasRoute = AppWorkspaceIdeasRouteImport.update({
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/actions': typeof AppWorkspaceActionsRoute
+  '/agent-models': typeof AppWorkspaceAgentModelsRoute
   '/ideas': typeof AppWorkspaceIdeasRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/actions': typeof AppWorkspaceActionsRoute
+  '/agent-models': typeof AppWorkspaceAgentModelsRoute
   '/ideas': typeof AppWorkspaceIdeasRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/api/preferences': typeof ApiPreferencesRoute
   '/api/visual-notes': typeof ApiVisualNotesRouteWithChildren
   '/_app/_workspace/actions': typeof AppWorkspaceActionsRoute
+  '/_app/_workspace/agent-models': typeof AppWorkspaceAgentModelsRoute
   '/_app/_workspace/ideas': typeof AppWorkspaceIdeasRoute
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/_app/notes/$noteId': typeof AppNotesNoteIdRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/api/preferences'
     | '/api/visual-notes'
     | '/actions'
+    | '/agent-models'
     | '/ideas'
     | '/meetings/$meetingId'
     | '/notes/$noteId'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/api/preferences'
     | '/api/visual-notes'
     | '/actions'
+    | '/agent-models'
     | '/ideas'
     | '/meetings/$meetingId'
     | '/notes/$noteId'
@@ -538,6 +549,7 @@ export interface FileRouteTypes {
     | '/api/preferences'
     | '/api/visual-notes'
     | '/_app/_workspace/actions'
+    | '/_app/_workspace/agent-models'
     | '/_app/_workspace/ideas'
     | '/_app/meetings/$meetingId'
     | '/_app/notes/$noteId'
@@ -717,6 +729,13 @@ declare module '@tanstack/react-router' {
       path: '/actions'
       fullPath: '/actions'
       preLoaderRoute: typeof AppWorkspaceActionsRouteImport
+      parentRoute: typeof AppWorkspaceRoute
+    }
+    '/_app/_workspace/agent-models': {
+      id: '/_app/_workspace/agent-models'
+      path: '/agent-models'
+      fullPath: '/agent-models'
+      preLoaderRoute: typeof AppWorkspaceAgentModelsRouteImport
       parentRoute: typeof AppWorkspaceRoute
     }
     '/_app/_workspace/ideas': {
@@ -920,12 +939,14 @@ declare module '@tanstack/react-router' {
 
 interface AppWorkspaceRouteChildren {
   AppWorkspaceActionsRoute: typeof AppWorkspaceActionsRoute
+  AppWorkspaceAgentModelsRoute: typeof AppWorkspaceAgentModelsRoute
   AppWorkspaceIdeasRoute: typeof AppWorkspaceIdeasRoute
   AppWorkspaceIndexRoute: typeof AppWorkspaceIndexRoute
 }
 
 const AppWorkspaceRouteChildren: AppWorkspaceRouteChildren = {
   AppWorkspaceActionsRoute: AppWorkspaceActionsRoute,
+  AppWorkspaceAgentModelsRoute: AppWorkspaceAgentModelsRoute,
   AppWorkspaceIdeasRoute: AppWorkspaceIdeasRoute,
   AppWorkspaceIndexRoute: AppWorkspaceIndexRoute,
 }

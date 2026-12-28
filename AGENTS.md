@@ -16,29 +16,26 @@ Run from the repo root (Bun is pinned in `packageManager`).
 
 ## Layout and boundaries
 
-`bun lint` enforces most of these (`[[lint.overrides]]` in `bunfig.toml`). Read the skill in the last column before you work in that area; it routes to the right reference.
+`bun lint` enforces workspace boundaries and import limits (`[[lint.overrides]]` in `bunfig.toml`),
+and `apps/web/test/imports.test.ts` checks local imports and feature ownership across import forms.
+Read the skill in the last column before you work in that area; it routes to the right reference.
 
-| Package                                                                 | Holds                                                                                                                  | Must not import                                                                       | Skill                    |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
-| `apps/web`                                                              | Routing, the root layout and wiring only. The only non-route files are `*-handlers.ts`, `storage.ts` and `router.tsx`. | `node:*`, the Copilot SDK, `@app/contracts` (in route files), feature code            | `project-architecture`   |
-| `packages/features`                                                     | One folder per feature, with `client/` and `server/`.                                                                  | A web framework, adapters, other features. Client and server never import each other. | `project-architecture`   |
-| `packages/ui`                                                           | Styled ui-sdk wrappers, shared layout, the Tailwind theme.                                                             | A web framework                                                                       | `ui-sdk`, `design-guide` |
-| `packages/contracts`                                                    | Types and ports shared by client, server and adapters.                                                                 | Everything else                                                                       | `project-architecture`   |
-| `packages/teams-cdp`, `packages/agents`, `packages/storage-sqlite` | Adapters that implement the ports.                                                                                     | `@app/features`, `@app/ui`, React, a web framework                                    | `project-architecture`   |
-| `apps/desktop`                                                          | The Electron shell. It has no UI of its own.                                                                           |                                                                                       | `project-architecture`   |
+| Package                                                        | Holds                                                 | Skill                    |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
+| `apps/web`                                                     | Routing, the root layout and adapter wiring.           | `project-architecture`   |
+| `packages/features`                                            | One folder per feature, with `client/` and `server/`.  | `project-architecture`   |
+| `packages/ui`                                                  | Styled ui-sdk wrappers, shared layout and theme.       | `ui-sdk`, `design-guide` |
+| `packages/contracts`                                           | Types and ports shared across layers.                  | `project-architecture`   |
+| `packages/teams-cdp`, `packages/agents`, `packages/storage-sqlite` | Adapters that implement the ports.                  | `project-architecture`   |
+| `apps/desktop`                                                 | The Electron shell.                                    | `project-architecture`   |
 
 ## Rules that apply everywhere
 
-- Use `@app/<workspace>/...` imports even within a workspace. Use public package entry points across workspaces. This includes re-exports, type imports, lazy imports, and test mocks.
-
-- Use Hugeicons from `@app/ui/components/icons` for interface icons. Keep native scrollbars thin and reserve stable gutters on vertical scrolling regions; do not hide scrollbars.
-
-- Tailwind only for app-owned styling. No new handwritten CSS selectors, JSX `<style>` tags, inline style declarations or DOM style mutations. Use the existing Tailwind theme, utilities and ui-sdk defaults. Pass runtime values only as custom properties with `vars()` or `bounds()` and consume them in static Tailwind classes. Standalone HTML must bundle its own compiled Tailwind.
-- Server state on the client goes through TanStack Query. Other client state goes in Zustand stores (`react-state` skill). `useState`, `useReducer` and effect hooks are banned in features.
-- Form controls and disclosures (text fields, selects, checkboxes, radios, sliders, progress, collapsibles) come from `@app/ui/components`, which wraps ui-sdk. Never write a bare `<input>`, `<select>`, `<textarea>` or `<details>`, or a `role=` for one of them, in a feature.
-- A feature's server never imports an adapter. The app connects them in `apps/web/src/*-handlers.ts`.
+- Keep native scrollbars thin and reserve stable gutters on vertical scrolling regions; do not hide scrollbars.
+- Server state on the client goes through TanStack Query. Other client state goes in Zustand stores (`react-state` skill).
 - Server handlers and large stores are split into groups of plain functions that a thin `handlers.ts` or `<store>.ts` composes.
-- Use the native system font and shared Tailwind elevation, color and motion tokens in `packages/ui`. Preview the ui-sdk components at `/design-system`. Pencil and ink are meeting states, not typefaces: open, agreed or owned, and red for contested. A person's change is never overwritten, and nothing scores people.
+- Use the native system font and shared Tailwind elevation, color and motion tokens in `packages/ui`. Preview the ui-sdk components at `/design-system`.
+- Pencil and ink are meeting states, not typefaces: open, agreed or owned, and red for contested. A person's change is never overwritten, and nothing scores people.
 - The meeting graph's rules live in `packages/contracts/src/graph-vocabulary.ts`. Change them there, never in an adapter.
 
 ## Skills

@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { AccountRef, ModelOption } from "@app/contracts";
+import { DEFAULT_MODEL, type AccountRef, type ModelOption } from "@app/contracts";
 import { agentsFor } from "@app/agents/copilot";
 import * as runtime from "@app/agents/copilot/runtime";
 import type { sessionSettings } from "@app/agents/copilot/session-settings";
@@ -29,7 +29,10 @@ export type FakeRequest = {
 };
 export function fakeCopilot(
   respond: (request: FakeRequest) => unknown,
-  models: ModelOption[] = [{ id: "synthetic", vision: true }],
+  models: ModelOption[] = [
+    { id: DEFAULT_MODEL, vision: true, efforts: ["low", "medium", "high"] },
+    { id: "synthetic", vision: true, efforts: ["low", "high"] },
+  ],
 ) {
   const saved = new Set<string>();
   const opened: Options[] = [];

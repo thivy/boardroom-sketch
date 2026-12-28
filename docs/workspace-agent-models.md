@@ -1,6 +1,6 @@
-# Choosing agent models for an individual meeting or thought
+# Choosing agent models and reasoning effort
 
-> **Product proposal.** Let me choose one model for most of my work, make exceptions where they matter, and see what actually handled a task. If I never touch these settings, Boardroom Sketch should work as it does today.
+Open **Workspace → Agent models** for defaults that new items copy when created. Inside a meeting or thought, use **Agent models** on the right for that item only. **Visual notes** is beside **Map**.
 
 ## A moment worth designing for
 
@@ -8,7 +8,7 @@ On Monday the team discussed "late deliveries". On Thursday they talked about "p
 
 I want to try a different model for **Find themes**. I don't want to slow down every live meeting, change the way the app reads sticky notes, or pay to reread six months of conversations.
 
-I open Thursday's meeting, choose **Agent models** beside **Map**, search for "themes" and choose a model. Account selection stays in **Account & preferences**. Before I save, I see:
+I open Thursday's meeting, choose **Agent models**, search for "themes" and choose a model. Account selection stays in **Account & preferences**. Before I save, I see:
 
 > **One agent will change.** Find themes will use Model B the next time it looks across a meeting series. The other 12 agents will keep their current choices. No previous meeting will be reread.
 
@@ -21,7 +21,7 @@ The point is to change **one judgement** without changing everything around it.
 An **agent** has a job, such as finding themes. A **model** is what the agent uses to do that job. Choosing a different model doesn't change the job, its permissions or what counts as evidence.
 
 - The choices belong to **this meeting or thought and the selected GitHub Copilot account**. A series review uses the choices of the item that starts it. Other meetings in the series keep their own choices.
-- Switching accounts shows that account's own choices. A new account starts with recommendations. Switching back restores the previous choices after checking access again. Never borrow another account's allowance.
+- Switching accounts shows that account's own choices. A new account starts with Claude Sonnet 5.6. Switching back restores the previous choices after checking access again. Never borrow another account's allowance.
 - Choices survive closing and reopening the workspace. They are not team-wide rules and do not travel with a downloaded prototype.
 - Model selection does not turn on live analysis, automatic prototypes, microphone access or photo analysis. Recording, typing, replay, search, manual corrections and viewing saved work remain available without a model.
 
@@ -33,11 +33,11 @@ The top of **Agent models** shows the item title, account and one sentence: **"1
 
 | Choice | What it means |
 | --- | --- |
-| **Recommended for each job** | The starting choice. Boardroom Sketch picks a suitable available model for each job. Different agents may use different models. |
-| **Default model for this item** | Choose a named model for all agents following this item's default. |
-| **Custom choice** | Choose a named model for one agent, or explicitly keep that agent on Recommended even when this item uses a named model. |
+| **Workspace defaults** | Claude Sonnet 5.6 initially. Each agent can have its own model and reasoning effort. |
+| **Default** | Inherit the next applicable model. Reasoning buttons highlight the effective level directly. **Reset** clears an effort override. |
+| **Custom choice** | Override a model or effort independently for one item or agent. |
 
-An agent set to **Follow default** changes when the item's default changes. An agent with a custom choice stays put, even if its current model happens to match the default. Show both the reason and the result: **"Default → Model A"** or **"Custom → Model B"**.
+For each field, precedence is: item agent override, item default, copied workspace agent override, copied workspace default. A blank item keeps the choices copied when it was created, even when a meeting is attached later. Effort levels come from Copilot. If no level is configured, Medium is used when supported, otherwise the model's own default. Models without effort settings receive no effort parameter.
 
 ### 2. Find the job, not just the agent name
 
@@ -67,9 +67,9 @@ Changing **Find themes** does not change **Compare topics**. Changing **Nudge** 
 - Show only the model name in each picker, falling back to its ID if unnamed. Keep incompatible choices disabled.
 - Explain frequency alongside any known usage rate. A small charge repeated throughout a meeting may matter more than a larger charge for a single review. Warn when a change affects frequent or automatic work. Never promise an exact meeting cost.
 - Let me change a whole group or select several agents. Keep existing custom choices unless I explicitly include them. Show every exception before applying a bulk change.
-- If the default model cannot read images, offer **Keep Read Post-its on Recommended** or **Choose another model for photos**. Neither is preselected. Cancel leaves the previous setup intact.
+- If the default model cannot read images, choose a vision-capable model for **Read Post-its** before saving.
 - **Save changes** applies valid choices directly. Optionally, **Review changes** lists old and new choices, unchanged exceptions, affected work and when the change starts. Closing with edits offers **Keep editing** or **Discard**. Browsing and saving never send meeting material or start a paid trial.
-- **Follow default** clears one exception. **Restore recommendations** clears the item's default and exceptions after confirmation. Neither changes saved results or privacy settings.
+- **Default** clears one exception. **Restore defaults** resets the item to its original workspace choices, or Home to Claude Sonnet 5.6. Neither changes saved results or privacy settings.
 
 On a phone, show one agent per row with its current choice below its name. Keep editing, review and confirmation in the same view, with the save controls reachable when the keyboard is open. Never rely on colour, hovering or a shortened model name to explain a difference.
 
@@ -90,7 +90,7 @@ On a phone, show one agent per row with its current choice below its name. Keep 
 
 ## When something goes wrong
 
-**Never silently replace a named model.** Recommended gives the app permission to choose a suitable model for new work; a named choice does not. Neither permits switching accounts or weakening privacy controls.
+**Never silently replace a named model.** Unavailable choices need attention. Model selection never permits switching accounts or weakening privacy controls.
 
 | Edge case | What the person sees and can do |
 | --- | --- |
@@ -120,7 +120,7 @@ Changing the preference alone does not retry anything. A retry shows what will b
 
 ## What should ship first
 
-**First release:** recommendations, a default per item, individual exceptions for all 13 jobs, compatibility and usage guidance, optional review before saving, reset, clear recovery and a record of which model produced new work. Keep configuration out of the home screen's loading path.
+**First release:** workspace and item defaults, individual exceptions for all 13 jobs, compatibility and usage guidance, optional review before saving, reset, clear recovery and a record of which model produced new work. Keep configuration out of the home screen's loading path.
 
 **Next:** group changes and a side-by-side comparison using a fictional example before spending allowance on a real review. For Find themes, include two differently named topics that belong together and a third that only shares a word. Let the person judge the explanation, not a leaderboard. Show the usage warning before running either model.
 
@@ -134,4 +134,4 @@ Changing the preference alone does not retry anything. A retry shows what will b
 4. Change one item's model during a recording and a queued build. Confirm the queued build keeps its choices, the next live request uses the new model and a second item stays unchanged.
 5. Make a named model unavailable. Confirm no substitute runs, no work disappears, unrelated jobs continue and one clear recovery action is offered.
 6. Switch accounts, then switch back. Confirm choices stay separate, a confidential note remains protected and no old task resumes without approval.
-7. Restore recommendations from a small screen using only the keyboard. Confirm the previous results still identify their original models.
+7. Restore defaults from a small screen using only the keyboard. Confirm the previous results still identify their original models.

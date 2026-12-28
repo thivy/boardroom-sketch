@@ -1,6 +1,5 @@
-import type { AccountRef } from "@app/contracts";
-import { structuredTurn } from "@app/agents/copilot/model";
-import { copilotClient, modelsOf } from "@app/agents/copilot/runtime";
+import { type AgentAccount, structuredTurn } from "@app/agents/copilot/model";
+import { copilotClient } from "@app/agents/copilot/runtime";
 import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
 import { deadline, responseSchema, validate } from "@app/agents/shared/response";
 import { instructions, prompt } from "@app/agents/read-post-its/instructions";
@@ -10,14 +9,13 @@ const response = responseSchema(schema);
 const timeoutMs = 90_000;
 
 export async function readPostIts(
-  account: AccountRef,
+  account: AgentAccount,
   input: { jpegBase64: string; masked?: boolean },
   signal?: AbortSignal,
 ) {
   const started = Date.now();
   const stop = deadline(signal, timeoutMs);
   const { model, message } = structuredTurn(
-    await modelsOf(account),
     {
       prompt: input.masked
         ? `${prompt}\nFor this masked or cropped reading never use illustration. Trace visible parts using paths instead.`

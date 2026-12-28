@@ -1,4 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
+import {
+  DEFAULT_MODEL,
+  agentRoles,
+  modelChoice,
+  effortChoice,
+  type ModelView,
+} from "@app/contracts";
 import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 import { modelCatalog, workspaceAgents } from "@app/agents/copilot";
 import { createModelHandler } from "@app/features/settings/server";
@@ -15,6 +22,76 @@ import {
 } from "@app/storage-sqlite";
 
 afterEach(restoreCopilot);
+
+test("Home snapshots are per account and only apply to items created after saving", async () => {
+  using db = openDatabase({ path: ":memory:" });
+  const store = agentModelsSqlite(db);
+  const transcripts = transcriptsSqlite(db);
+  const account = "example.invalid/demo";
+  const active = { require: async () => ({ host: "example.invalid", login: "demo" }) };
+  const { opened } = fakeCopilot(
+    () => ({ themes: [] }),
+    [
+      { id: "auto", vision: true },
+      { id: "another", name: "Auto", vision: true },
+      { id: DEFAULT_MODEL, vision: true, efforts: ["low", "medium", "high"] },
+      { id: "fast", vision: true, efforts: ["low", "medium", "high"] },
+    ],
+  );
+  const handle = createModelHandler(active, store, modelCatalog);
+  const home = `http://app/api/agent-models?account=${account}&scope=home`;
+  const submit = (profile: unknown, url = home) =>
+    handle(
+      new Request(url, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ profile }),
+      }),
+    );
+  const initial: ModelView = await (await handle(new Request(home))).json();
+  expect(initial.options.map((o) => o.id)).toEqual([DEFAULT_MODEL, "fast"]);
+  expect(agentRoles.every((role) => modelChoice(initial.profile, role) === DEFAULT_MODEL)).toBe(
+    true,
+  );
+  const before = await transcripts.createEmpty(1);
+  const profile = {
+    revision: 0,
+    workspace: DEFAULT_MODEL,
+    overrides: { findThemes: "fast" },
+    effort: "medium",
+    efforts: { findThemes: "low" },
+  };
+  expect((await submit({ ...profile, workspace: "auto" })).status).toBe(400);
+  expect((await submit({ ...profile, efforts: { findThemes: "unsupported" } })).status).toBe(409);
+  expect((await submit(profile)).status).toBe(200);
+  expect((await submit(profile)).status).toBe(409);
+  const after = await transcripts.createEmpty(2);
+  expect(
+    (await submit({ ...profile, revision: 1, overrides: {}, effort: "high", efforts: {} })).status,
+  ).toBe(200);
+  const next = await transcripts.startSession(
+    { id: "thought:test", title: "Thought" },
+    3,
+    "thought",
+  );
+  expect(modelChoice(store.get(account, before.id), "findThemes")).toBe(DEFAULT_MODEL);
+  expect(modelChoice(store.get("example.invalid/other", after.id), "findThemes")).toBe(
+    DEFAULT_MODEL,
+  );
+  expect(effortChoice(store.get(account, next.occurrenceId), "findThemes")).toBe("high");
+  const { openAgents } = workspaceAgents(active, store);
+  const live = await openAgents(after.id, true);
+  await live.findThemes({ topics: [] });
+  expect(opened[0]).toMatchObject({ model: "fast", inference: { reasoningEffort: "low" } });
+  const item = `http://app/api/agent-models?account=${account}&occurrence=${after.id}`;
+  const local = { workspace: null, revision: 0, overrides: {}, efforts: { findThemes: "high" } };
+  expect((await submit(local, item)).status).toBe(200);
+  await live.findThemes({ topics: [] });
+  expect(opened[1]).toMatchObject({ model: "fast", inference: { reasoningEffort: "high" } });
+  expect(store.recent(account, after.id)[0].effort).toBe("high");
+  expect((await submit({ ...local, revision: 1, efforts: {} }, item)).status).toBe(200);
+  expect(effortChoice(agentModelsSqlite(db).get(account, after.id), "findThemes")).toBe("low");
+});
 
 test("meetings and thoughts in one workspace keep independent defaults, live changes and activity", async () => {
   const first = openDatabase({ path: ":memory:" });
@@ -218,7 +295,7 @@ test("reviewed choices reach the right job without leaking across accounts or ch
     const profile = {
       revision: 0,
       workspace: "text",
-      overrides: { readPostIts: null, findThemes: "photo" },
+      overrides: { readPostIts: "photo", findThemes: "photo" },
     };
     expect((await save({ ...profile, overrides: {} })).status).toBe(409);
     expect((await save({ ...profile, overrides: { madeUp: null } })).status).toBe(400);
@@ -226,9 +303,9 @@ test("reviewed choices reach the right job without leaking across accounts or ch
     expect((await save(profile)).status).toBe(409);
     expect(opened).toHaveLength(0);
     const old = await openAgents(occurrenceId);
-    expect((await save({ ...profile, revision: 1, overrides: { readPostIts: null } })).status).toBe(
-      200,
-    );
+    expect(
+      (await save({ ...profile, revision: 1, overrides: { readPostIts: "photo" } })).status,
+    ).toBe(200);
     await old.findThemes({ topics: [] });
     const current = await openAgents(occurrenceId);
     await current.findThemes({ topics: [] });

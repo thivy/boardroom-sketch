@@ -22,8 +22,9 @@ import {
   UsersIcon,
   ScrollTextIcon,
   ShapesIcon,
+  XIcon,
 } from "@app/ui/components/icons";
-import type { ReactElement, ReactNode } from "react";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import { AppHeader } from "@app/features/app-header";
 import { useRecently } from "@app/features/shared/client/clock-store";
 import { createStore } from "@app/features/shared/client/create-store";
@@ -62,9 +63,12 @@ import {
 const layout = createStore({
   transcript: true,
   mobileTranscript: false,
-  view: undefined as string | undefined,
-  modelsVisited: false,
+  view: undefined as "brief" | "map" | undefined,
+  visual: false,
 });
+
+const closeVisual = () => layout.set({ visual: false });
+const focusClose = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
 
 /** How long after somebody sounds like leaving the list of loose ends still matters. */
 const WRAP_UP_MS = 6 * 60_000;
@@ -95,13 +99,14 @@ export type MeetingScreenProps = {
   /** The selected item, when there is one. */
   item: ReactNode;
   panels: Record<
-    MeetingPanel,
+    Exclude<MeetingPanel, "models">,
     (options: { wrappingUp: boolean; onClose: () => void }) => ReactNode
   >;
   /** Where somebody thinking aloud writes. */
   composer?: ReactNode;
   versions?: ReactNode;
-  agentModels?: ReactNode;
+  agentModels: ReactNode;
+  visualNotes: (onClose: () => void) => ReactNode;
   agentActivity?: (showLine: (line: string) => void) => ReactNode;
   /** Other meetings that are being recorded at the same time. */
   alsoLive?: ReactNode;
@@ -115,7 +120,7 @@ export type MeetingScreenProps = {
 
 const PANELS: { id: MeetingPanel; label: string; icon: ReactNode }[] = [
   { id: "pencil", label: "Open items", icon: <CircleDashedIcon /> },
-  { id: "visual", label: "Visual notes", icon: <ImagesIcon /> },
+  { id: "models", label: "Agent models", icon: <Settings2Icon /> },
   { id: "ideas", label: "Prototypes", icon: <ShapesIcon /> },
   { id: "ask", label: "Ask", icon: <MessageSquareTextIcon /> },
 ];
@@ -157,6 +162,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const { occurrence, captions, recording, ended } = props;
   const showTranscript = layout.useStore((state) => state.transcript);
   const view = layout.useStore((state) => state.view);
+  const showVisual = layout.useStore((state) => state.visual);
   const mobile = useIsMobile();
   const mobileTranscript = layout.useStore((state) => state.mobileTranscript);
   const target = useDestination((state) => state.target);
@@ -164,7 +170,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const answeredAt = useMeetingPanel((state) => state.answeredAt);
   const wrappingUpAt = useMeetingFocus((state) => state.wrappingUpAt);
   const selectedId = useMeetingFocus((state) => state.nodeId);
-  const modelsVisited = layout.useStore((state) => state.modelsVisited);
+  const modelsVisited = useMeetingPanel((state) => state.modelsVisited);
+  const modelsTrigger = useRef<HTMLButtonElement>(null);
   const mode = usePlayback((state) => state.mode);
   const leaving = useRecently(wrappingUpAt, WRAP_UP_MS);
   const live = recording !== undefined;
@@ -208,11 +215,16 @@ export function MeetingScreen(props: MeetingScreenProps) {
     wrappingUpAt > answeredAt &&
     props.inPencil > 0;
   const panel: MeetingPanel | undefined = open ?? (wrappingUp ? "pencil" : undefined);
+  const models = panel === "models" && !props.item;
+  const closeModels = () => {
+    openPanel(undefined);
+    modelsTrigger.current?.focus();
+  };
   const side = props.item ? (
     <ErrorBoundary label="Item details" key={selectedId} onClose={clearFocus}>
       {props.item}
     </ErrorBoundary>
-  ) : panel ? (
+  ) : panel && panel !== "models" ? (
     <ErrorBoundary
       label={PANELS.find((p) => p.id === panel)?.label ?? "Details"}
       key={panel}
@@ -227,8 +239,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
   const thought = occurrence.kind === "thought";
   const hasResults = props.hasBrief || !!props.summary;
   const canRead = mode === "off" && (thought ? live || !silent : hasResults);
-  const models = mode === "off" && view === "models" && !!props.agentModels;
-  const reading = canRead && (view ? view === "brief" : hasResults || !live);
+  const visual = mode === "off" && showVisual;
+  const reading = !visual && canRead && (view ? view === "brief" : hasResults || !live);
 
   return (
     <div
@@ -236,7 +248,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
       ref={(element) => {
         if (!element) return;
         if (target?.occurrenceId === occurrence.id) {
-          openPanel(target.visual ? "visual" : undefined);
+          openPanel(undefined);
+          layout.set({ visual: !!target.visual });
           if (target.line) layout.set({ transcript: true, mobileTranscript: mobile });
           arrive(occurrence.id);
         }
@@ -245,6 +258,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
           live,
           onEscape: () => {
             if (props.item) clearFocus();
+            else if (models) closeModels();
+            else if (!panel && visual) closeVisual();
             else openPanel(undefined);
           },
         });
@@ -310,8 +325,8 @@ export function MeetingScreen(props: MeetingScreenProps) {
 
         <section
           aria-label={
-            models
-              ? "Agent models"
+            visual
+              ? "Visual notes"
               : reading
                 ? thought
                   ? "Thought brief"
@@ -354,17 +369,18 @@ export function MeetingScreen(props: MeetingScreenProps) {
                 <ScrollTextIcon />
               </Button>
             )}
-            {(canRead || (props.agentModels && mode === "off")) && (
+            {mode === "off" && (
               <SegmentedControl
                 aria-label={thought ? "Thought view" : "Meeting view"}
-                value={models ? "models" : reading ? "brief" : "map"}
+                value={visual ? "visual" : reading ? "brief" : "map"}
                 onValueChange={(value) => {
-                  if (!value) return;
-                  if (value === "models") {
+                  if (value === "visual") {
                     clearFocus();
                     openPanel(undefined);
+                    layout.set({ visual: true });
+                  } else if (value === "brief" || value === "map") {
+                    layout.set({ view: value, visual: false });
                   }
-                  layout.set({ view: value, modelsVisited: modelsVisited || value === "models" });
                 }}
               >
                 {canRead && (
@@ -377,21 +393,20 @@ export function MeetingScreen(props: MeetingScreenProps) {
                   <NetworkIcon className="@max-md/meeting:hidden" />
                   Map
                 </SegmentedControlItem>
-                {props.agentModels && (
-                  <SegmentedControlItem value="models">
-                    <Settings2Icon className="@max-md/meeting:hidden" />
-                    Agent models
-                  </SegmentedControlItem>
-                )}
+                <SegmentedControlItem value="visual">
+                  <ImagesIcon className="@max-md/meeting:hidden" />
+                  Visual notes
+                </SegmentedControlItem>
               </SegmentedControl>
             )}
-            <span className="ml-auto flex items-center gap-1">
+            <span className="ml-auto flex flex-wrap items-center gap-1">
               {live && !silent && occurrence.kind === "meeting" && (
                 <DriftButton starts={() => captions.map((caption) => caption.startedAt)} />
               )}
               {PANELS.map(({ id, label, icon }) => (
                 <Button
                   key={id}
+                  ref={id === "models" ? modelsTrigger : undefined}
                   title={label}
                   className="@max-2xl/meeting:px-2"
                   size="sm"
@@ -432,14 +447,13 @@ export function MeetingScreen(props: MeetingScreenProps) {
             </ErrorBoundary>
           )}
 
-          {modelsVisited && (
-            <div hidden={!models} className="min-h-0 flex-1 overflow-y-auto px-3 @lg/meeting:px-6">
-              <div className="mx-auto max-w-3xl pt-4">
-                <ErrorBoundary label="Agent models">{props.agentModels}</ErrorBoundary>
-              </div>
+          {visual ? (
+            <div key="visual" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+              <ErrorBoundary label="Visual notes" onClose={closeVisual}>
+                {() => props.visualNotes(closeVisual)}
+              </ErrorBoundary>
             </div>
-          )}
-          {models ? null : reading ? (
+          ) : reading ? (
             <div key="brief" className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
               <ErrorBoundary label="Brief">
                 <Brief occurrence={occurrence}>
@@ -487,7 +501,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
               {drawing}
             </div>
           )}
-          {!models && !live && !silent && (
+          {!visual && !live && !silent && (
             <ErrorBoundary label="Replay">
               <ReplayBar captions={captions} />
             </ErrorBoundary>
@@ -496,7 +510,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
             <div
               className={cn(
                 "min-h-0 overflow-y-auto",
-                silent && !reading && !models
+                silent && !reading && !visual
                   ? "bg-background grid flex-1 content-center-safe p-4"
                   : "max-h-[48%] shrink-0",
               )}
@@ -508,6 +522,27 @@ export function MeetingScreen(props: MeetingScreenProps) {
           )}
         </section>
 
+        {modelsVisited && (
+          <aside
+            aria-label="Agent models"
+            hidden={!models}
+            className="w-[clamp(22rem,30vw,30rem)] max-w-full shrink-0 overflow-y-auto border-l bg-shelf px-4 [scrollbar-gutter:stable] max-xl:absolute max-xl:inset-y-0 max-xl:right-0 max-xl:z-20 max-xl:bg-popover"
+          >
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between bg-inherit py-3">
+              <h2 className="text-base font-semibold">Agent models</h2>
+              <Button
+                ref={models ? focusClose : undefined}
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Close agent models"
+                onClick={closeModels}
+              >
+                <XIcon />
+              </Button>
+            </div>
+            <ErrorBoundary label="Agent models">{props.agentModels}</ErrorBoundary>
+          </aside>
+        )}
         {side && (
           <aside
             aria-label="Details"
