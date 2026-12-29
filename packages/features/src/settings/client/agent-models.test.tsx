@@ -3,6 +3,78 @@ import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { enterBrowser } from "@app/features/shared/client/test-browser";
 
+test.each([undefined, 7])(
+  "decision choices are scoped to supported roles (item %s)",
+  async (occurrenceId) => {
+    const leave = enterBrowser();
+    const controller = globalThis.AbortController;
+    globalThis.AbortController = window.AbortController;
+    const { createRoot } = await import("react-dom/client");
+    const { createAgent } = await import("@ui-sdk/react/agent");
+    const { AgentModels } = await import("@app/features/settings/client/agent-models");
+    const client = new QueryClient();
+    const current = { host: "example.invalid", login: "demo" };
+    client.setQueryData(["accounts"], { current, accounts: [] });
+    client.setQueryData(["agent-models", "example.invalid/demo", occurrenceId], {
+      profile: { revision: 0, workspace: "chat", overrides: {} },
+      options: [
+        { id: "d1", name: "Decision One", decision: { isDefault: true }, vision: false },
+        { id: "d2", name: "Decision Two", decision: { isDefault: false }, vision: false },
+        { id: "chat", name: "Chat model", vision: true, efforts: ["low", "high"] },
+      ],
+      recent: [],
+    });
+    const box = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(box);
+    try {
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <AgentModels occurrenceId={occurrenceId} />
+          </QueryClientProvider>,
+        ),
+      );
+      for (const picker of box.querySelectorAll<HTMLButtonElement>('[role="combobox"]')) {
+        const name = picker.getAttribute("aria-label");
+        const eligible = ["Triage model", "Compare topics model", "Assess idea model"].includes(
+          name ?? "",
+        );
+        expect(picker.textContent?.includes("Decision One")).toBe(eligible);
+        if (!eligible && name !== "Default model" && name !== "Extract model") continue;
+        await act(async () => picker.click());
+        const labels = Array.from(
+          document.querySelectorAll('[role="option"]'),
+          (node) => node.textContent,
+        );
+        expect(labels.includes("Decision Two")).toBe(eligible);
+        await act(async () => picker.click());
+      }
+      expect(box.textContent).toContain("Final assessment: Chat model");
+      const agent = createAgent();
+      await act(async () => {
+        const result = await agent.act({
+          steps: [{ ref: "Triage model", action: "setValue", args: ["Decision Two"] }],
+        });
+        expect(result.ok, result.error?.message).toBe(true);
+      });
+      expect(box.querySelector('[aria-label="Triage model"]')?.textContent).toContain(
+        "Decision Two",
+      );
+      expect(box.querySelector('[aria-label="Triage reasoning effort"]')).toBeNull();
+      await act(async () => {
+        const result = await agent.act({ steps: [{ ref: "Review changes", action: "press" }] });
+        expect(result.ok, result.error?.message).toBe(true);
+      });
+      expect(box.textContent).toContain("Decision Two · Chat fallback: Chat model");
+    } finally {
+      await act(async () => root.unmount());
+      client.clear();
+      globalThis.AbortController = controller;
+      leave();
+    }
+  },
+);
+
 test.each(["Save changes", "Review changes"])(
   "the agent picker supports %s from the editor",
   async (action) => {

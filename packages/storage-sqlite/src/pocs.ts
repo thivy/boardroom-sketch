@@ -76,6 +76,12 @@ export const pocsMigration: Migration = {
     );
     `,
     notePocSchema,
+    `
+    ALTER TABLE poc_suggestions ADD COLUMN context TEXT CHECK(context IS NULL OR json_valid(context));
+    ALTER TABLE poc_suggestions ADD COLUMN edit TEXT CHECK(edit IS NULL OR json_valid(edit));
+    ALTER TABLE poc_versions ADD COLUMN snapshot TEXT CHECK(snapshot IS NULL OR json_valid(snapshot));
+    CREATE UNIQUE INDEX poc_note_ideas ON poc_suggestions(occurrence_id, json_extract(context, '$.fingerprint'));
+    `,
   ],
 };
 
@@ -99,6 +105,7 @@ type VersionRow = {
   version: number;
   request: string | null;
   pins: string;
+  snapshot: string | null;
   brief: string;
   model: string | null;
   duration_ms: number | null;
@@ -107,7 +114,7 @@ type VersionRow = {
 };
 
 const VERSION_COLUMNS =
-  "id, poc_id, version, request, brief, pins, model, duration_ms, state, created_at";
+  "id, poc_id, version, request, brief, pins, snapshot, model, duration_ms, state, created_at";
 
 /** Keeps prototypes and their versions in the shared database. */
 export function pocsSqlite(db: Database): PocStore {
@@ -133,8 +140,6 @@ export function pocsSqlite(db: Database): PocStore {
   const insert = db.prepare(`
     INSERT INTO pocs (occurrence_id, title, why, origin, state, created_at, updated_at, draft)
     VALUES (?, ?, ?, ?, 'queued', ?, ?, ?) RETURNING id`);
-  const claim = db.prepare(`INSERT OR IGNORE INTO poc_note_builds
-    SELECT ?, ? WHERE (SELECT COUNT(*) FROM pocs WHERE occurrence_id=? AND origin='automatic') < ?`);
   const save = db.prepare(
     "UPDATE pocs SET title = ?, why = ?, state = ?, error = ?, moved = ?, updated_at = ? WHERE id = ?",
   );
@@ -152,9 +157,9 @@ export function pocsSqlite(db: Database): PocStore {
   );
   const versionById = db.prepare(`SELECT ${VERSION_COLUMNS} FROM poc_versions WHERE id = ?`);
   const insertVersion = db.prepare(`
-    INSERT INTO poc_versions (poc_id, version, request, brief, html, model, duration_ms, state, created_at, pins)
+    INSERT INTO poc_versions (poc_id, version, request, brief, html, model, duration_ms, state, created_at, pins, snapshot)
     VALUES (?1, (SELECT COALESCE(MAX(version), 0) + 1 FROM poc_versions WHERE poc_id = ?1),
-      ?2, ?3, ?4, ?5, ?6, 'testing', ?7, ?8) RETURNING id`);
+      ?2, ?3, ?4, ?5, ?6, 'testing', ?7, ?8, ?9) RETURNING id`);
   const setVersion = db.prepare("UPDATE poc_versions SET state = ? WHERE id = ?");
   const htmlOf = db.prepare("SELECT html FROM poc_versions WHERE id = ?");
   const referencesOf = db.prepare(
@@ -164,11 +169,19 @@ export function pocsSqlite(db: Database): PocStore {
     INSERT OR IGNORE INTO poc_references (version_id, ref, session_id, source_id)
     SELECT ?, ?, session_id, source_id FROM captions WHERE session_id = ? AND source_id = ?`);
   const selectSuggestions = db.prepare(
-    "SELECT root_id, verdict, why FROM poc_suggestions WHERE occurrence_id = ?",
+    `SELECT root_id, verdict, why, context, edit FROM poc_suggestions WHERE occurrence_id = ?
+     AND occurrence_id IN (SELECT id FROM occurrences WHERE deleted_at IS NULL) ORDER BY rowid`,
   );
   const upsertSuggestion = db.prepare(`
-    INSERT INTO poc_suggestions (occurrence_id, root_id, verdict, why) VALUES (?, ?, ?, ?)
-    ON CONFLICT(occurrence_id, root_id) DO UPDATE SET verdict = excluded.verdict, why = excluded.why`);
+    INSERT INTO poc_suggestions (occurrence_id, root_id, verdict, why, context)
+    SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (
+      SELECT 1 FROM poc_suggestions WHERE occurrence_id=?1 AND root_id<>?2
+      AND json_extract(context,'$.fingerprint')=json_extract(?5,'$.fingerprint'))
+    ON CONFLICT(occurrence_id, root_id) DO UPDATE SET
+      verdict = excluded.verdict, why = excluded.why, context = excluded.context`);
+  const editSuggestion = db.prepare(
+    "UPDATE poc_suggestions SET edit=? WHERE occurrence_id=? AND root_id=?",
+  );
 
   const toVersion = (row: VersionRow): PocVersion => ({
     id: row.id,
@@ -176,6 +189,7 @@ export function pocsSqlite(db: Database): PocStore {
     version: row.version,
     request: row.request,
     brief: JSON.parse(row.brief) as PocBrief,
+    ...(row.snapshot && { snapshot: JSON.parse(row.snapshot) as PocVersion["snapshot"] }),
     pins: JSON.parse(row.pins) as PocVersion["pins"],
     references: (
       referencesOf.all(row.id) as { ref: string; session_id: number; source_id: string }[]
@@ -219,22 +233,6 @@ export function pocsSqlite(db: Database): PocStore {
   };
 
   return {
-    async createNoteBuild({ occurrenceId, draft, fingerprint, limit }) {
-      return inTransaction(db, () => {
-        if (!claim.run(draft.pins[0].noteId, fingerprint, occurrenceId, limit).changes) return;
-        const now = Date.now();
-        const { id } = insert.get(
-          occurrenceId,
-          draft.brief.title,
-          "From a Post-it on a visual note",
-          "automatic",
-          now,
-          now,
-          JSON.stringify(draft),
-        ) as { id: number };
-        return find(id);
-      });
-    },
     async list({ occurrenceId } = {}) {
       const only = occurrenceId ?? null;
       return (selectAll.all(only, only) as PocRow[]).map(toPoc);
@@ -297,7 +295,17 @@ export function pocsSqlite(db: Database): PocStore {
       insertIdea.run(id, rootId);
     },
 
-    async addVersion({ pocId, request, brief, references, html, model, durationMs, pins = [] }) {
+    async addVersion({
+      pocId,
+      request,
+      brief,
+      references,
+      html,
+      model,
+      durationMs,
+      pins = [],
+      snapshot,
+    }) {
       return inTransaction(db, () => {
         const { id } = insertVersion.get(
           pocId,
@@ -308,6 +316,7 @@ export function pocsSqlite(db: Database): PocStore {
           durationMs,
           Date.now(),
           JSON.stringify(pins),
+          snapshot ? JSON.stringify(snapshot) : null,
         ) as { id: number };
         for (const { ref, sessionId, captionId } of references) {
           insertReference.run(id, ref, sessionId, captionId);
@@ -337,17 +346,31 @@ export function pocsSqlite(db: Database): PocStore {
         root_id: string;
         verdict: PocSuggestion["verdict"];
         why: string;
+        context: string | null;
+        edit: string | null;
       }[];
-      return rows.map(({ root_id, verdict, why }) => ({
+      return rows.map(({ root_id, verdict, why, context, edit }) => ({
         occurrenceId,
         rootId: root_id,
         verdict,
         why,
+        ...(context && { context: JSON.parse(context) as PocSuggestion["context"] }),
+        ...(edit && { edit: JSON.parse(edit) as PocSuggestion["edit"] }),
       }));
     },
 
-    async saveSuggestion({ occurrenceId, rootId, verdict, why }) {
-      upsertSuggestion.run(occurrenceId, rootId, verdict, why);
+    async saveSuggestion({ occurrenceId, rootId, verdict, why, context }) {
+      upsertSuggestion.run(
+        occurrenceId,
+        rootId,
+        verdict,
+        why,
+        context ? JSON.stringify(context) : null,
+      );
+    },
+    async editSuggestion(occurrenceId, rootId, edit) {
+      if (!editSuggestion.run(JSON.stringify(edit), occurrenceId, rootId).changes)
+        throw new Error("Idea not found in this meeting");
     },
   };
 }

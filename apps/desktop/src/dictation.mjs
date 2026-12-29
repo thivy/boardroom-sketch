@@ -1,9 +1,10 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-export function startDictation(send) {
+function command() {
   const script = readFileSync(new URL("./dictation.ps1", import.meta.url), "utf8");
   const executable = join(
     process.env.SystemRoot,
@@ -12,7 +13,27 @@ export function startDictation(send) {
     "v1.0",
     "powershell.exe",
   );
-  const child = spawn(executable, ["-NoProfile", "-NonInteractive", "-Command", script], {
+  return { executable, args: ["-NoProfile", "-NonInteractive", "-Sta", "-Command", script] };
+}
+
+export async function listMicrophones() {
+  const { executable, args } = command();
+  const { stdout } = await promisify(execFile)(executable, args, {
+    windowsHide: true,
+    timeout: 10000,
+    env: { ...process.env, BOARDROOM_SPEECH_LIST: "1" },
+  });
+  const devices = JSON.parse(stdout);
+  if (!Array.isArray(devices)) throw new Error("Could not list microphones.");
+  return devices;
+}
+
+export function startDictation(send, deviceId = "") {
+  if (typeof deviceId !== "string" || deviceId.length > 1024 || deviceId.includes("\0"))
+    throw new Error("Invalid microphone selection.");
+  const { executable, args } = command();
+  const child = spawn(executable, args, {
+    env: { ...process.env, BOARDROOM_SPEECH_LIST: "", BOARDROOM_SPEECH_DEVICE: deviceId },
     windowsHide: true,
     stdio: ["pipe", "pipe", "inherit"],
   });

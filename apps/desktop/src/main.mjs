@@ -2,7 +2,7 @@ import electronUpdater from "electron-updater";
 import { app, BrowserWindow, ipcMain, nativeTheme, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { startDictation } from "@app/desktop/dictation.mjs";
+import { listMicrophones, startDictation } from "@app/desktop/dictation.mjs";
 import { createRecordingWatch } from "@app/desktop/recordings.mjs";
 import { startServer, stopServer } from "@app/desktop/server.mjs";
 
@@ -106,7 +106,20 @@ function registerIpc() {
     }
   });
   handle("strip:hide", fromEither, () => recordings.hideStrip());
-  ipcMain.on("dictation:start", (event, id) => {
+  const canDictate = (event) =>
+    process.platform === "win32" &&
+    event.sender === mainWindow?.webContents &&
+    event.senderFrame === event.sender.mainFrame &&
+    isOwn(event.sender.getURL()) &&
+    /^\/meetings\/\d+\/?$/.test(new URL(event.sender.getURL()).pathname);
+  handle(
+    "dictation:microphones",
+    (event) => {
+      if (!canDictate(event)) throw new Error("Open Think aloud to choose a microphone.");
+    },
+    listMicrophones,
+  );
+  ipcMain.on("dictation:start", (event, id, deviceId) => {
     const sender = event.sender;
     if (
       sender !== mainWindow?.webContents ||
@@ -114,11 +127,7 @@ function registerIpc() {
       typeof id !== "string"
     )
       return;
-    if (
-      process.platform !== "win32" ||
-      !isOwn(sender.getURL()) ||
-      !/^\/meetings\/\d+\/?$/.test(new URL(sender.getURL()).pathname)
-    ) {
+    if (!canDictate(event)) {
       sender.send("dictation:event", id, {
         type: "error",
         text: "Open Think aloud to use the microphone.",
@@ -131,7 +140,7 @@ function registerIpc() {
         if (dictation?.id !== id) return;
         if (!sender.isDestroyed()) sender.send("dictation:event", id, message);
         if (message.type === "end" || message.type === "error") dictation = undefined;
-      });
+      }, deviceId);
       dictation = { id, input };
     } catch (error) {
       console.error("Could not start Windows speech recognition.", error);

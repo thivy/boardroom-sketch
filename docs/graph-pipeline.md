@@ -47,7 +47,7 @@ and returns local labels for verification. The SDK timeouts are 30 seconds for T
 and 180 for Connect and Wrap up. The live board gives Triage a shorter 12-second deadline before
 falling back to general Extract. This is not a timer to collect a batch.
 
-Triage, Extract, Connect and Wrap up use fresh Copilot sessions. Each call looks up the current graph
+Chat Triage, Extract, Connect and Wrap up use fresh Copilot sessions. Each call looks up the current graph
 version for this sitting, not other meetings or chat history. Words in recent turns are matched against
 item titles and their saved quotes. For example, if someone called mobile checkout "the pilot", the word
 "pilot" can bring back the current item even after a rename. A match is a hint, not proof of a definition
@@ -64,6 +64,13 @@ it, up to 1,500 characters of background without item IDs, and one line for each
 contested claims). Output: `route` (`extract_now` | `batch` | `skip`), `expects`, `touches` (only threads it
 was shown) and `wakeConnect`.
 
+- On the first live attempt the selected decision model can answer 13 yes/no questions
+  plus one per open thread in a single sessionless request. Signals are independent. Probabilities
+  between 0.2 and 0.8 are inconclusive; skipping requires at least 0.95 and no other positive answer.
+  An inconclusive result, refusal or recoverable decision error requeues the assignment once for
+  chat Triage. Both attempts count against the live budget. The decision request has a 3-second deadline.
+- No decision capability, an explicit chat model selection or too many questions goes straight to
+  chat. A decision model selection uses the item or workspace chat default for fallback.
 - Code holds it to rules: a reply to a question, or a turn touching an open thread, is never skipped.
 - A timeout or malformed verdict falls back to general Extract. An account failure does not authorise another call.
 - Two Triage slots are shared across the board. When a graph already has eight queued or running
@@ -155,13 +162,15 @@ which ranks above anything a model does. Inking an action nobody owns answers 40
 
 ## A series
 
-When a topic appears, it is compared with the topics of earlier occurrences: the same words link at once, the
-rest are asked about in one small call. After a meeting, topics across the series are grouped into themes. Neither
+When a topic appears, it is compared with the topics of earlier occurrences: the same words link at once.
+When all remaining pairs fit one decision request, probabilities at or above 0.9 match and those at or
+below 0.1 do not. Any uncertain pair sends the set to the regular chat comparison, as do larger sets.
+After a meeting, topics across the series are grouped into themes. Neither
 is written to the graph.
 
 ## Models
 
-Each graph agent opens a fresh session directly and disconnects it after the call, including on failure.
+Each chat agent opens a fresh session directly and disconnects it after the call, including on failure.
 Each step uses the [item's model and reasoning settings](workspace-agent-models.md) under the selected
 account and shared tool restrictions. The initial workspace model is Claude Sonnet 5.6.
 **Do not rely on the runtime's own choice (`auto`)**: it answered the typed prompts with placeholders. The
@@ -171,7 +180,7 @@ reject anything looser.
 A model is asked for labels such as `n3`, but now and then answers with the words themselves. Steps that match an
 answer to a list accept both.
 
-## What was measured
+## What was measured before decision models
 
 A scripted 11-turn meeting through the real pipeline, with `gpt-5.6-luna`:
 

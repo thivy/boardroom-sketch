@@ -1,5 +1,5 @@
-import type { Poc, PocBrief, PocReference, PocSuggestion, PocVersion } from "@app/contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Poc, PocBrief, PocReference, PocIdea, PocVersion } from "@app/contracts";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, jsonRequest, request } from "@app/features/shared/client/api-request";
 import { askForAccount } from "@app/features/shared/client/account-need";
 
@@ -7,8 +7,8 @@ export type PocView = Poc & { progress: { doing: string; written: number } | nul
 
 export type PocList = {
   pocs: PocView[];
-  suggestions: PocSuggestion[];
-  automatic: { on: boolean; built: number; limit: number };
+  ideas: PocIdea[];
+  capturing: boolean;
 };
 
 export type BehindPoc = {
@@ -32,11 +32,15 @@ const every = (list: PocList | undefined, resting: number) =>
   list?.pocs.some(isWorking) ? 1_500 : resting;
 
 /** The prototypes of one meeting. */
-export function usePocs(occurrenceId: number, recording: boolean) {
+export function usePocs(occurrenceId: number | undefined, recording: boolean, panelOpen = false) {
   return useQuery({
     queryKey: ["pocs", occurrenceId],
-    queryFn: () => request<PocList>(`/api/pocs?occurrence=${occurrenceId}`),
-    refetchInterval: (query) => every(query.state.data, recording ? 5_000 : 20_000),
+    queryFn:
+      occurrenceId === undefined
+        ? skipToken
+        : () => request<PocList>(`/api/pocs?occurrence=${occurrenceId}`),
+    refetchInterval: (query) =>
+      every(query.state.data, panelOpen ? 2_000 : recording ? 5_000 : 20_000),
   });
 }
 
@@ -52,15 +56,27 @@ export function useAllPocs(enabled = true) {
 
 export type PocAction =
   | { action: "change"; request: string; lines?: PocReference[] }
-  | { action: "update" | "retry" | "cancel" };
+  | { action: "update"; revision: string }
+  | { action: "retry" | "cancel" };
+
+type BuildIdea = { occurrenceId: number; rootId: string; revision?: string };
+type EditIdea = Required<BuildIdea> &
+  (
+    | { action: "editIdea"; title: string; notes: string }
+    | { action: "linkIdea"; target: string }
+    | { action: "dismissIdea" }
+  );
 
 export function usePocActions() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["pocs"] });
   const build = useMutation({
     mutationKey: ["pocs", "build"],
-    mutationFn: (idea: { occurrenceId: number; rootId: string }) =>
-      request<Poc>("/api/pocs", jsonRequest("POST", idea)),
+    mutationFn: (idea: BuildIdea) => request<Poc>("/api/pocs", jsonRequest("POST", idea)),
+    onSuccess: refresh,
+  });
+  const edit = useMutation({
+    mutationFn: (idea: EditIdea) => request("/api/pocs", jsonRequest("PATCH", idea)),
     onSuccess: refresh,
   });
   const act = useMutation({
@@ -72,14 +88,15 @@ export function usePocActions() {
     mutationFn: (id: number) => request(`/api/pocs?id=${id}`, { method: "DELETE" }),
     onSuccess: refresh,
   });
-  return { build, act, remove };
+  return { build, act, remove, edit };
 }
 
 /** Builds one idea, asking for an account first when there is none. */
-export function useBuildPoc() {
+export function useBuildPoc(onBuilt?: (poc: Poc) => void) {
   const { build } = usePocActions();
-  const start = (idea: { occurrenceId: number; rootId: string }) =>
+  const start = (idea: BuildIdea) =>
     build.mutate(idea, {
+      onSuccess: onBuilt,
       onError: (error) => {
         if (error instanceof ApiError && error.code === "account") askForAccount(() => start(idea));
       },

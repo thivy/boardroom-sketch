@@ -5,8 +5,9 @@ import {
   DEFAULT_MODEL,
   effortChoice,
   resolvedEffort,
-  modelChoice,
   modelProblem,
+  resolveAgentModels,
+  supportsDecisions,
   type AgentRole,
   type ModelProfile,
   type ModelView,
@@ -71,17 +72,22 @@ function Picker({
 }) {
   const choice = role ? profile.overrides[role] : profile.workspace;
   const value = choice ? `id:${choice}` : "default";
-  const model = view.options.find((option) => option.id === modelChoice(profile, role));
+  const { chat, decision } = resolveAgentModels(profile, role, view.options);
+  const model = view.options.find((option) => option.id === chat);
   const effort = role ? profile.efforts?.[role] : profile.effort;
-  const levels = model?.efforts ?? [];
+  const levels = decision ? [] : (model?.efforts ?? []);
   const name = role ? AGENT_ROLES[role][0] : "Default";
+  const defaultLabel =
+    !choice && decision ? `Default · ${modelName(view, decision.id)}` : "Default";
   const items = [
-    ...(role || !home ? [{ value: "default", label: "Default", disabled: false }] : []),
-    ...view.options.map((option) => ({
-      value: `id:${option.id}`,
-      label: option.name || (option.id === DEFAULT_MODEL ? "Claude Sonnet 5.6" : option.id),
-      disabled: role === "readPostIts" && !option.vision,
-    })),
+    ...(role || !home ? [{ value: "default", label: defaultLabel, disabled: false }] : []),
+    ...view.options
+      .filter((option) => !option.decision || supportsDecisions(role))
+      .map((option) => ({
+        value: `id:${option.id}`,
+        label: option.name || (option.id === DEFAULT_MODEL ? "Claude Sonnet 5.6" : option.id),
+        disabled: role === "readPostIts" && !option.vision,
+      })),
   ];
   if (choice && !items.some((item) => item.value === value))
     items.push({ value, label: modelName(view, choice), disabled: true });
@@ -109,6 +115,14 @@ function Picker({
               const overrides = { ...profile.overrides };
               if (!id) delete overrides[role];
               else overrides[role] = id;
+              if (
+                effort &&
+                resolveAgentModels({ ...profile, overrides }, role, view.options).decision
+              ) {
+                const efforts = { ...profile.efforts };
+                delete efforts[role];
+                return change({ ...profile, overrides, efforts });
+              }
               change({ ...profile, overrides });
             }}
           >
@@ -125,7 +139,7 @@ function Picker({
         {(levels.length > 0 || effort) && (
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-              Reasoning effort
+              {decision ? "Chat reasoning effort" : "Reasoning effort"}
               {effort && (
                 <Button
                   variant="ghost"
@@ -158,10 +172,17 @@ function Picker({
           </div>
         )}
       </div>
-      {!choice && (
+      {decision ? (
         <p className="text-xs text-muted-foreground wrap-anywhere">
-          Default: {modelName(view, modelChoice(profile, role))}
+          {role === "assessIdea" ? "Screens actions. Final assessment" : "Chat fallback"}:{" "}
+          {modelName(view, chat)}
         </p>
+      ) : (
+        !choice && (
+          <p className="text-xs text-muted-foreground wrap-anywhere">
+            Default: {modelName(view, chat)}
+          </p>
+        )
       )}
     </div>
   );
@@ -173,10 +194,12 @@ function modelName(view: ModelView, id: string) {
   );
 }
 function describe(view: ModelView, profile: ModelProfile, role?: AgentRole) {
-  const chosen = modelChoice(profile, role);
+  const { chat: chosen, decision } = resolveAgentModels(profile, role, view.options);
   const option = view.options.find((o) => o.id === chosen);
   const effort = option && resolvedEffort(profile, role, option);
-  return [modelName(view, chosen), effort && `${effort} effort`].filter(Boolean).join(" · ");
+  const chat = [modelName(view, chosen), effort && `${effort} effort`].filter(Boolean).join(" · ");
+  if (!decision) return chat;
+  return `${modelName(view, decision.id)} · ${role === "assessIdea" ? "Final assessment" : "Chat fallback"}: ${chat}`;
 }
 
 type ItemProps = { occurrenceId?: number };
@@ -247,13 +270,17 @@ function ModelEditor({ account, occurrenceId }: { account: string } & ItemProps)
   const issues = agentRoles.filter((role) => modelProblem(profile, role, view.options));
   const defaultIssue = modelProblem(profile, undefined, view.options);
   const blocked = issues.length > 0 || !!defaultIssue;
-  const changed = agentRoles.filter(
-    (role) =>
+  const changed = agentRoles.filter((role) => {
+    const before = resolveAgentModels(view.profile, role, view.options);
+    const after = resolveAgentModels(profile, role, view.options);
+    return (
       profile.overrides[role] !== view.profile.overrides[role] ||
       profile.efforts?.[role] !== view.profile.efforts?.[role] ||
       effortChoice(profile, role) !== effortChoice(view.profile, role) ||
-      modelChoice(profile, role) !== modelChoice(view.profile, role),
-  );
+      before.chat !== after.chat ||
+      before.decision?.id !== after.decision?.id
+    );
+  });
   const dirty =
     profile.workspace !== view.profile.workspace ||
     profile.effort !== view.profile.effort ||

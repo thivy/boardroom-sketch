@@ -7,16 +7,17 @@ import {
   resolvedEffort,
   isAuto,
   modelChoice,
+  resolveAgentModels,
   type AccountRef,
   type ActiveAccount,
+  type AgentModelChoices,
   type AgentRole,
-  type ModelChoices,
   type ModelStore,
   type ModelUse,
 } from "@app/contracts";
 import type { AgentAccount } from "@app/agents/copilot/model";
-import { modelsOf } from "@app/agents/copilot/runtime";
-import { assessIdea } from "@app/agents/assess-idea/agent";
+import { catalogueOf } from "@app/agents/copilot/runtime";
+import { assessIdea, screenActions } from "@app/agents/assess-idea/agent";
 import { compareTopics } from "@app/agents/compare-topics/agent";
 import { connect } from "@app/agents/connect/agent";
 import { extract } from "@app/agents/extract/agent";
@@ -35,10 +36,20 @@ export { forgetCopilotSession as forgetAsk } from "@app/agents/ask/session";
 export { parseJson } from "@app/agents/copilot/model";
 export { sessionSettings, abortOnSignal } from "@app/agents/copilot/session-settings";
 
+function modelOptions({ options, decisions }: Awaited<ReturnType<typeof catalogueOf>>) {
+  return [
+    ...decisions.map(({ id, name, isDefault }) => ({
+      id,
+      name,
+      vision: false,
+      decision: { isDefault },
+    })),
+    ...options,
+  ].filter((o) => !isAuto(o.id) && !isAuto(o.name ?? ""));
+}
+
 export async function modelCatalog(account: AccountRef, fresh: boolean) {
-  const options = (await modelsOf(account, fresh)).filter(
-    (o) => !isAuto(o.id) && !isAuto(o.name ?? ""),
-  );
+  const options = modelOptions(await catalogueOf(account, fresh));
   return { options };
 }
 
@@ -79,11 +90,11 @@ export function workspaceAgents(active: ActiveAccount, store: ModelStore) {
 /** A job retains the selected identity, not a shared conversation. */
 export function agentsFor(
   selected: AccountRef,
-  choices: ModelChoices = { workspace: null, overrides: {} },
+  choices: AgentModelChoices = { workspace: null, overrides: {} },
   options?: {
     verify: () => Promise<void>;
     record: (use: ModelUse) => void;
-    current?: () => ModelChoices;
+    current?: () => AgentModelChoices;
   },
 ) {
   const account = { ...selected };
@@ -93,26 +104,39 @@ export function agentsFor(
   ) {
     return async (...args: Args) => {
       const profile = options?.current?.() ?? choices;
-      const model = modelChoice(profile, role);
-      const source = profile.overrides[role]
-        ? "Custom"
-        : profile.workspace
-          ? "Item default"
-          : "Workspace";
       await options?.verify();
-      const available = await modelsOf(account);
+      const catalogue = await catalogueOf(account);
+      const available = modelOptions(catalogue);
+      const { chat: model, decision: selectedDecision } = resolveAgentModels(
+        profile,
+        role,
+        available,
+      );
+      const decision = catalogue.decisions.find((o) => o.id === selectedDecision?.id);
+      const source =
+        !decision && profile.overrides[role]
+          ? "Custom"
+          : profile.workspace
+            ? "Item default"
+            : "Workspace";
       const issue = modelProblem(profile, role, available);
-      const option = available.find((o) => o.id === model);
+      const option = catalogue.options.find((o) => o.id === model);
       if (issue || !option)
         throw new ModelUnavailableError(
           `${issue ?? "Model unavailable"}. Open Agent models to check this job.`,
         );
       const effort = resolvedEffort(profile, role, option);
-      const result = await run({ ...account, model, effort }, ...args);
+      const result = await run({ ...account, model, effort, decision }, ...args);
       const used = "model" in result && typeof result.model === "string" ? result.model : model;
-      const modelUse: ModelUse = { role, model: used, effort, source, at: Date.now() };
+      const modelUse: ModelUse = {
+        role,
+        model: used,
+        effort: used === model ? effort : undefined,
+        source: used === decision?.id ? "Decision model" : source,
+        at: Date.now(),
+      };
       try {
-        options?.record(modelUse);
+        if (!("model" in result) || result.model) options?.record(modelUse);
       } catch (error) {
         console.error("Could not record agent model activity", error);
       }
@@ -120,6 +144,7 @@ export function agentsFor(
     };
   }
   return {
+    screenActions: bind("assessIdea", screenActions),
     assessIdea: bind("assessIdea", assessIdea),
     compareTopics: bind("compareTopics", compareTopics),
     connect: bind("connect", connect),

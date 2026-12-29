@@ -7,6 +7,8 @@ export const schema = z.object({
       verdict: z.enum(["strong", "possible", "no"]),
       why: z.string(),
       sameAs: z.string().nullable(),
+      relation: z.enum(["new", "same", "related", "conflict"]),
+      open: z.array(z.string()),
     }),
   ),
 });

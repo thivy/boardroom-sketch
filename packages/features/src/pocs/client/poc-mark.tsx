@@ -5,7 +5,7 @@ import { isWorking, useBuildPoc, usePocs, type PocView } from "@app/features/poc
 import { openPoc } from "@app/features/pocs/client/viewer-store";
 
 export const DOING: Record<PocView["state"], string> = {
-  queued: "Waiting for the conversation to move on",
+  queued: "Waiting to build",
   briefing: "Writing down what to build",
   building: "Building it",
   checking: "Checking it",
@@ -35,7 +35,7 @@ export function PocMark({
   const pocs = usePocs(occurrenceId, recording);
   const { start, pending } = useBuildPoc();
   const poc = pocOfIdea(pocs.data?.pocs, item.rootId);
-  const suggestion = pocs.data?.suggestions.find((idea) => idea.rootId === item.rootId);
+  const suggestion = pocs.data?.ideas.find((idea) => idea.roots.includes(item.rootId));
 
   if (poc && poc.state !== "cancelled") {
     const canOpen = poc.versions.some((version) => version.state === "ready");
@@ -65,11 +65,7 @@ export function PocMark({
       </button>
     );
   }
-  if (
-    item.type !== "proposal" ||
-    item.outcome === "dropped" ||
-    suggestion?.verdict !== "possible"
-  ) {
+  if (item.outcome === "dropped" || !suggestion || suggestion.pocId) {
     return null;
   }
   return (
@@ -80,7 +76,7 @@ export function PocMark({
       disabled={pending}
       onClick={(event) => {
         event.stopPropagation();
-        start({ occurrenceId, rootId: item.rootId });
+        start({ occurrenceId, rootId: suggestion.rootId, revision: suggestion.revision });
       }}
       className="ml-1 shrink-0 rounded-lg p-1 opacity-60 hover:bg-secondary hover:opacity-100"
     >

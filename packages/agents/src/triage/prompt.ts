@@ -26,9 +26,8 @@ export function prepare({
     .flatMap((item) => item.lines.map((line) => line.text))
     .join(" ");
   const { priority, describe } = meetingContext(graph, spoken, quotes);
-  const threads = priority
-    .filter(isOpenThread)
-    .map((node) => `${aliases.of(node.id)} ${describe(node)}`);
+  const open = priority.filter(isOpenThread);
+  const threads = open.map((node) => `${aliases.of(node.id)} ${describe(node)}`);
   const background = withinBudget(
     priority.filter((node) => !isOpenThread(node)).map((node) => describe(node)),
     1_500,
@@ -45,5 +44,5 @@ export function prepare({
     "New turn:",
     renderTurn(turn),
   ].join("\n");
-  return { prompt, aliases };
+  return { prompt, aliases, threadIds: open.map((node) => aliases.of(node.id)) };
 }

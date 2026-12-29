@@ -34,9 +34,9 @@ function Preferences() {
     <div className="grid gap-1 overflow-hidden rounded-xl bg-well">
       <label className="flex items-center justify-between gap-5 p-4">
         <span>
-          <span className="block font-medium">Automatic prototypes</span>
+          <span className="block font-medium">Automatic idea capture</span>
           <span className="block text-xs text-muted-foreground">
-            Build up to three per meeting from the conversation and extracted Post-its.
+            Collect prototype ideas from conversations and Post-its. You decide when to build.
           </span>
         </span>
         <Switch

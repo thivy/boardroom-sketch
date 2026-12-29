@@ -34,6 +34,10 @@
   @apply min-h-0 min-w-0 overflow-hidden rounded-panel bg-background;
 }
 
+@utility window-titlebar {
+  @apply h-14 min-h-[env(titlebar-area-height,0px)] shrink-0 [-webkit-app-region:drag];
+}
+
 @utility workspace {
   @apply mx-auto w-full max-w-[1240px] px-4 pb-16 sm:px-7 lg:px-10 xl:px-12;
 }

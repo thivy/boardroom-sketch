@@ -1,3 +1,4 @@
+import { RetryTriageWithChat } from "@app/agents";
 import {
   accountKey,
   captionKey,
@@ -111,6 +112,11 @@ export function createAgentBoard(options: Options) {
         options.changed(occurrenceId, graphId);
     } catch (error) {
       const message = errorMessage(error, "Agent failed");
+      // Reclaim through the board so chat fallback gets its own budget and identity checks.
+      if (error instanceof RetryTriageWithChat && job.attempts === 1 && enabled()) {
+        board.fail(job, message, true);
+        return;
+      }
       const retry =
         job.attempts < 2 &&
         role !== "triage" &&

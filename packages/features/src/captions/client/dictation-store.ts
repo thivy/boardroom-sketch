@@ -1,6 +1,7 @@
 import { createStore } from "@app/features/shared/client/create-store";
 import type { SpeechEvent, SpeechInput } from "@app/features/shared/client/desktop";
-import { listen } from "@app/features/captions/client/speech";
+import { listen, speechSupport } from "@app/features/captions/client/speech";
+import { refreshMicrophones, selectInput } from "@app/features/captions/client/microphones";
 
 type State = {
   phase: "off" | "starting" | "listening" | "stopping";
@@ -8,9 +9,17 @@ type State = {
   language: string;
   problem: string;
   last: string;
+  switching: boolean;
 };
 
-const initial: State = { phase: "off", partial: "", problem: "", last: "", language: "" };
+const initial: State = {
+  phase: "off",
+  partial: "",
+  problem: "",
+  last: "",
+  language: "",
+  switching: false,
+};
 const voice = createStore(initial, {
   whileUsed() {
     const hidden = () => {
@@ -34,6 +43,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let stopping: ReturnType<typeof Promise.withResolvers<void>> | undefined;
 let saves = Promise.resolve();
 let page = 0;
+let switchId = 0;
 
 function close(problem = "") {
   const input = current;
@@ -47,22 +57,29 @@ function close(problem = "") {
 
 /** Unlike Stop, Pause and navigation must not accept a trailing recognition result. */
 export function discardSpeech() {
+  switchId++;
+  voice.set({ switching: false });
   close()?.abort();
 }
 
-export function startSpeech(
-  save: (text: string) => Promise<unknown>,
-  recover: (text: string) => void,
-) {
+type Callbacks = {
+  save: (text: string) => Promise<unknown>;
+  recover: (text: string) => void;
+};
+
+export function startSpeech(deviceId: string, { save, recover }: Callbacks) {
   if (current) return;
+  switchId++;
   voice.set({ ...initial, phase: "starting" });
   const startedOn = page;
   function receive(event: SpeechEvent) {
     if (input !== current) return;
     switch (event.type) {
       case "ready":
+        if (voice.get().phase !== "starting") return;
         clearTimeout(timer);
         voice.set({ phase: "listening", language: event.text });
+        if (speechSupport() === "browser") void refreshMicrophones();
         break;
       case "unclear":
         voice.set({
@@ -107,7 +124,7 @@ export function startSpeech(
   }
   let input: SpeechInput;
   try {
-    input = listen(receive);
+    input = listen(receive, deviceId);
     current = input;
     timer = setTimeout(
       () => close("Microphone did not start. Check microphone access and try again.")?.abort(),
@@ -118,7 +135,7 @@ export function startSpeech(
   }
 }
 
-export async function stopSpeech() {
+async function finishSpeech() {
   const input = current;
   const before = voice.get().problem;
   if (input) {
@@ -145,4 +162,24 @@ export async function stopSpeech() {
   await saves;
   const problem = voice.get().problem;
   return !problem || problem === before;
+}
+
+export function stopSpeech() {
+  switchId++;
+  voice.set({ switching: false });
+  return finishSpeech();
+}
+
+export async function switchMicrophone(deviceId: string, callbacks: Callbacks) {
+  const { phase, switching } = voice.get();
+  if (switching || (phase !== "off" && phase !== "listening")) return;
+  selectInput(deviceId);
+  if (phase === "off") return;
+  const switchingNow = ++switchId;
+  voice.set({ switching: true });
+  const finished = await finishSpeech();
+  // Finish, pause, hiding the page and navigation all revoke a pending restart.
+  if (switchingNow !== switchId) return;
+  voice.set({ switching: false });
+  if (finished && !document.hidden) startSpeech(deviceId, callbacks);
 }

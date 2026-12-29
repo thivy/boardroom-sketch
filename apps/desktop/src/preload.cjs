@@ -21,7 +21,8 @@ contextBridge.exposeInMainWorld("boardroomSketch", {
   dictation:
     process.platform === "win32"
       ? {
-          start(callback) {
+          microphones: () => ipcRenderer.invoke("dictation:microphones"),
+          start(callback, deviceId) {
             if (!navigator.userActivation.isActive)
               throw new Error("Select Start microphone to begin.");
             const id = crypto.randomUUID();
@@ -33,7 +34,7 @@ contextBridge.exposeInMainWorld("boardroomSketch", {
               callback(message);
             };
             ipcRenderer.on("dictation:event", listener);
-            ipcRenderer.send("dictation:start", id);
+            ipcRenderer.send("dictation:start", id, deviceId);
             return {
               stop: () => ipcRenderer.send("dictation:stop", id, false),
               abort() {

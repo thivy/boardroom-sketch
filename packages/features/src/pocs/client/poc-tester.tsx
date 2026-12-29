@@ -39,7 +39,7 @@ function runTest(
     const now = list.pocs.find((item) => item.id === poc.id);
     if (now?.state !== "ready" || now.versions[0]?.id !== poc.versionId || viewerState().pocId)
       return;
-    toast(poc.version > 1 ? "The new version is ready" : "Hang on, it's already built", {
+    toast(poc.version > 1 ? "The new version is ready" : "Prototype ready", {
       description: hasNote(now) ? "Visual note prototype" : poc.title,
       action: { label: "Open", onAction: () => openPoc(poc.id) },
     });

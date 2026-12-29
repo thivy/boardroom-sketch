@@ -26,7 +26,7 @@ visible to read **Later**. Beside it, a suggested link says:
 
 I can jump to that line and read what came before it. A question alone doesn't start a build.
 When a later capture says "Click guest checkout to open payment", the session can automatically
-gain a clickable demo linked back to that Post-it. A demo does not mean the group approved it.
+gain an idea linked back to that Post-it. Choose **Build prototype** to see a clickable demo.
 
 ## One place to capture and find things
 
@@ -126,9 +126,9 @@ to send every meeting to a model.
 
 ## From a note to something clickable
 
-With **Automatic prototypes** enabled, the app looks for a clear interaction or screen in
-the extracted Post-it text. It can build one draft per note, without a manual brief or review.
-Open **Prototypes** in the linked meeting or thought. The usual [prototype checks](prototypes.md)
+With **Automatic idea capture** enabled, the app looks for a clear interaction or screen in
+the extracted Post-it text. Open **Prototypes → Ideas** in the linked meeting or thought and
+choose **Build prototype** to start generation. The usual [prototype checks](prototypes.md)
 apply. Photos, names and meeting transcripts are not part of the brief.
 
 ## Privacy and removal
@@ -149,7 +149,7 @@ that lost their evidence; don't silently attach them to similar-looking content.
 | 1. Capture and retrieve  | Check photos before erasing, organise a capture, pin a region, search and link to a transcript manually. | With Copilot off, flag glare and add a close-up. Save three photos as one item. Restart, find a pin by label and follow its transcript link both ways.                                                       |
 | 2. Read and connect | Correct extracted pins and link evidence. | A corrected sticky and a dismissed link survive a reread. |
 | 3. Edit the board | Annotate a drawing in Excalidraw. | Reopen the drawing after moving a sticky. The original photo stays unchanged. |
-| 4. Automatic prototype | Try a demo generated from a Post-it. | Confirm a clear idea builds once in the parent session and a confidential import never triggers a build. |
+| 4. Idea capture | Try a demo generated from a Post-it. | Confirm a clear idea appears once, waits for approval and excludes confidential imports. |
 
 Use synthetic boards and conversations for these tests. Include glare, overlapping photos,
 illegible handwriting, two meetings with the same title and a board with no actionable idea.

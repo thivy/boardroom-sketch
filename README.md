@@ -36,11 +36,13 @@ Switch between document previews and a compact list, or filter by session type i
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
    The analysis steps share this meeting’s saved context, not a chat. If someone calls mobile checkout “the pilot”, later mentions of “pilot” can bring back the current item through its earlier quotes, even after you rename it.
 4. **Review open items.** When people start to wrap up, unfinished items slide in. Select an item to inspect the original words or hold a decision or action to confirm it. Your changes are preserved.
-5. **Try the ideas.** Strong ideas are built as small prototypes by themselves, up to three a meeting; any other has a **Build a POC** button. While one is presented, what people ask for collects in a list, and becomes the next version only when somebody chooses it.
+5. **Try the ideas.** Open **Prototypes → Ideas** in a meeting or thought. Review the evidence, edit or dismiss an idea, or choose **Build prototype**. The **Prototypes** tab shows progress and working versions. Use **Review changes** to decide when to build the next version.
 
 No meeting? **Watch a sample**, or open **Think aloud**. Choose **Start microphone**, wait for **Listening**, then speak. Each completed phrase becomes a transcript line. **Stop microphone** finishes the last phrase. Pausing, hiding or leaving the page turns off the mic; start it again when ready. You can also type a line and press Enter. Switch between **Brief** and **Map** while recording. Brief shows your saved words until a summary is available, so it also works without Copilot.
 
-The Windows desktop app uses your default input and an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
+Use **Default microphone** beside the mic button to choose an input before or during dictation. Switching finishes the last phrase and then starts the new input. Wait for **Listening** before speaking again. The selection is local to the open thought and does not change the system default.
+
+The Windows desktop app uses an installed Windows speech recognition language pack. Check **Settings → Privacy & security → Microphone → Let desktop apps access your microphone** if it cannot start. Supported browsers use Web Speech and may send audio to their speech service. Choose **Show microphones** if the browser needs permission to list inputs. In browsers without audio-track selection, change the input in browser settings. The app stores text, not audio. If recognition is unavailable, use keyboard dictation in the text box.
 
 
 Teams recording runs on the server, not in the page, so closing the page never stops it. Everything is kept in one SQLite file on this computer.
@@ -57,7 +59,7 @@ Visual notes recognise **Post-its, headings, handwriting, diagrams and sketches*
 - **Connections** links a pin or the whole note to another board, a meeting or a transcript line. Suggestions compare wording locally, not intent. Widen the scope with **Look across Workspace**. A missing match is a prompt to check, not proof that nothing happened.
 - **Disable Copilot for this note** keeps the note local. Leave it unchecked and saving starts background analysis of each new photo with the chosen GitHub account. Copilot gets a re-encoded preview of the whole image, not the original file or its location metadata. Choosing files alone sends nothing. Confidential sources block analysis.
 - To refresh a board, select a photo and choose **Analyse again** in **Notes**. This sends the full image preview without previous masks. A successful read replaces that photo’s generated pins and interpretations, preserving your edits, linked evidence and other photos. A failed read leaves the previous content intact. **Choose regions and mask** is a separate, additive read for selected areas. If no account is available, the note remains saved and you can choose an account and retry.
-- **Automatic prototypes** in Account and preferences lets an eligible Post-it generate a demo after extraction. Open **Prototypes** in the linked meeting or thought to see it. No manual review is needed. See [Prototypes](docs/prototypes.md).
+- **Automatic idea capture** in Account and preferences adds eligible Post-its to **Ideas** in the linked meeting or thought. Capture never starts a build. See [Prototypes](docs/prototypes.md).
 
 ## Recovering from display errors
 
@@ -121,6 +123,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 `web` depends on everything. `features` depends on `ui` and `contracts`. The adapters depend only on `contracts`. `bun lint` enforces this. Packages ship TypeScript source; Vite compiles them as part of the app.
 
 - [Documentation home](https://thivy.github.io/boardroom-sketch/): user journeys, the interactive meeting graph and Workshop Crew. [Open locally](docs/index.html).
+- [Agent reference](docs/agent-reference.html): capabilities, prompts and schemas for all 13 agents. After changing prompts, run `bun packages/agents/scripts/refresh-reference.ts` to refresh the embedded examples offline, or add `--check` to verify them. The script uses fictional input and the mock Copilot client.
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
 - [Agent activity](docs/agent-island.md) shows the number of running agents by role. The [Agent Board](docs/agent-board.md) schedules their work in the background.

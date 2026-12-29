@@ -23,6 +23,54 @@ import {
 
 afterEach(restoreCopilot);
 
+test("saved decision overrides select the account's RPC model, never a chat session model", async () => {
+  using db = openDatabase({ path: ":memory:" });
+  const store = agentModelsSqlite(db);
+  const active = { require: async () => ({ host: "example.invalid", login: "demo" }) };
+  const { enableDecisions, decisions, opened } = fakeCopilot(() => ({ ideas: [] }));
+  enableDecisions(() => 0.99);
+  const handle = createModelHandler(active, store, modelCatalog);
+  const url = "http://app/api/agent-models?account=example.invalid/demo&";
+  const submit = (profile: unknown, scope = "scope=home") =>
+    handle(
+      new Request(url + scope, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ profile }),
+      }),
+    );
+  const initial: ModelView = await (await handle(new Request(url + "scope=home"))).json();
+  expect(initial.options.filter((o) => o.decision).map((o) => o.id)).toEqual([
+    "synthetic-decisions",
+    "another-decision",
+  ]);
+  const decision = "another-decision";
+  const profile = {
+    revision: 0,
+    workspace: "synthetic",
+    overrides: { triage: decision, compareTopics: decision, assessIdea: decision },
+  };
+  expect((await submit({ ...profile, workspace: decision })).status).toBe(409);
+  expect((await submit({ ...profile, overrides: { extract: decision } })).status).toBe(409);
+  expect((await submit(profile)).status).toBe(200);
+  const { id } = await transcriptsSqlite(db).createEmpty(1);
+  const agents = await workspaceAgents(active, store).openAgents(id, true);
+  await agents.screenActions(["Interactive checkout"], () => {});
+  expect(decisions[0]?.model).toBe(decision);
+  await agents.assessIdea({ ideas: [], existing: [] });
+  expect(opened[0].model).toBe("synthetic");
+  expect(
+    (
+      await submit(
+        { revision: 0, workspace: null, overrides: { assessIdea: "synthetic-decisions" } },
+        `occurrence=${id}`,
+      )
+    ).status,
+  ).toBe(200);
+  await agents.screenActions(["Interactive checkout"], () => {});
+  expect(decisions[1]?.model).toBe("synthetic-decisions");
+});
+
 test("Home snapshots are per account and only apply to items created after saving", async () => {
   using db = openDatabase({ path: ":memory:" });
   const store = agentModelsSqlite(db);

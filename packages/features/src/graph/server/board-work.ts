@@ -100,6 +100,7 @@ export async function perform(
     const answer = await agents.triage(
       { turn: turns[0], earlier: before, graph: current, quotes },
       signal,
+      job.attempts === 1,
     );
     const { verdict, overridden } = holdToRules(
       parseVerdict(answer.value, answer.context.aliases),

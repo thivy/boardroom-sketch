@@ -1,6 +1,11 @@
 import type { AccountRef } from "@app/contracts";
+import type { DecisionModelInfo } from "@microsoft/copilot-sdk";
 
-export type AgentAccount = AccountRef & { model: string; effort?: string };
+export type AgentAccount = AccountRef & {
+  model: string;
+  effort?: string;
+  decision?: DecisionModelInfo;
+};
 
 export function structuredTurn(
   {

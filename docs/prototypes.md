@@ -7,27 +7,36 @@ How an idea from a meeting becomes a small app people can click, and what keeps 
 [Follow prototype discovery in the interactive agent guide](meeting-graph-flow.html#prototype-discovery).
 
 ```
-graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build ─▶ server check ─▶ opened unseen ─▶ ready
-                                                             ▲            │                │
-                                                             └────────── one repair ◀──────┘
+discussion → assess → Ideas → Build prototype → frozen input → brief → build → check → test → ready
+                       ↑                                                                     │
+                       └── more context → Review changes → Build next version ←───────────────┘
 ```
 
-- **Candidate selection.** With Automatic prototypes enabled and live analysis consent recorded, the app
-  reviews the current graph four seconds after the last accepted live change. Older restricted meetings
-  are excluded. New or changed proposals qualify. An action qualifies only if its title contains `mock`,
+- **Candidate selection.** With Automatic idea capture enabled and live analysis consent recorded, the app
+  groups updates for half a second before reviewing the current graph. Older restricted meetings
+  are excluded. New or changed proposals qualify. An action qualifies directly if its title contains `mock`,
   `prototype`, `wireframe`, `sketch`, `demo`, `proof of concept` or `poc` (whole words, case-insensitive).
   Dropped items and ideas already linked to a prototype are excluded.
+- **Decision screening.** The default or explicitly selected Assess idea decision model can recognise
+  an interactive screen or feature from other action titles. Selecting a chat model skips this screen.
+  Questions are batched up to the model's limit. A probability of at least 0.8 admits the action to
+  assessment, never directly to a build. If unavailable, the original candidate rules still apply.
+  Screening spends from the same prototype allowance, reserving a call for assessment.
 - **Assessment.** One Assess idea call receives the candidates together. For each, it gets the title,
   status and up to the first 14 caption lines from the combined windows around its quotes (three lines
-  before through fourteen after). It also gets existing prototype titles and IDs. The server remembers
-  the item revision it assessed in memory; more captions alone do not change that revision.
+  before through fourteen after). It also gets local labels and descriptions of captured ideas from
+  this meeting or thought, including ones that already have a prototype.
 - **Result.** A concrete interaction with enough detail and either a request to see it or follow-up from
-  others can earn `strong`. A thinner screen idea earns `possible` and can be built manually. `no` stays
-  out of the suggestions list. A `strong` or `possible` match to an existing prototype links the idea
-  there instead and marks it as changed.
-- **Queue.** Every 15 seconds the app checks for strong ideas unchanged for at least 45 seconds.
-  Successful Wrap up or a completed saved build triggers assessment and skips the wait. At most three
-  prototypes per meeting are built automatically, including those from visual notes.
+  others can earn `strong`. A thinner screen idea earns `possible`. Both appear in **Ideas**; neither
+  authorises a build. `no` stays out of the list. Refinements of the same interaction add evidence and
+  requirements to the card. Conflicts are called out separately. Related interactions stay separate
+  unless somebody chooses **Add to that idea**.
+- **Ideas.** Inspect quotes, open questions and conflicts. **Edit** saves a title and notes separately
+  from the graph; **Dismiss** hides an unbuilt idea without removing its sources. Neither sends a build.
+- **Prototypes.** **Build prototype** freezes the reviewed requirements and evidence before queueing.
+  A stale approval is rejected. Later details are compared with the queued or working version and
+  appear under **Review changes**. Only **Build v2** (or the next available version) revises the
+  working page. A failed revision leaves the previous version available and the changes pending.
 - **Built one at a time,** with its own limit of 60 model calls a meeting, so it never slows down a recording or
   uses up the graph's share.
 - **One approved account per job.** The queue keeps the account identity, not its token. Before each brief,
@@ -43,13 +52,12 @@ graph changes ─▶ worth it? ─▶ settled for 45 s ─▶ brief ─▶ build
 
 ## From a visual note
 
-After photo analysis, **Automatic prototypes** can build one draft per visual note in its
+After photo analysis, **Automatic idea capture** can collect one idea per visual note in its
 linked meeting or thought. A concrete interaction takes priority over a named screen such as a
-dashboard. The code model gets the selected Post-it text as a brief, not the image or meeting
-transcript. The version links back to the Post-it. Find it in the session's **Prototypes** panel.
+dashboard. When you request a build, the code model gets the Post-it and your edits as a brief,
+not the image or meeting transcript. The version links back to the Post-it.
 
-This uses the same three-per-session allowance as automatic meeting prototypes. Private,
-ambiguous and duplicate sources are skipped. Opening an old note does not start a build.
+Private, ambiguous and duplicate sources are skipped. Opening an old note does not start a build.
 The usual locked-frame tests and version history apply.
 
 ## Safety
@@ -68,5 +76,4 @@ A prototype is code a model wrote from what people said, so it is treated as unt
 
 ## Models
 
-`PREFERRED_FOR_CODE` in `packages/agents/src/build-demo/agent.ts`, best first. In testing, a page took 39 to 116 seconds to
-write; `gpt-6-sol` was very good at about 50.
+See [Agent models](workspace-agent-models.md) for action screening, assessment and generation.

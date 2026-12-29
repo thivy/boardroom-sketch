@@ -6,8 +6,13 @@ export type SpeechInput = {
   abort(): void;
 };
 
+export type MicrophoneDevice = { id: string; label: string };
+
 export type DesktopApi = {
-  dictation?: { start(callback: (event: SpeechEvent) => void): SpeechInput };
+  dictation?: {
+    microphones(): Promise<MicrophoneDevice[]>;
+    start(callback: (event: SpeechEvent) => void, deviceId?: string): SpeechInput;
+  };
   window: {
     /** Brings the app's own window to the front, from the strip that stays above Teams. */
     show(): Promise<void>;

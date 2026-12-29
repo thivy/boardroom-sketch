@@ -102,7 +102,7 @@ Agreed on 23 December 2026:
 6. **People's corrections always survive.** Rebuilding a graph never erases what a person changed or confirmed.
 7. **Closing the desktop app while recording asks first.** The choices are to keep recording in the
    background, to stop and close, or to cancel.
-8. **Promising ideas become clickable POCs, automatically.** Each is a self-contained HTML, CSS and JavaScript
+8. **Promising ideas become clickable POCs on request.** Each is a self-contained HTML, CSS and JavaScript
    app that connects to no external system and opens inside this application. See
    [Instant POCs](#instant-pocs).
 9. **People choose which GitHub CLI account the app uses,** and it reuses that sign-in. See
@@ -117,7 +117,7 @@ Working defaults, which the design can change:
 - **Too many topics or speakers:** show the largest topics and the most recent speakers, and group the rest as
   "Other".
 - **Name of the view:** "Flow".
-- **Automatic POCs:** up to three per meeting. Other good ideas get a **Build a POC** button instead.
+- **Automatic idea capture:** ideas collect context until somebody chooses **Build prototype**.
 - **GitHub account:** use the account that is active in the GitHub CLI, and ask before following it to another.
 
 ## The user journey
@@ -554,7 +554,7 @@ is a working calendar on screen with deliveries to drag. How long a build takes 
 ### How it works
 
 ```
-Idea in the graph ─▶ Worth a POC? ─▶ Wait for the idea to settle ─▶ Brief ─▶ Build ─▶ Check ─▶ Ready
+Idea in the graph ─▶ Worth a POC? ─▶ User chooses Build prototype ─▶ Brief ─▶ Build ─▶ Check ─▶ Ready
                                                                               ▲         │
                                                                               └─ repair ┘
 ```
@@ -562,8 +562,7 @@ Idea in the graph ─▶ Worth a POC? ─▶ Wait for the idea to settle ─▶ 
 1. **Spot the idea.** After each graph update, look at new and changed proposals, and at actions such as "let's
    mock that up".
 2. **Decide if it is worth building.** See the rules below.
-3. **Wait for it to settle.** Start when the conversation moves on, someone asks for it, or the meeting ends.
-   Otherwise the POC misses the improvements people suggest in the next minute.
+3. **Wait for approval.** Keep adding context to the idea and take a snapshot when someone requests a build.
 4. **Write a short brief** from the real quotes: who it is for, what they can do, the main screen, and which
    parts are assumptions.
 5. **Build it** as one HTML file.
@@ -580,12 +579,11 @@ The two saved meetings have 14 and 4 proposals. Building all of them would be no
 | There is enough detail to make a first version     | It is one vague sentence that nobody picked up    |
 | People built on it, or someone asked to see it     | It was rejected or withdrawn, or was a joke       |
 
-- **Strong ideas are built automatically,** up to three per meeting.
-- **Possible ideas get a Build a POC button.** So does any proposal the user opens.
+- **Strong and possible ideas get a Build prototype button.** So does any proposal the user opens.
 - **Every POC says why it was built,** for example "Built because Dana and Raj spent four minutes on this".
-- **A setting turns automatic building off.** The button still works.
+- **A setting turns automatic idea capture off.** The button still works.
 
-Automatic building needs the live graph, so it starts once the user has agreed to that. The graph cannot show that
+Automatic meeting idea capture needs live graph consent. The graph cannot show that
 several people built on an idea, because every saved item quotes only one person. Judge that from the transcript
 around it.
 
@@ -913,7 +911,7 @@ becomes the prompt**.
 6. **Build the meeting screen:** the quotes endpoint, live pencil, ink and I drifted off.
 7. **Make starting easy:** the first page and automatic connection.
 8. **Help meetings finish:** editing, Still in pencil, Press to ink, and Wrap up for the summary.
-9. **Add POCs:** from a button, then automatically, then with The meeting becomes the prompt.
+9. **Add POCs:** from captured ideas on request, then with The meeting becomes the prompt.
 10. **Build the sketchbook:** search, my actions, sharing and Thinking aloud.
 11. **Add echoes and themes** across a series.
 

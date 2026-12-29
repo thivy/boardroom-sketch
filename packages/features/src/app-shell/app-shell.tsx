@@ -63,7 +63,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col md:peer-data-[state=collapsed]:ms-2">
         <header
           className={cn(
-            "flex h-14 min-h-[env(titlebar-area-height,0px)] shrink-0 items-center gap-1.5 pl-[calc(0.5rem+env(titlebar-area-x,0px))] pr-[calc(0.5rem+100vw-env(titlebar-area-width,100vw)-env(titlebar-area-x,0px))] [-webkit-app-region:drag]",
+            "window-titlebar flex items-center gap-1.5 pl-[calc(0.5rem+env(titlebar-area-x,0px))] pr-[calc(0.5rem+100vw-env(titlebar-area-width,100vw)-env(titlebar-area-x,0px))]",
             open && "md:pl-2",
           )}
         >

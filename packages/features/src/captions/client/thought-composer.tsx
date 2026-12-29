@@ -4,6 +4,7 @@ import { InputGroup } from "@app/ui/components/input-group";
 import { useEntrance } from "@app/ui/components/motion";
 import { Panel, PanelTitle } from "@app/ui/components/panel";
 import { ScrollArea } from "@app/ui/components/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@app/ui/components/select";
 import { Textarea } from "@app/ui/components/textarea";
 import { cn } from "@app/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,9 +19,15 @@ import { createStore } from "@app/features/shared/client/create-store";
 import {
   startSpeech,
   stopSpeech,
+  switchMicrophone,
   useDictation,
 } from "@app/features/captions/client/dictation-store";
-import { speechSupport } from "@app/features/captions/client/speech";
+import {
+  allowMicrophones,
+  refreshMicrophones,
+  useMicrophones,
+} from "@app/features/captions/client/microphones";
+import { speechSupport, supportsInputSelection } from "@app/features/captions/client/speech";
 import { RECORDINGS_KEY, occurrenceKey } from "@app/features/captions/client/use-transcript";
 
 const draft = createStore({ text: "" });
@@ -44,16 +51,21 @@ export function useSay(sessionId?: number) {
   });
 }
 
-function Microphone({ recording }: { recording: ActiveRecording }) {
+function Microphone({ recording, deviceId }: { recording: ActiveRecording; deviceId: string }) {
   const phase = useDictation((state) => state.phase);
   const partial = useDictation((state) => state.partial);
   const language = useDictation((state) => state.language);
   const last = useDictation((state) => state.last);
   const problem = useDictation((state) => state.problem);
+  const switching = useDictation((state) => state.switching);
+  const inputs = useMicrophones((state) => state.inputs);
+  const needsAccess = useMicrophones((state) => state.needsAccess);
+  const requesting = useMicrophones((state) => state.requesting);
+  const listProblem = useMicrophones((state) => state.problem);
   const say = useSay(recording.session.id);
   const support = speechSupport();
   const off = phase === "off";
-  const busy = phase === "starting" || phase === "stopping";
+  const busy = switching || phase === "starting" || phase === "stopping";
   if (support === "unsupported") {
     return (
       <p role="status" className="text-xs text-muted-foreground">
@@ -62,13 +74,25 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
       </p>
     );
   }
+  const callbacks = {
+    save: (text: string) => say.mutateAsync({ meetingId: recording.meetingId, text }),
+    recover: (line: string) =>
+      draft.set(({ text }) => ({ text: [text, line].filter(Boolean).join("\n") })),
+  };
+  const selectable = supportsInputSelection();
+  const missing = !!deviceId && !inputs.some((device) => device.id === deviceId);
+  const items = [
+    { value: "default", label: "Default microphone", disabled: false },
+    ...inputs.map(({ id, label }) => ({ value: id, label, disabled: false })),
+    ...(missing ? [{ value: deviceId, label: "Unavailable microphone", disabled: true }] : []),
+  ];
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <Button
         type="button"
         size="lg"
         variant={off ? "default" : "secondary"}
-        disabled={phase === "stopping"}
+        disabled={switching || phase === "stopping" || (off && (requesting || missing))}
         data-agent-confirm={
           off ? "Turns on your microphone and saves recognized speech to this thought." : undefined
         }
@@ -77,27 +101,70 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
             void stopSpeech();
             return;
           }
-          startSpeech(
-            (text) => say.mutateAsync({ meetingId: recording.meetingId, text }),
-            (line) => draft.set(({ text }) => ({ text: [text, line].filter(Boolean).join("\n") })),
-          );
+          startSpeech(deviceId, callbacks);
         }}
       >
         {busy ? <LoaderCircleIcon className="animate-spin" /> : off ? <MicIcon /> : <MicOffIcon />}
-        {off
-          ? "Start microphone"
-          : phase === "starting"
-            ? "Cancel"
-            : phase === "stopping"
-              ? "Stopping…"
-              : "Stop microphone"}
+        {switching
+          ? "Switching…"
+          : off
+            ? "Start microphone"
+            : phase === "starting"
+              ? "Cancel"
+              : phase === "stopping"
+                ? "Stopping…"
+                : "Stop microphone"}
       </Button>
+      {selectable && (
+        <div className="min-w-0 flex-[1_1_13rem]">
+          <Select
+            value={deviceId || "default"}
+            items={items}
+            disabled={busy || requesting}
+            onOpenChange={(open) => {
+              if (open) void refreshMicrophones();
+            }}
+            onValueChange={(value, details) => {
+              if (details.source === "agent" && !off) return details.cancel();
+              if (!value) return;
+              const next = value === "default" ? "" : value;
+              if (next !== deviceId) void switchMicrophone(next, callbacks);
+            }}
+          >
+            <SelectTrigger aria-label="Microphone input" />
+            <SelectContent>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
+                  <span className="min-w-0 whitespace-normal wrap-anywhere">{item.label}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {needsAccess && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={requesting || busy}
+          data-agent-confirm="Briefly accesses the microphone to list available audio inputs."
+          onClick={allowMicrophones}
+        >
+          {requesting ? "Checking access…" : "Show microphones"}
+        </Button>
+      )}
       <span role="status" className="min-w-36 flex-1 text-xs text-muted-foreground">
-        {off ? (
+        {switching ? (
+          "Finishing your last phrase before switching…"
+        ) : off ? (
           support === "windows" ? (
             "Mic off · Windows transcribes on this device."
           ) : (
-            "Mic off · Your browser may send audio to its speech service."
+            <>
+              Mic off · Your browser may send audio to its speech service.
+              {!selectable && " Change the input in your browser settings."}
+            </>
           )
         ) : phase === "starting" ? (
           "Waiting for microphone access…"
@@ -110,9 +177,11 @@ function Microphone({ recording }: { recording: ActiveRecording }) {
           </span>
         )}
       </span>
-      {problem && (
+      {(problem || listProblem || missing) && (
         <p role="alert" className="w-full text-[13px] text-destructive">
-          {problem}
+          {problem ||
+            listProblem ||
+            "The selected microphone is unavailable. Choose another input."}
         </p>
       )}
       {(partial || last) && (
@@ -138,6 +207,7 @@ export function ThoughtComposer({
   question?: string;
 }) {
   const text = draft.useStore((state) => state.text);
+  const deviceId = useMicrophones((state) => state.selected);
   const { meetingId } = recording;
   const say = useSay(recording.session.id);
   const paused = recording.state !== "recording";
@@ -183,7 +253,7 @@ export function ThoughtComposer({
           {question}
         </p>
       )}
-      {!paused && <Microphone recording={recording} />}
+      {!paused && <Microphone recording={recording} deviceId={deviceId} />}
       <InputGroup aria-label="Thought input" className="items-end gap-2 rounded-2xl p-2.5">
         <Textarea
           variant="bare"

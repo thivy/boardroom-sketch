@@ -1,7 +1,7 @@
 import type { PocReference } from "@app/contracts";
 import { createStore } from "@app/features/shared/client/create-store";
 
-export type ViewerPanel = "change" | "versions" | "behind";
+export type ViewerPanel = "brief" | "change" | "versions" | "behind";
 export type Wish = PocReference & { key: string; text: string; speaker: string };
 
 const viewer = createStore(

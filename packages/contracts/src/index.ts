@@ -142,6 +142,9 @@ export { replayGraph, type ReplayOp } from "@app/contracts/graph-replay";
 export { POC_STATES } from "@app/contracts/pocs";
 export type {
   IdeaObserver,
+  IdeaEdit,
+  IdeaSnapshot,
+  PocIdea,
   Poc,
   PocBrief,
   PocReference,

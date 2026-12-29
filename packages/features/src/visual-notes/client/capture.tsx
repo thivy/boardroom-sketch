@@ -256,7 +256,7 @@ export function CaptureDialog({
             <p className="ps-6 text-xs text-muted-foreground">
               {disabled
                 ? "Photos stay on this device. Nothing is sent to Copilot."
-                : `Saving sends a full preview of each new photo to GitHub Copilot${selected ? ` as ${selected}` : " using your chosen account"} for background analysis. With Automatic prototypes on, eligible Post-it text can also generate a demo. Originals stay on this device.`}
+                : `Saving sends a full preview of each new photo to GitHub Copilot${selected ? ` as ${selected}` : " using your chosen account"} for background analysis. Automatic idea capture can add eligible Post-its to Ideas without starting a build. Originals stay on this device.`}
             </p>
           </div>
           {(error || write.error) && (

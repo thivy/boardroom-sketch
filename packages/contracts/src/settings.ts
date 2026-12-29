@@ -10,7 +10,7 @@ export type AppSettings = {
   account: AccountChoice | null;
   /** The CLI account that was last agreed to, so the app knows when to ask again. */
   agreedCliAccount: AccountRef | null;
-  /** Build prototypes from strong ideas without being asked. */
+  /** Capture prototype ideas. Generation always requires a person's request. */
   autoPocs: boolean;
   /** Which speaker the person is (a `speakerKey`), for "my actions". */
   me: string | null;

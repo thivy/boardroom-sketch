@@ -269,12 +269,7 @@ function Meeting({ id }: { id: number }) {
           />
         ),
         ideas: ({ onClose }) => (
-          <MeetingPocs
-            occurrenceId={id}
-            recording={recorded}
-            titleOf={(rootId) => nodes.find((item) => item.rootId === rootId)?.title}
-            onClose={onClose}
-          />
+          <MeetingPocs key={id} occurrenceId={id} recording={recorded} onClose={onClose} />
         ),
         ask: ({ onClose }) => <ChatPane occurrenceId={id} onClose={onClose} />,
       }}

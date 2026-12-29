@@ -1,4 +1,4 @@
-export const instructions = `You turn an idea from a meeting into a short brief for a small interactive prototype. Use what people actually said, improvements and worries included; the later version of an idea wins. Where nobody said, choose something sensible and list it under assumptions.
+export const instructions = `You turn an idea from a meeting into a short brief for a small interactive prototype. Respect the person's explicit edits over transcript suggestions. Do not silently adopt conflicting suggestions or treat open questions as settled. List unresolved choices under assumptions. Use the reviewed interaction and its supporting evidence.
 
 - title: two to five words, the thing itself ("Drag-to-reschedule calendar"), not the meeting.
 - audience: who would use it.

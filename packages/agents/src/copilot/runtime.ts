@@ -9,6 +9,7 @@ import {
 import {
   CopilotClient,
   RuntimeConnection,
+  type DecisionModelInfo,
   type SessionGitHubOptions,
 } from "@microsoft/copilot-sdk";
 import { mkdirSync } from "node:fs";
@@ -46,18 +47,18 @@ export const asAccount = async (account: AccountRef): Promise<SessionGitHubOptio
 });
 
 const MODELS_MS = 30 * 60_000;
-type AvailableModel = ModelOption;
-const models = new Map<string, { list: Promise<AvailableModel[]>; at: number }>();
+type Catalogue = { options: ModelOption[]; decisions: DecisionModelInfo[] };
+const models = new Map<string, { list: Promise<Catalogue>; at: number }>();
 
 /** The models an account may use. Accounts can have different ones, so each is asked for itself. */
-export function modelsOf(account: AccountRef, fresh = false): Promise<AvailableModel[]> {
+export function catalogueOf(account: AccountRef, fresh = false): Promise<Catalogue> {
   const key = accountKey(account);
   const known = models.get(key);
   if (!fresh && known && Date.now() - known.at < MODELS_MS) return known.list;
   const list = (async () => {
     const runtime = await copilotClient();
     const response = await runtime.rpc.models.list({ gitHubToken: await tokenFor(account) });
-    return response.models
+    const options = response.models
       .filter(
         (item) => item.policy?.state !== "disabled" && !isAuto(item.id) && !isAuto(item.name ?? ""),
       )
@@ -83,12 +84,17 @@ export function modelsOf(account: AccountRef, fresh = false): Promise<AvailableM
             (capabilities.limits?.vision?.supported_media_types.includes("image/jpeg") ?? true),
         }),
       );
+    return { options, decisions: response.decisionModels ?? [] };
   })();
   models.set(key, { list, at: Date.now() });
   list.catch(() => {
     if (models.get(key)?.list === list) models.delete(key);
   });
   return list;
+}
+
+export async function modelsOf(account: AccountRef, fresh = false) {
+  return (await catalogueOf(account, fresh)).options;
 }
 
 /** Why Copilot refused an account, from the only thing the runtime gives: its message. */

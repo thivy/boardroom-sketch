@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import type { DecisionModelInfo, DecisionsAskRequest } from "@microsoft/copilot-sdk";
 import { DEFAULT_MODEL, type AccountRef, type ModelOption } from "@app/contracts";
 import { agentsFor } from "@app/agents/copilot";
 import * as runtime from "@app/agents/copilot/runtime";
@@ -8,7 +9,7 @@ export { prepare as triagePrompt } from "@app/agents/triage/prompt";
 export { reviewContext } from "@app/agents/shared/review-context";
 export { schema as extractSchema } from "@app/agents/extract/schema";
 type Options = Omit<Awaited<ReturnType<typeof sessionSettings>>, "github"> & {
-  github: { login: string };
+  github: { login: string; token: string };
   sessionId?: string;
   model?: string;
   events: { streaming: boolean };
@@ -39,6 +40,9 @@ export function fakeCopilot(
   const closed = new Set<Options>();
   const resumed: string[] = [];
   const abort = mock(async () => {});
+  let decision: DecisionModelInfo | undefined;
+  let answerDecision: (name: string, text: string) => number;
+  const decisions: DecisionsAskRequest[] = [];
   function open(options: Options) {
     opened.push(options);
     if (options.sessionId) saved.add(options.sessionId);
@@ -73,6 +77,23 @@ export function fakeCopilot(
     };
   }
   const client = {
+    rpc: {
+      decisions: {
+        async ask(request: DecisionsAskRequest) {
+          decisions.push(request);
+          const { context } = request;
+          if (!decision || context.kind !== "text") throw new Error("Unexpected decision request");
+          return {
+            model: request.model,
+            answers: request.questions.map(({ name }) => ({
+              kind: "boolean",
+              name,
+              probability: answerDecision(name, context.text),
+            })),
+          };
+        },
+      },
+    },
     createSession: open,
     getSessionMetadata: (id: string) => saved.has(id),
     resumeSession(id: string, options: Options) {
@@ -84,12 +105,40 @@ export function fakeCopilot(
     ...original,
     copilotClient: async () => client,
     modelsOf: async () => models,
-    asAccount: async ({ login }: AccountRef) => ({ login }),
+    catalogueOf: async () => ({
+      options: models,
+      decisions: decision
+        ? [
+            decision,
+            { ...decision, id: "another-decision", name: "Another decision", isDefault: false },
+          ]
+        : [],
+    }),
+    asAccount: async ({ login }: AccountRef) => ({ login, token: `fake:${login}` }),
     emptyWorkingDirectory: () => "isolated",
   }));
   return {
     agents: agentsFor({ host: "example.invalid", login: "synthetic" }),
     agentsFor,
+    decisions,
+    enableDecisions(answer: typeof answerDecision, maxQuestions = 32) {
+      answerDecision = answer;
+      decision = {
+        id: "synthetic-decisions",
+        name: "Decisions",
+        isDefault: true,
+        supportsRefusals: false,
+        limits: {
+          maxQuestions,
+          minOptions: 2,
+          maxOptions: 8,
+          minLevels: 2,
+          maxLevels: 5,
+          maxRequestBytes: 32768,
+          maxJsonDepth: 8,
+        },
+      };
+    },
     opened,
     closed,
     resumed,

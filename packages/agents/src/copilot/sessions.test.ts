@@ -1,8 +1,50 @@
 import { expect, test, afterEach } from "bun:test";
-import type { OccurrenceTranscript, Turn } from "@app/contracts";
+import { agentRoles, type OccurrenceTranscript, type Turn } from "@app/contracts";
 import { agentsFor } from "@app/agents/copilot/index";
 import { fakeCopilot, restoreCopilot } from "@app/agents/testing";
 afterEach(restoreCopilot);
+
+test("topic decisions preserve aliases, with chat for uncertain, oversized or custom comparisons", async () => {
+  const { agents, agentsFor, opened, decisions, enableDecisions } = fakeCopilot(() => ({
+    matches: [],
+  }));
+  const topic = {
+    type: "topic" as const,
+    status: "active",
+    startedAt: 1,
+    topicRoot: null,
+    nodeId: "a",
+  };
+  const input = {
+    fresh: [{ ...topic, occurrenceId: 2, title: "Budget", rootId: "current" }],
+    before: [{ ...topic, occurrenceId: 1, title: "Spend cap", rootId: "past" }],
+  };
+  enableDecisions(() => 0.97);
+  const answer = await agents.compareTopics(input);
+  expect(answer.modelUse).toMatchObject({
+    model: "synthetic-decisions",
+    source: "Decision model",
+    effort: undefined,
+  });
+  const [match] = answer.value.matches;
+  expect(answer.context.aliases.resolve(match.now)).toBe("current");
+  expect(answer.context.aliases.resolve(match.before)).toBe("past");
+  expect(opened).toHaveLength(0);
+  enableDecisions(() => 0.6, 1);
+  expect((await agents.compareTopics(input)).value.matches).toEqual([]);
+  await agents.compareTopics({ ...input, before: [...input.before, ...input.before] });
+  const custom = agentsFor(
+    { host: "example.invalid", login: "test" },
+    {
+      workspace: null,
+      overrides: { compareTopics: "synthetic" },
+    },
+  );
+  await custom.compareTopics(input);
+  expect(decisions).toHaveLength(2);
+  expect(opened).toHaveLength(3);
+  expect(opened.at(-1)?.model).toBe("synthetic");
+});
 
 test("photo requests omit unsupported Claude bounds but enforce them on replies", async () => {
   const pin = { x: 0, y: 0, w: 0.2, h: 0.2, angle: 0, text: "Demo", votes: 0, next: [] };
@@ -97,7 +139,7 @@ test("all agents use the bound identity and restricted settings; only Ask resume
   expect(progress).toEqual(["one", "onetwo"]);
   expect(demo.text).toBe("onetwo");
   const demoSession = opened.at(-1);
-  expect(closed.size).toBe(Object.keys(agents).length - 1);
+  expect(closed.size).toBe(agentRoles.length - 1);
 
   const transcript: OccurrenceTranscript = {
     occurrence: {
@@ -117,7 +159,7 @@ test("all agents use the bound identity and restricted settings; only Ask resume
   const chat = await agents.ask(transcript);
   const chatId = opened.at(-1)?.sessionId;
   if (!chatId) throw new Error("Ask did not create a resumable session");
-  expect(opened.length).toBe(Object.keys(agents).length);
+  expect(opened.length).toBe(agentRoles.length);
   expect(closed.size).toBe(opened.length - 1);
   await chat.close();
   await (await agents.ask(transcript)).close();
@@ -136,7 +178,8 @@ test("all agents use the bound identity and restricted settings; only Ask resume
   for (const options of opened) {
     expect(options.model).toBe(options === opened.at(-1) ? "claude-sonnet-5.6" : "synthetic");
     expect(options.inference?.reasoningEffort).toBe(options === opened.at(-1) ? "medium" : "high");
-    expect(options.github).toEqual({ login: options === opened.at(-1) ? "second" : "first" });
+    const login = options === opened.at(-1) ? "second" : "first";
+    expect(options.github).toEqual({ login, token: `fake:${login}` });
     expect(options.permissions.onRequest()).toEqual({ kind: "reject" });
     expect(options.tools.excludedTools).toEqual(["builtin:*", "mcp:*", "custom:*"]);
     expect(options.workingDirectory).toBe("isolated");

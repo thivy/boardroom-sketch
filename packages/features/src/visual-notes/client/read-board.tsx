@@ -143,8 +143,8 @@ function Approval({ note, photo, pin, save }: Props) {
     <>
       <DialogDescription className="text-muted-foreground">
         Only the previews below go to Copilot, without location details. Drag over private areas to
-        mask them or enter percentages. Originals stay unchanged. With Automatic prototypes on,
-        eligible Post-it text can also generate a demo.
+        mask them or enter percentages. Originals stay unchanged. With Automatic idea capture on,
+        eligible Post-its appear in Ideas. You decide when to build.
       </DialogDescription>
       <div className="grid gap-3">
         {note.photos.map(({ id, caption }, index) => {
@@ -360,7 +360,7 @@ function AnalysePhoto({ note, photo, busy }: Props & { busy: boolean }) {
             ? "Read the full board again without masks. Your edits and drawings are kept."
             : "Send a full preview to Copilot to read Post-its, handwriting and drawings."}
         {!working &&
-          " With Automatic prototypes on, eligible Post-it text can also generate a demo."}
+          " Automatic idea capture can add eligible Post-its to Ideas without starting a build."}
       </p>
     </>
   );

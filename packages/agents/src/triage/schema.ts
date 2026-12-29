@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const ROUTES = ["extract_now", "batch", "skip"] as const;
-const EXPECTS = [
+export const EXPECTS = [
   "decision",
   "commitment",
   "correction",
@@ -14,6 +14,8 @@ const EXPECTS = [
   "intention",
   "other",
 ] as const;
+
+export class RetryTriageWithChat extends Error {}
 
 export const schema = z.object({
   route: z.enum(ROUTES),

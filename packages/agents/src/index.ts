@@ -1,4 +1,5 @@
 export { boardMark, region } from "@app/agents/read-post-its/schema";
+export { RetryTriageWithChat } from "@app/agents/triage/schema";
 export type { BuildTask } from "@app/agents/build-demo/prompt";
 export type { Labels, LabelledLine } from "@app/agents/shared/labels";
 export type { Aliases } from "@app/agents/shared/context";

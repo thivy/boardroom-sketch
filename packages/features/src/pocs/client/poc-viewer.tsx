@@ -1,8 +1,10 @@
+import type { PocVersion } from "@app/contracts";
 import { Button } from "@app/ui/components/button";
 import { Panel } from "@app/ui/components/panel";
 import { useEntrance } from "@app/ui/components/motion";
 import { ScrollArea } from "@app/ui/components/scroll-area";
 import { Textarea } from "@app/ui/components/textarea";
+import { IconTooltip } from "@app/ui/components/tooltip";
 import { Dialog, DialogContent, DialogTitle } from "@app/ui/components/dialog";
 import {
   DropdownMenu,
@@ -12,6 +14,7 @@ import {
 } from "@app/ui/components/dropdown-menu";
 import { cn } from "@app/ui/lib/utils";
 import {
+  BriefIcon,
   Columns2Icon,
   DownloadIcon,
   HistoryIcon,
@@ -24,17 +27,21 @@ import {
   XIcon,
 } from "@app/ui/components/icons";
 import type { ReactNode } from "react";
+import { AppHeader } from "@app/features/app-header";
+import { desktop } from "@app/features/shared/client/desktop";
 import { createStore } from "@app/features/shared/client/create-store";
 import { clockTime, friendlyDay } from "@app/features/shared/client/format";
 import { notePath } from "@app/features/pocs/note-idea";
 import { EvidenceLink } from "@app/features/pocs/client/note-evidence";
 import { DOING } from "@app/features/pocs/client/poc-mark";
+import { ReviewChanges } from "@app/features/pocs/client/idea-cards";
 import {
   isWorking,
   readyVersions,
   useAllPocs,
   useBehind,
   usePocActions,
+  usePocs,
   type PocView,
 } from "@app/features/pocs/client/use-pocs";
 import {
@@ -61,7 +68,7 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
   const stuck = useViewer((state) => state.stuck);
   const resting = useViewer((state) => state.resting);
   return (
-    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-panel bg-white shadow-panel">
+    <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-panel bg-background shadow-panel">
       {!resting && (
         <iframe
           key={`${versionId}:${run}`}
@@ -70,36 +77,23 @@ function Stage({ versionId, title, run }: { versionId: number; title: string; ru
           sandbox="allow-scripts"
           src={`/api/pocs/view?version=${versionId}`}
           className={cn(
-            "size-full border-0 transition-opacity duration-500",
+            "size-full border-0 bg-white motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-settle",
             loaded ? "opacity-100" : "opacity-0",
           )}
         />
       )}
-      {!loaded && !offline && (
-        <div className="bg-background absolute inset-0 grid place-items-center">
-          <svg viewBox="0 0 400 250" aria-hidden="true" className="w-1/2 max-w-md text-ink">
-            <path
-              d="M14 18c90-7 280-6 372-1 5 70 4 150-1 216-120 7-260 6-371 1C9 160 10 90 14 18z"
-              pathLength={1}
-              strokeDasharray="1"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              className="animate-[draw_900ms_cubic-bezier(0.4,0.1,0.3,1)_both]"
-            />
-          </svg>
-          <span className="sr-only" role="status">
-            Opening {title}
-          </span>
-        </div>
+      {!loaded && !offline && !stuck && (
+        <p role="status" className="absolute inset-0 grid place-content-center">
+          <LoaderCircleIcon className="size-6 text-graphite motion-safe:animate-spin" />
+          <span className="sr-only">Opening {title}</span>
+        </p>
       )}
       {(offline || stuck) && (
         <div
           role="alert"
           className={cn(
             "absolute inset-x-0 z-10 flex items-center justify-center gap-3 p-4",
-            offline && !loaded
+            !loaded
               ? "bg-background inset-y-0 flex-col text-center"
               : "floating-surface bottom-0 m-4",
           )}
@@ -169,6 +163,66 @@ function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
         <p className="font-pencil text-2xl leading-tight">
           Nobody asked for this part. It was assumed.
         </p>
+      )}
+    </div>
+  );
+}
+
+function BriefPanel({ version }: { version: PocVersion }) {
+  const { brief } = version;
+  return (
+    <div className="grid min-w-0 gap-5 text-[13px] leading-relaxed wrap-anywhere">
+      <div className="grid gap-1">
+        <p className="section-label">Prototype brief · Version {version.version}</p>
+        <h3 className="font-ink text-xl font-medium leading-snug text-ink">
+          {brief?.title ?? "Brief"}
+        </h3>
+      </div>
+      {brief ? (
+        <>
+          {brief.audience && (
+            <div className="grid gap-1">
+              <h4 className="font-semibold">Who it is for</h4>
+              <p>{brief.audience}</p>
+            </div>
+          )}
+          <div className="grid gap-1">
+            <h4 className="font-semibold">What people can do</h4>
+            <ul className="grid list-disc gap-1 pl-4">
+              {brief.does.map((action) => (
+                <li key={action}>{action}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid gap-1">
+            <h4 className="font-semibold">Main screen</h4>
+            <p>{brief.mainScreen}</p>
+          </div>
+          {brief.look && (
+            <div className="grid gap-1">
+              <h4 className="font-semibold">Look and feel</h4>
+              <p>{brief.look}</p>
+            </div>
+          )}
+          {brief.unchanged && (
+            <div className="grid gap-1">
+              <h4 className="font-semibold">Leave unchanged</h4>
+              <p>{brief.unchanged}</p>
+            </div>
+          )}
+          {brief.assumptions.length > 0 && (
+            <div className="grid gap-1">
+              <h4 className="font-semibold">Assumptions</h4>
+              <ul className="grid list-disc gap-1 pl-4">
+                {brief.assumptions.map((assumption) => (
+                  <li key={assumption}>{assumption}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-muted-foreground">No brief was saved for this version.</p>
       )}
     </div>
   );
@@ -326,27 +380,36 @@ function BehindPanel({ poc, versionId }: { poc: PocView; versionId: number }) {
 const Tool = ({
   icon,
   label,
+  count = 0,
   pressed,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  count?: number;
   pressed?: boolean;
   onClick: () => void;
 }) => (
-  <Button
-    variant={pressed ? "secondary" : "ghost"}
-    size="sm"
-    aria-pressed={pressed}
-    title={label}
-    onClick={onClick}
-  >
-    {icon}
-    <span className="max-xl:sr-only">{label}</span>
-  </Button>
+  <IconTooltip label={count ? `${label} · Review changes (${count})` : label}>
+    <Button
+      variant={pressed ? "secondary" : "ghost"}
+      size="icon"
+      className="relative"
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      {icon}
+      {count > 0 && (
+        <span className="absolute -top-1 -right-0.5 rounded-md bg-primary px-1 text-[10px] leading-4 font-medium text-primary-foreground tabular-nums">
+          {count}
+        </span>
+      )}
+    </Button>
+  </IconTooltip>
 );
 
 const PANELS: { id: ViewerPanel; label: string; icon: ReactNode }[] = [
+  { id: "brief", label: "Brief", icon: <BriefIcon /> },
   { id: "change", label: "Change it", icon: <PencilRulerIcon /> },
   { id: "versions", label: "Versions", icon: <HistoryIcon /> },
   { id: "behind", label: "Behind this", icon: <QuoteIcon /> },
@@ -370,7 +433,6 @@ export function PocViewer({
   const pointing = useViewer((state) => state.pointing);
   const run = useViewer((state) => state.run);
   const all = useAllPocs(pocId !== undefined);
-  const { act } = usePocActions();
 
   const poc = all.data?.pocs.find((item) => item.id === pocId);
   const versions = poc ? readyVersions(poc) : [];
@@ -384,145 +446,157 @@ export function PocViewer({
     ) ?? [];
   const beside = others.find((item) => item.id === besideId);
   const open = poc !== undefined && version !== undefined;
+  const inWindow = !!desktop();
+  const source = usePocs(
+    open && !presenting && poc.ideas.length ? (poc.occurrenceId ?? undefined) : undefined,
+    false,
+    true,
+  );
+  const idea = source.data?.ideas.find((item) => item.pocId === pocId);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closePoc()}>
       <DialogContent
         bare
         className={cn(
-          "flex flex-col overflow-hidden bg-background",
-          presenting ? "inset-0" : "inset-2 rounded-panel shadow-float sm:inset-4",
+          "flex flex-col overflow-hidden bg-sidebar",
+          inWindow || presenting ? "inset-0" : "inset-2 rounded-panel shadow-float sm:inset-4",
         )}
-        ref={(element: HTMLElement | null) => {
-          stage = element;
-          if (!element) return;
-          document.addEventListener("fullscreenchange", noticeFullscreen);
-          return () => document.removeEventListener("fullscreenchange", noticeFullscreen);
-        }}
       >
         {open && (
           <>
-            <header
+            {inWindow && <div aria-hidden="true" className="window-titlebar" />}
+            {/* Only the pane enters fullscreen. The dialog itself is an open popover. */}
+            <div
+              tabIndex={-1}
+              ref={(element) => {
+                stage = element;
+                if (!element) return;
+                document.addEventListener("fullscreenchange", noticeFullscreen);
+                return () => document.removeEventListener("fullscreenchange", noticeFullscreen);
+              }}
               className={cn(
-                "flex shrink-0 flex-wrap items-center gap-2 px-4 py-3",
-                presenting && "sr-only focus-within:not-sr-only focus-within:flex",
+                "flex min-h-0 flex-1 flex-col outline-none",
+                presenting ? "bg-background" : "workspace-pane",
+                inWindow && !presenting && "mx-2 mb-2",
               )}
             >
-              <div className="mr-auto min-w-0 flex-1 max-md:basis-full">
-                <DialogTitle className="truncate font-serif text-base font-semibold tracking-tight">
-                  {poc.title}
-                </DialogTitle>
-                <p className="truncate text-[13px] text-muted-foreground">
-                  {poc.ideaOutcome === "dropped" ? "The idea was dropped later. " : ""}
-                  {isWorking(poc)
-                    ? `${poc.progress?.doing ?? DOING[poc.state]}. This version stays until it is ready.`
-                    : (poc.error ?? poc.why)}
-                </p>
-              </div>
-              <Button size="sm" onClick={() => present(stage)}>
-                <PresentationIcon /> Present
-              </Button>
-              {PANELS.map(({ id, label, icon }) => (
-                <Tool
-                  key={id}
-                  icon={icon}
-                  label={id === "behind" && version.pins.length ? "Why this change?" : label}
-                  pressed={panel === id}
-                  onClick={() => togglePanel(id)}
-                />
-              ))}
-              <Tool
-                icon={<MessageCircleQuestionIcon />}
-                label="Who asked for this?"
-                pressed={pointing}
-                onClick={() => setPointing(!pointing)}
-              />
-              {others.length > 0 && !beside && (
-                <DropdownMenu onAction={(value) => compareWith(Number(value))}>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="ghost" size="sm" title="Compare">
-                        <Columns2Icon /> <span className="max-xl:sr-only">Compare</span>
+              <div className={presenting ? "sr-only focus-within:not-sr-only" : "shrink-0"}>
+                <AppHeader
+                  title={
+                    <div className="min-w-0">
+                      <DialogTitle className="truncate text-sm font-normal">
+                        {poc.title}
+                      </DialogTitle>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {poc.ideaOutcome === "dropped" ? "The idea was dropped later. " : ""}
+                        {isWorking(poc)
+                          ? `${poc.progress?.doing ?? DOING[poc.state]}. This version stays until it is ready.`
+                          : (poc.error ?? poc.why)}
+                      </p>
+                    </div>
+                  }
+                >
+                  <div className="flex min-w-0 flex-wrap items-center sm:gap-1 max-sm:[&_[data-slot=button]]:size-[clamp(1.5rem,8vw,1.75rem)]">
+                    <IconTooltip label="Present">
+                      <Button size="icon" onClick={() => present(stage)}>
+                        <PresentationIcon />
                       </Button>
-                    }
-                  />
-                  <DropdownMenuContent align="end">
-                    {others.map((item) => (
-                      <DropdownMenuItem key={item.id} value={String(item.id)}>
-                        {item.title}
-                      </DropdownMenuItem>
+                    </IconTooltip>
+                    {PANELS.map(({ id, label, icon }) => (
+                      <Tool
+                        key={id}
+                        icon={icon}
+                        count={id === "change" ? idea?.changes.length : undefined}
+                        label={id === "behind" && version.pins.length ? "Why this change?" : label}
+                        pressed={panel === id}
+                        onClick={() => togglePanel(id)}
+                      />
                     ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Download it as one file"
-                aria-label="Download it as one file"
-                render={
-                  <a href={`/api/pocs/download?id=${poc.id}&version=${version.id}`} download="" />
-                }
-              >
-                <DownloadIcon />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Restart"
-                aria-label="Restart"
-                onClick={restart}
-              >
-                <RotateCcwIcon />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Close"
-                aria-label="Close"
-                onClick={closePoc}
-              >
-                <XIcon />
-              </Button>
-            </header>
+                    <Tool
+                      icon={<MessageCircleQuestionIcon />}
+                      label="Who asked for this?"
+                      pressed={pointing}
+                      onClick={() => setPointing(!pointing)}
+                    />
+                    {others.length > 0 && !beside && (
+                      <DropdownMenu onAction={(value) => compareWith(Number(value))}>
+                        <IconTooltip label="Compare">
+                          <DropdownMenuTrigger
+                            render={
+                              <Button variant="ghost" size="icon">
+                                <Columns2Icon />
+                              </Button>
+                            }
+                          />
+                        </IconTooltip>
+                        <DropdownMenuContent align="end">
+                          {others.map((item) => (
+                            <DropdownMenuItem key={item.id} value={String(item.id)}>
+                              {item.title}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    <IconTooltip label="Download it as one file">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        render={
+                          <a
+                            href={`/api/pocs/download?id=${poc.id}&version=${version.id}`}
+                            download=""
+                          />
+                        }
+                      >
+                        <DownloadIcon />
+                      </Button>
+                    </IconTooltip>
+                    <Tool icon={<RotateCcwIcon />} label="Restart" onClick={restart} />
+                    <Tool icon={<XIcon />} label="Close" onClick={closePoc} />
+                  </div>
+                </AppHeader>
+              </div>
 
-            {poc.moved && poc.state === "ready" && !presenting && (
-              <p className="mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-2 text-sm">
-                The idea has moved on. Update it?
-                <Button
-                  size="xs"
-                  disabled={act.isPending}
-                  onClick={() => act.mutate({ id: poc.id, action: "update" })}
-                >
-                  Update it
-                </Button>
-              </p>
-            )}
-
-            <div className={cn("relative flex min-h-0 flex-1 gap-3", !presenting && "p-3")}>
-              <Stage versionId={version.id} title={poc.title} run={run} />
-              {beside && !presenting && <Beside poc={beside} />}
-              {panel && !presenting && (
-                <Panel
-                  render={<aside />}
-                  ref={panelEntrance}
-                  className="w-80 max-w-full shrink-0 overflow-hidden max-md:absolute max-md:inset-y-3 max-md:right-3 max-md:z-10"
-                >
-                  <ScrollArea
-                    className="h-full"
-                    contentClassName="p-5"
-                    aria-label="Prototype details"
+              <div className={cn("relative flex min-h-0 flex-1 gap-3", !presenting && "p-3")}>
+                <Stage versionId={version.id} title={poc.title} run={run} />
+                {beside && !presenting && <Beside poc={beside} />}
+                {panel && !presenting && (
+                  <Panel
+                    render={<aside />}
+                    ref={panelEntrance}
+                    className="w-80 max-w-full shrink-0 overflow-hidden max-md:absolute max-md:inset-y-3 max-md:right-3 max-md:z-10 max-md:max-w-[calc(100%-1.5rem)]"
                   >
-                    {panel === "change" && <ChangePanel poc={poc} />}
-                    {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
-                    {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}
-                  </ScrollArea>
-                </Panel>
-              )}
-              {pointing && <AskedFor poc={poc} versionId={version.id} />}
-              {presenting && poc.occurrenceId !== null && (
-                <Wishes poc={poc} listening={recording.includes(poc.occurrenceId)} />
-              )}
+                    <ScrollArea
+                      key={panel}
+                      className="h-full"
+                      contentClassName="p-5"
+                      aria-label="Prototype details"
+                    >
+                      {panel === "brief" && <BriefPanel version={version} />}
+                      {panel === "change" && (
+                        <div className="grid min-w-0 gap-5">
+                          {source.error ? (
+                            <p role="alert" className="text-sm text-destructive">
+                              {source.error.message}
+                            </p>
+                          ) : (
+                            idea && <ReviewChanges key={poc.id} idea={idea} poc={poc} defaultOpen />
+                          )}
+                          <ChangePanel poc={poc} />
+                        </div>
+                      )}
+                      {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
+                      {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}
+                    </ScrollArea>
+                  </Panel>
+                )}
+                {pointing && <AskedFor poc={poc} versionId={version.id} />}
+                {presenting && poc.occurrenceId !== null && (
+                  <Wishes poc={poc} listening={recording.includes(poc.occurrenceId)} />
+                )}
+              </div>
             </div>
           </>
         )}

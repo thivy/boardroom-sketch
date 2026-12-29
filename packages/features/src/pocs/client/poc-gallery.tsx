@@ -1,4 +1,4 @@
-import type { PocSuggestion } from "@app/contracts";
+import { useMemo, type ReactElement } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +11,11 @@ import {
   AlertDialogTrigger,
 } from "@app/ui/components/alert-dialog";
 import { Button } from "@app/ui/components/button";
-import { Panel } from "@app/ui/components/panel";
+import { SegmentedControl, SegmentedControlItem } from "@app/ui/components/segmented-control";
 import { cn } from "@app/ui/lib/utils";
-import { PrototypeIcon, Trash2Icon, XIcon } from "@app/ui/components/icons";
-import type { ReactElement } from "react";
+import { Trash2Icon, XIcon } from "@app/ui/components/icons";
+import { createStore } from "@app/features/shared/client/create-store";
+import { IdeaCard, ReviewChanges } from "@app/features/pocs/client/idea-cards";
 import { friendlyDay } from "@app/features/shared/client/format";
 import { ErrorBoundary } from "@app/features/shared/client/error-boundary";
 import { LinkButton } from "@app/features/shared/client/link-button";
@@ -25,7 +26,6 @@ import {
   isWorking,
   readyVersions,
   useAllPocs,
-  useBuildPoc,
   usePocActions,
   usePocs,
   type PocView,
@@ -91,6 +91,9 @@ function PocCard({
         <div className="min-w-0 flex-1">
           <h3 className="mb-1 text-[15px] leading-snug font-semibold tracking-tight wrap-anywhere">
             {poc.title}
+            {version && (
+              <span className="ms-2 text-xs text-muted-foreground"> v{version.version}</span>
+            )}
           </h3>
           <p role={working ? "status" : undefined} className="text-[13px] text-muted-foreground">
             {working
@@ -98,7 +101,7 @@ function PocCard({
               : poc.state === "failed" || poc.state === "cancelled"
                 ? (poc.error ?? DOING[poc.state])
                 : poc.moved
-                  ? "The idea has moved on since."
+                  ? "New details since this build"
                   : poc.why}
           </p>
           {meeting}
@@ -119,17 +122,7 @@ function PocCard({
           >
             Try again
           </Button>
-        ) : (
-          poc.moved && (
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => act.mutate({ id: poc.id, action: "update" })}
-            >
-              Update it
-            </Button>
-          )
-        )}
+        ) : null}
         {!working && (
           <AlertDialog>
             <AlertDialogTrigger
@@ -161,84 +154,124 @@ function PocCard({
           </AlertDialog>
         )}
       </div>
+      {(act.error || remove.error || (version && poc.error)) && (
+        <p role="alert" className="text-xs text-destructive">
+          {act.error?.message ?? remove.error?.message ?? poc.error}
+        </p>
+      )}
     </article>
   );
 }
 
-/** The prototypes of one meeting, and the ideas that could still become one. */
+function reveal(element: HTMLDivElement | null) {
+  if (!element) return;
+  element.scrollIntoView({ block: "nearest" });
+  element.focus({ preventScroll: true });
+}
+
 export function MeetingPocs({
   occurrenceId,
   recording,
-  titleOf,
   onClose,
 }: {
   occurrenceId: number;
   recording: boolean;
-  /** The idea's words, which belong to the graph. */
-  titleOf: (rootId: string) => string | undefined;
   onClose: () => void;
 }) {
-  const list = usePocs(occurrenceId, recording);
-  const { start, pending, error } = useBuildPoc();
+  const list = usePocs(occurrenceId, recording, true);
+  const view = useMemo(() => createStore<{ tab?: string; focus?: string }>({}), []);
+  const selected = view.useStore((s) => s.tab);
+  const focus = view.useStore((s) => s.focus);
   const pocs = list.data?.pocs ?? [];
-  const built = new Set(pocs.flatMap((poc) => poc.ideas));
-  const ideas = (list.data?.suggestions ?? []).flatMap((idea: PocSuggestion) => {
-    const title = titleOf(idea.rootId);
-    return idea.verdict !== "no" && title && !built.has(idea.rootId) ? [{ ...idea, title }] : [];
-  });
-  const automatic = list.data?.automatic;
+  const ideas = list.data?.ideas ?? [];
+  const tab =
+    selected ?? (pocs.length && !ideas.some((idea) => !idea.pocId) ? "prototypes" : "ideas");
+  const showPrototype = (id: number) => view.set({ tab: "prototypes", focus: String(id) });
   return (
-    <section aria-label="Prototypes" className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5">
+    <section aria-label="Prototypes" className="grid grid-cols-[minmax(0,1fr)] gap-4 p-5">
       <header className="flex items-start justify-between">
         <h2 className="text-lg font-semibold tracking-tight">Prototypes</h2>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
           <XIcon />
         </Button>
       </header>
-      {pocs.length === 0 && ideas.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Nothing here yet, and most meetings are like that. When somebody has an idea you could
-          show on a screen, open it and choose <b>Build a POC</b>.
+      <SegmentedControl
+        aria-label="Prototype view"
+        value={tab}
+        onValueChange={(tab) => tab && view.set({ tab, focus: undefined })}
+      >
+        <SegmentedControlItem className="flex-1" value="ideas">
+          Ideas · {ideas.length}
+        </SegmentedControlItem>
+        <SegmentedControlItem className="flex-1" value="prototypes">
+          Prototypes · {pocs.length}
+        </SegmentedControlItem>
+      </SegmentedControl>
+      {list.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {list.error.message}
         </p>
       )}
-      {pocs.map((poc) => (
-        <ErrorBoundary key={poc.id} label="Prototype">
-          <PocCard poc={poc} />
-        </ErrorBoundary>
-      ))}
-      {ideas.length > 0 && (
-        <div className="grid gap-3 pt-1">
-          <h3 className="text-[13px] font-semibold">Could be shown on a screen</h3>
+      {list.isPending ? (
+        <p role="status">Loading ideas…</p>
+      ) : tab === "ideas" ? (
+        <>
+          {!ideas.length && (
+            <p className="text-sm text-muted-foreground">
+              {list.data?.capturing
+                ? "Ideas appear here as the conversation develops. Nothing builds until you choose Build prototype."
+                : "Automatic idea capture is off in Account and preferences."}
+            </p>
+          )}
           {ideas.map((idea) => (
-            <Panel
-              key={idea.rootId}
-              className="grid gap-2 p-4 transition-colors hover:bg-control-hover"
-            >
-              <p className="text-sm font-semibold">{idea.title}</p>
-              <p className="text-[13px] text-muted-foreground">{idea.why}</p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-fit"
-                disabled={pending}
-                onClick={() => start({ occurrenceId, rootId: idea.rootId })}
-              >
-                <PrototypeIcon /> Build a POC
-              </Button>
-            </Panel>
+            <div key={idea.rootId} tabIndex={-1} ref={focus === idea.rootId ? reveal : undefined}>
+              <ErrorBoundary label="Idea">
+                <IdeaCard
+                  idea={idea}
+                  occurrenceId={occurrenceId}
+                  related={ideas.find((i) => i.rootId === idea.related)}
+                  showPrototype={showPrototype}
+                />
+              </ErrorBoundary>
+            </div>
           ))}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-[13px] text-red-pencil">
-          {error.message}
-        </p>
-      )}
-      {automatic?.on && recording && automatic.built >= automatic.limit && (
-        <p className="text-[13px] text-muted-foreground">
-          {automatic.limit} were built by themselves, which is the most for one meeting. The button
-          works for the rest.
-        </p>
+        </>
+      ) : (
+        <>
+          {!pocs.length && (
+            <p className="text-sm text-muted-foreground">
+              Choose Build prototype on an idea to start the first version.
+            </p>
+          )}
+          {pocs.map((poc) => {
+            const idea = ideas.find((item) => item.pocId === poc.id);
+            return (
+              <div
+                key={poc.id}
+                tabIndex={-1}
+                ref={focus === String(poc.id) ? reveal : undefined}
+                className="grid min-w-0 gap-2"
+              >
+                <ErrorBoundary label="Prototype">
+                  <PocCard poc={poc} />
+                  {idea && (
+                    <>
+                      <Button
+                        variant="link"
+                        size="xs"
+                        className="w-fit px-0"
+                        onClick={() => view.set({ tab: "ideas", focus: idea.rootId })}
+                      >
+                        View source idea
+                      </Button>
+                      <ReviewChanges idea={idea} poc={poc} defaultOpen={focus === String(poc.id)} />
+                    </>
+                  )}
+                </ErrorBoundary>
+              </div>
+            );
+          })}
+        </>
       )}
     </section>
   );
@@ -320,9 +353,7 @@ export function PocGallery({
         <ScreenOutline state="idea" className="size-16 text-highlight" />
         <p className="text-xl font-semibold tracking-tight">No prototypes yet</p>
         <p className="max-w-md text-sm text-muted-foreground">
-          When somebody says “what if you could drag it to another day?”, the app can build that
-          while people are still talking. Open a meeting idea and choose <b>Build a POC</b>, or
-          choose <b>Try in prototype</b> on a visual note.
+          Open Prototypes in a meeting or thought. Under Ideas, choose <b>Build prototype</b>.
         </p>
       </div>
     );

@@ -67,7 +67,8 @@ export function createModelHandler(
       let problem: string | undefined;
       try {
         ({ options } = await catalog(who, saving || queryParam(request, "fresh") === "1"));
-        if (!options.length) problem = "No models are available to this account.";
+        if (!options.some((option) => !option.decision))
+          problem = "No chat models are available to this account.";
       } catch (error) {
         const denied = accountProblem(error);
         if (denied) return denied;

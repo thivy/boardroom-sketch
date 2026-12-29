@@ -2,7 +2,7 @@ import type { Outcome } from "@app/contracts/graph-vocabulary";
 import type { NoteLink } from "@app/contracts/visual-notes";
 
 export const POC_STATES = [
-  /** Waiting its turn, or for the conversation to move on. */
+  /** Waiting for an earlier build. */
   "queued",
   /** Writing down what to build. */
   "briefing",
@@ -46,6 +46,28 @@ type PinSource = {
  */
 export type PocReference = { ref: string; sessionId: number; captionId: string };
 
+export type IdeaSnapshot = {
+  title: string;
+  notes: string;
+  requirements: string[];
+  open: string[];
+  conflicts: string[];
+  evidence: string[];
+};
+
+export type PocIdea = {
+  rootId: string;
+  roots: string[];
+  why: string;
+  snapshot: IdeaSnapshot;
+  revision: string;
+  quotes: { speaker: string; quote: string; sessionId: number; captionId: string }[];
+  note?: { noteId: string; pinId: string };
+  related?: string;
+  pocId?: number;
+  changes: string[];
+};
+
 export type PocVersion = {
   id: number;
   pocId: number;
@@ -53,6 +75,7 @@ export type PocVersion = {
   /** What was asked for; null for the first version. */
   request: string | null;
   brief: PocBrief | null;
+  snapshot?: IdeaSnapshot;
   references: PocReference[];
   pins: PinSource[];
   model: string | null;
@@ -87,12 +110,22 @@ export type Poc = {
   updatedAt: number;
 };
 
-/** A proposal that could be shown on a screen, but has not earned an automatic build. */
+export type IdeaEdit = { title?: string; notes?: string; dismissed?: boolean; link?: string };
+
 export type PocSuggestion = {
   occurrenceId: number;
   rootId: string;
   verdict: "strong" | "possible" | "no";
   why: string;
+  context?: {
+    parent?: string;
+    related?: string;
+    open?: string[];
+    conflict?: boolean;
+    note?: { noteId: string; pinId: string };
+    fingerprint?: string;
+  };
+  edit?: IdeaEdit;
 };
 
 export type PocTestQueue = {
@@ -121,6 +154,7 @@ export interface PocStore {
     pocId: number;
     request: string | null;
     brief: PocBrief;
+    snapshot?: IdeaSnapshot;
     references: PocReference[];
     pins?: PinSource[];
     html: string;
@@ -135,12 +169,7 @@ export interface PocStore {
 
   suggestions(occurrenceId: number): Promise<PocSuggestion[]>;
   saveSuggestion(suggestion: PocSuggestion): Promise<void>;
-  createNoteBuild(input: {
-    occurrenceId: number;
-    draft: NonNullable<Poc["draft"]>;
-    fingerprint: string;
-    limit: number;
-  }): Promise<Poc | undefined>;
+  editSuggestion(occurrenceId: number, rootId: string, edit: IdeaEdit): Promise<void>;
 }
 
 /**

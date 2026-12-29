@@ -300,6 +300,7 @@
     </strong>
     <nav aria-label="Documentation">
       <a href="index.html">← Documentation</a>
+      <a href="agent-reference.html">Agent reference</a>
       <a href="meeting-graph-states.html">One-flow diagram</a>
       <a href="user-journeys.html">User journeys</a>
       <a href="workshop-crew.html">Workshop Crew</a>
@@ -322,7 +323,7 @@
       </div>
       <div class="sequence">
         <div class="node"><a href="#save">Save &amp; group</a><span>Captions → finished turns</span></div>
-        <div class="node ai"><a href="#triage">Triage each turn</a><span>Signals + open threads</span></div>
+        <div class="node ai"><a href="#triage">Triage each turn</a><span>Decision model → chat if uncertain</span></div>
         <div class="node"><strong>Choose a route</strong><span>Skip? Keep the words and stop here.</span></div>
       </div>
       <p class="fork-label"><strong>Otherwise, follow one path per turn</strong> ↓</p>
@@ -455,7 +456,7 @@
       <button type="button" data-route="general"><b>General Extract →</b><span>A correction needs a broader read</span></button>
       <button type="button" data-route="skip"><b>Skip →</b><span>Keep the transcript only</span></button>
     </div>
-    <p class="hint">Each AI number is a fresh session. Two numbers on one step mean parallel calls. Grey steps run locally; Chat A can resume. This offline simulation illustrates possible results, not live agent activity.</p>
+    <p class="hint">Each AI number represents an independent call. Two numbers on one step mean parallel calls. Grey steps run locally; Chat A can resume. This offline simulation shows one possible path, without retries.</p>
   </section>
 
   <section id="memory">
@@ -463,7 +464,7 @@
     <h2>What remembers the meeting?</h2>
     <p>Triage, Extract, Connect and Wrap up share the <strong>saved meeting record</strong>, not a Copilot conversation. If someone calls mobile checkout “the pilot”, a later mention of “pilot” can find the item through its saved quotes. Each agent sees the current title and status. A word match is a clue, not proof.</p>
     <div class="memory">
-      <article><small>Not reused · AI 01, 02…</small><h3>Analysis calls</h3><p>Triage, Extract, Connect, Wrap up, topic matching, themes and prototype generation each start a fresh session when they call Copilot. The app disconnects after the response. It does not resume that conversation for the next call.</p></article>
+      <article><small>Not reused · AI 01, 02…</small><h3>Analysis calls</h3><p>Decision models answer several yes/no questions in one request without a chat session. Live Triage, small topic comparisons and prototype screening can use them. Other analysis calls start a fresh session and disconnect after the response.</p></article>
       <article><small>Persistent · Chat A</small><h3>Ask</h3><p>One conversation per meeting occurrence and GitHub account. A follow-up can use earlier chat turns. A different meeting or account gets a different conversation. Clearing chat requests deletion of its saved history.</p></article>
       <article><small>Saved · SQLite</small><h3>Application memory</h3><p>The local database holds the transcript, accepted graph changes, evidence, summary and chat messages. A fresh AI session can still see earlier facts because the app selects and sends them again.</p></article>
     </div>
@@ -489,6 +490,7 @@
       <li id="triage" data-agent="Triage">
         <small>02</small>
         <div><h3>Decide what needs attention</h3>
+          <p>With a decision model, one request checks for filler, contradictions, each signal and each open thread independently. A decision and a risk can both be present. Uncertain answers go to chat Triage. If the request won’t fit, the account has no decision model or you chose a chat model for Triage, the app goes straight to chat.</p>
           <p>Triage sees the turn, up to two previous turns and open threads. The board checks its verdict. A reply to a question or a turn touching an open thread cannot be skipped. Both <strong>extract_now</strong> and <strong>batch</strong> can dispatch immediately. Neither waits for other turns.</p>
           <p>At eight queued or running Triage jobs on this graph, the next turn bypasses Triage for general Extract. A timeout or malformed response also falls back to Extract. Account and consent checks still apply.</p>
         </div>
@@ -548,13 +550,13 @@
     <p>Accepted live changes notify two independent services. Both also hear when Wrap up succeeds or a saved build finishes. The board does not wait for either service. <strong>Agent activity</strong> counts running board assignments for the displayed graph version, not every Copilot call in the app.</p>
     <div class="pair">
       <article><small>Recurring meetings · One queue per series</small><h3>Compare topics → Find themes</h3>
-        <p>Matching titles link locally. <strong>Compare topics</strong> checks possible matches with different names. A link can surface an earlier decision as an echo. After the meeting settles, matching runs before the optional <a href="#themes">Find themes</a> call.</p>
+        <p>Matching titles link locally. If all remaining pairs fit in one decision request, <strong>Compare topics</strong> checks them together. Uncertain or larger sets use chat. After the meeting settles, matching runs before the optional <a href="#themes">Find themes</a> call.</p>
       </article>
-      <article><small>Prototypes · One build job at a time</small><h3>Assess idea → Write brief → Build demo</h3>
+      <article><small>Prototypes · One build job at a time</small><h3>Assess idea → User approval → Write brief → Build demo</h3>
         <p>The <a href="#prototype-discovery">prototype discovery flow</a> selects ideas independently of recording. A queued job uses <strong>Write brief</strong> only if it needs a plan, then <strong>Build demo</strong>. Checks and a sandbox test follow. Repairs can call Build demo again.</p>
       </article>
       <article><small>Visual notes · In upload order</small><h3>Read Post-its → optional demo</h3>
-        <p><strong>Read Post-its</strong> processes one photo at a time within an upload. When the note’s reads finish successfully, an eligible linked sticky can supply a local draft to the prototype queue. It does not need live Triage, Assess idea or a new Write brief call.</p>
+        <p><strong>Read Post-its</strong> processes one photo at a time within an upload. An eligible linked sticky appears in Ideas. Only when you request a build does the app use it as a local brief. It does not need live Triage, Assess idea or a new Write brief call.</p>
       </article>
       <article><small>Separate triggers · No graph dependency</small><h3>Ask · Nudge · Listen</h3>
         <p><strong>Ask</strong> answers a person’s question from the transcript. <strong>Nudge</strong> can suggest a question during a pause in Think aloud. <strong>Listen</strong> checks new captions during a prototype presentation for requested changes. Suggestions do not edit the demo by themselves.</p>
@@ -572,11 +574,11 @@
         <button type="button" id="prototype-trace" hidden>Follow the guest checkout example →</button>
       </figcaption>
       <div class="sequence">
-        <div class="node"><strong>Graph changes</strong><span>Wait for 4 seconds without another update. Review immediately after successful Wrap up or a saved build.</span></div>
-        <div class="node"><strong>Filter locally</strong><span>New or updated proposals and actions whose titles ask for a demo. Skip dropped items and ideas already linked to a prototype.</span></div>
-        <div class="node ai"><strong>Assess idea</strong><span>One call for the candidates together. Each gets a verdict, a short reason and an optional match to an existing prototype.</span></div>
+        <div class="node"><strong>Graph changes</strong><span>Group live updates for half a second. Review immediately after successful Wrap up or a saved build.</span></div>
+        <div class="node ai"><strong>Find candidates</strong><span>Proposals and explicit demo actions go straight through. A decision model screens other action titles for interactive ideas.</span></div>
+        <div class="node ai"><strong>Assess idea</strong><span>One call for the candidates together. Each gets a verdict, a reason, open questions and an optional match to another idea.</span></div>
       </div>
-      <p class="fork-label"><strong>Already covered?</strong> A strong or possible match links to the existing prototype instead of starting a second one.</p>
+      <p class="fork-label"><strong>Already covered?</strong> Add details to the same interaction. Flag conflicts and suggest links for related ideas instead of combining them silently.</p>
       <p class="fork-label"><strong>New ideas · Three example verdicts ↓</strong></p>
       <div class="split verdicts">
         <div class="lane">
@@ -585,7 +587,7 @@
             <blockquote>“Can we mock up a guest checkout button that opens payment without signing in?”</blockquote>
             <p>There’s a clear interaction, enough detail to try it, and someone asked to see it or others expanded on it.</p>
           </div>
-          <div class="steps"><div class="node serial"><strong>Eligible for the build queue</strong><span>Wait for the idea to settle and check the automatic limit.</span></div></div>
+          <div class="steps"><div class="node"><strong>Capture in Ideas</strong><span>Review the supporting quotes and edit the idea before building.</span></div></div>
         </div>
         <div class="lane">
           <div>
@@ -593,7 +595,7 @@
             <blockquote>“We could show a progress bar with the checkout steps.”</blockquote>
             <p>It could work on screen, but detail or follow-up from the group is missing.</p>
           </div>
-          <div class="steps"><div class="node"><strong>Offer a manual build</strong><span>Show the reason and “Build a POC” in Prototypes.</span></div></div>
+          <div class="steps"><div class="node"><strong>Capture in Ideas</strong><span>Keep collecting details, build it now or dismiss it.</span></div></div>
         </div>
         <div class="lane">
           <div>
@@ -604,15 +606,19 @@
           <div class="steps"><div class="node"><strong>No suggestion</strong><span>Keep the meeting item. Don’t queue a build.</span></div></div>
         </div>
       </div>
-      <p class="board-note"><strong>When does a strong idea start?</strong> The app checks every 15 seconds for ideas unchanged for at least 45 seconds. Successful Wrap up or a completed saved build skips the wait. The limit is three automatic prototypes per meeting, including visual notes. Builds run one at a time.</p>
+      <div class="sequence">
+        <div class="node"><strong>Build prototype</strong><span>You approve the current idea and the app freezes its inputs.</span></div>
+        <div class="node serial"><strong>Prototypes</strong><span>One build at a time. Checks and a browser test come before release.</span></div>
+        <div class="node"><strong>Review changes</strong><span>Later requirements stay on the idea. Choose Build v2 to revise the working demo.</span></div>
+      </div>
     </figure>
     <details>
       <summary>Why might an idea I mentioned be missing?</summary>
-      <p><strong>Before assessment:</strong> Automatic prototypes and prior live analysis consent are required. Older restricted meetings are excluded. A topic, claim, decision or question alone doesn’t qualify. Proposals need no keyword, but an action’s <strong>graph title</strong> must contain a whole word or phrase: mock, prototype, wireframe, sketch, demo, proof of concept or POC.</p>
-      <p><strong>Example:</strong> “Build an interactive checkout” as an action misses that filter. “Mock up an interactive checkout” passes it. The second still needs a verdict.</p>
-      <p><strong>What the agent sees:</strong> each title and status, up to 14 transcript lines around its supporting quotes, and existing prototype titles and IDs. Later comments can fall outside that window. During the same server run, new captions alone don’t trigger another assessment of an unchanged item.</p>
+      <p><strong>Before assessment:</strong> Automatic idea capture and prior live analysis consent are required. Older restricted meetings and dropped ideas are excluded. A topic, claim, decision or question alone doesn’t qualify.</p>
+      <p><strong>Example:</strong> “Mock up checkout” goes straight to assessment. “Let shoppers drag products side by side” can now qualify without a keyword if the decision model detects an interaction. Without that model, only proposals and actions mentioning mock, prototype, wireframe, sketch, demo, proof of concept or POC qualify. Screening alone never approves a build.</p>
+      <p><strong>What the agent sees:</strong> each title and status, up to 14 transcript lines around its supporting quotes, and descriptions of previously captured ideas in the same meeting. New captions alone don’t trigger another assessment of an unchanged item.</p>
     </details>
-    <p><strong>In the meeting:</strong> open <strong>Prototypes → Could be shown on a screen</strong> for unbuilt suggestions and their reasons. The toolbar count tracks created prototypes, not suggestions. You can also open a proposal that hasn’t been dropped and choose <strong>Build a POC</strong> yourself.</p>
+    <p><strong>In the meeting:</strong> open <strong>Prototypes → Ideas</strong> to edit, dismiss or build a suggestion. Switch to <strong>Prototypes</strong> to follow the build or revisit its source. The toolbar count tracks created prototypes, not suggestions.</p>
   </section>
 
   <section id="themes">
@@ -801,18 +807,18 @@
         route:"prototype",name:"Prototype discovery · guest checkout",speaker:"Maya",quote:"“Can we mock up a guest checkout button that opens payment without signing in?”",
         steps:[saved,turn,triage("batch","other","guest checkout"),
           extract("Propose a guest checkout button that takes the shopper straight to payment."),verify("The app saves the proposal and notifies the prototype service. Recording continues."),
-          state("Filter candidates","Automatic prototypes is on, consent is recorded and the meeting is eligible.",
-            "After four quiet seconds, read the current graph and existing prototypes.",
+          state("Filter candidates","Automatic idea capture is on, consent is recorded and the meeting is eligible.",
+            "Read the current graph and previously captured ideas.",
             "This is a new proposal. It hasn’t been dropped or linked to a prototype, so it qualifies without a keyword.",
             "A candidate for assessment, not yet a build."),
           ai("Assess idea","Is there enough detail to try something on screen?",
-            "Proposal title, status, up to 14 nearby transcript lines and existing prototype titles and IDs.",
+            "Proposal title, status, up to 14 nearby transcript lines and existing ideas.",
             "Strong. Maya asked for a mock-up, specified the button and described what clicking it should do. No existing prototype matches.",
-            "The verdict and reason. A matching prototype would get the new idea instead."),
-          state("Build gate","Strong is not a command to build immediately.",
-            "This proposal hasn’t changed for 45 seconds. There are fewer than three automatic prototypes in this meeting.",
-            "The next 15-second check finds the proposal still eligible. Meeting settlement could have skipped the wait.",
-            "The job joins the separate prototype queue. Only one build runs at a time."),
+            "An idea card with its reason, requirements and evidence. No build yet."),
+          state("Build prototype","Only a person can start generation.",
+            "Maya reviews the idea, adds a mobile requirement and chooses Build prototype.",
+            "Freeze the reviewed input. New details can arrive without changing this version.",
+            "The job joins the separate prototype queue. Later changes wait for another approval."),
           ai("Write brief","Describe the intended interaction before generating code.","Relevant ideas and their evidence.",
             "Define audience, screen, behaviour and assumptions.","The brief is passed to the next step, not remembered through a shared chat."),
           ai("Build demo","A separate code-writing session produces the demo.","The brief and relevant constraints.",
@@ -889,6 +895,7 @@
       const persistent = step.kind === "chat";
       const session = step.kind === "parallel" ? `${step.code} · Two fresh sessions. Neither depends on the other.` :
         persistent ? "Chat A · Persistent for this meeting and account." :
+        step.agent === "Triage" || step.agent === "Compare topics" ? `${step.code} · Sessionless decision when available. Chat fallback uses a fresh session.` :
         fresh ? `${step.code} · Fresh session. The next call does not reuse its chat history.` :
         "No model call. This step runs in the app.";
       [...states.children].forEach((node, i) => {

@@ -2,6 +2,13 @@
 
 Open **Workspace → Agent models** for defaults that new items copy when created. Inside a meeting or thought, use **Agent models** on the right for that item only. **Visual notes** is beside **Map**.
 
+The **Triage**, **Compare topics** and **Assess idea** dropdowns include the selected account's
+Copilot decision models. Default uses the account's default decision model when available, unless
+an inherited role override applies. Choose a decision model to pin it or a chat model to bypass
+decisions. Decision calls have no reasoning effort. The item or workspace chat default handles
+Triage fallback, larger or uncertain topic comparisons and the final assessment after action
+screening. **Last used** shows which model actually answered.
+
 ## A moment worth designing for
 
 On Monday the team discussed "late deliveries". On Thursday they talked about "promises at checkout". I suspect both conversations were about whether we can promise a delivery date before we know the stock location.
@@ -23,7 +30,7 @@ An **agent** has a job, such as finding themes. A **model** is what the agent us
 - The choices belong to **this meeting or thought and the selected GitHub Copilot account**. A series review uses the choices of the item that starts it. Other meetings in the series keep their own choices.
 - Switching accounts shows that account's own choices. A new account starts with Claude Sonnet 5.6. Switching back restores the previous choices after checking access again. Never borrow another account's allowance.
 - Choices survive closing and reopening the workspace. They are not team-wide rules and do not travel with a downloaded prototype.
-- Model selection does not turn on live analysis, automatic prototypes, microphone access or photo analysis. Recording, typing, replay, search, manual corrections and viewing saved work remain available without a model.
+- Model selection does not turn on live analysis, automatic idea capture, microphone access or photo analysis. Recording, typing, replay, search, manual corrections and viewing saved work remain available without a model.
 
 ## The experience
 

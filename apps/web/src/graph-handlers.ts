@@ -47,8 +47,18 @@ void liveGraph.get().then(() => board.resume());
 const builder = createGraphBuilder({
   ...shared,
   board,
-  keepRoots: async (occurrenceId) =>
-    (await pocStore.list({ occurrenceId })).flatMap((poc) => poc.ideas),
+  keepRoots: async (occurrenceId) => {
+    const [built, ideas] = await Promise.all([
+      pocStore.list({ occurrenceId }),
+      pocStore.suggestions(occurrenceId),
+    ]);
+    return [
+      ...new Set([
+        ...built.flatMap((poc) => poc.ideas),
+        ...ideas.filter((idea) => idea.verdict !== "no").map((idea) => idea.rootId),
+      ]),
+    ];
+  },
   onBuilt: (built) => followers.forEach((follower) => follower.settled(built)),
 });
 

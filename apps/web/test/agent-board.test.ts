@@ -47,7 +47,7 @@ async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: numbe
   );
   const { occurrenceId } = session;
   const { id: graphId } = await graph.ensureGraph(occurrenceId);
-  const { agents } = fakeCopilot(reply);
+  const { agents, enableDecisions, decisions } = fakeCopilot(reply);
   const settings = { enabled: true, login: "synthetic" };
   const shared = {
     graph,
@@ -105,6 +105,8 @@ async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: numbe
     turn,
     api,
     entries,
+    enableDecisions,
+    decisions,
     settings,
     scope,
     board,
@@ -267,6 +269,74 @@ test.each([4, 20])("20 items, %i workers: a slow job cannot block other topics",
   );
   expect((await f.shared.graph.getGraph(f.scope.graphId)).nodes).toHaveLength(1);
   f.close();
+});
+
+test("one sessionless Triage decision fans out to two specialists on a known topic", async () => {
+  const f = await fixture(({ instructions }) => {
+    if (instructions.startsWith("You triage")) throw new Error("Unexpected chat triage");
+    return { changes: [] };
+  });
+  try {
+    await f.turn(1);
+    const base = {
+      graphId: f.scope.graphId,
+      evidence: [{ sessionId: f.session.id, captionId: "1", quote }],
+    };
+    const topic = await f.shared.graph.createNode({ ...base, type: "topic", title: "Network" });
+    await f.shared.graph.createNode({
+      ...base,
+      type: "question",
+      topicId: topic.id,
+      title: "Which network?",
+    });
+    f.enableDecisions((name) => (["n1", "decision", "risk", "wake"].includes(name) ? 0.98 : 0.02));
+    const jobs = await f.board.live(
+      f.scope,
+      await f.turn(2, "We chose private networking but it may fail"),
+      [],
+    );
+    expect(f.decisions).toHaveLength(1);
+    expect(f.decisions[0]).toMatchObject({
+      gitHubToken: "fake:synthetic",
+      model: "synthetic-decisions",
+    });
+    expect(jobs.map((j) => j.role)).toEqual(["triage", "decision", "risk"]);
+    expect(jobs[0]).toMatchObject({
+      attempts: 1,
+      model: "synthetic-decisions",
+      result: "extract_now",
+    });
+    expect(f.board.wakeConnect(f.scope.sessionId)).toBe(true);
+  } finally {
+    f.close();
+  }
+});
+
+test("uncertain Triage is charged separately and retried once with chat", async () => {
+  const f = await fixture(() => ({ ...triage, route: "skip" }));
+  try {
+    f.enableDecisions(() => 0.5);
+    const jobs = await f.board.live(f.scope, await f.turn(1, "Hi"), []);
+    expect(f.decisions).toHaveLength(1);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ attempts: 2, state: "completed", result: "skip" });
+  } finally {
+    f.close();
+  }
+});
+
+test("a refused account cannot fall through to chat or general extraction", async () => {
+  const f = await fixture(() => triage);
+  try {
+    f.enableDecisions(() => {
+      throw Object.assign(new Error("Rejected"), { data: { kind: "unauthenticated" } });
+    });
+    const jobs = await f.board.live(f.scope, await f.turn(1), []);
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ role: "triage", state: "failed", attempts: 1 });
+  } finally {
+    f.close();
+  }
 });
 
 test("a commitment touching a known thread uses only Triage and Action", async () => {

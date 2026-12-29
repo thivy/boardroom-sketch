@@ -6,7 +6,7 @@ import {
   type PocBrief,
   type PocReference,
   type PocStore,
-  type PocSuggestion,
+  type PocIdea,
   type SettingsStore,
   type TranscriptStore,
   type VisualNoteStore,
@@ -24,7 +24,6 @@ import {
 import { exportFileName } from "@app/features/pocs/server/export-file-name";
 import { VIEW_HEADERS } from "@app/features/pocs/server/policy";
 import {
-  MAX_AUTOMATIC,
   WorkshopError,
   type Progress,
   type TestResult,
@@ -47,9 +46,8 @@ export type PocView = Poc & { progress: Progress | null };
 
 export type PocList = {
   pocs: PocView[];
-  suggestions: PocSuggestion[];
-  /** Whether more will be built without being asked, and how many of those there can be. */
-  automatic: { on: boolean; built: number; limit: number };
+  ideas: PocIdea[];
+  capturing: boolean;
 };
 
 export const failure = (error: unknown): Response => {
@@ -63,15 +61,18 @@ export const failure = (error: unknown): Response => {
 export async function listPocs(request: Request, deps: PocHandlerDeps): Promise<Response> {
   if (queryParam(request, "testing") === "1") return json(await deps.pocs.testQueue());
   const occurrenceId = idParam(request, "occurrence");
+  if (queryParam(request, "occurrence") !== null && !occurrenceId)
+    return json({ error: "Invalid meeting" }, 400);
   const found = await deps.pocs.list({ occurrenceId });
+  const ideas = occurrenceId ? await deps.workshop.ideas(occurrenceId, found) : [];
   return json({
-    pocs: found.map((poc) => ({ ...poc, progress: deps.workshop.progress(poc.id) ?? null })),
-    suggestions: occurrenceId === undefined ? [] : await deps.pocs.suggestions(occurrenceId),
-    automatic: {
-      on: (await deps.settings.get()).autoPocs,
-      built: found.filter((poc) => poc.origin === "automatic").length,
-      limit: MAX_AUTOMATIC,
-    },
+    pocs: found.map((poc) => ({
+      ...poc,
+      moved: ideas.find((idea) => idea.pocId === poc.id)?.changes.length ? true : poc.moved,
+      progress: deps.workshop.progress(poc.id) ?? null,
+    })),
+    ideas,
+    capturing: (await deps.settings.get()).autoPocs,
   } satisfies PocList);
 }
 
@@ -79,15 +80,16 @@ export async function listPocs(request: Request, deps: PocHandlerDeps): Promise<
 export async function buildPoc(request: Request, deps: PocHandlerDeps): Promise<Response> {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  const { occurrenceId, rootId } = await readJson<{ occurrenceId: number; rootId: string }>(
-    request,
-  );
-  if (!Number.isInteger(occurrenceId) || !rootId) {
+  const { occurrenceId, rootId, revision } = await readJson<{
+    occurrenceId: number;
+    rootId: string;
+    revision: string;
+  }>(request);
+  if (!Number.isInteger(occurrenceId) || typeof rootId !== "string" || !rootId) {
     return json({ error: "Missing occurrenceId or rootId" }, 400);
   }
   try {
-    const why = "Built because somebody asked to see it";
-    return json(await deps.workshop.build(occurrenceId!, rootId, "asked", why), 202);
+    return json(await deps.workshop.build(occurrenceId!, rootId, revision), 202);
   } catch (error) {
     return failure(error);
   }
@@ -102,7 +104,48 @@ export async function actOnPoc(request: Request, deps: PocHandlerDeps): Promise<
     action: string;
     request: string;
     lines: PocReference[];
+    occurrenceId: number;
+    rootId: string;
+    revision: string;
+    title: string;
+    notes: string;
+    target: string;
   }>(request);
+  if (body.action === "editIdea" || body.action === "dismissIdea" || body.action === "linkIdea") {
+    const { occurrenceId, rootId, revision, title, notes, target } = body;
+    if (
+      !Number.isSafeInteger(occurrenceId) ||
+      !occurrenceId ||
+      typeof rootId !== "string" ||
+      !rootId ||
+      typeof revision !== "string" ||
+      !revision
+    )
+      return json({ error: "Missing idea or revision." }, 400);
+    if (
+      body.action === "editIdea" &&
+      (typeof title !== "string" ||
+        !title.trim() ||
+        title.length > 300 ||
+        typeof notes !== "string" ||
+        notes.length > 2000)
+    )
+      return json({ error: "Check the idea title and notes." }, 400);
+    if (body.action === "linkIdea" && (typeof target !== "string" || !target || target === rootId))
+      return json({ error: "Choose another idea." }, 400);
+    try {
+      const edit =
+        body.action === "editIdea"
+          ? { title: title!.trim(), notes: notes!.trim() }
+          : body.action === "linkIdea"
+            ? { link: target }
+            : { dismissed: true };
+      await deps.workshop.editIdea(occurrenceId, rootId, revision, edit);
+      return json({});
+    } catch (error) {
+      return failure(error);
+    }
+  }
   if (!Number.isInteger(body.id)) return json({ error: "Missing id" }, 400);
   const id = body.id!;
   try {
@@ -115,7 +158,9 @@ export async function actOnPoc(request: Request, deps: PocHandlerDeps): Promise<
         break;
       }
       case "update":
-        await deps.workshop.change(id, undefined);
+        if (typeof body.revision !== "string" || !body.revision)
+          return json({ error: "Review the latest idea before building." }, 400);
+        await deps.workshop.change(id, undefined, [], body.revision);
         break;
       case "retry":
         await deps.workshop.again(id);

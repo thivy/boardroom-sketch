@@ -1,5 +1,6 @@
 import { type AgentAccount, structuredTurn } from "@app/agents/copilot/model";
 import { copilotClient } from "@app/agents/copilot/runtime";
+import { decide } from "@app/agents/copilot/decisions";
 import { abortOnSignal, sessionSettings } from "@app/agents/copilot/session-settings";
 import type { SeriesNode } from "@app/contracts";
 import { createAliases } from "@app/agents/shared/context";
@@ -33,6 +34,34 @@ export async function compareTopics(
   const started = Date.now();
   const stop = deadline(signal, timeoutMs);
   const { prompt, ...context } = prepare(input);
+  const pairs = input.fresh.length * input.before.length;
+  if (account.decision && pairs > 0 && pairs <= account.decision.limits.maxQuestions) {
+    const links = input.fresh.flatMap((now) =>
+      input.before.map((before) => ({
+        now: context.aliases.of(now.rootId),
+        before: context.aliases.of(before.rootId),
+      })),
+    );
+    const result = await decide(
+      account,
+      prompt,
+      links.map(({ now, before }) => ({
+        name: `${now}_${before}`,
+        instructions: `Are ${now} and ${before} the same subject across meetings, such that the earlier discussion would be useful now? Shared words alone are not enough.`,
+      })),
+      stop,
+    );
+    const probabilities = result?.probabilities;
+    if (result && probabilities?.every((p) => p <= 0.1 || p >= 0.9)) {
+      return {
+        value: { matches: links.filter((_, i) => probabilities[i] >= 0.9) },
+        context,
+        promptChars: prompt.length,
+        durationMs: Date.now() - started,
+        model: result.model,
+      };
+    }
+  }
   const { model, message } = structuredTurn({ prompt, schema: response }, account);
   const client = await copilotClient();
   const session = await client.createSession({

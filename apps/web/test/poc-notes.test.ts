@@ -141,7 +141,69 @@ async function setup(beforeWrite?: () => Promise<void>) {
   };
 }
 
-test("a saved photo automatically builds from the extracted Post-it in its parent workspace item", async () => {
+test("screening adds interactive actions to assessment without approving a build", async () => {
+  using db = openDatabase({ path: ":memory:" });
+  const graph = graphSqlite(db);
+  const transcripts = transcriptsSqlite(db);
+  const settings = settingsSqlite(db);
+  const pocs = pocsSqlite(db);
+  const session = await transcripts.startSession({ id: "store", title: "Store" }, 1000);
+  const { occurrenceId } = session;
+  const { id: graphId } = await graph.ensureGraph(occurrenceId);
+  const lines = ["Let shoppers drag products side by side", "Send the invoice", "Mock up checkout"];
+  for (const [i, title] of lines.entries()) {
+    const id = String(i);
+    await transcripts.saveCaption(session.id, {
+      id,
+      at: 1001 + i,
+      speaker: "A",
+      speakerId: "a",
+      text: title,
+    });
+    await graph.createNode({
+      graphId,
+      type: "action",
+      title,
+      evidence: [{ sessionId: session.id, captionId: id, quote: title }],
+    });
+  }
+  const prompts: string[] = [];
+  const { agentsFor, enableDecisions, decisions } = fakeCopilot(({ prompt }) => {
+    prompts.push(prompt);
+    return {
+      ideas: ["i1", "i2"].map((id) => ({
+        id,
+        verdict: "possible",
+        why: "Try it",
+        sameAs: null,
+        relation: "new",
+        open: [],
+      })),
+    };
+  });
+  enableDecisions((_, title) => (title.includes("drag") ? 0.95 : 0.01), 1);
+  const workshop = createWorkshop({
+    graph,
+    transcripts,
+    settings,
+    pocs,
+    notes: visualNotesSqlite(db),
+    agentsFor: (who) => agentsFor(who),
+    activeAccount: { require: async () => ({ host: "example.invalid", login: "demo" }) },
+  });
+  await settings.update({ autoPocs: true, liveGraphConsentAt: 1 });
+  workshop.observer.settled({ occurrenceId, graphId });
+  for (let i = 0; i < 50 && !(await pocs.suggestions(occurrenceId)).length; i++) await Bun.sleep(5);
+  expect(decisions).toHaveLength(2);
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain(`"${lines[0]}"`);
+  expect(prompts[0]).not.toContain(`"${lines[1]}"`);
+  expect(prompts[0]).toContain(`"${lines[2]}"`);
+  expect(await pocs.suggestions(occurrenceId)).toHaveLength(2);
+  expect(await pocs.list({ occurrenceId })).toHaveLength(0);
+});
+
+test("a saved photo captures an idea but waits for a person to build it", async () => {
   const { db, handlers, account, board, wait, prompts, occurrenceId, workshop, api, pocs } =
     await setup();
   try {
@@ -158,8 +220,15 @@ test("a saved photo automatically builds from the extracted Post-it in its paren
       }),
     );
     expect(response.status).toBe(201);
+    for (let i = 0; i < 100 && !(await pocs.suggestions(occurrenceId)).length; i++)
+      await Bun.sleep(5);
+    const [idea] = await workshop.ideas(occurrenceId, []);
+    expect(idea.snapshot.title).toBe(text);
+    expect(await pocs.list()).toHaveLength(0);
+    expect(prompts).toHaveLength(0);
+    await workshop.build(occurrenceId, idea.rootId, idea.revision);
     const poc = await wait("testing");
-    expect(poc).toMatchObject({ occurrenceId, origin: "automatic" });
+    expect(poc).toMatchObject({ occurrenceId, origin: "asked" });
     expect(prompts).toHaveLength(1);
     expect(prompts[0]).toContain(text);
     expect(prompts[0]).not.toContain("Dana");
@@ -180,7 +249,7 @@ test("a saved photo automatically builds from the extracted Post-it in its paren
 });
 
 test("disabled, private, uncertain and duplicate ideas do not generate builds", async () => {
-  const { db, add, settings, wait, pocs, prompts, selected } = await setup();
+  const { db, add, settings, pocs, prompts, selected, occurrenceId } = await setup();
   try {
     await settings.update({ autoPocs: false });
     await add("off", text);
@@ -193,13 +262,14 @@ test("disabled, private, uncertain and duplicate ideas do not generate builds", 
     await add("wrong-account", text);
     selected.login = "first";
     expect(await pocs.list()).toHaveLength(0);
+    expect(await pocs.suggestions(occurrenceId)).toHaveLength(0);
     await Promise.all([
       add("a", "Real-time analytics dashboards"),
       add("b", "Real-time analytics dashboards"),
     ]);
-    await wait("testing");
-    expect(prompts).toHaveLength(1);
-    expect(await pocs.list()).toHaveLength(1);
+    expect(await pocs.suggestions(occurrenceId)).toHaveLength(1);
+    expect(prompts).toHaveLength(0);
+    expect(await pocs.list()).toHaveLength(0);
   } finally {
     db.close();
   }
@@ -208,14 +278,16 @@ test("disabled, private, uncertain and duplicate ideas do not generate builds", 
 test("changing accounts prevents queued note builds and browser repairs from sending", async () => {
   const gate = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();
-  const { db, add, selected, wait, prompts, workshop } = await setup(async () => {
+  const { db, add, selected, wait, prompts, workshop, occurrenceId } = await setup(async () => {
     started.resolve();
     await gate.promise;
   });
   try {
     await add("first", text);
+    await workshop.build(occurrenceId, "note:first");
     await started.promise;
     await add("second", "Choose filter to show reports");
+    await workshop.build(occurrenceId, "note:second");
     selected.login = "different";
     gate.resolve();
     const first = await wait("testing");

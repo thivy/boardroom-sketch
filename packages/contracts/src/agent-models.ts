@@ -38,6 +38,7 @@ export type ModelOption = {
   id: string;
   vision: boolean;
   name?: string;
+  decision?: { isDefault: boolean };
   multiplier?: number;
   efforts?: string[];
   defaultEffort?: string;
@@ -53,7 +54,7 @@ export type ModelUse = {
   role: AgentRole;
   model: string | null;
   effort?: string;
-  source: "Recommended" | "Workspace" | "Item default" | "Custom";
+  source: "Recommended" | "Workspace" | "Item default" | "Custom" | "Decision model";
   at: number;
 };
 export type ModelView = {
@@ -70,21 +71,45 @@ export interface ModelStore {
   record(account: string, occurrenceId: number, use: ModelUse): void;
   recent(account: string, occurrenceId: number): ModelUse[];
 }
-type Choices = ModelChoices & { inherited?: ModelChoices };
-export const modelChoice = (profile: Choices, role?: AgentRole) =>
+export type AgentModelChoices = ModelChoices & { inherited?: ModelChoices };
+export const modelChoice = (profile: AgentModelChoices, role?: AgentRole) =>
   (role && profile.overrides[role]) ??
   profile.workspace ??
   (role && profile.inherited?.overrides[role]) ??
   profile.inherited?.workspace ??
   DEFAULT_MODEL;
 
-export const effortChoice = (profile: Choices, role?: AgentRole) =>
+export const supportsDecisions = (role?: AgentRole) =>
+  role === "triage" || role === "compareTopics" || role === "assessIdea";
+
+export function resolveAgentModels(
+  profile: AgentModelChoices,
+  role: AgentRole | undefined,
+  options: ModelOption[],
+) {
+  const override =
+    role &&
+    (profile.overrides[role] ??
+      (profile.workspace === null ? profile.inherited?.overrides[role] : undefined));
+  const decision = supportsDecisions(role)
+    ? options.find((o) => o.decision && (override ? o.id === override : o.decision.isDefault))
+    : undefined;
+  // Decision models cannot open the chat session used for fallback or final assessment.
+  const chat = modelChoice(profile, decision ? undefined : role);
+  return { chat, decision };
+}
+
+export const effortChoice = (profile: AgentModelChoices, role?: AgentRole) =>
   (role && profile.efforts?.[role]) ??
   profile.effort ??
   (role && profile.inherited?.efforts?.[role]) ??
   profile.inherited?.effort;
 
-export function resolvedEffort(profile: Choices, role: AgentRole | undefined, option: ModelOption) {
+export function resolvedEffort(
+  profile: AgentModelChoices,
+  role: AgentRole | undefined,
+  option: ModelOption,
+) {
   const requested = effortChoice(profile, role);
   if (!option.efforts?.length) return undefined;
   return (
@@ -102,13 +127,14 @@ export function isAuto(value: string) {
 }
 
 export function modelProblem(
-  profile: Choices,
+  profile: AgentModelChoices,
   role: AgentRole | undefined,
   options: ModelOption[],
 ) {
-  const id = modelChoice(profile, role);
+  const { chat: id } = resolveAgentModels(profile, role, options);
   const option = options.find((option) => option.id === id);
   if (!option || isAuto(id)) return `${id} is unavailable`;
+  if (option.decision) return `${id} cannot be used as a chat model`;
   if (role === "readPostIts" && !option.vision) return `${id} cannot read photos`;
   const explicit = role ? profile.efforts?.[role] : profile.effort;
   const effort = explicit ?? resolvedEffort(profile, role, option);

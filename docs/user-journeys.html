@@ -213,8 +213,8 @@
     <div class="route review"><a href="#find">Search workspace</a><a href="#item">Check the evidence</a><a href="#confirm">Assign an owner</a><a href="#actions">Complete an action</a></div>
     <div class="route boards"><a href="#library">Open a session</a><a href="#boards">Capture a board</a><a href="#pins">Mark Post-its</a><a href="#agenda">Review pins</a></div>
     <div class="route boards"><a href="#boards">Visual notes</a><a href="#evidence">Link evidence</a><a href="#drawing-board">Edit the board</a></div>
-    <div class="route demos"><a href="#demos">Meeting idea</a><a href="#build">Build a POC</a><a href="#present">Present it live</a><a href="#viewer">Make a new version</a></div>
-    <div class="route demos"><a href="#brief">Selected pins</a><a href="#brief">Try in prototype</a><a href="#compare">Compare with sketch</a><a href="#brief">Queue a revision</a></div>
+    <div class="route demos"><a href="#demos">Meeting idea</a><a href="#build">Build prototype</a><a href="#present">Present it live</a><a href="#viewer">Make a new version</a></div>
+    <div class="route demos"><a href="#brief">Post-it</a><a href="#build">Ideas</a><a href="#compare">Review changes</a><a href="#viewer">Build v2</a></div>
     <p class="key"><b>Control</b> = app label or icon name &nbsp; → next step &nbsp; / alternative &nbsp; <b class="danger">Destructive action</b> &nbsp; · &nbsp; Underlined links stay in this guide. Use Ctrl/⌘ F to find a label.</p>
   </div>
 
@@ -232,7 +232,8 @@
       <article id="thought">
         <h3>Fill a thought page</h3>
         <p><b>Think aloud</b> → a new page opens at <em>/meetings/:id</em>. Type → <b>Keep this line</b> or Enter. Shift+Enter adds a line break.</p>
-        <p><b>Start microphone</b> → allow access or <b>Cancel</b> while starting. Pause between phrases to save text. <b>Stop microphone</b> ends dictation, not the page.</p>
+        <p>Choose an input under <b>Default microphone</b> in the Windows app or a supported browser. If needed, choose <b>Show microphones</b> and allow access to list them.</p>
+        <p><b>Start microphone</b> → allow access or <b>Cancel</b> while starting. Switching inputs finishes the last phrase; wait for <b>Listening</b> to continue. <b>Stop microphone</b> ends dictation, not the page.</p>
         <p>If speech is unavailable, type or use keyboard dictation. Repeat → <a href="#finish">Finish</a>. Only transcript text is kept.</p>
       </article>
       <article id="record">
@@ -291,8 +292,8 @@
         <p><em>Nothing captured:</em> <b>Record again</b> or <b class="danger">Delete this empty page</b> → Workspace. Otherwise <a href="#review">review the session</a>.</p>
       </article>
       <article id="privacy">
-        <h3>Control automatic builds</h3>
-        <p><b>More about this meeting</b> (⋯) → toggle <b>Confidential</b> to prevent automatic builds. It does not hide on-screen content.</p>
+        <h3>Control idea capture</h3>
+        <p>In Account and preferences, turn <b>Automatic idea capture</b> on or off. Building a prototype always requires your approval.</p>
       </article>
     </div>
     <a class="jump" href="#journeys">Back to journey index</a>
@@ -451,21 +452,19 @@
     <div class="grid">
       <article id="build">
         <h3>Start from a meeting</h3>
-        <p>Open a suitable idea → <b>Build a POC</b>. Alternatively click the drawing’s <b>Build a prototype of …</b> icon or <b>Prototypes</b> → a suggested idea → <b>Build a POC</b>.</p>
-        <p><b>Automatic prototypes</b> in <a href="#account">preferences</a> allows up to three per meeting. Manual builds remain available.</p>
-        <p>Building → <b>Cancel</b>. Failed → <b>Try again</b>. Source changed → <b>Update it</b>. Ready → click the icon, card or <b>Open</b> in the item or notification.</p>
+        <p>Open <b>Prototypes → Ideas</b> in a meeting or thought. Check the evidence, open questions and conflicts. Choose <b>Edit</b>, <b>Dismiss</b> or <b>Build prototype</b>.</p>
+        <p>Switch to <b>Prototypes</b> to see progress. Building → <b>Cancel</b>. Failed → <b>Try again</b>. Ready → open the card. <b>View source idea</b> returns to the idea.</p>
       </article>
       <article id="brief">
-        <h3>Start from pins</h3>
-        <p>Note → <b>Prototype</b> → <b>Try in prototype</b> → check source pins → <b>Prototype to change</b> → <b>New prototype</b> or an existing one. <b>Dismiss match</b> rejects a suggested target.</p>
-        <p>Describe the audience, goal or proposed change and what should stay unchanged → <b>Build a prototype</b> / <b>Queue next version</b>. <b>Keep as note</b> / <b>Close</b> exits without building.</p>
-        <p>Confidential notes cannot build. <b>Auto-build from visual notes</b> permits at most one new draft per eligible future note, not automatic revisions.</p>
+        <h3>Start from a Post-it</h3>
+        <p>After analysis, an eligible Post-it appears in <b>Ideas</b> in the linked session. Check <b>View source Post-it</b> and choose <b>Build prototype</b>. Private or ambiguous sources are excluded.</p>
       </article>
       <article id="viewer">
         <h3>Test a working version</h3>
-        <p>Open a ready demo → interact with its controls. Offline or stuck? Reconnect → <b>Restart</b>. <b>Download it as one file</b> saves a copy. <b>Close</b> leaves the viewer.</p>
+        <p>Choose <b>Brief</b> in the viewer toolbar to read the selected version’s design brief in the right panel. It shows the audience, interactions, main screen, look and feel, constraints and assumptions. <b>Behind this</b> shows the source evidence.</p>
+        <p>Open a ready demo → interact with its controls. On desktop the viewer sits below the native window controls. Hover over a toolbar icon or focus it with the keyboard to see its label. <b>Restart</b> reloads the demo, <b>Download it as one file</b> saves a copy and <b>Close</b> leaves the viewer.</p>
         <p><b>Change it</b> → describe the change → <b>Make a new version</b>. The last working demo remains available. <b>Versions</b> → choose a version to revisit.</p>
-        <p><b>Compare</b> → choose another available idea to see it alongside → <b>Put away</b>. For source validation use <a href="#compare">Compare with sketch</a> instead.</p>
+        <p><b>Compare</b> → choose another available prototype to see it alongside → <b>Put away</b>.</p>
       </article>
       <article id="present">
         <h3>Present and listen</h3>
@@ -474,10 +473,8 @@
         <p><b>Listening</b> or suggestion count → check requests → <b>Make these changes</b> queues a new version. <b>Exit</b> returns to the viewer.</p>
       </article>
       <article id="compare">
-        <h3>Check against the sketch</h3>
-        <p>Note → <b>Prototype</b> → <b>Compare with sketch</b> → choose <b>Prototype version</b> → click a pin or its label → try the highlighted interaction. <b>Restart demo</b> resets the test.</p>
-        <p>Optionally select a discussion or <b>No explanation linked</b>. Record <b>I tried it · works</b>, <b>May be missing</b>, <b>Accept difference</b> or <b>Send to Start review</b>.</p>
-        <p><b>Propose revision</b> returns to the <a href="#brief">change brief</a> with the pin and target. <b>Close</b> returns to the note.</p>
+        <h3>Review new requirements</h3>
+        <p>Later details collect on the idea, even during a build. In the viewer, the count on <b>Change it</b> shows pending changes. Open it to review the list in the right panel and choose <b>Build v2</b>. The last working version stays available.</p>
       </article>
       <article>
         <h3>Revisit or retire</h3>
@@ -502,7 +499,7 @@
       </article>
       <article>
         <h3>Set up the workspace</h3>
-        <p>Account → toggle <b>Automatic prototypes</b> → edit or clear <b>Signature on confirmed items</b> → click away to save → <b>Close settings</b>.</p>
+        <p>Account → toggle <b>Automatic idea capture</b> → edit or clear <b>Signature on confirmed items</b> → click away to save → <b>Close settings</b>.</p>
         <p><b>Toggle Sidebar</b> or Ctrl/⌘ B → select Workspace, Record a meeting or a recent session. Inside Workspace, switch between Library, My actions and Prototypes. Mobile navigation closes after a selection.</p>
         <p>Open a meeting or thought → <b>Agent models</b> → choose a default or change one job → <b>Review changes</b> → <b>Save changes</b>. Choices apply only to this item and the selected Copilot account. Use <b>Follow default</b> to remove an exception.</p>
         <p><b>Light</b> / <b>Dark</b> switches the app theme.</p>
