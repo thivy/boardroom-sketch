@@ -1,75 +1,75 @@
-import type { ActiveRecording, CaptionSource, Meeting, TranscriptStore } from "@app/contracts";
-import { errorMessage, json, rejectNonJson } from "@app/features/shared/server/http";
+import { WorkIqSetupError, type WorkIqSource } from "@app/contracts";
+import { z } from "zod";
+import { json, readJson, rejectNonJson } from "@app/features/shared/server/http";
 import type { Recorder } from "@app/features/captions/server/recorder";
 
-export type FoundMeeting = Meeting & {
-  /** How many times it has been recorded before, and when last. */
-  recorded: number;
-  lastRecordedAt: number | null;
-};
+const action = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("detect") }),
+  z.object({ action: z.literal("cli"), account: z.string().max(254).optional() }),
+  z.object({
+    action: z.literal("direct"),
+    clientId: z.string().max(64),
+    tenant: z.string().max(253),
+  }),
+  z.object({ action: z.literal("disconnect") }),
+  z.object({ action: z.literal("calendar") }),
+  z.object({
+    action: z.literal("manual"),
+    meetingId: z.string().max(2048),
+    passcode: z.string().max(128),
+  }),
+]);
 
-/** What the app can see of Teams right now. The start page asks for it every few seconds. */
-export type Discovery = {
-  connected: boolean;
-  /** Whether the app can restart Teams itself on this computer. */
-  canPrepare: boolean;
-  /** The most likely meeting first: one not being recorded yet, then the most recently recorded. */
-  meetings: FoundMeeting[];
-  recordings: ActiveRecording[];
-  /** Why Teams could not be reached. */
-  problem?: string;
-};
+function local(request: Request) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("origin");
+  return (
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+    (!origin || origin === url.origin) &&
+    !request.headers.has("x-forwarded-host")
+  );
+}
 
-/** `GET`: whether Teams can be read, and the meetings in it. It answers 200 either way. */
-export async function discover(
-  source: CaptionSource,
-  store: TranscriptStore,
+export function discover(request: Request, source?: WorkIqSource) {
+  if (!source || !local(request))
+    return json({ error: "Work IQ setup is available only in the local app." }, 403);
+  return json(source.status());
+}
+
+export async function configureWorkIq(
+  request: Request,
+  source: WorkIqSource | undefined,
   recorder: Recorder,
-): Promise<Response> {
-  const base = { canPrepare: source.canPrepare ?? false, recordings: recorder.active() };
-  try {
-    const found = await source.listMeetings();
-    const meetings = await Promise.all(
-      found.map(async (meeting): Promise<FoundMeeting> => {
-        const earlier = await store.listOccurrences({ meetingId: meeting.id });
-        return {
-          ...meeting,
-          recorded: earlier.length,
-          lastRecordedAt: earlier[0]?.startedAt ?? null,
-        };
-      }),
-    );
-    const running = new Set(base.recordings.map((recording) => recording.meetingId));
-    meetings.sort(
-      (a, b) =>
-        Number(running.has(a.id)) - Number(running.has(b.id)) ||
-        (b.lastRecordedAt ?? 0) - (a.lastRecordedAt ?? 0),
-    );
-    return json({ ...base, connected: true, meetings } satisfies Discovery);
-  } catch (error) {
-    const problem = errorMessage(error, "Teams could not be reached");
-    return json({ ...base, connected: false, meetings: [], problem } satisfies Discovery);
-  }
-}
-
-/** `GET`: the windows the source can see, to explain why no meeting was found. */
-export async function listWindows(source: CaptionSource): Promise<Response> {
-  try {
-    return json((await source.listWindows?.()) ?? []);
-  } catch (error) {
-    return json({ error: errorMessage(error, "Could not list windows") }, 502);
-  }
-}
-
-/** `POST`: lets the source get Teams ready to be read, if it has a way to. */
-export async function prepareSource(request: Request, source: CaptionSource): Promise<Response> {
+) {
   const rejected = rejectNonJson(request);
   if (rejected) return rejected;
-  if (!source.prepare) return json({ error: "This source cannot restart Teams" }, 501);
+  if (!source || !local(request))
+    return json({ error: "Use the local app to connect Work IQ." }, 403);
+  const parsed = action.safeParse(await readJson(request));
+  if (!parsed.success) return json({ error: "Invalid Work IQ setup request." }, 400);
+  const input = parsed.data;
   try {
-    await source.prepare();
-    return json({});
+    if (input.action === "detect") return json(await source.detect(request.signal));
+    if (input.action === "calendar") return json(await source.calendar(request.signal));
+    if (input.action === "manual") return json(source.manual(input.meetingId, input.passcode));
+    if (recorder.busy())
+      return json({ error: "Stop meeting capture before switching accounts." }, 409);
+    if (input.action === "disconnect") {
+      source.disconnect();
+      return json({});
+    }
+    return json(await source.connect(input, request.signal));
   } catch (error) {
-    return json({ error: errorMessage(error, "Could not prepare Teams") }, 500);
+    if (error instanceof DOMException)
+      return json({ error: "Work IQ setup was cancelled or timed out." }, 408);
+    return json(
+      {
+        error:
+          error instanceof WorkIqSetupError
+            ? error.message
+            : "Could not connect to Work IQ. Check your local setup.",
+      },
+      502,
+    );
   }
 }

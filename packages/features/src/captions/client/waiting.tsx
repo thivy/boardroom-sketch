@@ -25,18 +25,24 @@ export function WaitingForWords({ recording }: { recording: ActiveRecording }) {
       ) : (
         <div role="status" className="grid max-w-sm gap-2">
           <p className="font-serif text-3xl leading-tight tracking-tight wrap-anywhere">
-            {thought ? "What are you thinking about?" : `Listening to ${recording.title}`}
+            {thought
+              ? "What are you thinking about?"
+              : recording.state === "paused"
+                ? "Capture paused"
+                : "Waiting for Teams transcription"}
           </p>
           <p className="text-sm text-muted-foreground">
             {thought
               ? recording.state === "paused"
                 ? "Resume to add more thoughts."
                 : "Speak with the microphone on, or type a thought below. Only text is saved."
-              : waited > PROBLEM_MS
-                ? "Still connected, but nothing has come through. If people are talking and captions show in Teams, this may be a problem with the app and not your settings."
-                : waited > LONG_WAIT_MS
-                  ? "Still connected. Are captions on, and in the right language?"
-                  : "Connected. Waiting for someone to speak."}
+              : recording.state === "paused"
+                ? "Boardroom Sketch is paused. Teams may still be transcribing."
+                : waited > PROBLEM_MS
+                  ? "No transcript has arrived. Check the meeting and your Work IQ access."
+                  : waited > LONG_WAIT_MS
+                    ? "Check that Teams transcription is running and you joined with the selected work account."
+                    : "Words usually arrive 15–60 seconds after speech, sometimes later."}
           </p>
         </div>
       )}

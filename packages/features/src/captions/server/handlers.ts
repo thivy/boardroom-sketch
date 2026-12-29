@@ -4,12 +4,9 @@ import type {
   RecordingObserver,
   SettingsStore,
   TranscriptStore,
+  WorkIqSource,
 } from "@app/contracts";
-import {
-  discover,
-  listWindows,
-  prepareSource,
-} from "@app/features/captions/server/meeting-handlers";
+import { discover, configureWorkIq } from "@app/features/captions/server/meeting-handlers";
 import {
   UNDO_MS,
   arrangeOccurrence,
@@ -34,7 +31,7 @@ import { createThoughtSource, isThought } from "@app/features/captions/server/th
 const PURGE_EVERY_MS = 10 * 60 * 1000;
 
 export type CaptionHandlerDeps = {
-  source: CaptionSource;
+  source: CaptionSource | WorkIqSource;
   store: TranscriptStore;
   house: Housekeeping;
   settings: SettingsStore;
@@ -51,6 +48,7 @@ export function createCaptionHandlers({
   observers = [],
 }: CaptionHandlerDeps) {
   const thoughts = createThoughtSource();
+  const workIq = "detect" in source ? source : undefined;
   const recorder = createRecorder(
     (meetingId) => (isThought(meetingId) ? thoughts.source : source),
     store,
@@ -64,9 +62,8 @@ export function createCaptionHandlers({
   return {
     /** Not an endpoint: ends every recording, with everything in it saved. */
     stopAll: () => recorder.stopAll(),
-    discover: () => discover(source, store, recorder),
-    windows: () => listWindows(source),
-    prepare: (request: Request) => prepareSource(request, source),
+    discover: (request: Request) => discover(request, workIq),
+    setup: (request: Request) => configureWorkIq(request, workIq, recorder),
     recordings: () => listRecordings(recorder),
     startRecording: (request: Request) => startRecording(request, recorder),
     pauseRecording: (request: Request) => pauseRecording(request, recorder),

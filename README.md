@@ -33,7 +33,7 @@ calculated start of the transcript.
 
 Switch between document previews and a compact list, or filter by session type in the library. The newest 12 saved sessions appear first; scroll down to load older ones. Search and filters cover the entire library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
-1. **Record a meeting.** Open **Record a meeting**. The page keeps looking for Teams and for your meeting. Teams desktop on Windows has to restart once so its captions can be read, which leaves any meeting you are in; or use Teams in a browser started with `--remote-debugging-port=9222 --user-data-dir=<any folder>`. Turn on live captions in Teams (More > Language and speech).
+1. **Record a meeting.** Open **Record a meeting** → **Use Work IQ CLI**. Your calendar loads automatically. Join a scheduled Teams meeting with that account, notify participants and start transcription in Teams. Choose a meeting or enter its details under **Link or ID**, then **Start capture**. See [Work IQ setup](#teams-captions).
 2. **Follow the conversation.** Live meetings open on the map. Hold `D` to see the last five minutes again. **Pause** keeps what is said out of the recording. **Brief** opens as soon as the first results arrive and updates as analysis continues. Choose **Map** for Flow and Graph without the written brief below them. Later updates respect your choice. In a saved Map, **Play** beside the transcript toggle enlarges the current speaker dot as the conversation unfolds. Select a dot to pause there, or **Stop playback** to return to the full meeting.
 3. **Let it understand.** The first time, it asks before anything is sent to GitHub Copilot and says under which account. Without that, recording and replay still work.
    The analysis steps share this meeting’s saved context, not a chat. If someone calls mobile checkout “the pilot”, later mentions of “pilot” can bring back the current item through its earlier quotes, even after you rename it.
@@ -117,7 +117,7 @@ packages/features        One folder per feature, with a client and a server:
   shared                 What several features need, including the drawing itself
 packages/ui              ui-sdk components, overlay Scroll Area, Hugeicons and shared Tailwind theme.
 packages/contracts       Types and ports shared by client, server and adapters.
-packages/teams-cdp       Reads Teams captions over the Chrome DevTools Protocol.
+packages/teams-workiq    Reads scheduled Teams meeting transcripts through Work IQ.
 packages/agents          Agent definitions, GitHub accounts and the Copilot SDK runtime.
 packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite`.
 ```
@@ -128,6 +128,7 @@ packages/storage-sqlite  Every store, in one SQLite file, with Bun's `bun:sqlite
 - [Agent reference](docs/agent-reference.html): capabilities, prompts and schemas for all 13 agents. After changing prompts, run `bun packages/agents/scripts/refresh-reference.ts` to refresh the embedded examples offline, or add `--check` to verify them. The script uses fictional input and the mock Copilot client.
 - [docs/graph-model.md](docs/graph-model.md): what a meeting's graph holds, and its rules.
 - [docs/graph-pipeline.md](docs/graph-pipeline.md): how words become a graph.
+- [Work IQ real-time transcripts](docs/work-iq-transcripts-idea.md): proposal to replace Teams caption scraping, including access, privacy and recovery.
 - [Agent activity](docs/agent-island.md) shows the number of running agents by role. The [Agent Board](docs/agent-board.md) schedules their work in the background.
 - [docs/prototypes.md](docs/prototypes.md): how an idea becomes a prototype, and why it is safe to open one.
 - [Workshop Crew](https://thivy.github.io/boardroom-sketch/workshop-crew.html): a [concept proposal](docs/workshop-crew.html) for background agents that help during workshops.
@@ -171,18 +172,41 @@ The Copilot SDK is not bundled into the server build: it finds its runtime in a 
 
 ## Teams captions
 
-The adapter only talks to DevTools on `127.0.0.1` (port from `TEAMS_CDP_PORT`, default 9222). It reads the caption elements of the Teams web client, so a change in Teams can break it; the selectors are in `packages/teams-cdp/src/observer-script.ts`. See [packages/teams-cdp](packages/teams-cdp/README.md).
+Teams capture now uses [Work IQ real-time transcripts (preview)](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/real-time-transcripts).
+Use the desktop app or a local loopback server. Live captions alone are not sufficient.
+The organizer's tenant must allow AI and Work IQ transcript access, and your tenant must permit
+the Work IQ subscription operations. Words typically arrive 15–60 seconds late, sometimes longer.
 
-To try the app without a meeting, run a pretend one. It opens a hidden browser with made-up people and never touches the network:
+- **Local CLI:** Install [Work IQ](https://github.com/microsoft/work-iq) and sign in using
+  `workiq auth login`. **Use Work IQ CLI** verifies the CLI's default account.
+  **Calendar** opens first and loads today's Teams meetings, including up to five recent meetings
+  from the past week and upcoming meetings through at least the next 12 hours. Times are local.
+  For older Teams links, the app looks up the selected invitation only when you start capture.
+  It uses the Teams join link in the invitation just like a pasted link. If Work IQ cannot
+  identify that meeting, it can retry with the invitation's organizer and chat thread.
+  A meeting running past its scheduled end
+  can still be captured, but this does not retrieve transcripts from finished calls.
+  Calendar access and capture are separate actions. This mode uses the CLI's MCP tools to
+  check the previous five minutes every four seconds for delayed transcript segments, not the
+  authenticated SSE URL. Only words captured since Start or Resume are kept.
+  If Start capture fails, the form keeps the meeting details for a retry until you leave the page.
+  Stop capture when you leave; an empty response cannot reliably indicate the meeting ended.
+- **Direct streaming:** Under **Advanced**, enter your organization's Boardroom Sketch Entra
+  public client application ID and tenant ID or domain. The server can prefill these from
+  `WORKIQ_CLIENT_ID` and `WORKIQ_TENANT_ID` (default `organizations`). Enable public client
+  flows and grant admin consent for the delegated `WorkIQAgent.Ask` permission. Follow the
+  Microsoft device sign-in prompt. This uses an in-memory MSAL session, not the CLI's client
+  ID or credential cache. Disconnecting does not sign you out of the CLI.
+- **Privacy:** Pause stops this app's capture, not Teams transcription. Words still in transit
+  may be missing after stop. No transcript is sent to GitHub Copilot without analysis consent.
+  Ad hoc and 1:1 call discovery aren't supported. Use **Import transcript** for saved exports.
 
-```bash
-bun packages/teams-cdp/scripts/fake-teams.ts --port 9333 --play
-TEAMS_CDP_PORT=9333 DATABASE_PATH=/tmp/try.db bun run dev
-```
+For an offline check, run `bun test packages/teams-workiq apps/web/test/workiq.test.ts` using a
+scratch `DATABASE_PATH`. These tests use fictional meetings and do not access your calendar.
 
 ## Desktop app (Electron)
 
-`apps/desktop` wraps the app in a native window. The app needs its server (it talks to Teams over CDP, keeps transcripts in SQLite and calls the Copilot SDK), so Electron ships the built server as a resource and starts it with a bundled Bun binary (a sidecar) on a local port. The window loads it from `127.0.0.1`, and the sidecar stops when the app closes.
+`apps/desktop` wraps the app in a native window. The app needs its server (it talks to Work IQ, keeps transcripts in SQLite and calls the Copilot SDK), so Electron ships the built server as a resource and starts it with a bundled Bun binary (a sidecar) on a local port. The window loads it from `127.0.0.1`, and the sidecar stops when the app closes.
 
 - **Closing it while recording asks first:** keep recording in the background (with a tray icon), stop and close, or cancel. While Teams is in front, a slim strip stays above it with the recording mark, the latest words and new decisions.
 - Transcripts are kept in the app data folder (`%APPDATA%\dev.thivy.boardroomsketch\transcripts.db` on Windows), not where the app was started from.

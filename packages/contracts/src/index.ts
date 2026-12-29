@@ -1,11 +1,17 @@
 export type {
+  CalendarMeeting,
   Caption,
   CaptionEvent,
   CaptionSource,
   CaptionStatus,
   Meeting,
+  MeetingSource,
+  WorkIqAction,
+  WorkIqDetection,
+  WorkIqSource,
+  WorkIqStatus,
 } from "@app/contracts/captions";
-export { captionKey, speakerKey } from "@app/contracts/captions";
+export { captionKey, speakerKey, WorkIqSetupError } from "@app/contracts/captions";
 export { GAP_KINDS, SAME_SITTING_MS, SESSION_ENDS } from "@app/contracts/transcripts";
 export type {
   ActiveRecording,

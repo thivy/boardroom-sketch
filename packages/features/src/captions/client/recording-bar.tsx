@@ -68,7 +68,13 @@ function saving(recording: ActiveRecording, connection: string, now: number) {
     return { text: "Lost Teams. Reconnecting; everything so far is saved.", tone: "text-amber" };
   }
   if (recording.state === "paused") {
-    return { text: "Paused. Nothing said now is kept.", tone: "text-muted-foreground" };
+    return {
+      text:
+        recording.kind === "meeting"
+          ? "Capture paused. Teams may still be transcribing."
+          : "Paused. Nothing said now is kept.",
+      tone: "text-muted-foreground",
+    };
   }
   if (recording.kind === "meeting" && recording.captionsVisible === false) {
     return {

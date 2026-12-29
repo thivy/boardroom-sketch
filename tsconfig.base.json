@@ -15,7 +15,8 @@
       "@app/features/*": ["./packages/features/src/*"],
       "@app/storage-sqlite/*": ["./packages/storage-sqlite/src/*"],
       "@app/teams-cdp/scripts/*": ["./packages/teams-cdp/scripts/*"],
-      "@app/teams-cdp/*": ["./packages/teams-cdp/src/*"]
+      "@app/teams-cdp/*": ["./packages/teams-cdp/src/*"],
+      "@app/teams-workiq/*": ["./packages/teams-workiq/src/*"]
     },
     "resolveJsonModule": true,
     "isolatedModules": true,

@@ -32,11 +32,9 @@ import { Route as AppWorkspaceIdeasRouteImport } from '@app/web/routes/_app/_wor
 import { Route as AppMeetingsMeetingIdRouteImport } from '@app/web/routes/_app/meetings.$meetingId'
 import { Route as AppNotesNoteIdRouteImport } from '@app/web/routes/_app/notes.$noteId'
 import { Route as ApiCaptionsDiscoverRouteImport } from '@app/web/routes/api/captions.discover'
-import { Route as ApiCaptionsPrepareRouteImport } from '@app/web/routes/api/captions.prepare'
 import { Route as ApiCaptionsRecordingsRouteImport } from '@app/web/routes/api/captions.recordings'
 import { Route as ApiCaptionsSayRouteImport } from '@app/web/routes/api/captions.say'
 import { Route as ApiCaptionsStreamRouteImport } from '@app/web/routes/api/captions.stream'
-import { Route as ApiCaptionsWindowsRouteImport } from '@app/web/routes/api/captions.windows'
 import { Route as ApiGraphBuildRouteImport } from '@app/web/routes/api/graph.build'
 import { Route as ApiGraphEditRouteImport } from '@app/web/routes/api/graph.edit'
 import { Route as ApiGraphEventsRouteImport } from '@app/web/routes/api/graph.events'
@@ -170,11 +168,6 @@ const ApiCaptionsDiscoverRoute = ApiCaptionsDiscoverRouteImport.update({
   path: '/api/captions/discover',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCaptionsPrepareRoute = ApiCaptionsPrepareRouteImport.update({
-  id: '/api/captions/prepare',
-  path: '/api/captions/prepare',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiCaptionsRecordingsRoute = ApiCaptionsRecordingsRouteImport.update({
   id: '/api/captions/recordings',
   path: '/api/captions/recordings',
@@ -188,11 +181,6 @@ const ApiCaptionsSayRoute = ApiCaptionsSayRouteImport.update({
 const ApiCaptionsStreamRoute = ApiCaptionsStreamRouteImport.update({
   id: '/api/captions/stream',
   path: '/api/captions/stream',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCaptionsWindowsRoute = ApiCaptionsWindowsRouteImport.update({
-  id: '/api/captions/windows',
-  path: '/api/captions/windows',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGraphBuildRoute = ApiGraphBuildRouteImport.update({
@@ -313,11 +301,9 @@ export interface FileRoutesByFullPath {
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
-  '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
   '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
-  '/api/captions/windows': typeof ApiCaptionsWindowsRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
   '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
@@ -360,11 +346,9 @@ export interface FileRoutesByTo {
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
-  '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
   '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
-  '/api/captions/windows': typeof ApiCaptionsWindowsRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
   '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
@@ -409,11 +393,9 @@ export interface FileRoutesById {
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/_app/notes/$noteId': typeof AppNotesNoteIdRoute
   '/api/captions/discover': typeof ApiCaptionsDiscoverRoute
-  '/api/captions/prepare': typeof ApiCaptionsPrepareRoute
   '/api/captions/recordings': typeof ApiCaptionsRecordingsRoute
   '/api/captions/say': typeof ApiCaptionsSayRoute
   '/api/captions/stream': typeof ApiCaptionsStreamRoute
-  '/api/captions/windows': typeof ApiCaptionsWindowsRoute
   '/api/graph/build': typeof ApiGraphBuildRoute
   '/api/graph/edit': typeof ApiGraphEditRoute
   '/api/graph/events': typeof ApiGraphEventsRoute
@@ -459,11 +441,9 @@ export interface FileRouteTypes {
     | '/meetings/$meetingId'
     | '/notes/$noteId'
     | '/api/captions/discover'
-    | '/api/captions/prepare'
     | '/api/captions/recordings'
     | '/api/captions/say'
     | '/api/captions/stream'
-    | '/api/captions/windows'
     | '/api/graph/build'
     | '/api/graph/edit'
     | '/api/graph/events'
@@ -506,11 +486,9 @@ export interface FileRouteTypes {
     | '/meetings/$meetingId'
     | '/notes/$noteId'
     | '/api/captions/discover'
-    | '/api/captions/prepare'
     | '/api/captions/recordings'
     | '/api/captions/say'
     | '/api/captions/stream'
-    | '/api/captions/windows'
     | '/api/graph/build'
     | '/api/graph/edit'
     | '/api/graph/events'
@@ -554,11 +532,9 @@ export interface FileRouteTypes {
     | '/_app/meetings/$meetingId'
     | '/_app/notes/$noteId'
     | '/api/captions/discover'
-    | '/api/captions/prepare'
     | '/api/captions/recordings'
     | '/api/captions/say'
     | '/api/captions/stream'
-    | '/api/captions/windows'
     | '/api/graph/build'
     | '/api/graph/edit'
     | '/api/graph/events'
@@ -596,11 +572,9 @@ export interface RootRouteChildren {
   ApiPreferencesRoute: typeof ApiPreferencesRoute
   ApiVisualNotesRoute: typeof ApiVisualNotesRouteWithChildren
   ApiCaptionsDiscoverRoute: typeof ApiCaptionsDiscoverRoute
-  ApiCaptionsPrepareRoute: typeof ApiCaptionsPrepareRoute
   ApiCaptionsRecordingsRoute: typeof ApiCaptionsRecordingsRoute
   ApiCaptionsSayRoute: typeof ApiCaptionsSayRoute
   ApiCaptionsStreamRoute: typeof ApiCaptionsStreamRoute
-  ApiCaptionsWindowsRoute: typeof ApiCaptionsWindowsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -766,13 +740,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCaptionsDiscoverRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/captions/prepare': {
-      id: '/api/captions/prepare'
-      path: '/api/captions/prepare'
-      fullPath: '/api/captions/prepare'
-      preLoaderRoute: typeof ApiCaptionsPrepareRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/captions/recordings': {
       id: '/api/captions/recordings'
       path: '/api/captions/recordings'
@@ -792,13 +759,6 @@ declare module '@tanstack/react-router' {
       path: '/api/captions/stream'
       fullPath: '/api/captions/stream'
       preLoaderRoute: typeof ApiCaptionsStreamRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/captions/windows': {
-      id: '/api/captions/windows'
-      path: '/api/captions/windows'
-      fullPath: '/api/captions/windows'
-      preLoaderRoute: typeof ApiCaptionsWindowsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/graph/build': {
@@ -1075,11 +1035,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPreferencesRoute: ApiPreferencesRoute,
   ApiVisualNotesRoute: ApiVisualNotesRouteWithChildren,
   ApiCaptionsDiscoverRoute: ApiCaptionsDiscoverRoute,
-  ApiCaptionsPrepareRoute: ApiCaptionsPrepareRoute,
   ApiCaptionsRecordingsRoute: ApiCaptionsRecordingsRoute,
   ApiCaptionsSayRoute: ApiCaptionsSayRoute,
   ApiCaptionsStreamRoute: ApiCaptionsStreamRoute,
-  ApiCaptionsWindowsRoute: ApiCaptionsWindowsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

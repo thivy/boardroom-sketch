@@ -44,7 +44,8 @@ function place(captions: OccurrenceCaption[], caption: OccurrenceCaption) {
     next[index] = { ...caption, startedAt: known.startedAt };
     return next;
   }
-  return [...captions, caption];
+  const index = captions.findLastIndex((line) => line.startedAt <= caption.startedAt);
+  return captions.toSpliced(index + 1, 0, caption);
 }
 
 function apply(event: RecordingEvent) {

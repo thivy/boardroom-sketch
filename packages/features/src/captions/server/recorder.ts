@@ -16,7 +16,7 @@ import type {
   TranscriptStore,
 } from "@app/contracts";
 import { createCaptionSaver } from "@app/features/captions/server/caption-saver";
-import { createHeardLines, type HeardLines } from "@app/features/captions/server/heard-lines";
+import { createCaptionFilter } from "@app/features/captions/server/caption-filter";
 
 type Listener = (event: RecordingEvent) => void;
 
@@ -29,7 +29,12 @@ type Recording = {
   lastCaptionAt?: number;
   stop: AbortController;
   listeners: Set<Listener>;
-  heard: HeardLines;
+  heard: ReturnType<typeof createCaptionFilter>;
+  watch?: (signal: AbortSignal, keepFrom: number) => Promise<AsyncIterable<CaptionEvent>>;
+  connection: AbortController;
+  keepFrom: number;
+  resumeFeed?: () => void;
+  disconnectedAt?: number;
   saver: ReturnType<typeof createCaptionSaver>;
   /** Lines whose last save failed, so the page can mark them. */
   failing: Set<string>;
@@ -139,7 +144,11 @@ export function createRecorder(
 
   // ---- captions ----
 
-  function receive(recording: Recording, event: CaptionEvent, attached: "first" | "again") {
+  function receive(
+    recording: Recording,
+    event: Exclude<CaptionEvent, { type: "ended" }>,
+    attached: "first" | "again",
+  ) {
     if (event.type === "status") {
       recording.captionsVisible = event.captionsVisible;
       if (event.captionsVisible) closeGap(recording, "captions_off", Date.now());
@@ -151,13 +160,18 @@ export function createRecorder(
     const { caption } = event;
     const mayRepeat = event.mayRepeat === true || event.alreadyShown === true;
     const saidBefore = event.alreadyShown && (attached === "first" || recording.pausedWhileAway);
-    if (recording.paused || saidBefore) {
-      recording.heard.withhold(caption, mayRepeat);
+    const timed = recording.watch && recording.kind === "meeting";
+    if (
+      timed &&
+      (recording.paused || recording.stop.signal.aborted || caption.at < recording.keepFrom)
+    )
       return;
-    }
-    const accepted = recording.heard.accept(caption, mayRepeat);
+    const accepted = timed
+      ? caption
+      : recording.heard.update(caption, mayRepeat, !!saidBefore || recording.paused);
     if (!accepted) return;
     recording.lastCaptionAt = Date.now();
+    recording.disconnectedAt = undefined;
     recording.saver.add(accepted);
   }
 
@@ -167,7 +181,10 @@ export function createRecorder(
     attached: "first" | "again",
   ) {
     try {
-      for await (const event of events) receive(recording, event, attached);
+      for await (const event of events) {
+        if (event.type === "ended") return "ended";
+        receive(recording, event, attached);
+      }
     } catch {
       // The source failed; whether the meeting is over is worked out next.
     }
@@ -181,8 +198,28 @@ export function createRecorder(
     const { signal } = recording.stop;
     const source = sourceFor(recording.meeting.id);
     let missing = 0;
-    while (!signal.aborted && Date.now() - lostAt < giveUpMs) {
+    let attempts = 0;
+    while (
+      !signal.aborted &&
+      ((recording.paused && recording.watch) || Date.now() - lostAt < giveUpMs)
+    ) {
       try {
+        if (recording.watch) {
+          if (recording.paused) {
+            await new Promise<void>((resolve) => {
+              recording.resumeFeed = resolve;
+            });
+            recording.resumeFeed = undefined;
+            if (signal.aborted) return "stopped";
+            lostAt = Date.now();
+          }
+          recording.connection = new AbortController();
+          return await recording.watch(
+            AbortSignal.any([signal, recording.connection.signal]),
+            recording.keepFrom,
+          );
+        }
+        if ("resolve" in source) return "lost";
         const meetings = await source.listMeetings();
         if (meetings.some((item) => item.id === recording.meeting.id)) {
           return await source.watch(recording.meeting.id, signal);
@@ -196,7 +233,7 @@ export function createRecorder(
         recording.state = "reconnecting";
         sendState(recording);
       }
-      await wait(retryMs, signal);
+      await wait(Math.min(15000, retryMs * 2 ** attempts++), signal);
     }
     return signal.aborted ? "stopped" : "lost";
   }
@@ -219,22 +256,34 @@ export function createRecorder(
     ticker.unref?.();
 
     while (true) {
-      await follow(recording, events, attached);
+      const outcome = await follow(recording, events, attached);
       endedAt = Date.now();
       if (recording.stop.signal.aborted) break;
+      if (outcome === "ended") {
+        reason = "ended";
+        break;
+      }
 
       const lostAt = endedAt;
       recording.pausedWhileAway = recording.paused;
-      const next = await pickUp(recording, lostAt);
+      const interrupted = !recording.connection.signal.aborted;
+      if (recording.watch && interrupted) {
+        recording.disconnectedAt ??= lostAt;
+        recording.state = "reconnecting";
+        sendState(recording);
+        await wait(retryMs, recording.stop.signal);
+      }
+      const next = await pickUp(recording, recording.disconnectedAt ?? lostAt);
       if (typeof next === "string") {
         reason = next;
         if (next === "lost") endedAt = lostAt;
         break;
       }
-      openGap(recording, "lost", lostAt);
-      closeGap(recording, "lost", Date.now());
+      if (interrupted) {
+        openGap(recording, "lost", lostAt);
+        closeGap(recording, "lost", Date.now());
+      }
       recording.state = recording.paused ? "paused" : "recording";
-      recording.heard.startOver();
       if (recording.pausedWhileAway) recording.heard.pause();
       attached = "again";
       sendState(recording);
@@ -257,15 +306,31 @@ export function createRecorder(
     emptyId?: number,
   ): Promise<ActiveRecording> {
     const source = sourceFor(meetingId);
-    const meeting = (await source.listMeetings()).find((item) => item.id === meetingId);
+    const resolved = "resolve" in source ? source.resolve(meetingId) : undefined;
+    const meeting =
+      "listMeetings" in source
+        ? (await source.listMeetings()).find((item) => item.id === meetingId)
+        : resolved?.meeting;
     if (!meeting) throw new Error("That meeting has ended.");
 
     const stop = new AbortController();
-    const events = await source.watch(meetingId, stop.signal);
-    const session = await store.startSession(meeting, Date.now(), kind, emptyId).catch((error) => {
-      stop.abort();
-      throw error;
-    });
+    const connection = new AbortController();
+    const keepFrom = Date.now();
+    const events =
+      "watch" in source
+        ? await source.watch(meetingId, stop.signal)
+        : await resolved!.watch(AbortSignal.any([stop.signal, connection.signal]), keepFrom);
+    const session = await store
+      .startSession(meeting, keepFrom, kind, emptyId)
+      .catch(async (error) => {
+        stop.abort();
+        if (resolved) {
+          const iterator = events[Symbol.asyncIterator]();
+          await iterator.next();
+          await iterator.return?.();
+        }
+        throw error;
+      });
     const placed = (caption: Caption): OccurrenceCaption => ({
       ...caption,
       sessionId: session.id,
@@ -280,7 +345,10 @@ export function createRecorder(
       state: "recording",
       stop,
       listeners: new Set(),
-      heard: createHeardLines(),
+      heard: createCaptionFilter(),
+      watch: resolved?.watch,
+      connection,
+      keepFrom,
       failing: new Set(),
       gaps: new Map(),
       gapWork: Promise.resolve(),
@@ -348,11 +416,14 @@ export function createRecorder(
       return starting;
     },
 
+    busy: () => starts.size > 0 || [...recordings.values()].some((item) => item.kind === "meeting"),
+
     /** Ends a recording once everything it holds is saved. False when there is none. */
     async stop(meetingId: string): Promise<boolean> {
       const recording = recordings.get(meetingId);
       if (!recording) return false;
       recording.stop.abort();
+      recording.resumeFeed?.();
       await recording.done;
       return true;
     },
@@ -366,6 +437,7 @@ export function createRecorder(
       const recording = recordings.get(meetingId);
       if (!recording || recording.paused) return recording && view(recording);
       recording.paused = true;
+      if (recording.watch && recording.kind === "meeting") recording.connection.abort();
       recording.heard.pause();
       if (recording.state === "reconnecting") recording.pausedWhileAway = true;
       if (recording.state === "recording") recording.state = "paused";
@@ -378,6 +450,9 @@ export function createRecorder(
       const recording = recordings.get(meetingId);
       if (!recording || !recording.paused) return recording && view(recording);
       recording.paused = false;
+      recording.disconnectedAt = undefined;
+      recording.keepFrom = Date.now();
+      recording.resumeFeed?.();
       if (recording.state === "paused") recording.state = "recording";
       closeGap(recording, "paused", Date.now());
       sendState(recording);

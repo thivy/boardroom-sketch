@@ -1,4 +1,4 @@
-import type { CaptionEvent, CaptionSource, Meeting } from "@app/contracts";
+import type { CaptionEvent, MeetingSource, Meeting } from "@app/contracts";
 
 const PREFIX = "thought:";
 
@@ -10,41 +10,42 @@ type Thought = { meeting: Meeting; push?: (event: CaptionEvent) => void; lines: 
 export function createThoughtSource() {
   const thoughts = new Map<string, Thought>();
 
-  const source: CaptionSource = {
-    async listMeetings() {
-      return [...thoughts.values()].map((thought) => thought.meeting);
-    },
-
-    async watch(meetingId, signal) {
+  const source: MeetingSource = {
+    resolve(meetingId) {
       const thought = thoughts.get(meetingId);
       if (!thought) throw new Error("That page is closed.");
-      const queue: CaptionEvent[] = [{ type: "status", captionsVisible: true }];
-      let wake: (() => void) | undefined;
-      thought.push = (event) => {
-        queue.push(event);
-        wake?.();
-      };
-      signal.addEventListener(
-        "abort",
-        () => {
-          thought.push = undefined;
-          thoughts.delete(meetingId);
-          wake?.();
+      return {
+        meeting: thought.meeting,
+        async watch(signal) {
+          const queue: CaptionEvent[] = [];
+          let wake: (() => void) | undefined;
+          thought.push = (event) => {
+            queue.push(event);
+            wake?.();
+          };
+          signal.addEventListener(
+            "abort",
+            () => {
+              thought.push = undefined;
+              thoughts.delete(meetingId);
+              wake?.();
+            },
+            { once: true },
+          );
+          return (async function* () {
+            try {
+              while (true) {
+                const next = queue.shift();
+                if (next) yield next;
+                else if (signal.aborted) return;
+                else await new Promise<void>((resolve) => (wake = resolve));
+              }
+            } finally {
+              thoughts.delete(meetingId);
+            }
+          })();
         },
-        { once: true },
-      );
-      return (async function* () {
-        try {
-          while (true) {
-            const next = queue.shift();
-            if (next) yield next;
-            else if (signal.aborted) return;
-            else await new Promise<void>((resolve) => (wake = resolve));
-          }
-        } finally {
-          thoughts.delete(meetingId);
-        }
-      })();
+      };
     },
   };
 

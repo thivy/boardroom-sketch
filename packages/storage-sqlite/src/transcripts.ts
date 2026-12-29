@@ -148,7 +148,7 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
   const captionsOf = db.prepare(`
     SELECT c.session_id, c.source_id, c.text, c.started_at, c.updated_at, c.speaker_id, p.name AS speaker
     FROM captions c JOIN speakers p ON p.id = c.speaker_id
-    WHERE c.session_id = ? ORDER BY c.id`);
+    WHERE c.session_id = ? ORDER BY c.started_at, c.id`);
 
   const liveOccurrences = db.prepare(`
     SELECT ${OCCURRENCE_COLUMNS} FROM occurrences o JOIN meetings m ON m.id = o.meeting_id
@@ -172,7 +172,7 @@ export function transcriptsSqlite(db: Database): TranscriptStore {
     FROM captions c
     JOIN sessions s ON s.id = c.session_id
     JOIN speakers p ON p.id = c.speaker_id
-    WHERE s.occurrence_id = ? ORDER BY s.started_at, s.id, c.id`);
+    WHERE s.occurrence_id = ? ORDER BY s.started_at, s.id, c.started_at, c.id`);
   const gapsOfOccurrence = db.prepare(`
     SELECT g.* FROM session_gaps g JOIN sessions s ON s.id = g.session_id
     WHERE s.occurrence_id = ? ORDER BY g.started_at, g.id`);

@@ -69,9 +69,11 @@ export function EndNotice({
         <RestingLine lifted />
         <p className="font-serif text-4xl leading-none tracking-tight">Nothing was captured</p>
         <p className="max-w-md text-sm text-muted-foreground">
-          {recorded < 60_000
-            ? "It was only recorded for a moment, and nobody spoke."
-            : `It listened for ${duration(recorded)} without a single caption. Either nobody spoke, or live captions were never turned on in Teams.`}
+          {occurrence.meetingId.startsWith("workiq:")
+            ? "Teams did not deliver any transcript lines before capture ended. Check that transcription was running or import the Teams transcript."
+            : recorded < 60_000
+              ? "It was only recorded for a moment, and nobody spoke."
+              : `It listened for ${duration(recorded)} without a single caption. Either nobody spoke, or live captions were never turned on in Teams.`}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button
@@ -104,6 +106,7 @@ export function EndNotice({
     >
       <span className="mr-auto">
         {text}
+        {occurrence.meetingId.startsWith("workiq:") && " Delayed words may be missing."}
         {resume.isError && needsTeams(resume.error) && (
           <span className="block text-[13px] text-muted-foreground">
             Teams is not showing that meeting any more.{" "}

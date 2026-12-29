@@ -1,5 +1,5 @@
 import { createCaptionHandlers } from "@app/features/captions/server";
-import { teamsCdp } from "@app/teams-cdp";
+import { teamsWorkIq } from "@app/teams-workiq";
 import { recordingObservers } from "@app/web/graph-handlers";
 import { housekeeping, settingsStore, transcriptStore } from "@app/web/storage";
 
@@ -8,10 +8,8 @@ import { housekeeping, settingsStore, transcriptStore } from "@app/web/storage";
 const reloaded = globalThis as { boardroomStopRecordings?: () => Promise<void> };
 void reloaded.boardroomStopRecordings?.();
 
-// The one place the captions feature meets its adapters: where captions come from, and where
-// transcripts are kept. Swap `teamsCdp()` to read captions from somewhere else.
 export const captionHandlers = createCaptionHandlers({
-  source: teamsCdp(),
+  source: teamsWorkIq(),
   store: transcriptStore,
   house: housekeeping,
   settings: settingsStore,
