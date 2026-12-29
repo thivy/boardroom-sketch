@@ -33,6 +33,12 @@ export type PocBrief = {
   unchanged?: string;
 };
 
+export type PocProgress = {
+  doing: string;
+  written: number;
+  brief?: PocBrief | null;
+};
+
 type PinSource = {
   ref: string;
   noteId: string;

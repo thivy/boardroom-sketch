@@ -375,6 +375,8 @@ export type LiveGraphStatus = {
     | "finishing";
   /** When it began to follow; later than the recording's start when it was turned on part way. */
   since: number | null;
+  /** A live turn is still receiving captions and has not been dispatched yet. */
+  collecting: boolean;
   /** Turns waiting to be understood, and when the oldest of them was said. */
   waiting: number;
   waitingSince: number | null;

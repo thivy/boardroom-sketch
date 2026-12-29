@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { fakeCopilot, restoreCopilot, type FakeRequest } from "@app/agents/testing";
 import { createCaptionHandlers } from "@app/features/captions/server";
 import type { ActiveRecording, BoardSnapshot, Turn } from "@app/contracts";
@@ -34,7 +34,11 @@ async function until(check: () => boolean) {
   throw new Error("Board did not settle");
 }
 
-async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: number) {
+async function fixture(
+  reply: (req: FakeRequest) => unknown,
+  concurrency?: number,
+  kind: ActiveRecording["kind"] = "thought",
+) {
   const db = openDatabase({ path: ":memory:" });
   const transcripts = transcriptsSqlite(db);
   const graph = graphSqlite(db);
@@ -43,7 +47,7 @@ async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: numbe
   const session = await transcripts.startSession(
     { id: "synthetic", title: "Network planning" },
     Date.now(),
-    "thought",
+    kind,
   );
   const { occurrenceId } = session;
   const { id: graphId } = await graph.ensureGraph(occurrenceId);
@@ -118,6 +122,56 @@ async function fixture(reply: (req: FakeRequest) => unknown, concurrency?: numbe
   };
 }
 
+test("a solo Teams turn reaches Extract at the first new line after 15 seconds, before stop", async () => {
+  const f = await fixture(
+    ({ instructions }) => {
+      if (instructions.startsWith("You triage")) return triage;
+      if (instructions.startsWith("A meeting has ended")) return { changes: [], summary: "" };
+      return theme;
+    },
+    undefined,
+    "meeting",
+  );
+  const { scope, session, shared, board, entries } = f;
+  const recording: ActiveRecording = {
+    meetingId: session.meetingId,
+    title: "Network planning",
+    kind: "meeting",
+    session,
+    state: "recording",
+    unsaved: 0,
+  };
+  const pipeline = createGraphPipeline({ ...shared, board });
+  const status = () => pipeline.status(scope.occurrenceId);
+  const clock = spyOn(Date, "now");
+  const say = async (offset: number, id: string, text: string) => {
+    const at = session.startedAt + offset;
+    clock.mockReturnValue(at);
+    const caption = { id, speaker: "Dana", speakerId: "d", text, at };
+    await shared.transcripts.saveCaption(session.id, caption);
+    pipeline.observer.caption(recording, caption);
+  };
+  try {
+    pipeline.observer.started?.(recording);
+    await say(0, "1", quote);
+    await say(14_999, "2", "We will test");
+    await say(15_000, "2", "We will test this on Friday");
+    expect(status()).toMatchObject({ collecting: true, waiting: 0 });
+    expect(entries()).toHaveLength(0);
+    await say(15_000, "3", "The next part");
+    await until(() => status()?.read.length === 2);
+    expect(entries().map((job) => job.role)).toEqual(["triage", "extract"]);
+    expect(entries()[1].accepted).toBe(1);
+    expect(entries()[1].evidence).toEqual([`Dana: ${quote}`, "Dana: We will test this on Friday"]);
+    expect(status()).toMatchObject({ collecting: true, state: "following" });
+  } finally {
+    clock.mockRestore();
+    pipeline.observer.ended(recording);
+    await until(() => !status());
+    f.close();
+  }
+});
+
 test("live thought -> concurrent subscribers -> board -> isolated retry -> checked graph", async () => {
   const release = Promise.withResolvers<void>();
   let fail = true;
@@ -174,6 +228,7 @@ test("live thought -> concurrent subscribers -> board -> isolated retry -> check
   });
   pipeline.observer.ended(recording);
   await until(() => entries().filter((j) => j.state === "running").length === 2);
+  expect(pipeline.status(scope.occurrenceId)?.collecting).toBe(false);
   const snapshot: BoardSnapshot = await (await f.api()).json();
   const activity = await (await f.api(undefined, true)).json();
   expect(activity).toMatchObject({ active: { decision: 1, risk: 1 }, pending: true });

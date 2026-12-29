@@ -161,11 +161,11 @@ const Line = memo(function Line({
       className={cn(
         "rounded-md transition-colors duration-700",
         saying
-          ? "text-base leading-snug font-medium text-foreground"
+          ? "font-medium text-foreground"
           : meaning
             ? MEANING_CLASS[meaning]
-            : "text-muted-foreground",
-        apart && "block pb-2 leading-snug",
+            : "text-foreground/88 group-data-jump/turn:text-foreground group-data-jump/turn:duration-0",
+        apart && "block pb-2",
         lit && "bg-[color-mix(in_srgb,var(--ink)_14%,transparent)] text-foreground",
       )}
       title={meaning ? `This ${MEANING_LABEL[meaning]}` : undefined}
@@ -193,38 +193,41 @@ const TurnBlock = memo(function TurnBlock({
   preview?: boolean;
 }) {
   const unsaved = useLiveStore((state) => state.unsaved);
+  const Container = preview ? "div" : "li";
   return (
-    <div className="grid grid-cols-[7px_1fr] gap-x-2.5">
-      <span
-        aria-hidden="true"
-        className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
-        style={vars({ "--speaker": pencilVar(colour) })}
-      />
-      <div className="min-w-0 pb-0.5">
-        <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px]">
-          <span className="truncate font-semibold">{solo ? "" : turn.name}</span>
-          <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-            {clockTime(turn.at)}
-          </time>
-        </p>
-        <div className="text-[13.5px] leading-[1.6] text-pretty break-words">
-          {preview ? (
-            <span className="text-muted-foreground">
-              {turn.lines.map((line) => line.text).join(" ")}
-            </span>
-          ) : (
-            turn.lines.map((caption) => (
-              <Line
-                key={keyOf(caption)}
-                caption={caption}
-                saved={!unsaved.has(keyOf(caption))}
-                apart={solo}
-              />
-            ))
-          )}
-        </div>
+    <Container
+      data-turn={preview ? undefined : turn.key}
+      style={vars({ "--speaker": pencilVar(colour) })}
+      className={cn(
+        "min-w-0",
+        !preview &&
+          "group/turn -m-2 rounded-lg p-2 transition-colors duration-300 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto] data-jump:bg-(--speaker)/11 data-jump:duration-0",
+      )}
+    >
+      <p className="mb-1 flex items-center gap-1.5 text-[12.5px]">
+        <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-(--speaker)" />
+        {!solo && <span className="truncate font-semibold">{turn.name}</span>}
+        <time className="ms-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">
+          {clockTime(turn.at)}
+        </time>
+      </p>
+      <div className="text-sm leading-normal text-pretty break-words">
+        {preview ? (
+          <span className="text-foreground/88">
+            {turn.lines.map((line) => line.text).join(" ")}
+          </span>
+        ) : (
+          turn.lines.map((caption) => (
+            <Line
+              key={keyOf(caption)}
+              caption={caption}
+              saved={!unsaved.has(keyOf(caption))}
+              apart={solo}
+            />
+          ))
+        )}
       </div>
-    </div>
+    </Container>
   );
 });
 
@@ -329,7 +332,7 @@ export function TranscriptPane({
         aria-label="Transcript"
         aria-live={live && mode === "off" ? "polite" : "off"}
         className="flex-1"
-        contentClassName="px-5 pt-3 pb-8"
+        contentClassName="ps-4 pe-2 pt-3 pb-8"
         onScroll={(event) => {
           if (!live || mode !== "off") return;
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
@@ -342,17 +345,12 @@ export function TranscriptPane({
             {entries.map((entry) => {
               if (entry.kind === "turn") {
                 return (
-                  <li
+                  <TurnBlock
                     key={entry.key}
-                    data-turn={entry.key}
-                    className="rounded-md transition-colors duration-300 [contain-intrinsic-block-size:auto_80px] [content-visibility:auto] data-jump:bg-highlight/20 data-jump:duration-0"
-                  >
-                    <TurnBlock
-                      turn={entry.turn}
-                      colour={colours.get(entry.turn.speaker) ?? 0}
-                      solo={solo}
-                    />
-                  </li>
+                    turn={entry.turn}
+                    colour={colours.get(entry.turn.speaker) ?? 0}
+                    solo={solo}
+                  />
                 );
               }
               if (entry.kind === "joined") {

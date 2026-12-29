@@ -3,6 +3,117 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { enterBrowser } from "@app/features/shared/client/test-browser";
 
+test("open a queued prototype, follow its brief and only show a tested preview", async () => {
+  const leave = enterBrowser();
+  const controller = globalThis.AbortController;
+  globalThis.AbortController = window.AbortController;
+  const { createRoot } = await import("react-dom/client");
+  const { createAgent } = await import("@ui-sdk/react/agent");
+  const { PocGallery } = await import("@app/features/pocs/client/poc-gallery");
+  const { PocViewer } = await import("@app/features/pocs/client/poc-viewer");
+  const { closePoc } = await import("@app/features/pocs/client/viewer-store");
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const brief = {
+    title: "Shopping basket",
+    audience: "Shoppers",
+    does: ["Add an item"],
+    mainScreen: "Show a running total",
+    look: "Simple",
+    assumptions: [],
+  };
+  const version = { id: 9, version: 1, state: "ready", pins: [], brief };
+  const item = { id: 42, title: "Cart", occurrenceId: 1, ideas: [], createdAt: 1 };
+  const update = (state: string, versions: (typeof version)[], progress: object | null = null) =>
+    client.setQueryData(["pocs", "all"], {
+      pocs: [
+        { ...item, state, versions, progress },
+        { ...item, id: 43, title: "Other", state: "ready", versions: [{ ...version, id: 10 }] },
+      ],
+    });
+  update("queued", []);
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <PocGallery openMeeting={(id) => <a href={`/meetings/${id}`} />} />
+          <PocViewer recording={[]} />
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => {
+      const result = await createAgent().act({ steps: [{ ref: "Open Cart", action: "press" }] });
+      expect(result.ok, result.error?.message).toBe(true);
+    });
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const button = (name: string) =>
+      dialog.querySelector<HTMLButtonElement>(`header button[aria-label="${name}"]`)!;
+    expect(dialog.textContent).toContain("The brief will appear");
+    expect(button("Brief").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Close").disabled).toBe(false);
+    for (const name of [
+      "Present",
+      "Change it",
+      "Versions",
+      "Behind this",
+      "Who asked for this?",
+      "Compare",
+      "Download it as one file",
+      "Restart",
+    ]) {
+      expect(button(name).disabled, name).toBe(true);
+    }
+    await act(async () => {
+      update("failed", []);
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("aside")).toBeNull();
+    expect(dialog.textContent).toContain("Try again");
+    await act(async () => {
+      update("building", [], { doing: "Building", written: 12, brief });
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("aside")?.textContent).toContain(brief.mainScreen);
+    expect(dialog.querySelector("iframe")).toBeNull();
+    await act(async () => {
+      update("testing", [{ ...version, state: "testing" }]);
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("aside")?.textContent).toContain(brief.title);
+    expect(dialog.querySelector("iframe")).toBeNull();
+    await act(async () => {
+      update("ready", [version]);
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("iframe")?.getAttribute("src")).toBe("/api/pocs/view?version=9");
+    expect(button("Present").disabled).toBe(false);
+    expect(button("Change it").disabled).toBe(false);
+    await act(async () => {
+      update("building", [version], {
+        doing: "Updating",
+        written: 1,
+        brief: { ...brief, title: "New basket" },
+      });
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("aside")?.textContent).toContain("New basket");
+    expect(button("Change it").disabled).toBe(true);
+    expect(dialog.querySelector("iframe")?.getAttribute("src")).toBe("/api/pocs/view?version=9");
+    await act(async () => {
+      update("ready", [{ ...version, id: 11, version: 2 }, version]);
+      await Bun.sleep(20);
+    });
+    expect(dialog.querySelector("iframe")?.getAttribute("src")).toBe("/api/pocs/view?version=11");
+    expect(button("Change it").disabled).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+    closePoc();
+    client.clear();
+    globalThis.AbortController = controller;
+    leave();
+  }
+});
+
 test("the desktop viewer keeps its named actions below a separate draggable title bar", async () => {
   const leave = enterBrowser();
   const controller = globalThis.AbortController;

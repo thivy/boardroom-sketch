@@ -32,6 +32,7 @@ test("a captured idea accumulates context while only reviewed snapshots reach ge
   const { id: graphId } = await graph.ensureGraph(occurrenceId);
   await settings.update({ autoPocs: true, liveGraphConsentAt: 1 });
   const gate = Promise.withResolvers<void>();
+  const generation = Promise.withResolvers<void>();
   const briefs: string[] = [];
   const pages: string[] = [];
   let relation = "new";
@@ -62,6 +63,7 @@ test("a captured idea accumulates context while only reviewed snapshots reach ge
       };
     }
     pages.push(prompt);
+    await generation.promise;
     return `<!doctype html><html><head><title>Compare</title></head><body><button data-ref="r1">Compare</button>${" ".repeat(1550)}</body></html>`;
   });
   const who = { host: "example.invalid", login: "demo" };
@@ -132,11 +134,20 @@ test("a captured idea accumulates context while only reviewed snapshots reach ge
   expect(build.status).toBe(202);
   const { id } = await build.json();
   await until(async () => briefs.length === 1);
+  const current = async () => (await (await api.list(new Request(url))).json()).pocs[0];
+  expect((await current()).progress.brief).toBeUndefined();
   await capture("Highlight differences", "same");
   expect((await cards())[0].changes).toEqual(["Added: Highlight differences"]);
   expect(briefs[0]).toContain("Keep it accessible");
   expect(briefs[0]).not.toContain("Highlight differences");
   gate.resolve();
+  await until(async () => pages.length === 1);
+  expect(await current()).toMatchObject({
+    state: "building",
+    versions: [],
+    progress: { brief: { title: "Product comparison", does: ["Compare items"] } },
+  });
+  generation.resolve();
   const ready = async () => {
     await until(async () => (await pocs.get(id))?.state === "testing");
     const version = (await pocs.get(id))!.versions[0];
@@ -144,6 +155,11 @@ test("a captured idea accumulates context while only reviewed snapshots reach ge
     return version;
   };
   const v1 = await ready();
+  expect(await current()).toMatchObject({
+    state: "ready",
+    progress: null,
+    versions: [{ brief: v1.brief }],
+  });
   expect(v1.snapshot?.title).toBe("Side by side");
   expect(pages[0]).not.toContain("Highlight differences");
   const [updated] = await cards();

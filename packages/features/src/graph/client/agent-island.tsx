@@ -26,10 +26,12 @@ export function AgentIsland({
   occurrenceId,
   graphId,
   live,
+  collecting,
 }: {
   occurrenceId: number;
   graphId?: number;
   live: boolean;
+  collecting: boolean;
 }) {
   const client = useQueryClient();
   const queryKey = ["agent-board", occurrenceId, graphId];
@@ -64,7 +66,12 @@ export function AgentIsland({
   if (!data) return null;
   const active = (Object.keys(names) as BoardRole[]).filter((role) => data.active[role]);
   const total = Object.values(data.active).reduce((sum, count) => sum + count, 0);
-  if (!total) return <span className="text-xs text-muted-foreground">Agent activity · 0</span>;
+  if (!total)
+    return (
+      <span role="status" className="text-xs text-muted-foreground">
+        {collecting ? "Collecting speech" : "Agent activity · 0"}
+      </span>
+    );
   return (
     <Popover key={`${occurrenceId}:${data.graphId}`}>
       <PopoverTrigger

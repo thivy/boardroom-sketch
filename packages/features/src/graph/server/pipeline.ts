@@ -434,6 +434,7 @@ export function createGraphPipeline({
                   ? "behind"
                   : "following",
           since,
+          collecting: enabled() && builder.openSince() !== undefined,
           waiting: pending.length,
           waitingSince: oldest,
           read: [...read],

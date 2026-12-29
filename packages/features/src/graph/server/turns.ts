@@ -5,7 +5,7 @@ import type { Turn } from "@app/contracts";
 /** Silence after which a turn is over when nobody else has spoken. */
 const IDLE_MS = 4_000;
 /** A long monologue is cut into turns of about this length at a line break. */
-const MAX_TURN_MS = 45_000;
+const MAX_TURN_MS = 15_000;
 /** A saved transcript is cut into turns of about this much text, so a monologue is not one huge turn. */
 const MAX_TURN_CHARS = 1_200;
 

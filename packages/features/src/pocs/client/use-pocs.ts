@@ -1,9 +1,9 @@
-import type { Poc, PocBrief, PocReference, PocIdea, PocVersion } from "@app/contracts";
+import type { Poc, PocBrief, PocProgress, PocReference, PocIdea, PocVersion } from "@app/contracts";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, jsonRequest, request } from "@app/features/shared/client/api-request";
 import { askForAccount } from "@app/features/shared/client/account-need";
 
-export type PocView = Poc & { progress: { doing: string; written: number } | null };
+export type PocView = Poc & { progress: PocProgress | null };
 
 export type PocList = {
   pocs: PocView[];
@@ -23,6 +23,8 @@ export function hasNote(poc: Poc) {
 
 const SETTLED: ReadonlySet<Poc["state"]> = new Set(["ready", "failed", "cancelled"]);
 export const isWorking = (poc: Pick<Poc, "state">) => !SETTLED.has(poc.state);
+export const canOpenPoc = (poc: Poc) =>
+  isWorking(poc) || poc.versions.some((version) => version.state === "ready");
 
 /** Versions people can open; the newest first. */
 export const readyVersions = (poc: Poc): PocVersion[] =>

@@ -37,6 +37,10 @@ discussion → assess → Ideas → Build prototype → frozen input → brief �
   A stale approval is rejected. Later details are compared with the queued or working version and
   appear under **Review changes**. Only **Build v2** (or the next available version) revises the
   working page. A failed revision leaves the previous version available and the changes pending.
+- **View build.** Open the card while it is queued or building. The right panel shows the brief as
+  soon as it is available, without waiting for code generation or making another model call.
+  Until a version passes its checks, the viewer shows progress rather than untested HTML.
+  During a revision, the previous working preview remains available beside the new brief.
 - **Built one at a time,** with its own limit of 60 model calls a meeting, so it never slows down a recording or
   uses up the graph's share.
 - **One approved account per job.** The queue keeps the account identity, not its token. Before each brief,

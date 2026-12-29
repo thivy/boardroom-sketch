@@ -4,8 +4,14 @@ import { LoaderCircleIcon, PrototypeIcon } from "@app/ui/components/icons";
 import { Panel } from "@app/ui/components/panel";
 import { DOING, pocOfIdea } from "@app/features/pocs/client/poc-mark";
 import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
-import { isWorking, useBuildPoc, usePocActions, usePocs } from "@app/features/pocs/client/use-pocs";
-import { openPoc } from "@app/features/pocs/client/viewer-store";
+import {
+  canOpenPoc,
+  isWorking,
+  useBuildPoc,
+  usePocActions,
+  usePocs,
+} from "@app/features/pocs/client/use-pocs";
+import { openCurrentPoc } from "@app/features/pocs/client/viewer-store";
 import { ReviewChanges } from "@app/features/pocs/client/idea-cards";
 
 /** What can be done about a prototype from the idea itself: build it, watch it, open it. */
@@ -54,7 +60,7 @@ export function PocOffer({
     );
   }
 
-  const canOpen = poc.versions.some((version) => version.state === "ready");
+  const canOpen = canOpenPoc(poc);
   return (
     <Panel className="flex w-full items-center gap-3 p-4">
       <ScreenOutline
@@ -70,7 +76,7 @@ export function PocOffer({
         </p>
       </div>
       {canOpen && (
-        <Button size="sm" onClick={() => openPoc(poc.id)}>
+        <Button size="sm" onClick={() => openCurrentPoc(poc)}>
           Open
         </Button>
       )}

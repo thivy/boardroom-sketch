@@ -46,6 +46,7 @@ export type GraphReads = {
 
 const IDLE: Omit<LiveGraphStatus, "state"> = {
   since: null,
+  collecting: false,
   waiting: 0,
   waitingSince: null,
   read: [],

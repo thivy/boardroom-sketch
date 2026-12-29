@@ -128,15 +128,15 @@ export function SampleMeeting({
       </AppHeader>
       <div className="flex min-h-0 flex-1">
         <ScrollArea
-          className="m-2 w-[clamp(16rem,21vw,22rem)] shrink-0 rounded-panel bg-shelf max-md:hidden"
+          className="w-[clamp(16rem,21vw,22rem)] shrink-0 max-md:hidden"
           aria-label="Sample transcript"
         >
-          <ol className="p-5">
+          <ol className="py-5 ps-4 pe-2">
             {shown.map((line, index) => (
               <li
                 key={line.key}
                 className={cn(
-                  "grid animate-rise grid-cols-[7px_1fr] gap-x-2.5 pb-4 transition-opacity duration-500",
+                  "animate-rise pb-4 transition-opacity duration-500",
                   lit.size > 0 && !lit.has(line.key) && "opacity-35",
                 )}
                 // The newest line is kept in sight as they arrive.
@@ -146,25 +146,24 @@ export function SampleMeeting({
                     : undefined
                 }
               >
-                <span
-                  className="mt-1.5 size-[7px] rounded-full bg-(--speaker)"
-                  style={vars({ "--speaker": pencilVar(line.colour) })}
-                />
-                <span>
-                  <span className="flex justify-between text-[12.5px]">
-                    <b className="font-semibold">{line.speaker.name}</b>
-                    <span className="text-muted-foreground tabular-nums">
-                      {elapsed(line.at - STARTS[0])}
-                    </span>
-                  </span>
+                <span className="mb-1 flex items-center gap-1.5 text-[12.5px]">
                   <span
-                    className={cn(
-                      playing && index === shown.length - 1 ? "text-base font-medium" : "text-sm",
-                      "block leading-snug",
-                    )}
-                  >
-                    {line.text}
+                    aria-hidden="true"
+                    className="size-[7px] shrink-0 rounded-full bg-(--speaker)"
+                    style={vars({ "--speaker": pencilVar(line.colour) })}
+                  />
+                  <b className="truncate font-semibold">{line.speaker.name}</b>
+                  <span className="ms-auto shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                    {elapsed(line.at - STARTS[0])}
                   </span>
+                </span>
+                <span
+                  className={cn(
+                    "block text-sm leading-normal",
+                    playing && index === shown.length - 1 ? "font-medium" : "text-foreground/88",
+                  )}
+                >
+                  {line.text}
                 </span>
               </li>
             ))}

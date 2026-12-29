@@ -23,6 +23,7 @@ import { notePath } from "@app/features/pocs/note-idea";
 import { DOING } from "@app/features/pocs/client/poc-mark";
 import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
 import {
+  canOpenPoc,
   isWorking,
   readyVersions,
   useAllPocs,
@@ -30,7 +31,7 @@ import {
   usePocs,
   type PocView,
 } from "@app/features/pocs/client/use-pocs";
-import { openPoc, togglePanel, useViewer } from "@app/features/pocs/client/viewer-store";
+import { openCurrentPoc, openPoc, useViewer } from "@app/features/pocs/client/viewer-store";
 
 /** A prototype as it is right now, running but small. Opening it is one click. */
 function PocCard({
@@ -44,6 +45,7 @@ function PocCard({
   const { act, remove } = usePocActions();
   const [version] = readyVersions(poc);
   const working = isWorking(poc);
+  const canOpen = canOpenPoc(poc);
   // Locked frames share a process, so a small copy that hangs would also hang the one being looked at.
   const viewing = useViewer((state) => state.pocId !== undefined || state.resting);
   const hung = useViewer((state) => version !== undefined && state.hung.has(version.id));
@@ -58,12 +60,13 @@ function PocCard({
       <Button
         variant="bare"
         size="auto"
-        disabled={!version}
-        aria-label={version ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
-        onClick={() => openPoc(poc.id)}
+        disabled={!canOpen}
+        aria-label={canOpen ? `Open ${poc.title}` : `${poc.title}: ${DOING[poc.state]}`}
+        onClick={() => openCurrentPoc(poc)}
         className={cn(
           "relative block aspect-[16/10] w-full overflow-hidden rounded-panel text-left shadow-panel transition-transform duration-200",
-          version ? "bg-white motion-safe:hover:-translate-y-0.5" : "bg-well",
+          version ? "bg-white" : "bg-well",
+          canOpen && "motion-safe:hover:-translate-y-0.5",
         )}
       >
         {version && !hung && viewing ? null : version && !hung ? (
@@ -79,6 +82,7 @@ function PocCard({
         ) : (
           <span className="grid h-full place-content-center justify-items-center gap-3">
             <ScreenOutline state={poc.state} className="size-16" />
+            {working && !version && <span className="text-sm font-medium">View build</span>}
           </span>
         )}
         {working && version && (
@@ -323,10 +327,7 @@ function Origin({
             variant="link"
             size="xs"
             className="-ml-2.5"
-            onClick={() => {
-              openPoc(poc.id, version.id);
-              togglePanel("behind");
-            }}
+            onClick={() => openPoc(poc.id, version.id, "behind")}
           >
             Why this change? · Visual note
           </Button>

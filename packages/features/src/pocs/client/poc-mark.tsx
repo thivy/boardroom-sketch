@@ -1,8 +1,14 @@
 import type { FlowItem } from "@app/features/shared/flow/flow-model";
 import { cn } from "@app/ui/lib/utils";
 import { ScreenOutline } from "@app/features/pocs/client/screen-outline";
-import { isWorking, useBuildPoc, usePocs, type PocView } from "@app/features/pocs/client/use-pocs";
-import { openPoc } from "@app/features/pocs/client/viewer-store";
+import {
+  canOpenPoc,
+  isWorking,
+  useBuildPoc,
+  usePocs,
+  type PocView,
+} from "@app/features/pocs/client/use-pocs";
+import { openCurrentPoc } from "@app/features/pocs/client/viewer-store";
 
 export const DOING: Record<PocView["state"], string> = {
   queued: "Waiting to build",
@@ -38,7 +44,7 @@ export function PocMark({
   const suggestion = pocs.data?.ideas.find((idea) => idea.roots.includes(item.rootId));
 
   if (poc && poc.state !== "cancelled") {
-    const canOpen = poc.versions.some((version) => version.state === "ready");
+    const canOpen = canOpenPoc(poc);
     const label = canOpen
       ? `Open the prototype: ${poc.title}`
       : `${DOING[poc.state]}: ${poc.title}`;
@@ -50,7 +56,7 @@ export function PocMark({
         disabled={!canOpen}
         onClick={(event) => {
           event.stopPropagation();
-          openPoc(poc.id);
+          openCurrentPoc(poc);
         }}
         className={cn(
           "ml-1 shrink-0 rounded-lg p-1",

@@ -20,14 +20,16 @@ test("activity lists only active roles with counts and closes when work ends", a
   });
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
-  try {
-    await act(() =>
+  const show = (collecting: boolean) =>
+    act(() =>
       root.render(
         <QueryClientProvider client={client}>
-          <AgentIsland occurrenceId={2} graphId={1} live={false} />
+          <AgentIsland occurrenceId={2} graphId={1} live collecting={collecting} />
         </QueryClientProvider>,
       ),
     );
+  try {
+    await show(true);
     const agent = createAgent();
     await act(async () => {
       const result = await agent.act({
@@ -52,8 +54,10 @@ test("activity lists only active roles with counts and closes when work ends", a
       client.setQueryData(key, { graphId: 1, active: {}, pending: true, accepted: 9 });
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(box.textContent).toContain("Agent activity · 0");
+    expect(box.textContent).toContain("Collecting speech");
     expect(document.querySelector("li")).toBeNull();
+    await show(false);
+    expect(box.textContent).toContain("Agent activity · 0");
   } finally {
     await act(() => root.unmount());
     client.clear();

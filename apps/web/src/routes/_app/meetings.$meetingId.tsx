@@ -129,6 +129,11 @@ function Meeting({ id }: { id: number }) {
           occurrenceId={id}
           graphId={graph.data?.version?.id}
           live={recorded || graph.data?.build.state === "running"}
+          collecting={
+            recording?.state === "recording" &&
+            graph.data?.live.state === "following" &&
+            graph.data.live.collecting
+          }
         />
       }
       transcript={
@@ -141,7 +146,7 @@ function Meeting({ id }: { id: number }) {
           solo={speakers.length <= 1}
           understoodFrom={since}
           empty={
-            <p className="p-5 text-sm text-muted-foreground">
+            <p className="ps-4 pe-2 pt-3 text-sm text-muted-foreground">
               {recorded
                 ? thought
                   ? "Spoken and typed thoughts appear here."

@@ -478,7 +478,7 @@
       <li id="save" data-agent="App">
         <small>01</small>
         <div><h3>Save captions and group turns</h3>
-          <p>The app saves captions locally as they arrive. Teams can revise a line while someone is speaking. The app groups lines into turns so it doesn’t analyse the same sentence over and over.</p>
+          <p>The app saves captions locally as they arrive. <strong>Collecting speech</strong> means a turn is open and no agents are running. A speaker change, four seconds without caption updates, or a new line after 15 seconds or 1,200 characters finishes the turn. Teams can still revise the current line before it is sent.</p>
           <p><strong>With live analysis off, recording still works.</strong> The remaining AI steps require consent and a selected GitHub Copilot account.</p>
         </div>
         <div class="example">
@@ -651,7 +651,7 @@
       "The speaker, words, recording ID and time from Teams.",
       "Insert a new caption or update the same line if Teams revises it.",
       "The transcript is saved locally before analysis starts.");
-    const turn = state("Finish turn", "A speaker change or four seconds of silence ends a turn. Long monologues also split at a line break after 45 seconds or 1,200 characters.",
+    const turn = state("Finish turn", "A speaker change or four seconds without caption updates ends a turn. Long monologues also split at a new caption line after 15 seconds or 1,200 characters.",
       "Saved caption lines from the same speaker.",
       "Dispatch this turn independently. The next turn need not wait for this one.",
       "Both the original caption lines and board assignments are stored in SQLite.");

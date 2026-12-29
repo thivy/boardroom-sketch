@@ -4,6 +4,7 @@ import {
   type GraphStore,
   type Poc,
   type PocBrief,
+  type PocProgress,
   type PocReference,
   type PocStore,
   type PocIdea,
@@ -23,12 +24,7 @@ import {
 } from "@app/features/shared/server/http";
 import { exportFileName } from "@app/features/pocs/server/export-file-name";
 import { VIEW_HEADERS } from "@app/features/pocs/server/policy";
-import {
-  WorkshopError,
-  type Progress,
-  type TestResult,
-  type Workshop,
-} from "@app/features/pocs/server/workshop";
+import { WorkshopError, type TestResult, type Workshop } from "@app/features/pocs/server/workshop";
 
 const MAX_REQUEST = 1_000;
 
@@ -42,7 +38,7 @@ export type PocHandlerDeps = {
   openAgents: OpenAgents<"listen">;
 };
 
-export type PocView = Poc & { progress: Progress | null };
+export type PocView = Poc & { progress: PocProgress | null };
 
 export type PocList = {
   pocs: PocView[];

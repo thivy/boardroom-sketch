@@ -147,6 +147,7 @@ export type {
   PocIdea,
   Poc,
   PocBrief,
+  PocProgress,
   PocReference,
   PocState,
   PocStore,

@@ -37,8 +37,10 @@ The account is checked in the same step, so a missing one is said then and not h
 ## Turns
 
 Teams gives no end-of-turn marker and rewrites a line while it is spoken, so a turn ends when someone
-else starts, after 4 seconds of silence, or (for a long monologue) at the next line break after 45
-seconds or 1,200 characters. Only finished turns go on, and a line that has been handed on is never handed on again.
+else starts, after 4 seconds without caption updates, or (for a long monologue) at the next new caption
+line after 15 seconds or 1,200 characters. A revision to the current line never forces a split.
+The live status reports `collecting` while a turn is open. Only finished turns go on, and a line
+that has been handed on is never handed on again. Saved transcript grouping is unchanged.
 
 ## Shared meeting context
 

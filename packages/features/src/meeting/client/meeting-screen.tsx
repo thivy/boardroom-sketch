@@ -374,9 +374,9 @@ export function MeetingScreen(props: MeetingScreenProps) {
             <aside
               ref={transcriptEntrance}
               aria-label="What was said"
-              className="my-2 ms-2 flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col rounded-panel bg-shelf"
+              className="flex w-[clamp(16rem,21vw,22rem)] shrink-0 flex-col"
             >
-              <div className="flex h-13 shrink-0 items-center justify-between gap-2 px-5">
+              <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
                 <h2 className="text-sm font-semibold">Transcript</h2>
                 <span className="text-xs text-muted-foreground">
                   {plural(captions.length, "line")}
@@ -414,7 +414,7 @@ export function MeetingScreen(props: MeetingScreenProps) {
                     />
                   </IconTooltip>
                   <SheetContent side="left" className="data-[side=left]:w-[min(90vw,24rem)]">
-                    <SheetHeader className="px-5 py-4">
+                    <SheetHeader className="px-4 py-4">
                       <SheetTitle>Transcript</SheetTitle>
                     </SheetHeader>
                     <div className="min-h-0 flex-1">{transcript}</div>

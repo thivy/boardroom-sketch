@@ -16,6 +16,7 @@ import {
   type IdeaObserver,
   type OccurrenceTranscript,
   type Poc,
+  type PocProgress,
   type PocReference,
   type PocStore,
   type PocVersion,
@@ -82,7 +83,6 @@ type Job = {
   stop: AbortController;
 };
 
-export type Progress = { doing: string; written: number };
 export type TestResult = { problems: string[]; dead: string[]; empty: boolean };
 
 export class WorkshopError extends Error {
@@ -113,7 +113,7 @@ export function createWorkshop(deps: WorkshopDeps) {
   }
   const queue: Job[] = [];
   let running: Job | undefined;
-  const progress = new Map<number, Progress>();
+  const progress = new Map<number, PocProgress>();
   const calls = new Map<number | string, number>();
   /** Only an original build can hand its approval to one browser-triggered repair. */
   const repairAccounts = new Map<number, Approval>();
@@ -222,9 +222,8 @@ export function createWorkshop(deps: WorkshopDeps) {
         : { lines: [], idea: undefined };
     const retained =
       job.repair?.version.references ?? (pins.length ? latest?.references : undefined);
-    const show = (doing: string) => progress.set(poc.id, { doing, written: 0 });
-
     let brief = job.input && !pins.length ? undefined : basis?.brief;
+    const show = (doing: string, written = 0) => progress.set(poc.id, { doing, written, brief });
     if (!brief) {
       if (!transcript) throw new Error("Missing brief");
       await pocs.update(poc.id, { state: "briefing", error: null });
@@ -267,7 +266,7 @@ export function createWorkshop(deps: WorkshopDeps) {
           task,
           libraries: LIBRARIES,
           visual: pins.length > 0,
-          onProgress: (text) => progress.set(poc!.id, { doing, written: text.split("\n").length }),
+          onProgress: (text) => show(doing, text.split("\n").length),
         },
         signal,
       );
@@ -318,6 +317,7 @@ export function createWorkshop(deps: WorkshopDeps) {
       return problems;
     };
     let written = await write(doing, task);
+    show("Checking the prototype");
     await pocs.update(poc.id, { state: "checking" });
     let problems = check(written.page);
     if (problems.length > 0) {

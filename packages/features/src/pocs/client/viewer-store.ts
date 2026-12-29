@@ -1,4 +1,5 @@
-import type { PocReference } from "@app/contracts";
+import type { Poc, PocReference } from "@app/contracts";
+import { isWorking } from "@app/features/pocs/client/use-pocs";
 import { createStore } from "@app/features/shared/client/create-store";
 
 export type ViewerPanel = "brief" | "change" | "versions" | "behind";
@@ -113,6 +114,7 @@ export function attachFrame(target: HTMLIFrameElement) {
   if (!openedAt.has(target)) {
     openedAt.set(target, Date.now());
     answered = true;
+    viewer.set(FRESH);
   }
   const stop = hearFrame(target, (message) => {
     switch (message.kind) {
@@ -151,13 +153,13 @@ const FRESH = {
   pointed: undefined,
 } as const;
 
-export const openPoc = (pocId: number, versionId?: number) =>
+export const openPoc = (pocId: number, versionId?: number, panel?: ViewerPanel) =>
   viewer.set({
     ...FRESH,
     pocId,
     versionId,
     besideId: undefined,
-    panel: undefined,
+    panel,
     presenting: false,
     wishes: [],
     chosen: new Set(),
@@ -165,13 +167,21 @@ export const openPoc = (pocId: number, versionId?: number) =>
     since: Date.now(),
   });
 
+export const openCurrentPoc = (poc: Poc) =>
+  openPoc(poc.id, undefined, isWorking(poc) ? "brief" : undefined);
+
 export function closePoc() {
   if (document.fullscreenElement) void document.exitFullscreen();
   rest();
   viewer.set({ ...FRESH, pocId: undefined, versionId: undefined, presenting: false });
 }
 
-export function showVersion(versionId: number | undefined) {
+export function showVersion(versionId: number | undefined, current: number, latest: number) {
+  // Switching between the build brief and the latest saved brief can keep the same frame.
+  if ((versionId ?? latest) === current) {
+    viewer.set({ versionId });
+    return;
+  }
   rest();
   viewer.set({ ...FRESH, versionId });
 }

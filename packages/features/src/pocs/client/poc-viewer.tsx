@@ -168,15 +168,59 @@ function AskedFor({ poc, versionId }: { poc: PocView; versionId: number }) {
   );
 }
 
-function BriefPanel({ version }: { version: PocVersion }) {
-  const { brief } = version;
+function BuildStage({ poc }: { poc: PocView }) {
+  const { act } = usePocActions();
+  const working = isWorking(poc);
+  return (
+    <div className="grid min-h-0 min-w-0 flex-1 place-content-center justify-items-center gap-3 rounded-panel bg-well p-5 text-center">
+      {working && <LoaderCircleIcon className="size-6 text-graphite motion-safe:animate-spin" />}
+      <p role="status" className="text-sm font-medium">
+        {poc.error ?? poc.progress?.doing ?? DOING[poc.state]}
+      </p>
+      {working ? (
+        <p className="max-w-xs text-[13px] text-muted-foreground">
+          The preview will open here once it passes its checks.
+        </p>
+      ) : (
+        <Button
+          size="sm"
+          disabled={act.isPending}
+          onClick={() => act.mutate({ id: poc.id, action: "retry" })}
+        >
+          Try again
+        </Button>
+      )}
+      {act.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {act.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BriefPanel({ poc, version }: { poc: PocView; version?: PocVersion }) {
+  const pending = !version && isWorking(poc);
+  const brief = pending
+    ? (poc.progress?.brief ??
+      poc.versions.find((item) => item.state === "testing")?.brief ??
+      (!poc.versions.length ? poc.draft?.brief : undefined))
+    : version?.brief;
   return (
     <div className="grid min-w-0 gap-5 text-[13px] leading-relaxed wrap-anywhere">
       <div className="grid gap-1">
-        <p className="section-label">Prototype brief · Version {version.version}</p>
+        <p className="section-label">
+          Prototype brief
+          {version ? ` · Version ${version.version}` : pending ? " · In progress" : ""}
+        </p>
         <h3 className="font-ink text-xl font-medium leading-snug text-ink">
-          {brief?.title ?? "Brief"}
+          {brief?.title ?? poc.title}
         </h3>
+        {pending && (
+          <p role="status" className="text-muted-foreground md:hidden">
+            {poc.progress?.doing ?? DOING[poc.state]}
+          </p>
+        )}
       </div>
       {brief ? (
         <>
@@ -221,6 +265,10 @@ function BriefPanel({ version }: { version: PocVersion }) {
             </div>
           )}
         </>
+      ) : pending ? (
+        <p role="status" className="text-muted-foreground">
+          The brief will appear here as soon as it’s ready.
+        </p>
       ) : (
         <p className="text-muted-foreground">No brief was saved for this version.</p>
       )}
@@ -271,16 +319,30 @@ function ChangePanel({ poc }: { poc: PocView }) {
 }
 
 function VersionsPanel({ poc, current }: { poc: PocView; current: number }) {
+  const versions = readyVersions(poc);
+  const select = (id?: number) => showVersion(id, current, versions[0].id);
   return (
     <div className="grid gap-3">
       <h3 className="font-ink text-xl font-medium text-ink">Versions</h3>
+      {isWorking(poc) && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            select();
+            togglePanel("brief");
+          }}
+        >
+          View build brief
+        </Button>
+      )}
       <ol className="grid gap-1.5">
-        {readyVersions(poc).map((version) => (
+        {versions.map((version) => (
           <li key={version.id}>
             <button
               type="button"
               aria-current={version.id === current}
-              onClick={() => showVersion(version.id)}
+              onClick={() => select(version.id)}
               className="w-full rounded-control px-3 py-2.5 text-left transition-colors hover:bg-secondary aria-[current=true]:bg-control-hover"
             >
               <span className="block text-[13px] font-medium">Version {version.version}</span>
@@ -381,12 +443,14 @@ const Tool = ({
   icon,
   label,
   count = 0,
+  disabled,
   pressed,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
   count?: number;
+  disabled?: boolean;
   pressed?: boolean;
   onClick: () => void;
 }) => (
@@ -395,6 +459,7 @@ const Tool = ({
       variant={pressed ? "secondary" : "ghost"}
       size="icon"
       className="relative"
+      disabled={disabled}
       aria-pressed={pressed}
       onClick={onClick}
     >
@@ -427,8 +492,7 @@ export function PocViewer({
   const pocId = useViewer((state) => state.pocId);
   const versionId = useViewer((state) => state.versionId);
   const besideId = useViewer((state) => state.besideId);
-  const panel = useViewer((state) => state.panel);
-  const panelEntrance = useEntrance("right", panel);
+  const selectedPanel = useViewer((state) => state.panel);
   const presenting = useViewer((state) => state.presenting);
   const pointing = useViewer((state) => state.pointing);
   const run = useViewer((state) => state.run);
@@ -437,6 +501,9 @@ export function PocViewer({
   const poc = all.data?.pocs.find((item) => item.id === pocId);
   const versions = poc ? readyVersions(poc) : [];
   const version = versions.find((item) => item.id === versionId) ?? versions[0];
+  const working = poc !== undefined && isWorking(poc);
+  const panel = version || working ? selectedPanel : undefined;
+  const panelEntrance = useEntrance("right", panel);
   const others =
     all.data?.pocs.filter(
       (item) =>
@@ -445,7 +512,7 @@ export function PocViewer({
         readyVersions(item).length > 0,
     ) ?? [];
   const beside = others.find((item) => item.id === besideId);
-  const open = poc !== undefined && version !== undefined;
+  const open = poc !== undefined;
   const inWindow = !!desktop();
   const source = usePocs(
     open && !presenting && poc.ideas.length ? (poc.occurrenceId ?? undefined) : undefined,
@@ -490,8 +557,8 @@ export function PocViewer({
                       </DialogTitle>
                       <p className="truncate text-xs text-muted-foreground">
                         {poc.ideaOutcome === "dropped" ? "The idea was dropped later. " : ""}
-                        {isWorking(poc)
-                          ? `${poc.progress?.doing ?? DOING[poc.state]}. This version stays until it is ready.`
+                        {working && version
+                          ? `${poc.progress?.doing ?? DOING[poc.state]}. Showing version ${version.version} until the new one is ready.`
                           : (poc.error ?? poc.why)}
                       </p>
                     </div>
@@ -499,7 +566,7 @@ export function PocViewer({
                 >
                   <div className="flex min-w-0 flex-wrap items-center sm:gap-1 max-sm:[&_[data-slot=button]]:size-[clamp(1.5rem,8vw,1.75rem)]">
                     <IconTooltip label="Present">
-                      <Button size="icon" onClick={() => present(stage)}>
+                      <Button size="icon" disabled={!version} onClick={() => present(stage)}>
                         <PresentationIcon />
                       </Button>
                     </IconTooltip>
@@ -508,7 +575,8 @@ export function PocViewer({
                         key={id}
                         icon={icon}
                         count={id === "change" ? idea?.changes.length : undefined}
-                        label={id === "behind" && version.pins.length ? "Why this change?" : label}
+                        label={id === "behind" && version?.pins.length ? "Why this change?" : label}
+                        disabled={version ? id === "change" && working : id !== "brief" || !working}
                         pressed={panel === id}
                         onClick={() => togglePanel(id)}
                       />
@@ -516,6 +584,7 @@ export function PocViewer({
                     <Tool
                       icon={<MessageCircleQuestionIcon />}
                       label="Who asked for this?"
+                      disabled={!version}
                       pressed={pointing}
                       onClick={() => setPointing(!pointing)}
                     />
@@ -523,6 +592,7 @@ export function PocViewer({
                       <DropdownMenu onAction={(value) => compareWith(Number(value))}>
                         <IconTooltip label="Compare">
                           <DropdownMenuTrigger
+                            disabled={!version}
                             render={
                               <Button variant="ghost" size="icon">
                                 <Columns2Icon />
@@ -543,25 +613,37 @@ export function PocViewer({
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={!version}
                         render={
-                          <a
-                            href={`/api/pocs/download?id=${poc.id}&version=${version.id}`}
-                            download=""
-                          />
+                          version ? (
+                            <a
+                              href={`/api/pocs/download?id=${poc.id}&version=${version.id}`}
+                              download=""
+                            />
+                          ) : undefined
                         }
                       >
                         <DownloadIcon />
                       </Button>
                     </IconTooltip>
-                    <Tool icon={<RotateCcwIcon />} label="Restart" onClick={restart} />
+                    <Tool
+                      icon={<RotateCcwIcon />}
+                      label="Restart"
+                      disabled={!version}
+                      onClick={restart}
+                    />
                     <Tool icon={<XIcon />} label="Close" onClick={closePoc} />
                   </div>
                 </AppHeader>
               </div>
 
               <div className={cn("relative flex min-h-0 flex-1 gap-3", !presenting && "p-3")}>
-                <Stage versionId={version.id} title={poc.title} run={run} />
-                {beside && !presenting && <Beside poc={beside} />}
+                {version ? (
+                  <Stage versionId={version.id} title={poc.title} run={run} />
+                ) : (
+                  <BuildStage poc={poc} />
+                )}
+                {version && beside && !presenting && <Beside poc={beside} />}
                 {panel && !presenting && (
                   <Panel
                     render={<aside />}
@@ -574,8 +656,13 @@ export function PocViewer({
                       contentClassName="p-5"
                       aria-label="Prototype details"
                     >
-                      {panel === "brief" && <BriefPanel version={version} />}
-                      {panel === "change" && (
+                      {panel === "brief" && (
+                        <BriefPanel
+                          poc={poc}
+                          version={working && versionId === undefined ? undefined : version}
+                        />
+                      )}
+                      {panel === "change" && version && (
                         <div className="grid min-w-0 gap-5">
                           {source.error ? (
                             <p role="alert" className="text-sm text-destructive">
@@ -587,12 +674,16 @@ export function PocViewer({
                           <ChangePanel poc={poc} />
                         </div>
                       )}
-                      {panel === "versions" && <VersionsPanel poc={poc} current={version.id} />}
-                      {panel === "behind" && <BehindPanel poc={poc} versionId={version.id} />}
+                      {panel === "versions" && version && (
+                        <VersionsPanel poc={poc} current={version.id} />
+                      )}
+                      {panel === "behind" && version && (
+                        <BehindPanel poc={poc} versionId={version.id} />
+                      )}
                     </ScrollArea>
                   </Panel>
                 )}
-                {pointing && <AskedFor poc={poc} versionId={version.id} />}
+                {version && pointing && <AskedFor poc={poc} versionId={version.id} />}
                 {presenting && poc.occurrenceId !== null && (
                   <Wishes poc={poc} listening={recording.includes(poc.occurrenceId)} />
                 )}
