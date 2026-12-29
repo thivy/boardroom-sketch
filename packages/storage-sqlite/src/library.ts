@@ -68,12 +68,14 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
   const liveNodes = db.prepare(`SELECT ${NODE_COLUMNS} ${LIVE} ORDER BY n.created_at, n.rowid`);
   const running = `EXISTS (SELECT 1 FROM sessions s WHERE s.occurrence_id = o.id AND s.ended_at IS NULL)`;
   const kind = `CASE WHEN EXISTS (SELECT 1 FROM sessions s WHERE s.occurrence_id = o.id) THEN o.kind ELSE 'empty' END`;
+  const end = `COALESCE((SELECT MAX(ended_at) FROM sessions WHERE occurrence_id = o.id), o.started_at)`;
+  // An import ends when it is saved. Its start is backdated by the duration of the transcript.
+  const listedAt = `CASE WHEN o.meeting_id GLOB 'import:*' THEN ${end} ELSE o.started_at END`;
   const entries = `
     SELECT o.id, ${kind} AS kind, COALESCE(o.title, m.title) AS title, o.started_at AS startedAt,
-      CASE WHEN ${running} THEN NULL ELSE COALESCE(
-        (SELECT MAX(ended_at) FROM sessions WHERE occurrence_id = o.id), o.started_at) END AS endedAt
+      ${listedAt} AS listedAt, CASE WHEN ${running} THEN NULL ELSE ${end} END AS endedAt
     FROM occurrences o JOIN meetings m ON m.id = o.meeting_id WHERE o.deleted_at IS NULL`;
-  const newest = "ORDER BY o.started_at DESC, o.id DESC";
+  const newest = "ORDER BY listedAt DESC, o.id DESC";
   const recent = db.prepare(`${entries} AND NOT ${running} ${newest} LIMIT 6`);
   const live = db.prepare(`${entries} AND ${running} ${newest}`);
   const all = db.prepare(`${entries} ${newest}`);
@@ -82,7 +84,7 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
     `SELECT COUNT(*) AS n FROM occurrences o WHERE o.deleted_at IS NULL AND ${saved}`,
   );
   const batch = db.prepare(`${entries} AND ${saved}
-    AND (?2 IS NULL OR (o.started_at, o.id) < (?2, ?3)) ${newest} LIMIT ${PAGE_SIZE + 1}`);
+    AND (?2 IS NULL OR (${listedAt}, o.id) < (?2, ?3)) ${newest} LIMIT ${PAGE_SIZE + 1}`);
   const metadata = db.prepare(`
     SELECT (SELECT COUNT(*) FROM occurrences WHERE meeting_id = o.meeting_id AND deleted_at IS NULL) AS inSeries,
       (SELECT COUNT(*) FROM pocs WHERE occurrence_id = o.id AND state = 'ready') AS pocs,
@@ -166,7 +168,7 @@ export function librarySqlite(db: Database, transcripts: TranscriptStore): Libra
         before?.id ?? null,
       ) as EntryRow[];
       const last = rows[PAGE_SIZE - 1];
-      const next = rows.length > PAGE_SIZE ? { startedAt: last.startedAt, id: last.id } : null;
+      const next = rows.length > PAGE_SIZE ? { startedAt: last.listedAt, id: last.id } : null;
       const now = Date.now();
       const pages = [
         ...(before ? [] : (live.all() as EntryRow[])),

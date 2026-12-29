@@ -6,7 +6,10 @@ import type { Occurrence } from "@app/contracts/transcripts";
 export type SketchStroke = [speaker: number, topic: number, type: NodeType, outcome: Outcome];
 
 export type LibraryEntry = {
-  occurrence: Pick<Occurrence, "id" | "kind" | "title" | "startedAt" | "endedAt">;
+  occurrence: Pick<Occurrence, "id" | "kind" | "title" | "startedAt" | "endedAt"> & {
+    /** Time of import for uploaded transcripts, start time otherwise. */
+    listedAt: number;
+  };
   decisions: string[];
 };
 
@@ -30,6 +33,7 @@ export type SketchPage = LibraryEntry & {
 export type LibraryOptions = {
   kind?: Occurrence["kind"];
   list: boolean;
+  /** The cursor's startedAt is the library sort time, not a caption timestamp. */
   before?: Pick<Occurrence, "startedAt" | "id">;
 };
 

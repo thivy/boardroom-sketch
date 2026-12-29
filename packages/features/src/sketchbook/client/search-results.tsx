@@ -85,7 +85,7 @@ function Recent({ openMeeting }: { openMeeting: OpenMeeting }) {
             <Icon className="shrink-0 text-highlight" />
             <span className="flex-1 truncate">{occurrence.title}</span>
             <span className="shrink-0 text-xs text-muted-foreground">
-              {friendlyDay(occurrence.startedAt)}
+              {friendlyDay(occurrence.listedAt)}
             </span>
           </>,
         );

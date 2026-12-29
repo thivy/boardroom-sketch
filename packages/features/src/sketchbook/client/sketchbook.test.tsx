@@ -11,6 +11,7 @@ function page(id: number, kind: "meeting" | "thought", live = false): SketchPage
       kind,
       title: `Example ${id}`,
       startedAt: 1000,
+      listedAt: 1000,
       endedAt: live ? null : 60000,
     },
     durationMs: 59000,

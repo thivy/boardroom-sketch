@@ -96,7 +96,7 @@ function Recent() {
         .slice(0, 6)
         .map(({ occurrence }) => ({
           label: occurrence.title,
-          detail: new Date(occurrence.startedAt).toLocaleDateString(undefined, {
+          detail: new Date(occurrence.listedAt).toLocaleDateString(undefined, {
             month: "short",
             day: "numeric",
           }),

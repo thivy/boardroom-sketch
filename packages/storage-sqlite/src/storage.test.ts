@@ -60,6 +60,32 @@ async function record(
 }
 
 describe("workspace library", () => {
+  test("a long transcript appears at import time without moving its captions or skipping older cards", async () => {
+    const { db, transcripts } = setUp();
+    const library = librarySqlite(db, transcripts);
+    const now = Date.now();
+    const older = await transcripts.createEmpty(now - 30 * 60_000);
+    const id = await transcripts.importTranscript("Planning", [
+      { speaker: "Dana", text: "Start", start: 0, end: 1000 },
+      { speaker: "Raj", text: "Finish", start: HOUR - 1000, end: HOUR },
+    ]);
+    const first = await library.pages({ list: false });
+    expect(first.pages[0].occurrence.id).toBe(id);
+    expect((await library.index("recent"))[0].occurrence.id).toBe(id);
+    const saved = (await transcripts.getOccurrence(id))!;
+    expect(first.pages[0].occurrence.listedAt).toBe(saved.occurrence.endedAt!);
+    expect(first.pages[0].occurrence.startedAt).toBe(saved.occurrence.startedAt);
+    expect(first.pages[0].durationMs).toBe(HOUR);
+    expect(saved.captions[0].startedAt).toBe(saved.occurrence.endedAt! - HOUR);
+
+    // Put the import on the page boundary: its transcript starts before the next card.
+    for (let i = 1; i < 12; i++) await transcripts.createEmpty(saved.occurrence.endedAt! + i);
+    const page = await library.pages({ list: true });
+    expect(page.next?.id).toBe(id);
+    const next = await library.pages({ list: true, before: page.next! });
+    expect(next.pages.map((p) => p.occurrence.id)).toEqual([older.id]);
+  });
+
   test.each(["meeting", "thought"] as const)(
     "a blank item becomes a %s without losing its name or identity",
     async (kind) => {

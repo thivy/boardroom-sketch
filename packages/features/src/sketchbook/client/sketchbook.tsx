@@ -166,11 +166,11 @@ function PageCard({
         </h3>
         <p
           className="flex flex-wrap gap-x-1 text-xs text-muted-foreground"
-          title={`${friendlyDay(occurrence.startedAt)}, ${clockTime(occurrence.startedAt)}`}
+          title={`${friendlyDay(occurrence.listedAt)}, ${clockTime(occurrence.listedAt)}`}
         >
           <span>
-            {list ? friendlyDay(occurrence.startedAt) : shortDay(occurrence.startedAt)},{" "}
-            {clockTime(occurrence.startedAt)}
+            {list ? friendlyDay(occurrence.listedAt) : shortDay(occurrence.listedAt)},{" "}
+            {clockTime(occurrence.listedAt)}
           </span>
           {occurrence.kind !== "empty" && <span>· {duration(page.durationMs)}</span>}
           {inSeries > 1 && <span className={cn(!list && "sr-only")}>· Series of {inSeries}</span>}
@@ -241,7 +241,7 @@ export function SessionLibrary({ openMeeting }: { openMeeting: OpenMeeting }) {
   const live = pages.filter((page) => page.occurrence.endedAt === null);
   const rest = pages.filter(({ occurrence }) => occurrence.endedAt !== null);
   const groups = Map.groupBy(rest, ({ occurrence }) =>
-    total < 14 ? "" : month.format(occurrence.startedAt),
+    total < 14 ? "" : month.format(occurrence.listedAt),
   );
   const card = (page: SketchPage, list: boolean) => (
     <li key={page.occurrence.id} className="min-w-0">

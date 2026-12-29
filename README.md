@@ -28,6 +28,8 @@ Choose **Import only** for local storage or **Import and analyse** to start a ba
 reading. Follow it in **Agent activity**. If analysis can't start, the transcript stays saved;
 choose **Understand it** on the meeting page to try again. Files can be up to 8 MB. Relative
 timestamps are preserved, with the end of the transcript anchored to the time of import.
+The Workspace library and Recent list show imported meetings by import time, not by the
+calculated start of the transcript.
 
 Switch between document previews and a compact list, or filter by session type in the library. The newest 12 saved sessions appear first; scroll down to load older ones. Search and filters cover the entire library. Press **Ctrl+K** (⌘K on Mac) for search, arrow through results and press **Enter** to open a match.
 
